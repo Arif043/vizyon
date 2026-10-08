@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Feature\Auth\Service;
 
 use App\Feature\Auth\Model\SetupClaim;
+use App\Feature\Auth\Model\FullName;
 use App\Feature\Auth\Model\User;
 use App\Feature\Auth\Model\UserGroup;
 use App\Feature\Auth\Model\UserRepository;
@@ -37,9 +38,36 @@ final class UserManagementService
     /** Serializes assignments so two concurrent demotions cannot remove all admins. */
     public function assign(User $actor, int $id, UserGroup $group): User
     {
+        return $this->mutate($actor, $id, function (User $user) use ($group): void {
+            $this->protectLastAdmin($user, $group);
+            $user->changeGroup($group);
+        });
+    }
+
+    /** Updates name and membership atomically after administrator authorization. */
+    public function update(User $actor, int $id, FullName $name, UserGroup $group): User
+    {
+        return $this->mutate($actor, $id, function (User $user) use ($name, $group): void {
+            $this->protectLastAdmin($user, $group);
+            $user->changeName($name);
+            $user->changeGroup($group);
+        });
+    }
+
+    /** Permanently deletes an account, sharing the membership consistency lock. */
+    public function delete(User $actor, int $id): void
+    {
+        $this->mutate($actor, $id, function (User $user): void {
+            $this->protectLastAdmin($user, UserGroup::Editor);
+            $this->manager->remove($user);
+        });
+    }
+
+    private function mutate(User $actor, int $id, callable $operation): User
+    {
         $this->requireAdmin($actor);
 
-        return $this->manager->wrapInTransaction(function () use ($actor, $id, $group): User {
+        return $this->manager->wrapInTransaction(function () use ($actor, $id, $operation): User {
             $claim = $this->manager->find(SetupClaim::class, 1, LockMode::PESSIMISTIC_WRITE);
             if ($claim === null) {
                 throw new ApiException(409, 'setup_required', 'Die Ersteinrichtung ist nicht abgeschlossen.');
@@ -48,8 +76,7 @@ final class UserManagementService
             $this->requireAdmin($actor);
             $user = $this->users->findUser($id) ?? throw new ApiException(404, 'user_not_found', 'Benutzer nicht gefunden.');
             $this->manager->refresh($user);
-            $this->protectLastAdmin($user, $group);
-            $user->changeGroup($group);
+            $operation($user);
 
             return $user;
         });

@@ -24,6 +24,7 @@
         "test:bootstrap": "php tests/bootstrap.php",
         "test:auth": "php tests/auth.php",
         "test:groups": "php tests/groups.php",
+        "test:users": "php tests/users.php",
         "migrate": "php bin/migrations.php migrate"
     },
     "config": {

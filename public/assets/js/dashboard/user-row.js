@@ -1,21 +1,56 @@
-/** Creates controls through DOM APIs so account data is never interpreted as HTML. */
+/** Creates linked, visible labels without interpreting account data as HTML. */
+function field(labelText, control) {
+    const container = document.createElement('div');
+    container.className = 'user-field';
+    const label = document.createElement('label');
+    label.htmlFor = control.id;
+    label.textContent = labelText;
+    container.append(label, control);
+    return container;
+}
+
+function nameInput(user) {
+    const input = document.createElement('input');
+    input.id = `name-${user.id}`;
+    input.name = 'fullName';
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.maxLength = 200;
+    input.required = true;
+    input.value = user.fullName ?? '';
+    return input;
+}
+
+function groupInput(user, groups) {
+    const select = document.createElement('select');
+    select.id = `group-${user.id}`;
+    select.name = 'group';
+    groups.forEach(group => { select.add(new Option(group.label, group.value)); });
+    select.value = user.group;
+    return select;
+}
+
+function action(text, type) {
+    const button = document.createElement('button');
+    button.type = type;
+    button.className = 'button button-secondary';
+    button.textContent = text;
+    return button;
+}
+
+/** Renders an editable account with a separate, explicitly destructive action. */
 export function userRow(user, groups) {
     const form = document.createElement('form');
     form.className = 'user-row';
     form.dataset.userId = user.id;
-    const label = document.createElement('label');
-    label.htmlFor = `group-${user.id}`;
-    label.textContent = user.email;
-    const select = document.createElement('select');
-    select.id = label.htmlFor;
-    select.name = 'group';
-    select.setAttribute('aria-label', `Gruppe für ${user.email}`);
-    groups.forEach(group => { select.add(new Option(group.label, group.value)); });
-    select.value = user.group;
-    const button = document.createElement('button');
-    button.type = 'submit';
-    button.className = 'button button-secondary';
-    button.textContent = 'Speichern';
-    form.append(label, select, button);
+    form.dataset.email = user.email;
+    const email = document.createElement('p');
+    email.className = 'user-row-email';
+    email.textContent = user.email;
+    const remove = action('Löschen', 'button');
+    remove.dataset.action = 'delete';
+    remove.setAttribute('aria-label', `Benutzer ${user.email} löschen`);
+    form.append(email, field('Vollständiger Name', nameInput(user)),
+        field('Gruppe', groupInput(user, groups)), action('Speichern', 'submit'), remove);
     return form;
 }

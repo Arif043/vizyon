@@ -11,13 +11,13 @@ authCheck($status === 401, 'Anonymous users must not access memberships.');
 [$status, $body] = authRequest($app, 'POST', '/api/v1/auth/login', ['email' => 'admin@example.com', 'password' => $password], ['X-CSRF-Token' => $body['data']['csrfToken']]);
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 foreach (['invalid', '', null, [], 1] as $group) {
-    [$status] = authRequest($app, 'POST', '/api/v1/admin/users', ['email' => 'invalid@example.com', 'password' => $password, 'group' => $group], $csrf);
+    [$status] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Test User', 'email' => 'invalid@example.com', 'password' => $password, 'group' => $group], $csrf);
     authCheck($status === 422, 'Unknown groups must be rejected.');
 }
-[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['email' => 'moderator@example.com', 'password' => $password, 'group' => 'moderator'], $csrf);
+[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Test Moderator', 'email' => 'moderator@example.com', 'password' => $password, 'group' => 'moderator'], $csrf);
 authCheck($status === 201 && $body['data']['groupLabel'] === 'Moderator' && !$body['data']['admin'], 'Moderator creation failed.');
 $moderatorId = $body['data']['id'];
-[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['email' => 'backup@example.com', 'password' => $password, 'group' => 'administrator'], $csrf);
+[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Backup Admin', 'email' => 'backup@example.com', 'password' => $password, 'group' => 'administrator'], $csrf);
 authCheck($status === 201 && $body['data']['admin'], 'An administrator may explicitly create another administrator.');
 $backupId = $body['data']['id'];
 [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $backupId . '/group', ['group' => 'editor'], $csrf);

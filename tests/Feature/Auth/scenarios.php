@@ -10,7 +10,7 @@ use App\Shared\Http\ApiException;
 authCheck($status === 200 && $body['data']['user'] === null, 'Session should start anonymous.');
 authCheck($body['data']['registration'] === ['setupAvailable' => true], 'First-admin registration must be available without additional configuration.');
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
-$adminInput = ['email' => 'ADMIN@example.com', 'password' => 'correct-password-123', 'group' => 'moderator'];
+$adminInput = ['fullName' => 'Ada Lovelace', 'email' => 'ADMIN@example.com', 'password' => 'correct-password-123', 'group' => 'moderator'];
 [$status] = authRequest($app, 'GET', '/api/v1/dashboard');
 authCheck($status === 401, 'Dashboard data must require authentication.');
 
@@ -22,6 +22,7 @@ authCheck($status === 422, 'Malformed credentials must be rejected.');
 authCheck($status === 201 && $body['data']['admin'] === true, 'First user must be admin.');
 authCheck($body['data']['group'] === 'administrator', 'Public setup must always assign Administrator regardless of input.');
 authCheck($body['data']['email'] === 'admin@example.com', 'Emails must be normalized.');
+authCheck($body['data']['fullName'] === 'Ada Lovelace', 'Registration must persist the complete name.');
 authCheck(!isset($body['data']['passwordHash']), 'Never expose password hashes.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck(!$body['data']['registration']['setupAvailable'], 'Public registration must close after setup.');
@@ -35,7 +36,7 @@ authCheck($status === 200 && $dashboard['data']['userCount'] === 1, 'Admin overv
 authCheck($body['data']['user']['admin'] === true && $session->rotations === 1, 'Session must rotate on login.');
 $freshCsrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 authCheck($freshCsrf !== $csrf, 'Login must rotate the CSRF token.');
-$regularInput = ['email' => 'editor@example.com', 'password' => 'editor-password-123', 'admin' => true];
+$regularInput = ['fullName' => 'Grace Hopper', 'email' => 'editor@example.com', 'password' => 'editor-password-123', 'admin' => true];
 [$status] = authRequest($app, 'POST', '/api/v1/admin/users', $regularInput, $csrf);
 authCheck($status === 403, 'Old CSRF tokens must fail after login.');
 [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', $regularInput, $freshCsrf);

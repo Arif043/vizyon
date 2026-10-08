@@ -2,6 +2,10 @@
 <form id="auth-form" method="post" action="<?= $escape($basePath) ?>/api/v1/auth/<?= $mode === 'login' ? 'login' : 'setup' ?>" hidden>
     <fieldset id="form-fields">
         <legend class="sr-only"><?= $escape($title) ?></legend>
+        <div id="full-name-field" class="field" <?= $mode === 'login' ? 'hidden' : '' ?>>
+            <label for="full-name">Vollständiger Name</label>
+            <input id="full-name" name="fullName" type="text" autocomplete="name" maxlength="200" <?= $mode === 'login' ? 'disabled' : 'required' ?>>
+        </div>
         <div class="field">
             <label for="email">E-Mail-Adresse</label>
             <input id="email" name="email" type="email" autocomplete="username" maxlength="254" placeholder="name@beispiel.de" required>

@@ -10,7 +10,7 @@ use App\Shared\Http\ApiException;
 final readonly class Credentials
 {
     /** Holds normalized email and short-lived plaintext password input. */
-    private function __construct(public string $email, public string $password)
+    private function __construct(public string $email, public string $password, public ?FullName $fullName)
     {
     }
 
@@ -30,6 +30,6 @@ final readonly class Credentials
         }
         $password = htmlentities($input['password']);
 
-        return new self($email, $password);
+        return new self($email, $password, $creating ? FullName::fromInput($input) : null);
     }
 }

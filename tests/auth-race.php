@@ -67,6 +67,7 @@ function runSetupRaceWorker(array $settings, int $index, float $start): never
     try {
         $accounts->setup(Credentials::fromInput([
             'email' => 'race' . $index . '@example.com', 'password' => 'race-password-123',
+            'fullName' => 'Race User ' . $index,
         ], true));
         exit(0);
     } catch (ApiException $error) {

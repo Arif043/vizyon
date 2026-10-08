@@ -23,6 +23,9 @@ export class AuthView {
         this.form.reset();
         this.form.action = `${basePath}/api/v1/auth/${login ? 'login' : 'setup'}`;
         this.root.querySelector('legend').textContent = login ? 'Anmelden' : 'Registrieren';
+        this.get('full-name-field').hidden = login;
+        this.get('full-name').disabled = login;
+        this.get('full-name').required = !login;
         this.get('confirmation-field').hidden = login;
         this.get('password-confirmation').disabled = login;
         this.get('password-confirmation').required = !login;

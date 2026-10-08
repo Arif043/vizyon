@@ -18,6 +18,10 @@ final class User
     #[ORM\Column(length: 254, unique: true)]
     private string $email;
 
+    // Legacy accounts have no known name until an administrator supplies it.
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $fullName = null;
+
     #[ORM\Column(length: 255)]
     private string $passwordHash;
 
@@ -28,11 +32,12 @@ final class User
     private bool $active = true;
 
     /** Creates an identity; only services decide whether it is an administrator. */
-    public function __construct(string $email, string $passwordHash, UserGroup $group = UserGroup::Editor)
+    public function __construct(string $email, string $passwordHash, UserGroup $group = UserGroup::Editor, ?FullName $fullName = null)
     {
         $this->email = $email;
         $this->passwordHash = $passwordHash;
         $this->group = $group;
+        $this->fullName = $fullName?->value;
     }
 
     /** Returns the persisted identifier. */
@@ -77,10 +82,16 @@ final class User
         $this->group = $group;
     }
 
+    /** Stores an administrator-validated complete name. */
+    public function changeName(FullName $name): void
+    {
+        $this->fullName = $name->value;
+    }
+
     /** Exposes identity data without password hashes. */
     public function toArray(): array
     {
-        return ['id' => $this->id, 'email' => $this->email, 'admin' => $this->isAdmin(),
+        return ['id' => $this->id, 'email' => $this->email, 'fullName' => $this->fullName, 'admin' => $this->isAdmin(),
             'group' => $this->group->value, 'groupLabel' => $this->group->label()];
     }
 }

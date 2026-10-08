@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Feature\Auth\Controller;
 
 use App\Feature\Auth\Model\Credentials;
+use App\Feature\Auth\Model\FullName;
 use App\Feature\Auth\Model\UserGroup;
 use App\Feature\Auth\Service\UserManagementService;
 use App\Shared\Http\ApiException;
@@ -52,5 +53,22 @@ final class UserController
             UserGroup::fromInput($request->getParsedBody()));
 
         return $this->json->respond($response, ['data' => $user->toArray()]);
+    }
+
+    /** Validates the name and group for one atomic administrator edit. */
+    public function update(ServerRequestInterface $request, ResponseInterface $response, array $arguments): ResponseInterface
+    {
+        $user = $this->users->update($this->auth->requireUser(), (int) $arguments['id'],
+            FullName::fromInput($request->getParsedBody()), UserGroup::fromInput($request->getParsedBody()));
+
+        return $this->json->respond($response, ['data' => $user->toArray()]);
+    }
+
+    /** Deletes the selected account only after service authorization. */
+    public function delete(ServerRequestInterface $request, ResponseInterface $response, array $arguments): ResponseInterface
+    {
+        $this->users->delete($this->auth->requireUser(), (int) $arguments['id']);
+
+        return $this->json->respond($response, ['data' => ['deleted' => true]]);
     }
 }

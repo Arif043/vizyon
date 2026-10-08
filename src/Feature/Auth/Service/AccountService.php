@@ -30,7 +30,7 @@ final class AccountService
         if ($this->manager->find(SetupClaim::class, 1) !== null || $this->users->hasUsers()) {
             throw new ApiException(409, 'setup_completed', 'Die Ersteinrichtung ist bereits abgeschlossen.');
         }
-        $user = new User($credentials->email, $this->passwords->hash($credentials->password), UserGroup::Administrator);
+        $user = $this->identity($credentials, UserGroup::Administrator);
         try {
             $this->manager->wrapInTransaction(function () use ($user): void {
                 $this->manager->persist(new SetupClaim());
@@ -49,7 +49,7 @@ final class AccountService
         if (!$actor->isActive() || !$actor->isAdmin()) {
             throw new ApiException(403, 'admin_required', 'Diese Aktion erfordert Administratorrechte.');
         }
-        $user = new User($credentials->email, $this->passwords->hash($credentials->password), $group);
+        $user = $this->identity($credentials, $group);
         try {
             $this->manager->wrapInTransaction(fn () => $this->manager->persist($user));
         } catch (UniqueConstraintViolationException) {
@@ -57,6 +57,13 @@ final class AccountService
         }
 
         return $user;
+    }
+
+    private function identity(Credentials $credentials, UserGroup $group): User
+    {
+        $name = $credentials->fullName ?? throw new ApiException(422, 'invalid_full_name', 'Bitte den vollständigen Namen angeben.');
+
+        return new User($credentials->email, $this->passwords->hash($credentials->password), $group, $name);
     }
 
     /** Returns whether the first administrator can still be created. */

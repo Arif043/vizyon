@@ -11,21 +11,25 @@ Anmeldebestätigung mit „CMS öffnen“ und kann sich abmelden; ein Admin kann
 
 Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
 Benutzer kann nur ein angemeldeter Admin anlegen und einer Gruppe zuweisen.
-Ein übermitteltes `admin`-Feld hat keinen Einfluss. Passwort-Reset und weitere
-Benutzeränderungen sind noch nicht implementiert.
+Ein übermitteltes `admin`-Feld hat keinen Einfluss. Vollständige Namen sind bei
+Registrierung und Benutzeranlage Pflicht (1–200 Unicode-Zeichen). Anmeldung
+erfordert weiterhin nur E-Mail und Passwort. Passwort-Reset ist noch nicht implementiert.
 
 ## Benutzergruppen
 
 Jeder Benutzer gehört genau einer festen Gruppe an:
 
-- **Administrator** (`administrator`): Benutzer auflisten, anlegen und Gruppen ändern.
+- **Administrator** (`administrator`): Benutzer auflisten, anlegen, Namen und Gruppen ändern sowie löschen.
 - **Redakteur** (`editor`): CMS-Zugang ohne Benutzeradministration; Standardgruppe neuer Benutzer.
 - **Moderator** (`moderator`): CMS-Zugang ohne Benutzeradministration.
 
 Inhaltsbearbeitung für Redakteure und Kommentarmoderation für Moderatoren sind
 vorgesehen, aber die entsprechenden Module sind noch nicht implementiert.
 Unter „Benutzer und Gruppen“ sehen Administratoren eine paginierte Benutzerliste
-mit Gruppenauswahl und AJAX-Speichern. Gruppen selbst sind nicht frei editierbar.
+mit Namensfeld, Gruppenauswahl und AJAX-Speichern. Namen und Gruppen werden
+atomar gespeichert. Löschen erfordert eine ausdrückliche Bestätigung und ist
+endgültig; bestehende Sitzungen des gelöschten Kontos verlieren ihren Zugriff.
+Gruppen selbst sind nicht frei editierbar.
 Die Registrierung bietet Administratoren dieselbe Auswahl; öffentliche
 Ersteinrichtung erzwingt immer Administrator, unabhängig von übermittelten Werten.
 
@@ -33,6 +37,10 @@ Die Migration `Version20261008100000` ersetzt das bisherige Admin-Feld: Admins
 bleiben Administratoren, normale Benutzer werden Redakteure. Vor Deployment
 `composer migrate` ausführen. Ein Rollback verliert die Unterscheidung zwischen
 Redakteur und Moderator.
+
+`Version20261008200000` ergänzt `fullName`. Namen vorhandener Benutzer bleiben
+`null`, weil sie nicht bekannt sind; Administratoren können sie im Namensfeld
+nachtragen. Neue Konten müssen einen Namen angeben. Rollback entfernt gespeicherte Namen.
 
 ## Datenbank und Einrichtung
 
@@ -69,19 +77,23 @@ Passwörter werden aus dem Formular gelöscht.
 | `GET /api/v1/admin/users?page=1` | Admin-Benutzerliste: `users`, `groups`, `page`, `pages`, `total`; maximal 50 Einträge |
 | `POST /api/v1/admin/users` | Als Admin einen Benutzer mit optionalem `group` anlegen (Standard `editor`) |
 | `POST /api/v1/admin/users/{id}/group` | Als Admin die Gruppe ändern: `{"group":"moderator"}` |
+| `POST /api/v1/admin/users/{id}` | Als Admin Namen und Gruppe speichern: `{"fullName":"Ada Lovelace","group":"editor"}` |
+| `POST /api/v1/admin/users/{id}/delete` | Als Admin das Konto endgültig löschen |
 
 Zuerst Session und CSRF-Token abrufen. Cookies bei Folgeanfragen mitsenden.
 Alle POST-Anfragen benötigen `X-CSRF-Token`.
 Nach Login und Logout den neuen CSRF-Token verwenden. Setup meldet nicht
 automatisch an. Setup, Login und Benutzeranlage akzeptieren JSON mit `email`
-und `password`; neue Passwörter müssen 12 bis 72 Bytes lang sein.
+und `password`; Setup und Benutzeranlage benötigen zusätzlich `fullName`.
+Neue Passwörter müssen 12 bis 72 Bytes lang sein.
 
 Fehler verwenden `error.code` und `error.message`: ungültige Eingaben `422`,
 falscher Login `401`, fehlende Rechte oder CSRF `403`, abgeschlossenes Setup
 oder belegte E-Mail `409`, Versuchslimit `429`.
 Ungültige Gruppen ergeben `422 invalid_group`, unbekannte Benutzer `404 user_not_found`,
-die Herabstufung des letzten aktiven Administrators `409 last_administrator`.
-Benutzerantworten enthalten `group`, `groupLabel` und ein daraus abgeleitetes
+die Herabstufung oder Löschung des letzten aktiven Administrators `409 last_administrator`.
+Ungültige Namen ergeben `422 invalid_full_name`.
+Benutzerantworten enthalten `fullName`, `group`, `groupLabel` und ein daraus abgeleitetes
 `admin`-Feld für bestehende Clients; niemals Passwort-Hashes.
 
 ## Sicherheits- und Konsistenzregeln
@@ -93,9 +105,10 @@ Benutzerantworten enthalten `group`, `groupLabel` und ein daraus abgeleitetes
 - Login und Logout wechseln die Session-ID und den CSRF-Token; Cookies sind
   HttpOnly und SameSite=Lax. Nach 30 Minuten Inaktivität verfällt die Anmeldung.
 - Rechte werden aus dem Benutzer in der Datenbank geprüft, nicht aus Clientfeldern.
-- Gruppenänderungen sperren innerhalb einer ORM-Transaktion den permanenten
-  Setup-Datensatz. So können parallele Herabstufungen nicht alle aktiven Admins
+- Benutzeränderungen und Löschungen sperren innerhalb einer ORM-Transaktion den permanenten
+  Setup-Datensatz. So können parallele Herabstufungen und Löschungen nicht alle aktiven Admins
   entfernen. Geänderte Rechte gelten ab der nächsten Anfrage, ohne erneuten Login.
+  Selbstlöschung ist nur erlaubt, wenn ein anderer aktiver Administrator bleibt.
 - Auth-Antworten erhalten `Cache-Control: no-store`.
 - Die erste Erstellung schreibt Admin und den Singleton `auth_setup_claim`
   atomar. Dessen Primärschlüssel verhindert zwei erfolgreiche parallele Setups.
@@ -108,6 +121,9 @@ Benutzerantworten enthalten `group`, `groupLabel` und ein daraus abgeleitetes
 
 ## Tests
 
+`composer test:users` prüft Namensvalidierung, Registrierung, Änderungen,
+Admin-Rechte, CSRF, Löschung, Sitzungsentzug und Erhalt des letzten Admins.
+`node --test tests/groups-ui.mjs` prüft die AJAX-Zustände und Löschbestätigung.
 `composer test:groups` prüft die drei Gruppen, Erstellung, Liste, Validierung,
 CSRF, Berechtigungen, sofortigen Rechteverlust und Schutz des letzten Admins.
 `composer test:auth` prüft den Slim-Stack mit Doctrine und einer temporären

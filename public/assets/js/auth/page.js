@@ -76,6 +76,7 @@ async function submit() {
 
 async function register(payload) {
     const setup = !session.user?.admin;
+    payload.fullName = view.get('full-name').value;
     if (!setup) payload.group = view.get('user-group').value;
     const user = await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload);
     view.form.reset();

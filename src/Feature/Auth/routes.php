@@ -27,6 +27,8 @@ return static function (App $app): void {
         $group->get('/users', [UserController::class, 'index']);
         $group->post('/users', [UserController::class, 'create']);
         $group->post('/users/{id:[0-9]+}/group', [UserController::class, 'assign']);
+        $group->post('/users/{id:[0-9]+}', [UserController::class, 'update']);
+        $group->post('/users/{id:[0-9]+}/delete', [UserController::class, 'delete']);
     })->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)
         ->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 };

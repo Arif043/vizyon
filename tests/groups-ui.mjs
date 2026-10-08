@@ -8,6 +8,8 @@ const { userRow } = await import(rowUrl);
 const managerSource = (await readFile(new URL('../public/assets/js/dashboard/users.js', import.meta.url), 'utf8'))
     .replace("'./user-row.js'", JSON.stringify(rowUrl));
 const { UserManagement } = await import(`data:text/javascript;base64,${Buffer.from(managerSource).toString('base64')}`);
+const authViewSource = await readFile(new URL('../public/assets/js/auth/view.js', import.meta.url), 'utf8');
+const { AuthView } = await import(`data:text/javascript;base64,${Buffer.from(authViewSource).toString('base64')}`);
 const groups = [{ value: 'administrator', label: 'Administrator' }, { value: 'editor', label: 'Redakteur' }, { value: 'moderator', label: 'Moderator' }];
 
 function element(tag = '') {
@@ -15,7 +17,9 @@ function element(tag = '') {
         append(...children) { this.children.push(...children); }, add(option) { this.children.push(option); },
         replaceChildren(...children) { this.children = children; }, setAttribute(name, value) { this[name] = value; },
         addEventListener() {}, focus() { this.focused = true; },
-        querySelector(selector) { return this.children.find(child => child.tag === selector); } };
+        reportValidity() { return true; }, remove() { this.removed = true; },
+        querySelector(selector) { return this.children.find(child => child.tag === selector)
+            ?? this.children.map(child => child.querySelector?.(selector)).find(Boolean); } };
 }
 function setupDom() {
     globalThis.document = { createElement: element };
@@ -32,9 +36,10 @@ test('row uses literal account text, linked labels and the selected group', () =
     setupDom();
     const row = userRow({ id: 2, email: '<img onerror=alert(1)>', group: 'moderator' }, groups);
     assert.equal(row.children[0].textContent, '<img onerror=alert(1)>');
-    assert.equal(row.children[0].htmlFor, row.children[1].id);
-    assert.equal(row.children[1].value, 'moderator');
-    assert.deepEqual(row.children[1].children.map(option => option.textContent), ['Administrator', 'Redakteur', 'Moderator']);
+    assert.equal(row.children[1].children[0].htmlFor, row.querySelector('input').id);
+    assert.equal(row.querySelector('input').required, true);
+    assert.equal(row.querySelector('select').value, 'moderator');
+    assert.deepEqual(row.querySelector('select').children.map(option => option.textContent), ['Administrator', 'Redakteur', 'Moderator']);
 });
 
 test('list exposes loading, error/retry, empty and success states', async () => {
@@ -65,8 +70,59 @@ test('save sends the explicit group, confirms success and refreshes permissions'
     let request;
     let refreshes = 0;
     const app = fixture({ request: async (...args) => { request = args; return {}; } }, async () => { refreshes++; });
-    await app.manager.save(userRow({ id: 3, email: 'moderator@example.com', group: 'moderator' }, groups));
-    assert.deepEqual(request, ['/api/v1/admin/users/3/group', { group: 'moderator' }]);
+    await app.manager.save(userRow({ id: 3, fullName: 'Grace Hopper', email: 'moderator@example.com', group: 'moderator' }, groups));
+    assert.deepEqual(request, ['/api/v1/admin/users/3', { fullName: 'Grace Hopper', group: 'moderator' }]);
     assert.equal(app.nodes['users-success'].hidden, false);
     assert.equal(refreshes, 1);
+});
+
+test('delete requires confirmation and preserves the row when the request fails', async () => {
+    setupDom();
+    let calls = 0;
+    const app = fixture({ request: async () => { calls++; throw new Error('Löschen fehlgeschlagen'); } });
+    const row = userRow({ id: 3, email: 'user@example.com', group: 'editor' }, groups);
+    globalThis.confirm = () => false;
+    await app.manager.delete(row);
+    assert.equal(calls, 0);
+    globalThis.confirm = () => true;
+    await app.manager.delete(row);
+    assert.equal(calls, 1);
+    assert.equal(row.removed, undefined);
+    assert.equal(app.nodes['users-error'].hidden, false);
+    globalThis.confirm = () => false;
+    await app.manager.retry();
+    assert.equal(calls, 1);
+});
+
+test('confirmed deletion refreshes accounts and announces success', async () => {
+    setupDom();
+    const calls = [];
+    const app = fixture({ request: async (...args) => {
+        calls.push(args);
+        return { users: [], groups, page: 1, pages: 1 };
+    } });
+    globalThis.confirm = () => true;
+    const row = userRow({ id: 3, email: 'user@example.com', group: 'editor' }, groups);
+    await app.manager.delete(row);
+    assert.deepEqual(calls[0], ['/api/v1/admin/users/3/delete', {}]);
+    assert.equal(row.removed, true);
+    assert.equal(app.nodes['users-success'].hidden, false);
+});
+
+test('full name is required only in registration mode, including AJAX navigation', () => {
+    setupDom();
+    const nodes = {};
+    const root = { querySelector(selector) { return nodes[selector] ??= element(); } };
+    const view = new AuthView(root);
+    view.form.reset = () => {};
+    view.form.querySelectorAll = () => [];
+    view.get('submit-button').firstChild = {};
+    view.configureForm(false, '');
+    assert.equal(view.get('full-name-field').hidden, false);
+    assert.equal(view.get('full-name').required, true);
+    assert.equal(view.get('full-name').disabled, false);
+    view.configureForm(true, '');
+    assert.equal(view.get('full-name-field').hidden, true);
+    assert.equal(view.get('full-name').required, false);
+    assert.equal(view.get('full-name').disabled, true);
 });

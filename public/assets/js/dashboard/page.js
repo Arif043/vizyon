@@ -15,6 +15,7 @@ export function startDashboard(root) {
     function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }
     function guest() {
         state('dashboard-guest');
+        get('user-management').hidden = true;
         get('logout').hidden = true;
         get('account-email').textContent = '';
     }
@@ -42,7 +43,7 @@ export function startDashboard(root) {
         }
     }
     function showAccount(data) {
-        get('account-email').textContent = data.user.email;
+        get('account-email').textContent = data.user.fullName || data.user.email;
         get('user-email').textContent = data.user.email;
         get('account-role').textContent = data.user.groupLabel;
         get('user-count').hidden = data.userCount === null;
