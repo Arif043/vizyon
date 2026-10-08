@@ -35,11 +35,20 @@ mit Slim, Doctrine und MVC aufzubauen.
 composer start
 composer test:bootstrap
 composer test:auth
+node --test tests/Feature/Auth/navigation.mjs
 ```
 
 `composer start` startet den Entwicklungsserver auf `http://127.0.0.1:8080`.
-`/` und `/health` liefern den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
+`/` und `/login` zeigen die Anmeldung; `/register` zeigt die Registrierung.
+`/health` liefert den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
 Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
+Der JavaScript-Test benötigt Node.js (ab Version 18) und prüft die native
+AJAX-Navigation inklusive Browser-History, Unterverzeichnissen und Link-Ausnahmen.
+Anmeldung, Registrierung und Abmeldung verwenden `fetch` mit JSON und CSRF-Token.
+Wechsel zwischen den Zugangsansichten laden den Session-Status per Fetch nach,
+aktualisieren DOM und URL über die History-API und laden das Dokument nicht neu.
+Während laufender Anfragen wird die zuletzt gewählte Ansicht vorgemerkt;
+Mutationen werden nicht durch Navigation abgebrochen oder doppelt gestartet.
 Für lokale Fehlerdetails: `APP_DEBUG=true composer start`; standardmäßig sind
 Details deaktiviert. Umgebungsvariablen werden direkt gelesen; `.env`-Dateien
 werden derzeit nicht automatisch geladen.
@@ -74,7 +83,8 @@ Auth-Endpunkte sind in [AUTH.md](AUTH.md) dokumentiert.
 ## Noch nicht eingerichtet
 
 Eine tatsächliche Entwicklungsdatenbank samt Zugangsdaten muss noch bereitgestellt
-werden. Template-Engine, PHPUnit und ein PSR-6-Cache sind noch nicht eingerichtet.
+werden. Views verwenden raw PHP unter `templates/<feature>/`; Ausgabe wird
+über einen gemeinsamen Renderer escaped. PHPUnit und ein PSR-6-Cache sind noch nicht eingerichtet.
 Die vorhandenen ausführbaren Tests benötigen kein zusätzliches Testframework.
 
 Die Lizenz des Projekts ist noch nicht festgelegt; Composer weist darauf hin.

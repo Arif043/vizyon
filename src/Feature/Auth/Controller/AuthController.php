@@ -24,6 +24,7 @@ final class AuthController
     {
         return $this->json->respond($response, ['data' => [
             'user' => $this->auth->currentUser()?->toArray(), 'csrfToken' => $this->auth->csrfToken(),
+            'registration' => $this->accounts->registrationStatus(),
         ]]);
     }
 

@@ -76,7 +76,6 @@ Auslieferung. Kommentare werden unabhängig vom Beitragsstatus moderiert.
 
 ## Offene Entscheidungen
 
-- Template-Engine: Twig, Plates oder PHP; MySQL ist als Datenbank festgelegt.
 - Konfigurationsformat und Bereitstellung: JSON ist der Ausgangsvorschlag.
 - Endgültiges Blog-Schema und Möglichkeit, Beiträge mehreren Seiten zuzuordnen.
 - Inhalt des Tabs Einstellungen und Platzierung von Glossar und FAQ.

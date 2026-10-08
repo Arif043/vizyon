@@ -5,7 +5,9 @@
 Auth ist ein eigenständiges Feature mit Controllern, Doctrine-Entities,
 Repositories, Services und Middleware. Die Datenbank ist MySQL; Geschäftsabfragen
 und Schreiboperationen laufen ausschließlich über Doctrine ORM.
-Es gibt zunächst JSON-Endpunkte, noch keine Login-Oberfläche.
+Es gibt JSON-Endpunkte und responsive PHP-Views unter `/login` und `/register`.
+`/` zeigt ebenfalls die Anmeldung. Ein angemeldeter Benutzer sieht seine
+Anmeldebestätigung und kann sich abmelden; ein Admin kann weitere Benutzer anlegen.
 
 Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
 Benutzer kann nur ein angemeldeter Admin anlegen; sie erhalten normale Rechte.
@@ -31,9 +33,17 @@ nicht automatisch eingelesen. Für lokales HTTP ausdrücklich
 
 ## API-Ablauf
 
+Die Registrierungsseite richtet auf einer leeren Installation den ersten Admin
+mit Einrichtungsschlüssel ein. Nach dem Setup bleibt die öffentliche Registrierung
+geschlossen. Angemeldete Admins können dort normale Benutzer anlegen. Die Oberfläche
+fragt den Status über die Session-API ab; Serverrechte bleiben verbindlich.
+Laden, Fehler mit Wiederholung, geschlossene Einrichtung und Erfolg werden im DOM
+angezeigt. Eingaben bleiben bei Fehlern erhalten; erfolgreich registrierte
+Passwörter und Einrichtungsschlüssel werden aus dem Formular gelöscht.
+
 | Methode und Route | Verhalten |
 | --- | --- |
-| `GET /api/v1/auth/session` | Aktueller Benutzer oder `null`, zusätzlich `csrfToken` |
+| `GET /api/v1/auth/session` | Benutzer oder `null`, `csrfToken` und `registration` mit Setup-Verfügbarkeit und Konfigurationsstatus |
 | `POST /api/v1/auth/setup` | Ersten Admin anlegen; CSRF- und Setup-Schlüssel erforderlich |
 | `POST /api/v1/auth/login` | Anmelden; Benutzer und neuer CSRF-Token in der Antwort |
 | `POST /api/v1/auth/logout` | Abmelden; neuer anonymer CSRF-Token in der Antwort |
