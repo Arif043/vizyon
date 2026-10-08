@@ -10,7 +10,8 @@ passenden Frontend-Router, nicht einen vom CMS generierten HTML-Baukasten.
 Auth ist in [AUTH.md](AUTH.md) implementiert, Standardtitel/Favicon/Medien in
 [GENERAL-MEDIA.md](GENERAL-MEDIA.md), allgemeines SEO in
 [GENERAL-SEO.md](GENERAL-SEO.md). `GET /api/v1/general` liefert aktuell
-`defaultTitle`, `favicon`, `seo` und `headTags`. Alle folgenden dynamischen
+`defaultTitle`, `favicon`, `seo`, `headTags`, `socialProfiles` und `presentation`.
+Alle folgenden dynamischen
 Inhaltsrouten und Erweiterungen sind Zielverträge, noch keine laufenden APIs.
 
 ## Vorgeschlagene Lese-API
@@ -35,7 +36,7 @@ Für allgemeine Werte entspricht beispielsweise `data.elements.contact` dem
 Config-Container `general.contact`. Die festen `seo`-/`headTags`-Felder und
 `POST /api/v1/admin/general/seo` bleiben unabhängig von diesen Elementen bestehen.
 Allgemeines SEO wird nicht in Config-Container überführt.
-Die geplanten festen Erweiterungen `socialProfiles` und `presentation` stehen
+Die implementierten festen Erweiterungen `socialProfiles` und `presentation` stehen
 ebenfalls außerhalb von `data.elements`; Vertrag und Status siehe
 [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md).
 
@@ -115,7 +116,9 @@ sind nur bei Elementen außerhalb eines Containers erlaubt.
 
 Fehler verwenden `error.code`, `error.message`, bei dynamischen Feldfehlern
 zusätzlich `error.fields` mit Definitionspfad und Instanzkontext. Dieses
-Feldfehlerformat ist geplant, nicht in den bisherigen APIs implementiert.
+kontextbezogene Feldfehlerformat ist geplant. Die implementierten festen
+Einstellungen liefern bereits `error.fields` mit Formularschlüsseln wie
+`timezone` oder `profiles.0.url`, ohne dynamischen Instanzkontext.
 
 - `400`: Anfrageformat; `422`: Typ-, Werte- oder Anzahlfehler.
 - `401`/`403`: Anmeldung/Rechte; UI-Ausblenden ersetzt keine Serverprüfung.

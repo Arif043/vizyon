@@ -150,6 +150,14 @@ wird Schließen verhindert. SEO hat eigene Lade-/Fehler-/Leer-/Erfolgszustände
 und wird unabhängig vom Hauptformular gespeichert. Eine aufklappbare Vorschau
 zeigt die Head-Tags ausschließlich als Text.
 
+„Social-Media-Profile“ und „Sprache und Darstellung“ sind getrennte einspaltige
+Formulare unter Allgemein, mit dezenten Trennlinien statt Karten. Profilzeilen
+haben sichtbare Labels und Buttons zum Umsortieren; kein Drag-Zwang. Aktionen
+umbrechen mobil. Auswahlwerte kommen vom Server. Beide Bereiche haben eigene
+Lade-/Fehler-/Leer-/Erfolgszustände und speichern unabhängig von Titel/Favicon/SEO.
+Feldfehler sind mit `aria-describedby` verknüpft; die fokussierbare Fehlerzusammenfassung
+verlinkt betroffene Felder. Verbindungsfehler erhalten alle Eingaben.
+
 Die Benutzerverwaltung verwendet einen kompakten Kopfbereich: Benutzeranzahl
 und Zugangsinformation links, „Benutzer anlegen“ rechts (mobil mit Umbruch).
 Benutzerzeilen sind ein responsives Grid ohne dekorative Karten: ab Desktop

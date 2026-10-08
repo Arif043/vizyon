@@ -44,6 +44,6 @@ export class AuthApi {
     error(response, body) {
         const message = response.status >= 500 ? 'Der Zugang ist gerade nicht verfügbar. Bitte versuche es später erneut.'
             : body.error?.message || 'Die Anfrage konnte nicht ausgeführt werden. Bitte erneut versuchen.';
-        return Object.assign(new Error(message), { code: body.error?.code, status: response.status });
+        return Object.assign(new Error(message), { code: body.error?.code, status: response.status, fields: body.error?.fields || {} });
     }
 }

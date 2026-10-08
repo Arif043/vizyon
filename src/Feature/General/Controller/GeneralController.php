@@ -7,6 +7,8 @@ namespace App\Feature\General\Controller;
 use App\Feature\Auth\Service\AuthService;
 use App\Feature\General\Model\GeneralInput;
 use App\Feature\General\Model\SeoSettings;
+use App\Feature\General\Model\SocialProfiles;
+use App\Feature\General\Model\PresentationSettings;
 use App\Feature\General\Service\GeneralService;
 use App\Shared\Http\ApiException;
 use App\Shared\Http\JsonResponder;
@@ -32,6 +34,26 @@ final class GeneralController
     public function saveSeo(Request $request, Response $response): Response
     {
         $settings = $this->general->saveSeo($this->auth->requireUser(), SeoSettings::fromInput($request->getParsedBody()));
+        return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
+    }
+
+    /** Returns allowed choices rather than duplicating server validation in the UI. */
+    public function presentationOptions(Request $request, Response $response): Response
+    {
+        return $this->json->respond($response, ['data' => PresentationSettings::options()])->withHeader('Cache-Control', 'no-store');
+    }
+
+    /** Validates the complete ordered social list. */
+    public function saveSocialProfiles(Request $request, Response $response): Response
+    {
+        $settings = $this->general->saveSocialProfiles($this->auth->requireUser(), SocialProfiles::fromInput($request->getParsedBody()));
+        return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
+    }
+
+    /** Validates explicit locale and display choices. */
+    public function savePresentation(Request $request, Response $response): Response
+    {
+        $settings = $this->general->savePresentation($this->auth->requireUser(), PresentationSettings::fromInput($request->getParsedBody()));
         return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
     }
 

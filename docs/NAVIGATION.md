@@ -6,15 +6,15 @@ Die Startseite unter `/` hat die Tabs Allgemein, Seiten, Statistik,
 Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
 `/#general`, `/#pages`, `/#statistics`, `/#users`, `/#settings`.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
-Standardtitel/Favicon, allgemeines SEO und Benutzerverwaltung sind implementiert;
-Social-Media-Profile, Sprache/Darstellung, dynamische Inhaltspflege und die
+Standardtitel/Favicon, allgemeines SEO, Social-Media-Profile, Sprache/Darstellung
+und Benutzerverwaltung sind implementiert; dynamische Inhaltspflege und die
 folgenden Detailseiten sind Zielverhalten.
 
 ```text
 Allgemein
 ├── Standardtitel, Favicon und allgemeines SEO – fest eingebaut
-├── Social-Media-Profile – feste Funktion, geplant
-├── Sprache und Darstellung – feste Funktion, geplant
+├── Social-Media-Profile – fest eingebaut
+├── Sprache und Darstellung – fest eingebaut
 └── general-Elemente und Container – aus der Config
 Seiten
 └── Seitendetail [PageNavigation]

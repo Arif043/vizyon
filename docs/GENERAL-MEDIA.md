@@ -6,6 +6,7 @@ Standardtitel, Favicon und allgemeines SEO bleiben feste CMS-Funktionen. Weitere
 werden künftig über `general` definiert; Seiten und Abschnitte über `content`.
 Der Zielvertrag steht in [CONFIGURATION.md](CONFIGURATION.md); Beispiele sind
 noch keine aktive Config und verändern diese implementierten Funktionen nicht.
+Weitere feste Bereiche sind [Social-Media-Profile und Sprache/Darstellung](GENERAL-PREFERENCES.md).
 
 Unter „Allgemein“ können Administratoren den Standardtitel und das Favicon
 per AJAX speichern. Andere angemeldete Gruppen sehen die Werte schreibgeschützt.

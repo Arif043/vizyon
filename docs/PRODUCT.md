@@ -11,7 +11,7 @@ Das angebundene Frontend bestimmt die öffentliche Darstellung.
 
 - Die Konfiguration ist die maßgebliche Quelle für bearbeitbare Strukturen;
   Standardtitel, Favicon, allgemeines SEO, Social-Media-Profile sowie Sprache/
-  Darstellung sind feste Ausnahmen; die beiden letzten Bereiche sind noch geplant.
+  Darstellung sind feste, implementierte Ausnahmen.
 - Inhalte werden als Daten gespeichert und unabhängig vom Frontend ausgeliefert.
 - Das CMS erzeugt passende Eingabemasken aus Feldtypen und Regeln.
 - Jede Schreiboperation prüft Struktur, Werte und Berechtigungen serverseitig.
@@ -68,7 +68,8 @@ Auslieferung. Kommentare werden unabhängig vom Beitragsstatus moderiert.
 ## Abnahmekriterien
 
 - Eine gültige Konfiguration erzeugt passende Bearbeitungsmasken.
-- Allgemein zeigt Standardtitel/Favicon, allgemeines SEO und nur die in `general` definierten
+- Allgemein zeigt die feste Website-Basis einschließlich Social-Profilen und
+  Sprache/Darstellung sowie nur die in `general` definierten
   zusätzlichen Elemente und Container.
 - Die Seitendetails zeigen konfigurierte Titel-/SEO-Felder, Sections und bei
   Freigabe Beiträge als Tab.

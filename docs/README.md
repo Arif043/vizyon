@@ -19,7 +19,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |
 | [GENERAL-MEDIA.md](GENERAL-MEDIA.md) | Standardtitel, Favicon und transparente Bild-/Video-Verarbeitung |
 | [GENERAL-SEO.md](GENERAL-SEO.md) | Fester allgemeiner SEO-Dialog, Speicherung und API |
-| [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) | Geplante feste Social-Profile und Sprach-/Darstellungsvorgaben |
+| [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) | Feste Social-Profile und Sprach-/Darstellungsvorgaben, API und Tests |
 | [schema/cms-config.schema.json](schema/cms-config.schema.json) | Definitionsvertrag v1 als JSON Schema |
 | [examples/greenpanorama.cms.json](examples/greenpanorama.cms.json) | Leistung-Container und alle acht Elementtypen |
 | [examples/greenpanorama.values.json](examples/greenpanorama.values.json) | Getrennte Werte, Instanz-IDs und Reihenfolge |
@@ -30,7 +30,7 @@ Die Dokumentation beschreibt das geplante Produkt. Das PHP-/Composer-Grundgerüs
 und Auth-API sind eingerichtet. Auth nutzt Doctrine ORM mit MySQL;
 Standardtitel, Favicon, allgemeiner SEO-Dialog und Medienverarbeitung sind implementiert.
 Die dynamische Strukturinterpretation und die übrigen Inhaltsmodule sind noch nicht implementiert.
-Social-Media-Profile und Sprache/Darstellung sind ebenfalls noch nicht implementiert.
+Social-Media-Profile und Sprache/Darstellung sind implementiert und per AJAX editierbar.
 Die gewünschten Module und die konfigurationsgetriebene Arbeitsweise
 sind Anforderungen. Das Ziel-Config-Format v1 ist in CONFIGURATION.md festgelegt;
 Schema/Beispiele sind Dokumentationsartefakte, kein installierter Interpreter.

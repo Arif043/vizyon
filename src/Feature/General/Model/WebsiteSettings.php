@@ -21,6 +21,19 @@ final class WebsiteSettings
     private ?Media $favicon = null;
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $seo = null;
+    #[ORM\Column(name: 'social_profiles', type: 'json', nullable: true)]
+    private ?array $socialProfiles = null;
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $presentation = null;
+
+    /** Replaces only ordered social profiles. */
+    public function setSocialProfiles(SocialProfiles $profiles): void { $this->socialProfiles = $profiles->values; }
+    /** Returns saved links without generating new identities. */
+    public function socialProfiles(): array { return $this->socialProfiles ?? []; }
+    /** Replaces only website locale and display choices. */
+    public function setPresentation(PresentationSettings $settings): void { $this->presentation = $settings->values; }
+    /** Preserves unset values on older installations. */
+    public function presentation(): array { return $this->presentation ?? PresentationSettings::emptyValues(); }
 
     /** Replaces website-wide head metadata without changing title or favicon. */
     public function setSeo(SeoSettings $seo): void { $this->seo = $seo->values; }
@@ -43,6 +56,7 @@ final class WebsiteSettings
     public function toArray(string $basePath = ''): array
     {
         return ['defaultTitle' => $this->defaultTitle, 'favicon' => $this->favicon?->toArray($basePath),
-            'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags()];
+            'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags(),
+            'socialProfiles' => $this->socialProfiles(), 'presentation' => $this->presentation()];
     }
 }

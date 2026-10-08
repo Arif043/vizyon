@@ -2,7 +2,7 @@
 
 ## Status und Abgrenzung
 
-Diese Bereiche sind beschlossene, noch nicht implementierte CMS-Funktionen.
+Diese Bereiche sind implementierte CMS-Funktionen unter „Allgemein“.
 Wie Standardtitel, Favicon und allgemeines SEO besitzen sie feste Felder und
 Validierung außerhalb der Config. Die Werte sind editierbar und werden über
 Doctrine gespeichert. `general.social_profiles` und `general.presentation`
@@ -21,6 +21,8 @@ Zugangsdaten, Steuerzeichen oder anderen Protokollen werden abgewiesen.
 Das CMS führt keine URL-Abrufe aus. Das Frontend entscheidet über die Darstellung
 der Links und escaped Namen/URLs. Diese Werte erzeugen keine SEO- oder
 Open-Graph-Tags und sind unabhängig von `twitterSite` im SEO-Dialog.
+Maximal 20 Profile, Namen mit 1–100 Unicode-Zeichen und URLs bis 2048 Zeichen.
+Nicht-ASCII-Domains müssen als Punycode-URL angegeben werden.
 
 ## Sprache und Darstellung
 
@@ -33,12 +35,14 @@ Unter **Allgemein → Sprache und Darstellung** gibt es feste Auswahlfelder:
 | Datumsformat | Auswahl aus zentralen Formatvorgaben | `09.10.2026` oder `2026-10-09` |
 | Uhrzeitformat | 24- oder 12-Stunden-Anzeige | `14:30` oder `2:30 PM` |
 
-Beispiele sind keine automatisch gespeicherten Startwerte. Erlaubte Sprachen,
-Formatkennungen und initiale Vorgaben werden bei der Implementierung festgelegt.
+Es werden keine Startwerte gespeichert: leere Auswahlen ergeben `null`.
+Unterstützte Sprachen: de-DE, de-AT, de-CH, en-GB, en-US, fr-FR, es-ES,
+it-IT, nl-NL, pt-PT, pl-PL und tr-TR. Zeitzonen stammen aus PHPs IANA-Liste.
+Datumskennungen: `day_month_year`, `iso`, `month_day_year`; Uhrzeit: `24h`, `12h`.
 Keine frei ausführbaren Format-Ausdrücke; die API überträgt stabile Kennungen,
 nicht PHP-spezifische Formatstrings.
 
-Zeitpunkte werden in UTC gespeichert und erst zur Anzeige umgerechnet.
+Das angebundene Frontend soll Zeitpunkte in UTC speichern und erst zur Anzeige umrechnen.
 Reine Datumswerte der Config bleiben unverändert, ohne Zeitzonenverschiebung.
 Die Standardsprache steuert die Website-Ausgabe und deren `lang`-Attribut;
 sie erzeugt weder Übersetzungen noch mehrsprachige Inhalte und ändert nicht
@@ -52,8 +56,27 @@ Native Fetch-Aufrufe benötigen Session, CSRF-Schutz und serverseitige Validieru
 Jedes Formular behandelt Laden, Fehler mit Wiederholung, leere Werte und Erfolg.
 Fehler erhalten Eingaben; Speichern ersetzt ausschließlich den jeweiligen Bereich.
 
-Die öffentliche allgemeine Lese-API soll die festen Felder `socialProfiles`
+Die öffentliche allgemeine Lese-API liefert die festen Felder `socialProfiles`
 und `presentation` zusätzlich ausliefern, nicht unter `data.elements`.
 Das angebundene Frontend muss die Vorgaben ausdrücklich übernehmen.
-Neue Schreibrouten und Doctrine-Migrationen folgen erst bei der Implementierung;
-bestehende Titel-, Favicon- und SEO-Werte bleiben unberührt.
+Bestehende Titel-, Favicon- und SEO-Werte bleiben unberührt.
+
+## API, Migration und Tests
+
+- `GET /api/v1/general/presentation-options`: erlaubte Auswahlwerte und Labels.
+- `POST /api/v1/admin/general/social-profiles`: `{ "profiles": [...] }`;
+  jeder Eintrag hat `id`, `label`, `url`. Neue Einträge senden `id: null` oder
+  lassen die ID weg. Der Server erzeugt IDs; Listenposition ist die Reihenfolge.
+- `POST /api/v1/admin/general/presentation`: vollständiges Objekt mit
+  `language`, `timezone`, `dateFormat`, `timeFormat`; `""` setzt ein Feld zurück.
+
+Beide Schreibrouten benötigen Administratorrechte und `X-CSRF-Token`.
+Validierungsfehler (`422`) enthalten `error.fields` für zugängliche Feldhinweise.
+Unbekannte/gelöschte Profil-IDs ergeben `409` mit einer expliziten Neu-Laden-Aktion;
+einzelne Formulare bleiben ansonsten vollständige Ersetzungen ohne Versionsvergleich.
+
+`composer migrate` ergänzt nullable JSON-Spalten `social_profiles` und
+`presentation` (`Version20261009120000`), ohne bestehende Werte zu verändern.
+`composer test:general-preferences` prüft ORM-Persistenz, Validierung, Rechte,
+CSRF und getrennte Updates. `node --test tests/preferences-ui.mjs` prüft
+AJAX-Zustände, Entwurferhalt, Wiederholung und Feldfehler.

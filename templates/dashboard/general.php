@@ -42,4 +42,5 @@
         <button id="seo-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="seo-dialog">SEO-Einstellungen</button>
     </section>
     <?php require __DIR__ . '/seo.php'; ?>
+    <?php require __DIR__ . '/preferences.php'; ?>
 </div>
