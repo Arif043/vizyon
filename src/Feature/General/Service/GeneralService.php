@@ -7,6 +7,7 @@ namespace App\Feature\General\Service;
 use App\Feature\Auth\Model\SetupClaim;
 use App\Feature\Auth\Model\User;
 use App\Feature\General\Model\GeneralInput;
+use App\Feature\General\Model\SeoSettings;
 use App\Feature\General\Model\WebsiteSettings;
 use App\Feature\Media\Model\Media;
 use App\Feature\Media\Service\MediaService;
@@ -28,6 +29,20 @@ final class GeneralService
     public function get(): WebsiteSettings
     {
         return $this->manager->find(WebsiteSettings::class, 1) ?? new WebsiteSettings();
+    }
+
+    /** Commits head metadata independently of unsaved title or favicon edits. */
+    public function saveSeo(User $actor, SeoSettings $seo): WebsiteSettings
+    {
+        $this->requireAdmin($actor);
+        return $this->manager->wrapInTransaction(function () use ($actor, $seo): WebsiteSettings {
+            $this->lockAndAuthorize($actor);
+            $settings = $this->get();
+            if ($this->manager->contains($settings)) $this->manager->refresh($settings);
+            $settings->setSeo($seo);
+            $this->manager->persist($settings);
+            return $settings;
+        });
     }
 
     /** Updates defaults only for administrators and preserves existing icons on failure. */

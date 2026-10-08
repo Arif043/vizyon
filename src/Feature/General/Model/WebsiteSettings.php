@@ -19,6 +19,13 @@ final class WebsiteSettings
     #[ORM\ManyToOne(targetEntity: Media::class)]
     #[ORM\JoinColumn(name: 'favicon_id', nullable: true)]
     private ?Media $favicon = null;
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $seo = null;
+
+    /** Replaces website-wide head metadata without changing title or favicon. */
+    public function setSeo(SeoSettings $seo): void { $this->seo = $seo->values; }
+    /** Returns honest empty metadata for installations predating SEO configuration. */
+    public function seo(): SeoSettings { return SeoSettings::fromInput($this->seo ?? []); }
 
     /** Sets the validated website-wide fallback. */
     public function title(string $title): void { $this->defaultTitle = $title; }
@@ -35,6 +42,7 @@ final class WebsiteSettings
     /** Exposes website data, not administrative or filesystem information. */
     public function toArray(string $basePath = ''): array
     {
-        return ['defaultTitle' => $this->defaultTitle, 'favicon' => $this->favicon?->toArray($basePath)];
+        return ['defaultTitle' => $this->defaultTitle, 'favicon' => $this->favicon?->toArray($basePath),
+            'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags()];
     }
 }

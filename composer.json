@@ -28,6 +28,7 @@
         "test:groups": "php tests/groups.php",
         "test:users": "php tests/users.php",
         "test:general-media": "php tests/general-media.php",
+        "test:seo": "php tests/seo.php",
         "media:worker": "php -d memory_limit=256M bin/media-worker.php",
         "migrate": "php bin/migrations.php migrate"
     },

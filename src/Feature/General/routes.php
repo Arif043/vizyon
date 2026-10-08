@@ -11,4 +11,6 @@ return static function (App $app): void {
     $app->get('/api/v1/general', [GeneralController::class, 'get'])->add(ApiExceptionMiddleware::class);
     $app->post('/api/v1/admin/general', [GeneralController::class, 'save'])
         ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+    $app->post('/api/v1/admin/general/seo', [GeneralController::class, 'saveSeo'])
+        ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 };

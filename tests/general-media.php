@@ -54,7 +54,8 @@ try {
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     [$status, $body] = authRequest($app, 'GET', '/api/v1/general');
-    authCheck($status === 200 && $body['data'] === ['defaultTitle' => '', 'favicon' => null], 'Unconfigured settings must be honest empty defaults.');
+    authCheck($status === 200 && $body['data']['defaultTitle'] === '' && $body['data']['favicon'] === null
+        && $body['data']['headTags'] === [] && !array_filter($body['data']['seo']), 'Unconfigured settings must be honest empty defaults.');
     foreach (['', [], str_repeat('a', 201), "Bad\0Title"] as $title) {
         [$status] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => $title], $csrf);
         authCheck($status === 422, 'Invalid titles must fail before persistence.');

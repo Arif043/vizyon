@@ -51,6 +51,8 @@
     --text-max: 65ch;
     --auth-content-max: 30rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
+    --color-overlay: rgb(24 24 27 / 40%);
+    --dialog-max: 44rem;
     --duration-fast: 150ms;
     --duration-normal: 200ms;
     --duration-loading: 1000ms;

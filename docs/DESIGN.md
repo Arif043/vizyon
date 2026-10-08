@@ -82,6 +82,8 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --text-max: 65ch;
     --auth-content-max: 30rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
+    --color-overlay: rgb(24 24 27 / 40%);
+    --dialog-max: 44rem;
     --duration-fast: 150ms;
     --duration-normal: 200ms;
     --duration-loading: 1000ms;
@@ -139,6 +141,14 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
 ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben
 unsichtbar. Upload und Speichern verwenden denselben normalen Lade-/Fehlerstatus.
+
+„Allgemeines SEO“ hat einen sekundären Button und einen nativen `dialog`:
+mobil ein vollflächiger, scrollbarer Editor, ab Tablet zentriert bis
+`--dialog-max`; Hintergrund mit `--color-overlay`. Schließen und Escape geben
+den Fokus zum Auslöser zurück und erhalten Entwürfe. Während des Speicherns
+wird Schließen verhindert. SEO hat eigene Lade-/Fehler-/Leer-/Erfolgszustände
+und wird unabhängig vom Hauptformular gespeichert. Eine aufklappbare Vorschau
+zeigt die Head-Tags ausschließlich als Text.
 
 Die Benutzerverwaltung verwendet einen kompakten Kopfbereich: Benutzeranzahl
 und Zugangsinformation links, „Benutzer anlegen“ rechts (mobil mit Umbruch).

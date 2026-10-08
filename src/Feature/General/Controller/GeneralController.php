@@ -6,6 +6,7 @@ namespace App\Feature\General\Controller;
 
 use App\Feature\Auth\Service\AuthService;
 use App\Feature\General\Model\GeneralInput;
+use App\Feature\General\Model\SeoSettings;
 use App\Feature\General\Service\GeneralService;
 use App\Shared\Http\ApiException;
 use App\Shared\Http\JsonResponder;
@@ -25,6 +26,13 @@ final class GeneralController
     {
         return $this->json->respond($response, ['data' => $this->general->get()->toArray($this->settings['base_path'])])
             ->withHeader('Cache-Control', 'no-store');
+    }
+
+    /** Accepts structured head metadata rather than arbitrary HTML tags. */
+    public function saveSeo(Request $request, Response $response): Response
+    {
+        $settings = $this->general->saveSeo($this->auth->requireUser(), SeoSettings::fromInput($request->getParsedBody()));
+        return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
     }
 
     /** Validates JSON/multipart settings, leaving business rules to the service. */

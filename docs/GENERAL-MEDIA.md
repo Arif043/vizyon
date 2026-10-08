@@ -7,6 +7,10 @@ per AJAX speichern. Andere angemeldete Gruppen sehen die Werte schreibgeschützt
 `GET /api/v1/general` liefert `defaultTitle` und `favicon` ohne Anmeldung an das
 angebundene Website-Frontend. Es werden keine erfundenen Startwerte gespeichert.
 
+Websiteweite SEO-Tags werden in einem separaten Dialog bearbeitet und unabhängig
+gespeichert; siehe [Websiteweites SEO](GENERAL-SEO.md). Die öffentliche Antwort
+enthält dafür zusätzlich `seo` und `headTags`.
+
 Ein nichtleerer Seitentitel überschreibt den Standardtitel; ein fehlender oder
 leerer Seitentitel verwendet ihn als Fallback (`WebsiteSettings::titleFor`).
 Das Seitenmodul ist noch nicht implementiert. Das Frontend muss den Titel und

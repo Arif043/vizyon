@@ -34,4 +34,12 @@
             <button id="general-save" class="button button-primary" type="submit">Speichern</button>
         </fieldset>
     </form>
+    <section class="general-seo" aria-labelledby="general-seo-title">
+        <div class="general-field">
+            <h2 id="general-seo-title">Allgemeines SEO</h2>
+            <p class="general-hint">Websiteweite Meta-Tags für den &lt;head&gt; deiner Website.</p>
+        </div>
+        <button id="seo-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="seo-dialog">SEO-Einstellungen</button>
+    </section>
+    <?php require __DIR__ . '/seo.php'; ?>
 </div>
