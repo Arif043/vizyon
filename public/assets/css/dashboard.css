@@ -34,6 +34,21 @@
 .user-actions .button:disabled { border-color: var(--color-disabled-surface); }
 .user-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
 #users-success { color: var(--color-success); margin-block: var(--space-4); }
+.general-settings { max-width: var(--text-max); }
+.general-settings fieldset { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.general-field { display: grid; gap: var(--space-2); min-width: 0; }
+.general-field > label { font-weight: var(--font-weight-medium); }
+.general-field input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface); }
+.general-field input[type="file"] { overflow-wrap: anywhere; }
+.general-field input::file-selector-button { min-height: var(--touch-target); margin-right: var(--space-3); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface-muted); font: inherit; cursor: pointer; }
+.general-hint { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.general-checkbox, .favicon-preview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--touch-target); }
+.general-checkbox input { accent-color: var(--color-primary); }
+.favicon-preview img { max-width: 100%; object-fit: contain; }
+#favicon-preview-error { color: var(--color-error); }
+#general-save { justify-self: start; }
+.general-success { color: var(--color-success); margin-bottom: var(--space-4); }
+#general-readonly { margin-bottom: var(--space-4); }
 @media (min-width: 48rem) {
     .cms-topbar { padding-inline: var(--space-6); }
     .cms-main { padding: var(--space-6); }

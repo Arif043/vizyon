@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Feature\General\Controller;
+
+use App\Feature\Auth\Service\AuthService;
+use App\Feature\General\Model\GeneralInput;
+use App\Feature\General\Service\GeneralService;
+use App\Shared\Http\ApiException;
+use App\Shared\Http\JsonResponder;
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Http\Message\UploadedFileInterface;
+
+/** Provides public website defaults and administrator-only mutations. */
+final class GeneralController
+{
+    /** Receives application services and JSON rendering. */
+    public function __construct(private GeneralService $general, private AuthService $auth,
+        private JsonResponder $json, private array $settings) {}
+
+    /** Returns published website defaults for the connected frontend. */
+    public function get(Request $request, Response $response): Response
+    {
+        return $this->json->respond($response, ['data' => $this->general->get()->toArray($this->settings['base_path'])])
+            ->withHeader('Cache-Control', 'no-store');
+    }
+
+    /** Validates JSON/multipart settings, leaving business rules to the service. */
+    public function save(Request $request, Response $response): Response
+    {
+        $file = $request->getUploadedFiles()['favicon'] ?? null;
+        if ($file !== null && !$file instanceof UploadedFileInterface) throw new ApiException(422, 'invalid_upload', 'Bitte genau ein Favicon auswählen.');
+        if ($file?->getError() === UPLOAD_ERR_NO_FILE) $file = null;
+        $settings = $this->general->save($this->auth->requireUser(), GeneralInput::fromInput($request->getParsedBody()), $file);
+        return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
+    }
+}

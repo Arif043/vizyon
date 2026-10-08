@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Feature\Media\Controller\MediaController;
+use App\Feature\Media\Service\{ImageOptimizer, MediaService, MediaStorage, MediaWorker, UploadValidator, VideoOptimizer};
+use App\Shared\Http\{FileResponder, JsonResponder};
+use Doctrine\ORM\EntityManagerInterface;
+use League\Container\Container;
+
+return static function (Container $container): void {
+    $container->addShared(MediaStorage::class, fn () => new MediaStorage($container->get('settings')['media_directory']));
+    $container->addShared(UploadValidator::class);
+    $container->addShared(ImageOptimizer::class)->addArgument(MediaStorage::class);
+    $container->addShared(VideoOptimizer::class, fn () => new VideoOptimizer($container->get(MediaStorage::class), $container->get('settings')['ffmpeg_binary']));
+    $container->addShared(MediaService::class)->addArguments([EntityManagerInterface::class, MediaStorage::class, UploadValidator::class, ImageOptimizer::class]);
+    $container->addShared(MediaWorker::class)->addArguments([EntityManagerInterface::class, VideoOptimizer::class]);
+    $container->addShared(FileResponder::class);
+    $container->addShared(MediaController::class)->addArguments([MediaService::class, JsonResponder::class, FileResponder::class, 'settings']);
+};

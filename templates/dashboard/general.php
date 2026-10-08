@@ -1,0 +1,37 @@
+<?php declare(strict_types=1); ?>
+<div id="general-settings" class="general-settings">
+    <p id="general-loading" class="cms-notice" role="status">Einstellungen werden geladen …</p>
+    <div id="general-error" class="cms-notice cms-error" role="alert" hidden>
+        <p id="general-error-message"></p>
+        <button id="general-retry" type="button" class="button button-secondary">Erneut versuchen</button>
+    </div>
+    <p id="general-success" class="general-success" role="status" hidden>Einstellungen gespeichert.</p>
+    <p id="general-readonly" class="muted" hidden>Nur Administratoren können diese Einstellungen ändern.</p>
+    <form id="general-form" enctype="multipart/form-data" hidden>
+        <fieldset id="general-fields">
+            <legend class="sr-only">Website-Einstellungen</legend>
+            <div class="general-field">
+                <label for="default-title">Standardtitel der Website</label>
+                <input id="default-title" name="defaultTitle" type="text" maxlength="200" aria-describedby="default-title-hint" required>
+                <p id="default-title-hint" class="general-hint">Gilt für Seiten ohne eigenen Titel. Ein Seitentitel hat Vorrang.</p>
+            </div>
+            <div class="general-field">
+                <label for="website-favicon">Favicon</label>
+                <div class="favicon-preview" id="favicon-preview" hidden>
+                    <img id="favicon-image" width="32" height="32" alt="Aktuelles Favicon der Website">
+                    <span>Aktuelles Favicon</span>
+                    <span id="favicon-preview-loading" role="status" hidden>Vorschau wird geladen …</span>
+                    <span id="favicon-preview-error" role="alert" hidden>Vorschau nicht verfügbar.</span>
+                    <button id="favicon-preview-retry" type="button" class="button button-secondary" hidden>Vorschau erneut laden</button>
+                </div>
+                <p id="general-empty" class="general-hint">Noch kein Favicon festgelegt. Wähle ein Bild aus.</p>
+                <input id="website-favicon" name="favicon" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="favicon-hint">
+                <p id="favicon-hint" class="general-hint">PNG, JPEG oder WebP, maximal 20 MB. Quadratische Bilder eignen sich am besten.</p>
+                <label class="general-checkbox" for="remove-favicon" id="remove-favicon-field" hidden>
+                    <input id="remove-favicon" name="removeFavicon" type="checkbox"> Favicon entfernen
+                </label>
+            </div>
+            <button id="general-save" class="button button-primary" type="submit">Speichern</button>
+        </fieldset>
+    </form>
+</div>

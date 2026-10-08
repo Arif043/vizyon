@@ -17,12 +17,14 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |
+| [GENERAL-MEDIA.md](GENERAL-MEDIA.md) | Standardtitel, Favicon und transparente Bild-/Video-Verarbeitung |
 
 ## Stand und Verbindlichkeit
 
 Die Dokumentation beschreibt das geplante Produkt. Das PHP-/Composer-Grundgerüst
 und Auth-API sind eingerichtet. Auth nutzt Doctrine ORM mit MySQL;
-die weiteren CMS-Funktionen sind noch nicht implementiert.
+Standardtitel, Favicon und die gemeinsame Medienverarbeitung sind implementiert.
+Die dynamische Strukturinterpretation und die übrigen Inhaltsmodule sind noch nicht implementiert.
 Die gewünschten Module und die konfigurationsgetriebene Arbeitsweise
 sind Anforderungen. Konkrete Dateiformate, API-Routen und Datenmodelle sind
 Vorschläge, soweit sie ausdrücklich so bezeichnet sind.

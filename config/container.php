@@ -21,5 +21,7 @@ $container->addShared(EntityManagerInterface::class, fn () => EntityManagerFacto
 (require dirname(__DIR__) . '/src/Feature/Auth/dependencies.php')($container);
 (require dirname(__DIR__) . '/src/Feature/System/dependencies.php')($container);
 (require dirname(__DIR__) . '/src/Feature/Dashboard/dependencies.php')($container);
+(require dirname(__DIR__) . '/src/Feature/Media/dependencies.php')($container);
+(require dirname(__DIR__) . '/src/Feature/General/dependencies.php')($container);
 
 return $container;

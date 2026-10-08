@@ -1,6 +1,6 @@
 <?php declare(strict_types=1); ?>
 <section data-panel="general" aria-labelledby="area-title">
-    <p class="muted">Die Inhaltskonfiguration ist noch nicht angebunden.</p>
+    <?php require __DIR__ . '/general.php'; ?>
 </section>
 <section data-panel="pages" aria-labelledby="area-title" hidden>
     <div class="cms-section"><p class="muted">Noch keine Seiten angebunden.</p><a href="#settings" data-area="settings" class="button button-secondary">Zu den Einstellungen</a></div>

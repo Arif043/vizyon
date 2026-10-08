@@ -14,7 +14,7 @@ konkrete Feldsyntax ist ein Vorschlag und noch kein implementierter Vertrag.
 
 | Bereich | Definiert bearbeitbare Inhalte |
 | --- | --- |
-| `general` | Standardtitel, Farbschema, allgemeine SEO-Tags, Kontaktinformationen und Öffnungszeiten |
+| `general` | Standardtitel, Favicon, Farbschema, allgemeine SEO-Tags, Kontaktinformationen und Öffnungszeiten |
 | `pages` | Konkrete Seiten mit Titel, seitenspezifischen SEO-Tags, Section-Zuordnungen und Blog-Bereich |
 | `sections` | Konkrete Abschnitte mit editierbaren Elementen, etwa Text, Bilder und Videos |
 
@@ -32,6 +32,7 @@ jeweiligen Seite, die ihr Thema bildet.
   "revision": "2026-10-08.1",
   "general": {
     "default_title": { "type": "text", "label": "Standardtitel", "required": true },
+    "favicon": { "type": "image", "label": "Favicon" },
     "color_scheme": { "type": "color_scheme", "label": "Farbschema" },
     "seo": { "type": "seo", "label": "Allgemeine SEO" },
     "contact": { "type": "contact", "label": "Kontaktdaten" },
@@ -92,6 +93,10 @@ Seite und Section gebunden. Das Wiederverwenden einer Definition teilt dadurch
 nicht automatisch ihre Werte; global geteilte Sections bleiben eine offene Frage.
 
 ## Allgemeine Einstellungen und Vererbung
+
+Standardtitel und Favicon sind bereits als festes Allgemein-Feature implementiert;
+Details und API stehen in [GENERAL-MEDIA.md](GENERAL-MEDIA.md). Die dynamische
+Interpretation dieser Strukturdatei bleibt ein späterer Implementierungsschritt.
 
 Die zusammengesetzten Typen sind Vorschläge: `seo` umfasst beispielsweise Titel,
 Beschreibung und Social-Media-Metadaten; `contact` Adresse, Telefon und E-Mail;

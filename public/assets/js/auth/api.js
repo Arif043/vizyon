@@ -10,9 +10,9 @@ export class AuthApi {
         return data;
     }
 
-    async request(path, payload, extraHeaders = {}) {
+    async request(path, payload, extraHeaders = {}, timeoutMs = 12000) {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 12000);
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
         try {
             const response = await fetch(this.basePath + path, this.options(payload, extraHeaders, controller.signal));
             const body = await response.json().catch(() => ({}));
@@ -31,12 +31,13 @@ export class AuthApi {
     }
 
     options(payload, extraHeaders, signal) {
+        const multipart = payload instanceof FormData;
         return {
             method: payload ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', signal,
             headers: { Accept: 'application/json', ...(payload ? {
-                'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfToken,
+                ...(!multipart ? { 'Content-Type': 'application/json' } : {}), 'X-CSRF-Token': this.csrfToken,
             } : {}), ...extraHeaders },
-            ...(payload ? { body: JSON.stringify(payload) } : {}),
+            ...(payload ? { body: multipart ? payload : JSON.stringify(payload) } : {}),
         };
     }
 

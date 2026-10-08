@@ -8,6 +8,8 @@ generierte CMS-Oberfläche dient der Redaktion.
 
 Eine versionierte JSON-REST-API unter `/api/v1` ist der Ausgangsvorschlag.
 Auth-Endpunkte sind bereits implementiert und in [AUTH.md](AUTH.md) beschrieben.
+Website-Standardtitel, Favicon und Medien-Endpunkte sind in
+[GENERAL-MEDIA.md](GENERAL-MEDIA.md) dokumentiert; `GET /api/v1/general` ist implementiert.
 Die folgenden Inhaltsrouten und Payloads sind weiterhin Vorschläge.
 
 ## Vorgeschlagene Schnittstellen

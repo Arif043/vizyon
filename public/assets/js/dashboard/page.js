@@ -2,6 +2,7 @@ import { AuthApi } from '../auth/api.js';
 import { areaFromHash, renderArea } from './areas.js';
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js';
+import { GeneralSettings } from './general.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -9,6 +10,7 @@ export function startDashboard(root) {
     const get = id => root.querySelector(`#${id}`);
     const controller = new AbortController();
     const users = new UserManagement(get('user-management'), api, load);
+    const general = new GeneralSettings(get('general-settings'), api);
     let busy = false;
     let retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
@@ -16,6 +18,7 @@ export function startDashboard(root) {
     function guest() {
         state('dashboard-guest');
         get('user-management').hidden = true;
+        general.setAccess(false);
         get('logout').hidden = true;
         get('account-email').textContent = '';
     }
@@ -52,6 +55,8 @@ export function startDashboard(root) {
         get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;
         state('dashboard-content');
+        general.setAccess(data.user.admin);
+        if (areaFromHash(location.hash) === 'general') general.load();
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
     async function load() {
@@ -78,10 +83,12 @@ export function startDashboard(root) {
         if (location.hash !== hash) history.pushState(null, '', hash);
         renderArea(root, areaFromHash(hash), true);
         if (link.dataset.area === 'users' && !get('user-management').hidden) users.load();
+        if (link.dataset.area === 'general') general.load();
     }, { signal: controller.signal });
     const restoreArea = () => {
         renderArea(root, areaFromHash(location.hash), true);
         if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
+        if (areaFromHash(location.hash) === 'general') general.load();
     };
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });

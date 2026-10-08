@@ -135,6 +135,11 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 
 ## Asynchrone Zustände
 
+„Allgemein“ zeigt ein schmales, einspaltiges Formular mit Standardtitel und
+Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
+ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben
+unsichtbar. Upload und Speichern verwenden denselben normalen Lade-/Fehlerstatus.
+
 Die Benutzerverwaltung verwendet einen kompakten Kopfbereich: Benutzeranzahl
 und Zugangsinformation links, „Benutzer anlegen“ rechts (mobil mit Umbruch).
 Benutzerzeilen sind ein responsives Grid ohne dekorative Karten: ab Desktop
