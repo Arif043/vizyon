@@ -12,7 +12,7 @@ composer validate
 composer check-platform-reqs
 ```
 
-PHP ist mit `^8.1` als Basisanforderung angegeben; die tatsächlich notwendigen
+PHP ist mit `^8.4` als Basisanforderung angegeben; die tatsächlich notwendigen
 Versionen und Erweiterungen ergeben sich zusätzlich aus den gesperrten Paketen.
 Die Erstinstallation wurde mit PHP 8.5 durchgeführt.
 
@@ -21,10 +21,11 @@ Die Erstinstallation wurde mit PHP 8.5 durchgeführt.
 - `slim/slim`: HTTP-Framework.
 - `slim/psr7`: PSR-7-Nachrichten und Request-Erstellung für Slim.
 - `doctrine/orm`: ORM einschließlich transitiver Doctrine-DBAL-Abhängigkeit.
+- `doctrine/migrations`: Schemaänderungen für die MySQL-Datenbank.
 - `league/container`: PSR-11-DI mit ausdrücklich registrierten Abhängigkeiten.
 - `App\` wird über PSR-4 auf `src/` abgebildet.
 
-Die zwingenden transitiven Symfony-Abhängigkeiten von Doctrine ORM sind
+Die benötigten transitiven Symfony-Abhängigkeiten der Doctrine-Pakete sind
 ausdrücklich genehmigt. Diese Ausnahme ersetzt nicht die Vorgabe, Anwendungscode
 mit Slim, Doctrine und MVC aufzubauen.
 
@@ -33,6 +34,7 @@ mit Slim, Doctrine und MVC aufzubauen.
 ```sh
 composer start
 composer test:bootstrap
+composer test:auth
 ```
 
 `composer start` startet den Entwicklungsserver auf `http://127.0.0.1:8080`.
@@ -46,7 +48,9 @@ werden derzeit nicht automatisch geladen.
 
 - `public/index.php`: Frontcontroller; lädt Bootstrap und startet Slim.
 - `bootstrap.php`: Composer-Autoloading, DI, App, Routen und Middleware.
-- `config/container.php`: gemeinsame Dienste und Constructor-Injection.
+- `config/container.php`: gemeinsame Dienste und Einbindung der Feature-DI.
+- `src/Feature/<Feature>/dependencies.php` / `routes.php`: lokale DI und Routen.
+- `src/Shared/`: gemeinsame HTTP- und Doctrine-Infrastruktur.
 - `config/routes.php` / `config/middleware.php`: getrennte HTTP-Konfiguration.
 - `config/settings.php`: `APP_DEBUG` und optional `APP_BASE_PATH` (z. B. `/cms`).
 - `public/router.php`: Asset- und Anwendungsrouting für den PHP-Entwicklungsserver.
@@ -60,15 +64,17 @@ darf nicht als DocumentRoot verwendet werden.
 
 Slim verarbeitet JSON-/Formularbodies und gibt Routingfehler als JSON aus.
 Die Fehler-Middleware wird zuletzt hinzugefügt, damit sie Routing und
-Body-Parsing umschließt. Das fachliche API-Fehlerformat aus `API.md` bleibt
-ein geplanter Vertrag und ist noch nicht implementiert.
+Body-Parsing umschließt. Erwartete Auth-Fehler verwenden bereits `error.code`
+und `error.message`; allgemeine Routingfehler verwenden weiterhin Slims Format.
+
+MySQL wird über `DATABASE_URL` konfiguriert und bei Bedarf durch Doctrine ORM
+verbunden. Schemaänderungen laufen mit `composer migrate`. Einrichtung und
+Auth-Endpunkte sind in [AUTH.md](AUTH.md) dokumentiert.
 
 ## Noch nicht eingerichtet
 
-Eine Datenbankverbindung und ein Testframework sind noch nicht implementiert.
-Doctrine ist installiert, aber noch nicht mit
-einer Datenbank verbunden. Datenbank und Template-Engine bleiben offene
-Entscheidungen. Doctrine Migrations und ein PSR-6-Cache werden bei der
-entsprechenden Einrichtung gesondert ergänzt.
+Eine tatsächliche Entwicklungsdatenbank samt Zugangsdaten muss noch bereitgestellt
+werden. Template-Engine, PHPUnit und ein PSR-6-Cache sind noch nicht eingerichtet.
+Die vorhandenen ausführbaren Tests benötigen kein zusätzliches Testframework.
 
 Die Lizenz des Projekts ist noch nicht festgelegt; Composer weist darauf hin.

@@ -2,23 +2,31 @@
 
 ## Technische Grundlage
 
-PHP 8.x und Slim bilden das Backend. Doctrine ORM übernimmt die Datenhaltung,
+PHP ab 8.4 und Slim bilden das Backend. MySQL ist die Datenbank.
+Doctrine ORM übernimmt die Datenhaltung,
 Doctrine Migrations die Schemaänderungen. Die Anwendung folgt strikt MVC mit
 einer zusätzlichen Serviceschicht. Anwendungscode verwendet keine Symfony- oder
 Laravel-Komponenten. Als ausdrücklich genehmigte Ausnahme werden die von
-Doctrine ORM zwingend benötigten transitiven Symfony-Abhängigkeiten installiert.
+Doctrine-Paketen benötigten transitiven Symfony-Abhängigkeiten installiert.
 HTML, CSS und modulares Vanilla JavaScript bilden die CMS-Oberfläche.
 
 ## Verantwortlichkeiten
 
 | Bereich | Aufgabe | Vorgesehener Ort |
 | --- | --- | --- |
-| Model | Entities, Repositories und Value Objects | `src/Model/` |
-| Controller | HTTP-Eingaben entgegennehmen, Dienste aufrufen, Antworten erzeugen | `src/Controller/` |
-| Service | Geschäftsregeln, Berechtigungen, Veröffentlichung und Transaktionen | `src/Service/` |
-| View | Konfigurierte Felder zugänglich darstellen | `templates/` |
+| Model | Entities, Repositories und Value Objects | `src/Feature/<Feature>/Model/` |
+| Controller | HTTP-Eingaben entgegennehmen, Dienste aufrufen, Antworten erzeugen | `src/Feature/<Feature>/Controller/` |
+| Service | Geschäftsregeln, Berechtigungen, Veröffentlichung und Transaktionen | `src/Feature/<Feature>/Service/` |
+| View | Konfigurierte Felder zugänglich darstellen | `templates/<feature>/` |
 | Konfiguration | Container, Routing und Middleware | `config/` |
 | Assets | Zentrales Theme und JavaScript-Module | `public/assets/` |
+
+Das Projekt ist Feature First organisiert: `Auth` kapselt Authentifizierung und
+die erste Benutzeranlage; `System` enthält Statusrouten. Jedes Feature registriert
+seine Routen und DI-Abhängigkeiten lokal. Gemeinsame HTTP- und Doctrine-Infrastruktur
+liegt in `src/Shared/`; fachliche Regeln bleiben im jeweiligen Feature.
+MVC gilt innerhalb der Features weiterhin. Die ursprünglich flachen Pfade
+in `AGENTS.md` wurden durch die ausdrückliche Feature-First-Vorgabe ersetzt.
 
 Controller enthalten keine Geschäftslogik. Repositories kapseln Abfragen über
 DQL oder QueryBuilder. Abhängigkeiten werden über Konstruktoren injiziert und

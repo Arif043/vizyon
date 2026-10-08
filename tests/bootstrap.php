@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Controller\StatusController;
-use App\Http\JsonResponder;
+use App\Feature\System\Controller\StatusController;
+use App\Shared\Http\JsonResponder;
 use Psr\Container\ContainerInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
 

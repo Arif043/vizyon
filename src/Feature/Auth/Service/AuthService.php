@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Feature\Auth\Service;
+
+use App\Feature\Auth\Model\Credentials;
+use App\Feature\Auth\Model\User;
+use App\Feature\Auth\Model\UserRepository;
+use App\Shared\Http\ApiException;
+use Doctrine\ORM\EntityManagerInterface;
+
+/** Verifies credentials and manages authenticated session identity. */
+final class AuthService
+{
+    /** Receives ORM persistence and session/password collaborators. */
+    public function __construct(
+        private UserRepository $users,
+        private PasswordHasher $passwords,
+        private SessionStore $session,
+        private EntityManagerInterface $manager,
+    ) {
+    }
+
+    /** Authenticates an active user and rotates the session on success. */
+    public function login(Credentials $credentials): User
+    {
+        $user = $this->users->findByEmail($credentials->email);
+        $valid = $this->passwords->verify($credentials->password, $user?->getPasswordHash());
+        if (!$valid || !$user?->isActive()) {
+            throw new ApiException(401, 'invalid_login', 'E-Mail oder Passwort ist ungültig.');
+        }
+        if ($this->passwords->needsRehash($user->getPasswordHash())) {
+            $user->changePasswordHash($this->passwords->hash($credentials->password));
+            $this->manager->flush();
+        }
+        $this->session->regenerate();
+        $this->session->set('user_id', $user->getId());
+        $this->session->set('csrf_token', bin2hex(random_bytes(32)));
+        $this->session->set('last_activity', time());
+
+        return $user;
+    }
+
+    /** Re-checks the identity and permissions from the database on every request. */
+    public function currentUser(): ?User
+    {
+        $id = $this->session->get('user_id');
+        if (is_int($id) && (int) $this->session->get('last_activity') < time() - 1800) {
+            $this->session->clear();
+
+            return null;
+        }
+        $user = is_int($id) ? $this->users->findUser($id) : null;
+        if ($user?->isActive()) {
+            $this->session->set('last_activity', time());
+        }
+
+        return $user?->isActive() ? $user : null;
+    }
+
+    /** Requires a valid identity instead of trusting session role claims. */
+    public function requireUser(): User
+    {
+        return $this->currentUser() ?? throw new ApiException(401, 'login_required', 'Bitte zuerst anmelden.');
+    }
+
+    /** Returns or creates the current session's CSRF token. */
+    public function csrfToken(): string
+    {
+        $token = $this->session->get('csrf_token');
+        if (!is_string($token)) {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('csrf_token', $token);
+        }
+
+        return $token;
+    }
+
+    /** Removes authentication and creates a fresh anonymous CSRF token. */
+    public function logout(): void
+    {
+        $this->session->clear();
+        $this->csrfToken();
+    }
+}

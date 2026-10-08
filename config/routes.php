@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Controller\StatusController;
 use Slim\App;
 
 return static function (App $app): void {
-    $app->get('/', StatusController::class)->setName('status');
-    $app->get('/health', StatusController::class)->setName('health');
+    (require dirname(__DIR__) . '/src/Feature/System/routes.php')($app);
+    (require dirname(__DIR__) . '/src/Feature/Auth/routes.php')($app);
 };

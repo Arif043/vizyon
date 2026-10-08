@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Feature\Auth\Controller\AuthController;
+use App\Feature\Auth\Controller\UserController;
+use App\Feature\Auth\Middleware\CsrfMiddleware;
+use App\Feature\Auth\Middleware\RateLimitMiddleware;
+use App\Feature\Auth\Middleware\RequireAdminMiddleware;
+use App\Feature\Auth\Middleware\SessionMiddleware;
+use App\Shared\Http\ApiExceptionMiddleware;
+use Slim\App;
+use Slim\Routing\RouteCollectorProxy;
+
+return static function (App $app): void {
+    $app->group('/api/v1/auth', function (RouteCollectorProxy $group): void {
+        $group->get('/session', [AuthController::class, 'session']);
+        $group->post('/setup', [AuthController::class, 'setup'])->add(RateLimitMiddleware::class);
+        $group->post('/login', [AuthController::class, 'login'])->add(RateLimitMiddleware::class);
+        $group->post('/logout', [AuthController::class, 'logout']);
+    })->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+
+    $app->group('/api/v1/admin', function (RouteCollectorProxy $group): void {
+        $group->post('/users', [UserController::class, 'create']);
+    })->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)
+        ->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+};

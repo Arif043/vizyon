@@ -7,8 +7,8 @@ deren Typ- und Elementschlüssel eigenen Darstellungskomponenten zu. Die
 generierte CMS-Oberfläche dient der Redaktion.
 
 Eine versionierte JSON-REST-API unter `/api/v1` ist der Ausgangsvorschlag.
-Routen, Authentifizierung und Payloads sind noch nicht implementiert oder
-abschließend entschieden.
+Auth-Endpunkte sind bereits implementiert und in [AUTH.md](AUTH.md) beschrieben.
+Die folgenden Inhaltsrouten und Payloads sind weiterhin Vorschläge.
 
 ## Vorgeschlagene Schnittstellen
 
