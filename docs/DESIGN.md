@@ -1,0 +1,157 @@
+# Designsystem – Rot & Weiß
+
+## Gestaltungsziel
+
+Vizyon verwendet ein klares, helles Rot-Weiß-Theme. Weiß dominiert die Flächen;
+Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
+Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit. Komponenten
+verwenden einheitliche Formen und zurückhaltende Dekoration.
+
+Diese Datei ist die verbindliche Grundlage für neue Oberflächen. Die folgenden
+Tokens werden bei der Frontend-Implementierung zentral in
+`public/assets/css/theme.css` definiert. Keine Inline-Styles oder individuellen
+Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
+
+## Zentrale Tokens
+
+```css
+:root {
+    /* Farben */
+    --color-primary: #b91c1c;
+    --color-primary-hover: #991b1b;
+    --color-primary-active: #7f1d1d;
+    --color-on-primary: #ffffff;
+    --color-background: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f9fafb;
+    --color-primary-soft: #fef2f2;
+    --color-text: #18181b;
+    --color-text-muted: #52525b;
+    --color-border: #e4e4e7;
+    --color-control-border: #71717a;
+    --color-focus: #991b1b;
+    --color-error: #991b1b;
+    --color-error-surface: #fef2f2;
+    --color-success: #166534;
+    --color-success-surface: #f0fdf4;
+    --color-warning: #854d0e;
+    --color-warning-surface: #fefce8;
+    --color-disabled-surface: #e4e4e7;
+    --color-disabled-text: #52525b;
+
+    /* Typografie */
+    --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-size-small: 0.875rem;
+    --font-size-body: 1rem;
+    --font-size-lead: 1.125rem;
+    --font-size-h3: 1.25rem;
+    --font-size-h2: 1.5rem;
+    --font-size-h1: clamp(2rem, 5vw, 3rem);
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-bold: 700;
+    --line-height-body: 1.6;
+    --line-height-heading: 1.2;
+
+    /* Abstände */
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+
+    /* Formen, Layout und Bewegung */
+    --radius-control: 0.5rem;
+    --radius-card: 0.75rem;
+    --border-width: 1px;
+    --focus-width: 3px;
+    --focus-offset: 3px;
+    --touch-target: 3rem;
+    --container-max: 75rem;
+    --text-max: 65ch;
+    --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
+    --duration-fast: 150ms;
+    --duration-normal: 200ms;
+    --ease-standard: ease-out;
+}
+```
+
+## Farben und Typografie
+
+- Primäre Buttons: `--color-primary` mit `--color-on-primary`.
+- Links: Primärrot und Unterstreichung; aktive Navigation zusätzlich durch Form
+  oder Markierung kenntlich machen.
+- Fließtext: `--color-text`, mindestens `--font-size-body`. Sekundäre Texte:
+  `--color-text-muted`. Kleine Schrift nur für ergänzende Informationen.
+- Überschriften: gleiche Schriftfamilie, Gewicht `--font-weight-bold`.
+- Fehler, Erfolg und Warnung immer mit verständlichem Text ausgeben. Grün und
+  Gelb sind ausschließlich semantische Statusfarben; das Haupttheme bleibt Rot-Weiß.
+- Textkontrast mindestens 4,5:1, für große Schrift mindestens 3:1. Weiß auf dem
+  Primärrot erreicht etwa 6,5:1. Relevante Bedienkonturen mindestens 3:1;
+  `--color-border` dient nur zur dekorativen Trennung.
+
+## Layout und Responsivität
+
+Mobile zuerst entwickeln. Jede Seite enthält den Viewport-Meta-Tag.
+Seitenabstände betragen `--space-4`, ab Tablet `--space-6`, ab Desktop
+`--space-8`. Der Inhaltscontainer ist zentriert und durch `--container-max`
+begrenzt; Fließtext durch `--text-max`.
+
+Media Queries verwenden `min-width: 48rem` für Tablet und `min-width: 64rem`
+für Desktop. CSS-Variablen sind in Media-Query-Bedingungen nicht verwendbar;
+diese beiden Werte bleiben zentral in der Layout-Datei.
+Flexbox und Grid passen Inhalte fluid an. Flex-/Grid-Kinder erhalten bei Bedarf
+`min-width: 0`, Bilder `max-width: 100%` und Texte `overflow-wrap: anywhere`.
+Keine horizontale Seitenüberläufe. Breite Tabellen erhalten einen eigenen
+beschrifteten, per Tastatur bedienbaren Scrollbereich.
+
+## Komponenten
+
+- **Buttons:** mindestens 48 × 48 CSS-Pixel, Abstand `--space-2` zwischen
+  benachbarten Zielen. Primäraktion rot; sekundäre Aktion weiß mit roter Schrift
+  und roter Kontur. Hover und Aktiv verwenden die jeweiligen Farbtokens.
+- **Formulare:** sichtbare, verknüpfte Labels oberhalb der Felder. Eingaben
+  mindestens `--touch-target` hoch; Innenabstände aus der Abstandsskala.
+  Fehler am Feld mit `aria-describedby` und `aria-invalid` verbinden.
+- **Karten:** weiße Fläche, `--radius-card`, dezente Kontur, Innenabstand
+  `--space-6`. Schatten nur bei notwendiger visueller Abhebung.
+- **Navigation:** semantisches `nav`, aktive Seite mit `aria-current="page"`.
+  Mobile Menüs über einen Button mit `aria-expanded` und `aria-controls` öffnen.
+- **Dialoge:** zugänglicher Name, Fokus beim Öffnen hineinsetzen, innerhalb
+  halten und beim Schließen zurückgeben. Escape schließt abbrechbare Dialoge.
+
+## Asynchrone Zustände
+
+Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
+
+| Zustand | Darstellung und Verhalten |
+| --- | --- |
+| Laden | Sofort „Wird geladen …“ oder Skeleton anzeigen; Region mit `aria-busy` markieren und doppelte Aktionen verhindern. |
+| Fehler | Verständliche Meldung und Button „Erneut versuchen“; vorhandene Eingaben erhalten. |
+| Leer | Ursache oder Kontext erklären und eine passende Aktion anbieten, etwa „Ersten Eintrag erstellen“. |
+| Erfolg | Daten rendern, Ladeanzeige entfernen und `aria-busy` zurücksetzen; Speichern sichtbar bestätigen. |
+
+Statusmeldungen über `role="status"`, dringende Fehler über `role="alert"`
+ankündigen. Fokus bei Aktualisierungen erhalten.
+
+## Barrierefreiheit und Bewegung
+
+Alle Funktionen sind per Tastatur bedienbar. `:focus-visible` erhält eine Kontur
+mit `--color-focus`, `--focus-width` und `--focus-offset`; sie darf weder
+entfernt noch verdeckt werden. Semantische Elemente, logische Überschriften,
+Skip-Link und aussagekräftige Bildalternativen verwenden; dekorative Bilder
+bekommen leeres `alt`, reine Icon-Buttons einen zugänglichen Namen.
+
+Animationen nutzen ausschließlich `transform` und `opacity`. Keine
+`transition: all`. Bei `prefers-reduced-motion: reduce` entfallen dekorative
+Animationen und sanftes Scrollen. Statusfeedback bleibt sichtbar.
+
+## Prüfung vor Freigabe
+
+Bei 320, 375, 768, 1024 und 1440 CSS-Pixeln sowie 200 % Textvergrößerung prüfen:
+Lesbarkeit, Umbruch, Touch-Ziele, sichtbaren Fokus und alle vier Datenzustände.
+Kontraste jeder tatsächlich verwendeten Farbkombination kontrollieren.
