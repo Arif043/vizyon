@@ -5,8 +5,8 @@
 Die Config definiert nahezu alle editierbaren Inhalte, Labels und Regeln.
 Das CMS erzeugt Eingabemasken; das Website-Frontend bestimmt das HTML.
 Definitionen liegen in der versionierten Datei, Werte in der Datenbank.
-Standardtitel, Favicon und allgemeines SEO bleiben fest eingebaut und stehen
-nicht in der Config. Ihre Werte bleiben im CMS editierbar.
+Standardtitel, Favicon, allgemeines SEO sowie Social-Media-Profile und Sprache/
+Darstellung sind feste CMS-Funktionen außerhalb der Config; ihre Werte sind editierbar.
 
 Dieses Dokument legt das Ziel-Format v1 fest; der Interpreter ist noch nicht
 implementiert. Die allgemeine SEO-Maske und ihre API bleiben unabhängig von
@@ -30,7 +30,8 @@ Keine weiteren Root-Schlüssel. `pages` und `sections` sind keine separaten
 Root-Bereiche mehr. Leere Maps sind erlaubt. Technische Schlüssel folgen
 `^[a-z][a-z0-9_]*$` und bleiben stabil; Labels dürfen sich ändern.
 Schlüssel sind höchstens 80 Zeichen, Labels 1–200 Zeichen und nicht nur Leerraum.
-`general.default_title`, `general.favicon` und `general.seo` sind reserviert.
+Reserviert unter `general`: `default_title`, `favicon`, `seo`, `social_profiles`
+und `presentation`; siehe [feste globale Vorgaben](GENERAL-PREFERENCES.md).
 
 ```text
 content.<pageKey>

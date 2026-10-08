@@ -10,7 +10,8 @@ Das angebundene Frontend bestimmt die öffentliche Darstellung.
 ## Grundprinzipien
 
 - Die Konfiguration ist die maßgebliche Quelle für bearbeitbare Strukturen;
-  Standardtitel, Favicon und allgemeines SEO sind fest eingebaute Ausnahmen.
+  Standardtitel, Favicon, allgemeines SEO, Social-Media-Profile sowie Sprache/
+  Darstellung sind feste Ausnahmen; die beiden letzten Bereiche sind noch geplant.
 - Inhalte werden als Daten gespeichert und unabhängig vom Frontend ausgeliefert.
 - Das CMS erzeugt passende Eingabemasken aus Feldtypen und Regeln.
 - Jede Schreiboperation prüft Struktur, Werte und Berechtigungen serverseitig.
@@ -23,7 +24,7 @@ Die folgenden Funktionen sind vorgesehen. Detailregeln sind zunächst Vorschläg
 | Modul | Verantwortung | Vorgeschlagener Kernumfang |
 | --- | --- | --- |
 | Benutzer/Gruppen | Identität und Zugriff | Benutzer verwalten, deaktivieren und Gruppen zuordnen; Rechte über Gruppen vergeben |
-| Allgemein | Websiteweite Werte | Fester Standardtitel/Favicon und allgemeines SEO plus konfigurierte zusätzliche Elemente |
+| Allgemein | Websiteweite Werte | Feste Website-Basis, SEO, Social-Profile und Sprache/Darstellung plus konfigurierte zusätzliche Elemente |
 | Seiten | Dauerhafte Website-Inhalte | Konfigurierte Seiten, Titel, SEO und zugeordnete Sections bearbeiten |
 | Beiträge mit Kommentaren | Inhalte innerhalb eines Seitenthemas | Beiträge einer Seite im Texteditor bearbeiten; zugehörige Kommentare darunter anzeigen und moderieren |
 | Statistik | Nutzung und redaktionelle Übersicht | Kennzahlen mit Zeitraum, Definition und Datenquelle anzeigen |

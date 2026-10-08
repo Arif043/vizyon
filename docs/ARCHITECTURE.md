@@ -46,7 +46,8 @@ die ausgelieferten Inhalte mit eigenen Komponenten. Stabile Seiten-,
 Section- und Elementschlüssel verbinden beide Seiten; Labels sind
 ausschließlich Anzeige. `general` definiert globale Elemente; `content` enthält
 Seiten mit `sections`, deren `elements` rekursiv Container enthalten können.
-Standardtitel/Favicon und allgemeines SEO bleiben feste Systemfunktionen,
+Standardtitel/Favicon, allgemeines SEO, Social-Profile und Sprache/Darstellung
+bleiben feste Systemfunktionen,
 unabhängig von konfigurierten Elementen. Seitenspezifisches SEO ist konfigurierbar.
 Die UI folgt der Hierarchie aus [NAVIGATION.md](NAVIGATION.md).
 

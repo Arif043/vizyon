@@ -7,7 +7,7 @@
   "properties": {
     "schemaVersion": { "const": 1 },
     "revision": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
-    "general": { "$ref": "#/$defs/elements", "propertyNames": { "not": { "enum": ["default_title", "favicon", "seo"] } } },
+    "general": { "$ref": "#/$defs/elements", "propertyNames": { "not": { "enum": ["default_title", "favicon", "seo", "social_profiles", "presentation"] } } },
     "content": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/page" } }
   },
   "$defs": {

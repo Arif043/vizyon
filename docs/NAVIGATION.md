@@ -7,11 +7,14 @@ Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
 `/#general`, `/#pages`, `/#statistics`, `/#users`, `/#settings`.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
 Standardtitel/Favicon, allgemeines SEO und Benutzerverwaltung sind implementiert;
-dynamische Inhaltspflege und die folgenden Detailseiten sind Zielverhalten.
+Social-Media-Profile, Sprache/Darstellung, dynamische Inhaltspflege und die
+folgenden Detailseiten sind Zielverhalten.
 
 ```text
 Allgemein
 ├── Standardtitel, Favicon und allgemeines SEO – fest eingebaut
+├── Social-Media-Profile – feste Funktion, geplant
+├── Sprache und Darstellung – feste Funktion, geplant
 └── general-Elemente und Container – aus der Config
 Seiten
 └── Seitendetail [PageNavigation]
@@ -26,7 +29,9 @@ Seiten
 
 ## Allgemein
 
-Die feste Website-Basis enthält Standardtitel, Favicon und allgemeines SEO. Weitere
+Die feste Website-Basis enthält Standardtitel, Favicon, allgemeines SEO sowie
+Social-Media-Profile und Sprache/Darstellung. Die beiden neuen Bereiche sind in
+[GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) beschrieben. Weitere
 Eingaben stammen aus `general`, einschließlich Labels und Hilfetexten.
 Kontaktdaten, Öffnungszeiten und Website-Farben sind mögliche Definitionen,
 keine automatisch vorhandenen Formulare. Das CMS selbst bleibt Rot/Weiß.

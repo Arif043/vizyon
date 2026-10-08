@@ -35,6 +35,9 @@ Für allgemeine Werte entspricht beispielsweise `data.elements.contact` dem
 Config-Container `general.contact`. Die festen `seo`-/`headTags`-Felder und
 `POST /api/v1/admin/general/seo` bleiben unabhängig von diesen Elementen bestehen.
 Allgemeines SEO wird nicht in Config-Container überführt.
+Die geplanten festen Erweiterungen `socialProfiles` und `presentation` stehen
+ebenfalls außerhalb von `data.elements`; Vertrag und Status siehe
+[GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md).
 
 ## Rekursives Werteformat
 
