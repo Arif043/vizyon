@@ -1,0 +1,82 @@
+# Architektur
+
+## Technische Grundlage
+
+PHP 8.x und Slim bilden das Backend. Doctrine ORM übernimmt die Datenhaltung,
+Doctrine Migrations die Schemaänderungen. Die Anwendung folgt strikt MVC mit
+einer zusätzlichen Serviceschicht. Symfony- und Laravel-Komponenten werden nicht
+eingesetzt. HTML, CSS und modulares Vanilla JavaScript bilden die CMS-Oberfläche.
+
+## Verantwortlichkeiten
+
+| Bereich | Aufgabe | Vorgesehener Ort |
+| --- | --- | --- |
+| Model | Entities, Repositories und Value Objects | `src/Model/` |
+| Controller | HTTP-Eingaben entgegennehmen, Dienste aufrufen, Antworten erzeugen | `src/Controller/` |
+| Service | Geschäftsregeln, Berechtigungen, Veröffentlichung und Transaktionen | `src/Service/` |
+| View | Konfigurierte Felder zugänglich darstellen | `templates/` |
+| Konfiguration | Container, Routing und Middleware | `config/` |
+| Assets | Zentrales Theme und JavaScript-Module | `public/assets/` |
+
+Controller enthalten keine Geschäftslogik. Repositories kapseln Abfragen über
+DQL oder QueryBuilder. Abhängigkeiten werden über Konstruktoren injiziert und
+im Slim-Container registriert. Middleware übernimmt Authentifizierung, Logging
+und bei Bedarf CORS; fachliche Rechte werden auch in Diensten geprüft.
+
+## Konfiguration als Strukturquelle
+
+Ein Konfigurationsdienst liest und validiert die Strukturdatei. Er erzeugt eine
+unveränderliche, versionierte interne Definition, die Formulardarstellung und
+Inhaltsvalidierung gemeinsam nutzen. Ein Renderer ordnet bekannte Feldtypen
+vordefinierten Templates zu. Konfiguration enthält keinen ausführbaren PHP-
+oder JavaScript-Code und lädt keine beliebigen Template-Dateien.
+
+Das CMS rendert redaktionelle Strukturen. Das öffentliche Frontend rendert
+die ausgelieferten Inhalte mit eigenen Komponenten. Stabile Typ- und
+Elementschlüssel verbinden beide Seiten; Labels sind ausschließlich Anzeige.
+
+## Vorgeschlagenes Datenmodell
+
+- `User`, `Group` und Gruppenzuordnungen bilden Identität und Rechte ab.
+- `ContentEntry` trägt Typ, Slug und redaktionelle Metadaten. Entwurf und
+  veröffentlichte Fassung liegen in getrennten `ContentVersion`-Datensätzen.
+- Eine Inhaltsversion speichert konfigurierte Feldwerte als Doctrine-JSON-Feld
+  und referenziert die zugehörige Konfigurationsversion.
+- `Comment` referenziert einen Beitrag und besitzt einen eigenen Moderationsstatus.
+- Glossar und FAQ können Inhaltsarten nutzen; fachliche Eindeutigkeit und
+  Ordnung werden durch eigene Dienste sichergestellt.
+- Statistik erhält ein getrenntes Lesemodell, sobald Kennzahlen definiert sind.
+
+Das Modell ist vorläufig. Häufig gefilterte, sortierte oder referenzierte Werte
+sollten gezielt relational modelliert und indexiert werden; flexible JSON-Felder
+ersetzen keine belastbaren Abfrage- und Integritätsregeln.
+
+## Konsistenz und Änderungen
+
+Mehrere zusammengehörige Schreiboperationen laufen in Doctrine-Transaktionen.
+Eine Versionsnummer verhindert, dass konkurrierende Bearbeitungen unbemerkt
+überschrieben werden. Veröffentlichung übernimmt eine validierte Fassung atomar.
+
+Strukturänderungen und Datenbankmigrationen sind unterschiedliche Vorgänge.
+Neue Felddefinitionen ändern nicht automatisch Datenbanktabellen. Entfernen,
+Umbenennen oder Ändern eines Feldtyps erfordert einen expliziten Plan für
+bestehende Daten. Die aktive Definition wird erst nach erfolgreicher Prüfung
+und notwendiger Inhaltsmigration ersetzt.
+
+## Sicherheitsgrenzen
+
+Rechte gelten standardmäßig als verweigert und werden für jede Operation
+geprüft. Frontend-Lesezugriffe erhalten nur freigegebene Inhalte. Vorschau und
+Administration benötigen getrennte Berechtigungen. Passwörter werden gehasht,
+Geheimnisse außerhalb der Strukturdatei verwaltet.
+
+Templates escapen Text; Rich Text benötigt eine serverseitige Bereinigung mit
+explizit erlaubten Elementen. Cookiebasierte Schreibzugriffe benötigen CSRF-
+Schutz. Kommentarannahme und Anmeldung erhalten passende Rate Limits.
+
+## Verifikation
+
+Unit-Tests prüfen Konfigurationsregeln und Geschäftsabläufe. Integrationstests
+prüfen Doctrine-Persistenz, Migrationen, Veröffentlichung und Konflikte.
+HTTP-Tests prüfen Berechtigungen, Validierungsfehler und die Trennung zwischen
+öffentlichen Daten und Entwürfen. PHPUnit ist der vorgeschlagene Teststandard.
