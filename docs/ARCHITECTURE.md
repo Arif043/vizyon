@@ -4,8 +4,10 @@
 
 PHP 8.x und Slim bilden das Backend. Doctrine ORM übernimmt die Datenhaltung,
 Doctrine Migrations die Schemaänderungen. Die Anwendung folgt strikt MVC mit
-einer zusätzlichen Serviceschicht. Symfony- und Laravel-Komponenten werden nicht
-eingesetzt. HTML, CSS und modulares Vanilla JavaScript bilden die CMS-Oberfläche.
+einer zusätzlichen Serviceschicht. Anwendungscode verwendet keine Symfony- oder
+Laravel-Komponenten. Als ausdrücklich genehmigte Ausnahme werden die von
+Doctrine ORM zwingend benötigten transitiven Symfony-Abhängigkeiten installiert.
+HTML, CSS und modulares Vanilla JavaScript bilden die CMS-Oberfläche.
 
 ## Verantwortlichkeiten
 
