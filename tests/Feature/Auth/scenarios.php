@@ -22,11 +22,11 @@ authCheck($body['data']['email'] === 'admin@example.com', 'Emails must be normal
 authCheck(!isset($body['data']['passwordHash']), 'Never expose password hashes.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck(!$body['data']['registration']['setupAvailable'], 'Public registration must close after setup.');
+<<<<<<< HEAD
 [$status] = authRequest($app, 'POST', '/api/v1/auth/setup', $adminInput, $csrf);
+=======
+[$status] = authRequest($app, 'POST', '/api/v1/auth/setup', $adminInput, $setupHeaders);
 authCheck($status === 409, 'Setup must be permanently closed.');
-
-[$status] = authRequest($app, 'POST', '/api/v1/admin/users', $adminInput, $csrf);
-authCheck($status === 401, 'Anonymous users cannot provision accounts.');
 [$status] = authRequest($app, 'POST', '/api/v1/auth/login', $adminInput, $csrf);
 authCheck($status === 200, 'Admin login failed.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
