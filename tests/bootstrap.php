@@ -23,15 +23,24 @@ check($container->get(JsonResponder::class) === $container->get(JsonResponder::c
 
 $factory = new ServerRequestFactory();
 $prefix = $app->getBasePath();
-foreach (['/', '/login', '/register'] as $path) {
+foreach (['/login', '/register'] as $path) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
     check($response->getStatusCode() === 200, 'Auth page must render without a configured database.');
     check(str_contains($response->getHeaderLine('Content-Type'), 'text/html'), 'Auth pages must return HTML.');
     $html = (string) $response->getBody();
     check(str_contains($html, 'data-auth-page'), 'Auth page must include its feature entrypoint.');
-    check(str_contains($html, $prefix . '/assets/js/auth/page.js'), 'Assets must respect the base path.');
+    check(str_contains($html, $prefix . '/assets/js/auth/bootstrap.js'), 'Assets must respect the base path.');
     check(!str_contains($html, 'style="'), 'Templates must not contain inline styles.');
     check(!str_contains($html, 'id="setup-field"'), 'Auth pages must not render a deployment-secret field.');
+}
+$home = $app->handle($factory->createServerRequest('GET', $prefix . '/'));
+check($home->getStatusCode() === 200, 'CMS shell must render independently of database availability.');
+$html = (string) $home->getBody();
+check(str_contains($html, 'data-dashboard'), 'Root must serve the CMS homepage.');
+check(str_contains($html, $prefix . '/assets/js/dashboard/bootstrap.js'), 'CMS assets must respect the base path.');
+check(!str_contains($html, 'style="'), 'CMS must use centralized styles.');
+foreach (['general', 'pages', 'statistics', 'users', 'settings'] as $area) {
+    check(str_contains($html, 'data-panel="' . $area . '"'), 'Missing CMS area: ' . $area);
 }
 foreach (['/health'] as $path) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));

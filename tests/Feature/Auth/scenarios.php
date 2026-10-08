@@ -11,6 +11,8 @@ authCheck($status === 200 && $body['data']['user'] === null, 'Session should sta
 authCheck($body['data']['registration'] === ['setupAvailable' => true], 'First-admin registration must be available without additional configuration.');
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 $adminInput = ['email' => 'ADMIN@example.com', 'password' => 'correct-password-123'];
+[$status] = authRequest($app, 'GET', '/api/v1/dashboard');
+authCheck($status === 401, 'Dashboard data must require authentication.');
 
 [$status] = authRequest($app, 'POST', '/api/v1/auth/setup', $adminInput);
 authCheck($status === 403, 'Setup requires CSRF protection.');
@@ -22,13 +24,12 @@ authCheck($body['data']['email'] === 'admin@example.com', 'Emails must be normal
 authCheck(!isset($body['data']['passwordHash']), 'Never expose password hashes.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck(!$body['data']['registration']['setupAvailable'], 'Public registration must close after setup.');
-<<<<<<< HEAD
 [$status] = authRequest($app, 'POST', '/api/v1/auth/setup', $adminInput, $csrf);
-=======
-[$status] = authRequest($app, 'POST', '/api/v1/auth/setup', $adminInput, $setupHeaders);
 authCheck($status === 409, 'Setup must be permanently closed.');
 [$status] = authRequest($app, 'POST', '/api/v1/auth/login', $adminInput, $csrf);
 authCheck($status === 200, 'Admin login failed.');
+[$status, $dashboard] = authRequest($app, 'GET', '/api/v1/dashboard');
+authCheck($status === 200 && $dashboard['data']['userCount'] === 1, 'Admin overview must show real ORM account counts.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck($body['data']['user']['admin'] === true && $session->rotations === 1, 'Session must rotate on login.');
 $freshCsrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
@@ -50,6 +51,8 @@ authCheck($status === 401, 'Wrong passwords must fail.');
 authCheck($status === 401 && $known === $unknown, 'Login errors must not reveal existing emails.');
 [$status, $body] = authRequest($app, 'POST', '/api/v1/auth/login', $regularInput, $csrf);
 authCheck($status === 200, 'Regular user login failed.');
+[$status, $dashboard] = authRequest($app, 'GET', '/api/v1/dashboard');
+authCheck($status === 200 && $dashboard['data']['userCount'] === null, 'Regular users must not see installation account counts.');
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 [$status] = authRequest($app, 'POST', '/api/v1/admin/users', $adminInput, $csrf);
 authCheck($status === 403, 'Regular users must not access admin endpoints.');

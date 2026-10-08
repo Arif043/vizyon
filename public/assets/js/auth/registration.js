@@ -22,5 +22,5 @@ function registrationForm(view, setup) {
 
 export function signedIn(view, user) {
     view.success('Du bist angemeldet.', `Dein Zugang: ${user.email}`,
-        user.admin ? ['create-user-link', 'logout-button'] : ['logout-button']);
+        user.admin ? ['open-cms', 'create-user-link', 'logout-button'] : ['open-cms', 'logout-button']);
 }

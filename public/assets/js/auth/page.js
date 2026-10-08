@@ -2,8 +2,9 @@ import { AuthApi } from './api.js';
 import { AuthView } from './view.js';
 import { presentSession, signedIn } from './registration.js';
 import { installNavigation } from './navigation.js';
+import { installPageNavigation } from '../page-navigation.js';
 
-const root = document.querySelector('[data-auth-page]');
+export function startAuthPage(root) {
 const view = new AuthView(root);
 const api = new AuthApi(root.dataset.basePath);
 let mode = root.dataset.mode;
@@ -105,5 +106,8 @@ root.querySelector('.password-toggle').addEventListener('click', event => {
     event.currentTarget.setAttribute('aria-pressed', String(visible));
     event.currentTarget.textContent = visible ? 'Verbergen' : 'Anzeigen';
 });
-installNavigation(api.basePath, navigate);
+const dispose = installNavigation(api.basePath, navigate);
+root.addEventListener('pageleave', dispose, { once: true });
+installPageNavigation();
 initialize();
+}

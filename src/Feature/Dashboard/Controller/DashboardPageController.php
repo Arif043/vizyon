@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Feature\Dashboard\Controller;
+
+use App\Shared\View\PhpRenderer;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+
+/** Renders the public CMS shell independently of database availability. */
+final class DashboardPageController
+{
+    /** Receives view rendering and base-path configuration. */
+    public function __construct(private PhpRenderer $view, private array $settings)
+    {
+    }
+
+    /** Does not embed protected data; the client requests it after authentication. */
+    public function index(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        return $this->view->render($response, 'dashboard/index', ['basePath' => $this->settings['base_path']]);
+    }
+}

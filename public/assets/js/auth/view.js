@@ -58,7 +58,7 @@ export class AuthView {
     }
 
     reset() {
-        ['error-state', 'empty-state', 'success-state', 'success-login', 'create-user-link',
+        ['error-state', 'empty-state', 'success-state', 'success-login', 'create-user-link', 'open-cms',
             'logout-button', 'another-user-button'].forEach(id => { this.get(id).hidden = true; });
         this.form.hidden = true;
     }
@@ -87,20 +87,8 @@ export class AuthView {
         controls.forEach(id => { this.get(id).hidden = false; });
     }
 
-<<<<<<< HEAD
     showForm() {
         this.reset();
         this.form.hidden = false;
-=======
-    showForm(setup = false) {
-        this.reset();
-        this.form.hidden = false;
-        const token = this.get('setup-token');
-        if (token) {
-            token.disabled = !setup;
-            token.required = setup;
-            this.get('setup-field').hidden = !setup;
-        }
->>>>>>> 8aae8b8271a2342c0c275c3944899399a8fc8d2c
     }
 }

@@ -8,7 +8,7 @@
     <title><?= $escape($title) ?> · Vizyon CMS</title>
     <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/css/auth.css">
-    <script type="module" src="<?= $escape($basePath) ?>/assets/js/auth/page.js"></script>
+    <script type="module" src="<?= $escape($basePath) ?>/assets/js/auth/bootstrap.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Zum Inhalt</a>
@@ -44,6 +44,7 @@
             </section>
             <section id="success-state" class="notice notice-success" role="status" hidden>
                 <h2 id="success-title"></h2><p id="success-message"></p>
+                <a id="open-cms" class="button button-primary" href="<?= $escape($basePath) ?>/" data-app-link hidden>CMS öffnen</a>
                 <a id="success-login" class="button button-secondary" href="<?= $escape($basePath) ?>/login" hidden>Jetzt anmelden</a>
                 <a id="create-user-link" class="button button-secondary" href="<?= $escape($basePath) ?>/register" hidden>Benutzer anlegen</a>
                 <button id="logout-button" class="button button-secondary" type="button" hidden>Abmelden</button>

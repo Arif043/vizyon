@@ -1,0 +1,85 @@
+import { AuthApi } from '../auth/api.js';
+import { areaFromHash, renderArea } from './areas.js';
+import { installPageNavigation } from '../page-navigation.js';
+
+/** Reveals protected overview data only after authentication. */
+export function startDashboard(root) {
+    const api = new AuthApi(root.dataset.basePath);
+    const get = id => root.querySelector(`#${id}`);
+    const controller = new AbortController();
+    let busy = false;
+    let retry = load;
+    const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
+    function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }
+    function guest() {
+        state('dashboard-guest');
+        get('logout').hidden = true;
+        get('account-email').textContent = '';
+    }
+    function error(failure) {
+        if (failure.status === 401) return guest();
+        get('dashboard-error-message').textContent = failure.message;
+        get('dashboard-error').hidden = false;
+        get('dashboard-loading').hidden = true;
+        get('dashboard-retry').focus();
+    }
+    async function run(operation, retryAction) {
+        if (busy) return;
+        busy = true;
+        retry = retryAction;
+        get('dashboard-error').hidden = true;
+        get('dashboard-loading').hidden = false;
+        root.setAttribute('aria-busy', 'true');
+        get('logout').disabled = true;
+        try { await operation(); } catch (failure) { error(failure); }
+        finally {
+            busy = false;
+            get('dashboard-loading').hidden = true;
+            root.setAttribute('aria-busy', 'false');
+            get('logout').disabled = false;
+        }
+    }
+    function showAccount(data) {
+        get('account-email').textContent = data.user.email;
+        get('user-email').textContent = data.user.email;
+        get('account-role').textContent = data.user.admin ? 'Administrator' : 'Benutzer';
+        get('user-count').hidden = data.userCount === null;
+        get('user-count').textContent = `${data.userCount} Benutzer in dieser Installation`;
+        get('add-user').hidden = !data.user.admin;
+        get('logout').hidden = false;
+        state('dashboard-content');
+    }
+    async function load() {
+        await run(async () => {
+            const session = await api.session();
+            if (!session.user) return guest();
+            showAccount(await api.request('/api/v1/dashboard'));
+        }, load);
+    }
+    async function logout() {
+        await run(async () => {
+            await api.request('/api/v1/auth/logout', {});
+            guest();
+            get('guest-title').textContent = 'Du bist abgemeldet.';
+            get('guest-description').textContent = 'Deine Sitzung wurde beendet. Bis zum nächsten Mal.';
+            get('guest-action').focus();
+        }, logout);
+    }
+    root.addEventListener('click', event => {
+        const link = event.target.closest('a[data-area]');
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const hash = `#${link.dataset.area}`;
+        if (location.hash !== hash) history.pushState(null, '', hash);
+        renderArea(root, areaFromHash(hash), true);
+    }, { signal: controller.signal });
+    const restoreArea = () => renderArea(root, areaFromHash(location.hash), true);
+    window.addEventListener('popstate', restoreArea, { signal: controller.signal });
+    window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
+    root.addEventListener('pageleave', () => controller.abort(), { once: true });
+    get('dashboard-retry').addEventListener('click', () => retry());
+    get('logout').addEventListener('click', logout);
+    renderArea(root, areaFromHash(location.hash));
+    installPageNavigation();
+    load();
+}

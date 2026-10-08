@@ -14,7 +14,6 @@ use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 return static function (App $app): void {
-    $app->get('/', [AuthPageController::class, 'login'])->setName('home');
     $app->get('/login', [AuthPageController::class, 'login'])->setName('login');
     $app->get('/register', [AuthPageController::class, 'register'])->setName('register');
     $app->group('/api/v1/auth', function (RouteCollectorProxy $group): void {

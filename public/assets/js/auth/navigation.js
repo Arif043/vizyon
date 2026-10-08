@@ -1,8 +1,9 @@
 /** Enhance only known auth routes; preserve native links and modified clicks. */
 export function installNavigation(basePath, navigate, browser = window, page = document) {
+    const controller = new AbortController();
     const modeFor = url => {
         if (url.origin !== browser.location.origin || url.search || url.hash) return null;
-        if ([`${basePath}/`, `${basePath}/login`].includes(url.pathname)) return 'login';
+        if (url.pathname === `${basePath}/login`) return 'login';
         return url.pathname === `${basePath}/register` ? 'register' : null;
     };
 
@@ -17,10 +18,11 @@ export function installNavigation(basePath, navigate, browser = window, page = d
         event.preventDefault();
         if (url.href !== browser.location.href) browser.history.pushState(null, '', url.href);
         navigate(mode);
-    });
+    }, { signal: controller.signal });
 
     browser.addEventListener('popstate', () => {
         const mode = modeFor(new URL(browser.location.href));
         if (mode) navigate(mode);
-    });
+    }, { signal: controller.signal });
+    return () => controller.abort();
 }

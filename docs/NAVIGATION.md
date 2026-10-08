@@ -4,7 +4,11 @@
 
 Die CMS-Startseite bietet fünf Haupttabs. Inhalte werden über eine Hierarchie
 von Listen und Detailseiten erreicht. PageNavigation bezeichnet den Wechsel
-auf eine eigene Unterseite; die konkrete technische Umsetzung ist noch offen.
+auf eine eigene Unterseite. Die Startseite ist unter `/` implementiert; ihre
+fünf Hauptbereiche verwenden Hash-URLs (`/#general`, `/#pages`, `/#statistics`,
+`/#users`, `/#settings`). Die native Fetch-API lädt Session und geschützte
+Übersichtsdaten. Auch Wechsel zwischen CMS und Zugangsansichten erfolgen ohne
+Dokument-Neuladen. Detailseiten und Inhaltsbearbeitung sind noch nicht implementiert.
 
 ```text
 Startseite

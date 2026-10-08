@@ -72,7 +72,8 @@ test('back/forward and deployment base paths use the matching view', () => {
     app.handlers.popstate();
     app.browser.location = new URL('https://cms.example/cms/');
     app.handlers.popstate();
-    assert.deepEqual(app.navigations, ['register', 'login', 'login']);
+    assert.deepEqual(app.navigations, ['register', 'login']);
+    assert.equal(app.click('/cms/').defaultPrevented, undefined, 'The CMS homepage is not an auth view.');
     assert.equal(app.click('/login').defaultPrevented, undefined);
 });
 

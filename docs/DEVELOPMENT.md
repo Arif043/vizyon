@@ -36,10 +36,16 @@ composer start
 composer test:bootstrap
 composer test:auth
 node --test tests/Feature/Auth/navigation.mjs
+node --test tests/dashboard.mjs
 ```
 
 `composer start` startet den Entwicklungsserver auf `http://127.0.0.1:8080`.
-`/` und `/login` zeigen die Anmeldung; `/register` zeigt die Registrierung.
+`/` zeigt die CMS-Startseite; `/login` die Anmeldung und `/register` die Registrierung.
+Die Startseite lädt geschützte Übersichtsdaten über `/api/v1/dashboard` nach.
+Ohne Anmeldung zeigt sie einen Zugangshinweis. Die fünf Bereiche verwenden
+Hash-URLs (z. B. `/#pages`); Bereichswechsel und Wechsel zu den Zugangsansichten
+erfolgen ohne Dokument-Neuladen. Inhaltskonfiguration, Gruppen und Statistik
+sind ausdrücklich als noch nicht angebunden gekennzeichnet.
 `/health` liefert den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
 Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
 Der JavaScript-Test benötigt Node.js (ab Version 18) und prüft die native

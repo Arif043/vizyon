@@ -20,5 +20,6 @@ $container->addShared(ApiExceptionMiddleware::class)->addArguments([JsonResponde
 $container->addShared(EntityManagerInterface::class, fn () => EntityManagerFactory::create($container->get('settings')));
 (require dirname(__DIR__) . '/src/Feature/Auth/dependencies.php')($container);
 (require dirname(__DIR__) . '/src/Feature/System/dependencies.php')($container);
+(require dirname(__DIR__) . '/src/Feature/Dashboard/dependencies.php')($container);
 
 return $container;
