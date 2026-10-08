@@ -32,14 +32,23 @@ vordefinierten Templates zu. Konfiguration enthält keinen ausführbaren PHP-
 oder JavaScript-Code und lädt keine beliebigen Template-Dateien.
 
 Das CMS rendert redaktionelle Strukturen. Das öffentliche Frontend rendert
-die ausgelieferten Inhalte mit eigenen Komponenten. Stabile Typ- und
-Elementschlüssel verbinden beide Seiten; Labels sind ausschließlich Anzeige.
+die ausgelieferten Inhalte mit eigenen Komponenten. Stabile Seiten-,
+Section- und Elementschlüssel verbinden beide Seiten; Labels sind
+ausschließlich Anzeige. `general` definiert globale Eingaben, `pages` definiert
+Seiten und Section-Zuordnungen, `sections` definiert deren editierbare Elemente.
+Die UI folgt der Hierarchie aus [NAVIGATION.md](NAVIGATION.md).
 
 ## Vorgeschlagenes Datenmodell
 
 - `User`, `Group` und Gruppenzuordnungen bilden Identität und Rechte ab.
-- `ContentEntry` trägt Typ, Slug und redaktionelle Metadaten. Entwurf und
-  veröffentlichte Fassung liegen in getrennten `ContentVersion`-Datensätzen.
+- `GeneralSettings` speichert websiteweite Werte getrennt von ihren Definitionen.
+- `Page` referenziert einen konfigurierten Seitenschlüssel und trägt Slug sowie
+  redaktionelle Metadaten. `SectionContent` gehört zu einer Seite und referenziert
+  einen konfigurierten Section-Schlüssel.
+- `Post` gehört vorläufig zu genau einer Seite als Thema; eine Mehrfachzuordnung
+  ist noch offen. Beiträge sind eigenständige Datensätze, keine Section-Elemente.
+- Entwurf und veröffentlichte Fassung liegen in getrennten
+  `ContentVersion`-Datensätzen; dies ist weiterhin ein Umsetzungsvorschlag.
 - Eine Inhaltsversion speichert konfigurierte Feldwerte als Doctrine-JSON-Feld
   und referenziert die zugehörige Konfigurationsversion.
 - `Comment` referenziert einen Beitrag und besitzt einen eigenen Moderationsstatus.

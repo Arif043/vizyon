@@ -14,7 +14,9 @@ abschließend entschieden.
 
 | Zugriff | Route | Zweck |
 | --- | --- | --- |
+| Lesen | `GET /api/v1/general` | Freigegebene allgemeine Website-Werte |
 | Lesen | `GET /api/v1/pages/{slug}` | Veröffentlichte Seite |
+| Lesen | `GET /api/v1/pages/{slug}/posts` | Veröffentlichte Beiträge zum Thema dieser Seite |
 | Lesen | `GET /api/v1/posts` | Veröffentlichte Beiträge, paginiert |
 | Lesen | `GET /api/v1/posts/{slug}` | Veröffentlichter Beitrag |
 | Lesen | `GET /api/v1/posts/{id}/comments` | Freigegebene Kommentare |
@@ -33,22 +35,25 @@ Strukturdefinitionen und Berechtigungsdaten werden nicht öffentlich ausgeliefer
 {
   "data": {
     "id": "page_123",
-    "type": "page",
+    "pageKey": "home",
     "slug": "startseite",
     "schemaRevision": "2026-10-08.1",
     "version": 3,
-    "fields": { "title": "Startseite" },
-    "elements": [
+    "title": "Startseite",
+    "seo": { "title": "Startseite", "description": "Willkommen bei Vizyon." },
+    "sections": [
       {
-        "id": "element_456",
-        "type": "hero",
-        "fields": { "headline": "Willkommen", "intro": "Neuigkeiten aus Vizyon." }
+        "sectionKey": "home_hero",
+        "elements": { "headline": "Willkommen", "intro": "Neuigkeiten aus Vizyon." }
       }
     ]
   }
 }
 ```
 
+`pageKey` und `sectionKey` referenzieren die Konfiguration. `elements` enthält
+die gespeicherten Werte unter ihren definierten Schlüsseln. `seo` enthält im
+Vorschlag die aufgelösten allgemeinen und seitenspezifischen Werte.
 IDs sind opake stabile Zeichenfolgen; ein konkretes ID-Verfahren ist noch offen.
 `schemaRevision` bezeichnet die Definition, gegen die diese Fassung validiert
 wurde. Die Aktivierung inkompatibler Strukturen muss auch veröffentlichte

@@ -12,6 +12,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [PRODUCT.md](PRODUCT.md) | Produktziel, Module, Arbeitsabläufe und offene Entscheidungen |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | MVC, Dienste, Datenhaltung und Verantwortlichkeiten |
 | [CONFIGURATION.md](CONFIGURATION.md) | Deklarative Strukturdefinition und deren Lebenszyklus |
+| [NAVIGATION.md](NAVIGATION.md) | Haupttabs, PageNavigation und redaktionelle Ansichten |
 | [API.md](API.md) | Vorgeschlagener Vertrag zwischen Frontend und CMS |
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 
@@ -22,8 +23,8 @@ noch nicht. Die gewünschten Module und die konfigurationsgetriebene Arbeitsweis
 sind Anforderungen. Konkrete Dateiformate, API-Routen und Datenmodelle sind
 Vorschläge, soweit sie ausdrücklich so bezeichnet sind.
 
-Die Aussage „nichts über UI“ wird vorläufig so verstanden: Strukturdefinitionen
-werden ausschließlich als Konfiguration gepflegt. Redakteure bearbeiten deren
-Inhalte in einer generierten CMS-Oberfläche. Es gibt keinen Struktur- oder
-Formularbaukasten in der Oberfläche. Falls ausschließlich dateibasierte
-Inhaltspflege gemeint ist, muss dieser Arbeitsablauf angepasst werden.
+Strukturdefinitionen werden ausschließlich als Konfiguration gepflegt.
+`general`, `pages` und `sections` definieren die bearbeitbaren Bereiche.
+Redakteure bearbeiten deren Werte in der CMS-Oberfläche. Seiten führen über
+PageNavigation zu Sections und deren Elementen beziehungsweise zu Beiträgen
+mit Texteditor und Kommentaren. Das Blog-Konfigurationsmodell bleibt offen.
