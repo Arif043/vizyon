@@ -29,7 +29,7 @@ return static function (Container $container): void {
     $container->addShared(SessionStore::class, NativeSession::class)->addArgument('settings');
     $container->addShared(LoginRateLimiter::class, fn () => new LoginRateLimiter(dirname(__DIR__, 3) . '/var/auth-limits'));
     $container->addShared(AccountService::class)->addArguments([
-        EntityManagerInterface::class, UserRepository::class, PasswordHasher::class, 'settings',
+        EntityManagerInterface::class, UserRepository::class, PasswordHasher::class,
     ]);
     $container->addShared(AuthService::class)->addArguments([
         UserRepository::class, PasswordHasher::class, SessionStore::class, EntityManagerInterface::class,

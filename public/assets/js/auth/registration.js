@@ -10,15 +10,11 @@ export function presentSession(view, session, mode, basePath) {
         return view.empty('Die Registrierung ist geschlossen', 'Neue Zugänge werden von deinem Administrator angelegt.',
             'Zur Anmeldung', `${basePath}/login`);
     }
-    if (!session.registration.setupConfigured) {
-        return view.empty('Einrichtung noch nicht freigegeben', 'Bitte lass den Einrichtungsschlüssel von deinem Website-Betreiber konfigurieren.',
-            'Status aktualisieren', `${basePath}/register`);
-    }
     return registrationForm(view, true);
 }
 
 function registrationForm(view, setup) {
-    view.showForm(setup);
+    view.showForm();
     view.get('page-intro').textContent = setup ? 'Erstelle den ersten Administrator für dein CMS.' : 'Lege einen neuen Zugang für dein Team an.';
     view.get('submit-button').firstChild.textContent = setup ? 'Administrator registrieren' : 'Benutzer anlegen';
     view.get('form-caption').textContent = setup ? 'Der erste Zugang erhält Administratorrechte.' : 'Neue Benutzer erhalten keine Administratorrechte.';

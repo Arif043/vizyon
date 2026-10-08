@@ -31,6 +31,7 @@ foreach (['/', '/login', '/register'] as $path) {
     check(str_contains($html, 'data-auth-page'), 'Auth page must include its feature entrypoint.');
     check(str_contains($html, $prefix . '/assets/js/auth/page.js'), 'Assets must respect the base path.');
     check(!str_contains($html, 'style="'), 'Templates must not contain inline styles.');
+    check(!str_contains($html, 'id="setup-field"'), 'Auth pages must not render a deployment-secret field.');
 }
 foreach (['/health'] as $path) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));

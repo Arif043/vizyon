@@ -15,19 +15,17 @@ use Doctrine\ORM\EntityManagerInterface;
 /** Owns initial administrator creation and subsequent account provisioning. */
 final class AccountService
 {
-    /** Receives persistence, password hashing and deployment configuration. */
+    /** Receives persistence and password hashing. */
     public function __construct(
         private EntityManagerInterface $manager,
         private UserRepository $users,
         private PasswordHasher $passwords,
-        private array $settings,
     ) {
     }
 
     /** Creates the first administrator exactly once inside an atomic transaction. */
-    public function setup(Credentials $credentials, #[\SensitiveParameter] string $token): User
+    public function setup(Credentials $credentials): User
     {
-        $this->checkSetupToken($token);
         if ($this->manager->find(SetupClaim::class, 1) !== null || $this->users->hasUsers()) {
             throw new ApiException(409, 'setup_completed', 'Die Ersteinrichtung ist bereits abgeschlossen.');
         }
@@ -60,23 +58,11 @@ final class AccountService
         return $user;
     }
 
-    private function checkSetupToken(#[\SensitiveParameter] string $token): void
-    {
-        $expected = $this->settings['setup_token'];
-        if (strlen($expected) < 32) {
-            throw new ApiException(503, 'setup_not_configured', 'Die Ersteinrichtung ist noch nicht konfiguriert.');
-        }
-        if (!hash_equals($expected, $token)) {
-            throw new ApiException(403, 'invalid_setup_token', 'Ungültiger Einrichtungsschlüssel.');
-        }
-    }
-
-    /** Returns setup availability without exposing the deployment secret. */
+    /** Returns whether the first administrator can still be created. */
     public function registrationStatus(): array
     {
         return [
             'setupAvailable' => $this->manager->find(SetupClaim::class, 1) === null && !$this->users->hasUsers(),
-            'setupConfigured' => strlen($this->settings['setup_token']) >= 32,
         ];
     }
 }

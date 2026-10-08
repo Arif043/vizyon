@@ -19,7 +19,6 @@ authCheck(str_ends_with(parse_url($url, PHP_URL_PATH) ?: '', '_test'), 'Use an i
 authCheck(function_exists('pcntl_fork'), 'Concurrency testing requires pcntl.');
 $settings = require dirname(__DIR__) . '/config/settings.php';
 $settings['database_url'] = $url;
-$settings['setup_token'] = str_repeat('r', 32);
 $manager = EntityManagerFactory::create($settings);
 $database = 'vizyon_auth_race_' . bin2hex(random_bytes(6)) . '_test';
 $manager->getConnection()->createSchemaManager()->createDatabase($database);
@@ -61,14 +60,14 @@ echo "MySQL first-admin concurrency checks passed.\n";
 function runSetupRaceWorker(array $settings, int $index, float $start): never
 {
     $manager = EntityManagerFactory::create($settings);
-    $accounts = new AccountService($manager, $manager->getRepository(User::class), new PasswordHasher(), $settings);
+    $accounts = new AccountService($manager, $manager->getRepository(User::class), new PasswordHasher());
     while (microtime(true) < $start) {
         usleep(1000);
     }
     try {
         $accounts->setup(Credentials::fromInput([
             'email' => 'race' . $index . '@example.com', 'password' => 'race-password-123',
-        ], true), $settings['setup_token']);
+        ], true));
         exit(0);
     } catch (ApiException $error) {
         exit($error->status === 409 ? 10 : 20);

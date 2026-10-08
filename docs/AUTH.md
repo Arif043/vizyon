@@ -21,7 +21,6 @@ vorhanden sein; ihre Tabellen werden durch Doctrine Migrations erstellt:
 
 ```sh
 export DATABASE_URL='mysql://vizyon:password@127.0.0.1:3306/vizyon?charset=utf8mb4'
-export AUTH_SETUP_TOKEN='a-private-random-secret-with-at-least-32-characters'
 composer migrate
 composer start
 ```
@@ -34,34 +33,36 @@ nicht automatisch eingelesen. Für lokales HTTP ausdrücklich
 ## API-Ablauf
 
 Die Registrierungsseite richtet auf einer leeren Installation den ersten Admin
-mit Einrichtungsschlüssel ein. Nach dem Setup bleibt die öffentliche Registrierung
+ohne zusätzlichen Schlüssel ein. Nach dem Setup bleibt die öffentliche Registrierung
 geschlossen. Angemeldete Admins können dort normale Benutzer anlegen. Die Oberfläche
 fragt den Status über die Session-API ab; Serverrechte bleiben verbindlich.
 Laden, Fehler mit Wiederholung, geschlossene Einrichtung und Erfolg werden im DOM
 angezeigt. Eingaben bleiben bei Fehlern erhalten; erfolgreich registrierte
-Passwörter und Einrichtungsschlüssel werden aus dem Formular gelöscht.
+Passwörter werden aus dem Formular gelöscht.
 
 | Methode und Route | Verhalten |
 | --- | --- |
-| `GET /api/v1/auth/session` | Benutzer oder `null`, `csrfToken` und `registration` mit Setup-Verfügbarkeit und Konfigurationsstatus |
-| `POST /api/v1/auth/setup` | Ersten Admin anlegen; CSRF- und Setup-Schlüssel erforderlich |
+| `GET /api/v1/auth/session` | Benutzer oder `null`, `csrfToken` und `registration.setupAvailable` |
+| `POST /api/v1/auth/setup` | Ersten Admin anlegen; CSRF-Token erforderlich |
 | `POST /api/v1/auth/login` | Anmelden; Benutzer und neuer CSRF-Token in der Antwort |
 | `POST /api/v1/auth/logout` | Abmelden; neuer anonymer CSRF-Token in der Antwort |
 | `POST /api/v1/admin/users` | Als Admin einen normalen Benutzer anlegen |
 
 Zuerst Session und CSRF-Token abrufen. Cookies bei Folgeanfragen mitsenden.
-Alle POST-Anfragen benötigen `X-CSRF-Token`; Setup zusätzlich `X-Setup-Token`.
+Alle POST-Anfragen benötigen `X-CSRF-Token`.
 Nach Login und Logout den neuen CSRF-Token verwenden. Setup meldet nicht
 automatisch an. Setup, Login und Benutzeranlage akzeptieren JSON mit `email`
 und `password`; neue Passwörter müssen 12 bis 72 Bytes lang sein.
 
 Fehler verwenden `error.code` und `error.message`: ungültige Eingaben `422`,
 falscher Login `401`, fehlende Rechte oder CSRF `403`, abgeschlossenes Setup
-oder belegte E-Mail `409`, Versuchslimit `429`. Ohne ausreichenden Setup-Schlüssel
-in der Serverkonfiguration bleibt Setup mit `503` deaktiviert.
+oder belegte E-Mail `409`, Versuchslimit `429`.
 
 ## Sicherheits- und Konsistenzregeln
 
+- Auf einer leeren Installation kann jeder mit Zugriff auf das CMS den ersten
+  Administrator anlegen. Die Ersteinrichtung vor öffentlicher Freigabe durchführen
+  oder den Zugriff bis dahin auf ein vertrauenswürdiges Netz beschränken.
 - Passwörter werden mit PHP `password_hash` gespeichert und bei Bedarf neu gehasht.
 - Login und Logout wechseln die Session-ID und den CSRF-Token; Cookies sind
   HttpOnly und SameSite=Lax. Nach 30 Minuten Inaktivität verfällt die Anmeldung.

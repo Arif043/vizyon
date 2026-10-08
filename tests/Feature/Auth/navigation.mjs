@@ -4,6 +4,33 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../../../public/assets/js/auth/navigation.js', import.meta.url), 'utf8');
 const { installNavigation } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const registrationSource = await readFile(new URL('../../../public/assets/js/auth/registration.js', import.meta.url), 'utf8');
+const { presentSession } = await import(`data:text/javascript;base64,${Buffer.from(registrationSource).toString('base64')}`);
+
+test('a fresh installation immediately displays first-admin registration', () => {
+    const elements = { 'page-intro': {}, 'submit-button': { firstChild: {} }, 'form-caption': {} };
+    let visible = false;
+    const view = {
+        showForm() { visible = true; },
+        get(id) { return elements[id]; },
+        empty() { assert.fail('First registration must not require extra deployment configuration.'); },
+    };
+    presentSession(view, { user: null, registration: { setupAvailable: true } }, 'register', '');
+    assert.equal(visible, true);
+    assert.equal(elements['submit-button'].firstChild.textContent, 'Administrator registrieren');
+});
+
+test('public registration remains closed after setup; admins can add regular users', () => {
+    let empty;
+    const elements = { 'page-intro': {}, 'submit-button': { firstChild: {} }, 'form-caption': {} };
+    const view = { empty(...args) { empty = args; }, showForm() {}, get(id) { return elements[id]; } };
+    presentSession(view, { user: null, registration: { setupAvailable: false } }, 'register', '/cms');
+    assert.equal(empty[0], 'Die Registrierung ist geschlossen');
+    assert.equal(empty[3], '/cms/login');
+    presentSession(view, { user: { admin: true }, registration: { setupAvailable: false } }, 'register', '/cms');
+    assert.equal(elements['submit-button'].firstChild.textContent, 'Benutzer anlegen');
+    assert.equal(elements['form-caption'].textContent, 'Neue Benutzer erhalten keine Administratorrechte.');
+});
 
 function fixture(basePath = '') {
     const handlers = {};

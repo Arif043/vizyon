@@ -32,7 +32,7 @@ final class AuthController
     public function setup(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $credentials = Credentials::fromInput($request->getParsedBody(), true);
-        $user = $this->accounts->setup($credentials, $request->getHeaderLine('X-Setup-Token'));
+        $user = $this->accounts->setup($credentials);
 
         return $this->json->respond($response, ['data' => $user->toArray()], 201);
     }

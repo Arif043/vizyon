@@ -87,14 +87,8 @@ export class AuthView {
         controls.forEach(id => { this.get(id).hidden = false; });
     }
 
-    showForm(setup = false) {
+    showForm() {
         this.reset();
         this.form.hidden = false;
-        const token = this.get('setup-token');
-        if (token) {
-            token.disabled = !setup;
-            token.required = setup;
-            this.get('setup-field').hidden = !setup;
-        }
     }
 }

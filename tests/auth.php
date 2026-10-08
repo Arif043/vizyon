@@ -19,7 +19,6 @@ if (!str_starts_with($url, 'sqlite:') && !str_ends_with(parse_url($url, PHP_URL_
     throw new RuntimeException('Use a dedicated database ending in _test. Tests never reset existing users.');
 }
 putenv('DATABASE_URL=' . $url);
-putenv('AUTH_SETUP_TOKEN=' . str_repeat('t', 32));
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $container = $app->getContainer();
 $session = new MemorySession();
