@@ -15,18 +15,37 @@
 .muted { color: var(--color-text-muted); }
 .cms-notice { display: grid; justify-items: start; gap: var(--space-4); padding: var(--space-4); background: var(--color-surface-muted); margin-bottom: var(--space-6); }
 .cms-error { background: var(--color-error-surface); color: var(--color-error); }
-.user-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding-block: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
-.user-row-email { flex-basis: 100%; overflow-wrap: anywhere; }
-.user-field { display: grid; gap: var(--space-2); flex: 1; min-width: min(100%, var(--auth-content-max)); }
+.users-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: var(--space-6); }
+.users-summary { display: grid; gap: var(--space-1); min-width: 0; }
+.users-count { font-weight: var(--font-weight-medium); }
+.users-access { font-size: var(--font-size-small); overflow-wrap: anywhere; }
+#users-list { border-top: var(--border-width) solid var(--color-border); }
+.user-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: var(--space-4); padding-block: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
+.user-row-email { min-width: 0; overflow-wrap: anywhere; font-weight: var(--font-weight-medium); }
+.user-field { display: grid; gap: var(--space-2); min-width: 0; }
+.user-field label { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .user-row select, .user-row input { width: 100%; font: inherit; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); }
+.user-row select { min-height: max(var(--touch-target), calc(1em * var(--line-height-body) + var(--space-3) * 2 + var(--border-width) * 2)); }
+.user-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.user-actions .button { flex: 1; padding-inline: var(--space-4); }
+.button-delete { color: var(--color-text-muted); background: var(--color-surface); border-color: var(--color-control-border); }
+.button-delete:hover, .button-delete:active { color: var(--color-error); border-color: var(--color-error); background: var(--color-error-surface); }
+.user-actions .button-secondary:hover { background: var(--color-primary-soft); }
+.user-actions .button:disabled { border-color: var(--color-disabled-surface); }
 .user-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
-#user-management h2 { margin-bottom: var(--space-4); }
 #users-success { color: var(--color-success); margin-block: var(--space-4); }
 @media (min-width: 48rem) {
     .cms-topbar { padding-inline: var(--space-6); }
     .cms-main { padding: var(--space-6); }
+    .user-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .user-row-email { grid-column: 1 / -1; }
+    .user-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .user-actions .button { flex: 0 1 auto; }
 }
 @media (min-width: 64rem) {
     .cms-topbar { padding-inline: var(--space-8); }
     .cms-main { padding: var(--space-8); }
+    .user-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; }
+    .user-row-email { grid-column: auto; padding-block: var(--space-3); }
+    .user-actions { grid-column: auto; }
 }

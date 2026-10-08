@@ -135,6 +135,14 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 
 ## Asynchrone Zustände
 
+Die Benutzerverwaltung verwendet einen kompakten Kopfbereich: Benutzeranzahl
+und Zugangsinformation links, „Benutzer anlegen“ rechts (mobil mit Umbruch).
+Benutzerzeilen sind ein responsives Grid ohne dekorative Karten: ab Desktop
+E-Mail, Name, Gruppe und Aktionen nebeneinander; auf kleineren Bildschirmen
+untereinander. Speichern und Löschen bleiben in einer gemeinsamen Aktionsgruppe.
+Löschen ist eine zurückhaltende sekundäre Aktion mit ausdrücklicher Bestätigung,
+keine konkurrierende Primäraktion. Alle Felder behalten sichtbare Labels.
+
 Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 
 | Zustand | Darstellung und Verhalten |

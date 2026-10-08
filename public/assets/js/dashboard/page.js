@@ -47,7 +47,7 @@ export function startDashboard(root) {
         get('user-email').textContent = data.user.email;
         get('account-role').textContent = data.user.groupLabel;
         get('user-count').hidden = data.userCount === null;
-        get('user-count').textContent = `${data.userCount} Benutzer in dieser Installation`;
+        get('user-count').textContent = `${data.userCount} Benutzer`;
         get('add-user').hidden = !data.user.admin;
         get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;

@@ -49,8 +49,13 @@ export function userRow(user, groups) {
     email.textContent = user.email;
     const remove = action('Löschen', 'button');
     remove.dataset.action = 'delete';
+    remove.className = 'button button-delete';
     remove.setAttribute('aria-label', `Benutzer ${user.email} löschen`);
+    const actions = document.createElement('div');
+    actions.className = 'user-actions';
+    actions.append(action('Speichern', 'submit'), remove);
+    form.setAttribute('aria-label', `Benutzer ${user.email} bearbeiten`);
     form.append(email, field('Vollständiger Name', nameInput(user)),
-        field('Gruppe', groupInput(user, groups)), action('Speichern', 'submit'), remove);
+        field('Gruppe', groupInput(user, groups)), actions);
     return form;
 }

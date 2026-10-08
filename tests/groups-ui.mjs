@@ -65,6 +65,17 @@ test('list exposes loading, error/retry, empty and success states', async () => 
     assert.equal(app.nodes['users-next'].disabled, false);
 });
 
+test('row groups actions and keeps deletion distinct from saving', () => {
+    setupDom();
+    const row = userRow({ id: 2, email: 'user@example.com', group: 'editor' }, groups);
+    const actions = row.children.at(-1);
+    assert.equal(actions.className, 'user-actions');
+    assert.deepEqual(actions.children.map(button => button.type), ['submit', 'button']);
+    assert.equal(actions.children[1].dataset.action, 'delete');
+    assert.equal(actions.children[1].className, 'button button-delete');
+    assert.equal(row['aria-label'], 'Benutzer user@example.com bearbeiten');
+});
+
 test('save sends the explicit group, confirms success and refreshes permissions', async () => {
     setupDom();
     let request;
