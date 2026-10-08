@@ -2,6 +2,11 @@
 
 ## Website-Einstellungen
 
+Standardtitel und Favicon bleiben feste CMS-Funktionen. Weitere globale Inhalte
+werden künftig über `general` definiert; Seiten und Abschnitte über `content`.
+Der Zielvertrag steht in [CONFIGURATION.md](CONFIGURATION.md); Beispiele sind
+noch keine aktive Config und verändern diese implementierten Funktionen nicht.
+
 Unter „Allgemein“ können Administratoren den Standardtitel und das Favicon
 per AJAX speichern. Andere angemeldete Gruppen sehen die Werte schreibgeschützt.
 `GET /api/v1/general` liefert `defaultTitle` und `favicon` ohne Anmeldung an das

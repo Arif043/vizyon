@@ -44,19 +44,25 @@ oder JavaScript-Code und lädt keine beliebigen Template-Dateien.
 Das CMS rendert redaktionelle Strukturen. Das öffentliche Frontend rendert
 die ausgelieferten Inhalte mit eigenen Komponenten. Stabile Seiten-,
 Section- und Elementschlüssel verbinden beide Seiten; Labels sind
-ausschließlich Anzeige. `general` definiert globale Eingaben, `pages` definiert
-Seiten und Section-Zuordnungen, `sections` definiert deren editierbare Elemente.
+ausschließlich Anzeige. `general` definiert globale Elemente; `content` enthält
+Seiten mit `sections`, deren `elements` rekursiv Container enthalten können.
+Standardtitel/Favicon sind feste Systemfelder. Die bislang feste SEO-Maske
+bleibt bis zur kontrollierten Überführung in dieses Modell bestehen.
 Die UI folgt der Hierarchie aus [NAVIGATION.md](NAVIGATION.md).
 
 ## Vorgeschlagenes Datenmodell
 
 - `User`, `Group` und Gruppenzuordnungen bilden Identität und Rechte ab.
-- `GeneralSettings` speichert websiteweite Werte getrennt von ihren Definitionen.
-- `Page` referenziert einen konfigurierten Seitenschlüssel und trägt Slug sowie
+- Das vorhandene `WebsiteSettings` speichert die feste Website-Basis. Zusätzliche
+  globale Werte werden getrennt gegen `general` validiert.
+- `Page` referenziert einen konfigurierten Seitenschlüssel und trägt Website-Pfad sowie
   redaktionelle Metadaten. `SectionContent` gehört zu einer Seite und referenziert
   einen konfigurierten Section-Schlüssel.
-- `Post` gehört vorläufig zu genau einer Seite als Thema; eine Mehrfachzuordnung
-  ist noch offen. Beiträge sind eigenständige Datensätze, keine Section-Elemente.
+- `Post` gehört zu genau einer freigegebenen Seite als Thema. Beiträge sind
+  eigenständige Datensätze, keine Containerinstanzen oder Section-Elemente.
+- `ContainerInstance` trägt stabile ID, Definitionspfad, Elterninstanz,
+  Reihenfolge und gegebenenfalls einen vorgegebenen Config-Instanzschlüssel.
+  Werte und Untercontainer gehören zur jeweiligen Instanz.
 - Entwurf und veröffentlichte Fassung liegen in getrennten
   `ContentVersion`-Datensätzen; dies ist weiterhin ein Umsetzungsvorschlag.
 - Eine Inhaltsversion speichert konfigurierte Feldwerte als Doctrine-JSON-Feld
@@ -69,6 +75,16 @@ Die UI folgt der Hierarchie aus [NAVIGATION.md](NAVIGATION.md).
 Das Modell ist vorläufig. Häufig gefilterte, sortierte oder referenzierte Werte
 sollten gezielt relational modelliert und indexiert werden; flexible JSON-Felder
 ersetzen keine belastbaren Abfrage- und Integritätsregeln.
+
+## Ziel-Komponenten des Interpreters
+
+Loader und Schema-/Semantikvalidator erzeugen eine unveränderliche Definition
+gemäß [CONFIGURATION.md](CONFIGURATION.md). Acht Typvalidatoren prüfen Werte;
+der Container-Validator ruft sie rekursiv auf. Ein Resolver verbindet
+Definitionspfad und Elterninstanz-IDs, niemals Labels oder Listenindex.
+Instanzdienste prüfen Config-Aktionen, Rechte, Konflikte und Anzahlgrenzen.
+Views erzeugen Eingaben/Listen; das Frontend rendert eigene Komponenten.
+Dies sind Verantwortlichkeiten für die nächste Umsetzung, keine vorhandenen Klassen.
 
 ## Konsistenz und Änderungen
 
@@ -89,8 +105,9 @@ geprüft. Frontend-Lesezugriffe erhalten nur freigegebene Inhalte. Vorschau und
 Administration benötigen getrennte Berechtigungen. Passwörter werden gehasht,
 Geheimnisse außerhalb der Strukturdatei verwaltet.
 
-Templates escapen Text; Rich Text benötigt eine serverseitige Bereinigung mit
-explizit erlaubten Elementen. Cookiebasierte Schreibzugriffe benötigen CSRF-
+Templates escapen konfigurierte Texte als Klartext. Formatierte Beitragsinhalte
+benötigen eine serverseitige Bereinigung mit explizit erlaubten Elementen;
+sie sind kein zusätzlicher Elementtyp. Cookiebasierte Schreibzugriffe benötigen CSRF-
 Schutz. Kommentarannahme und Anmeldung erhalten passende Rate Limits.
 
 ## Verifikation

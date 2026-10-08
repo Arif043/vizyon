@@ -1,0 +1,54 @@
+{
+  "data": {
+    "pageKey": "services",
+    "path": "/leistungen",
+    "schemaRevision": "2026-10-08.config-v1",
+    "version": 3,
+    "title": "Unsere Leistungen",
+    "seo": { "id": "seo-services-01", "elements": { "description": "Baumpflege, Heckenschnitt und Gartenarbeiten." } },
+    "sections": {
+      "offer": {
+        "elements": {
+          "intro": "Unsere Leistungen für Ihren Garten.",
+          "services": [
+            {
+              "id": "service-01",
+              "elements": {
+                "title": "Baumpflege und Baumfällung",
+                "description": "Erhalt und Pflege Ihres Baumbestandes.",
+                "image": { "mediaId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "alt": "Baumpflege mit Seilklettertechnik" },
+                "priority": 5,
+                "available_from": "2026-10-01",
+                "details": {
+                  "id": "details-01",
+                  "elements": {
+                    "notice": "Besichtigung auf Anfrage.",
+                    "period": null,
+                    "items": [
+                      { "id": "item-01", "elements": { "text": "Kronenpflege" } },
+                      { "id": "item-02", "elements": { "text": "Kronensicherung" } }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "id": "service-02",
+              "elements": {
+                "title": "Heckenschnitt",
+                "description": "Form- und Pflegeschnitt für dichte Hecken.",
+                "image": { "mediaId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "alt": "Geschnittene Gartenhecke" },
+                "priority": null,
+                "available_from": null,
+                "details": {
+                  "id": "details-02",
+                  "elements": { "notice": null, "period": null, "items": [] }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

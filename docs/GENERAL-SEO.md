@@ -1,5 +1,15 @@
 # Websiteweites SEO
 
+## Einordnung in den Config-Vertrag
+
+Dieses Dokument beschreibt die aktuell implementierte, feste SEO-Maske.
+Im Zielmodell v1 wird allgemeines SEO als Container unter `general` definiert,
+seitenspezifisches SEO unter `content.<pageKey>.seo`; siehe
+[CONFIGURATION.md](CONFIGURATION.md). Es gibt keinen speziellen `seo`-Elementtyp.
+Standardtitel und Favicon bleiben fest eingebaut. Der Übergang benötigt einen
+Kompatibilitätsadapter und eine kontrollierte Migration; der Interpreter ist
+noch nicht implementiert und bestehende APIs/Werte bleiben zunächst unverändert.
+
 ## Bedienung
 
 Unter **Allgemein → SEO-Einstellungen** öffnet sich ein Dialog: Desktop

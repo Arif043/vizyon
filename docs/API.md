@@ -1,96 +1,138 @@
-# Frontend-Anbindung
+# Frontend-Anbindung und Inhaltswerte
 
-## Verantwortung und Status
+## Status und Verantwortung
 
-Das Frontend verbindet sich mit dem CMS, liest freigegebene Inhalte und ordnet
-deren Typ- und Elementschlüssel eigenen Darstellungskomponenten zu. Die
-generierte CMS-Oberfläche dient der Redaktion.
+Das Website-Frontend liest freigegebene Werte und rendert eigene Komponenten.
+Es adressiert Inhalte über dieselben technischen Schlüssel und dasselbe Nesting
+wie die Config; Labels sind nur CMS-Anzeigenamen. Website-Pfade benötigen einen
+passenden Frontend-Router, nicht einen vom CMS generierten HTML-Baukasten.
 
-Eine versionierte JSON-REST-API unter `/api/v1` ist der Ausgangsvorschlag.
-Auth-Endpunkte sind bereits implementiert und in [AUTH.md](AUTH.md) beschrieben.
-Website-Standardtitel, Favicon und Medien-Endpunkte sind in
-[GENERAL-MEDIA.md](GENERAL-MEDIA.md) dokumentiert; `GET /api/v1/general` ist implementiert.
-Die folgenden Inhaltsrouten und Payloads sind weiterhin Vorschläge.
+Auth ist in [AUTH.md](AUTH.md) implementiert, Standardtitel/Favicon/Medien in
+[GENERAL-MEDIA.md](GENERAL-MEDIA.md), allgemeines SEO in
+[GENERAL-SEO.md](GENERAL-SEO.md). `GET /api/v1/general` liefert aktuell
+`defaultTitle`, `favicon`, `seo` und `headTags`. Alle folgenden dynamischen
+Inhaltsrouten und Erweiterungen sind Zielverträge, noch keine laufenden APIs.
 
-## Vorgeschlagene Schnittstellen
+## Vorgeschlagene Lese-API
 
-| Zugriff | Route | Zweck |
-| --- | --- | --- |
-| Lesen | `GET /api/v1/general` | Freigegebene allgemeine Website-Werte |
-| Lesen | `GET /api/v1/pages/{slug}` | Veröffentlichte Seite |
-| Lesen | `GET /api/v1/pages/{slug}/posts` | Veröffentlichte Beiträge zum Thema dieser Seite |
-| Lesen | `GET /api/v1/posts` | Veröffentlichte Beiträge, paginiert |
-| Lesen | `GET /api/v1/posts/{slug}` | Veröffentlichter Beitrag |
-| Lesen | `GET /api/v1/posts/{id}/comments` | Freigegebene Kommentare |
-| Schreiben | `POST /api/v1/posts/{id}/comments` | Kommentar einreichen; Berechtigung und Gastmodus noch offen |
-| Lesen | `GET /api/v1/glossary` | Veröffentlichte Begriffe |
-| Lesen | `GET /api/v1/faqs` | Veröffentlichte Fragen und Antworten |
-| Redaktion | `/api/v1/admin/...` | Geschützte Inhaltspflege, Benutzer/Gruppen und Statistik |
+| Route | Ergebnis |
+| --- | --- |
+| `GET /api/v1/general` | Feste Website-Basis plus zusätzliche Werte unter `data.elements` |
+| `GET /api/v1/pages/{pageKey}` | Veröffentlichte Seite mit title, seo und sections |
+| `GET /api/v1/pages/{pageKey}/posts` | Veröffentlichte Beiträge genau dieser freigegebenen Seite |
+| `GET /api/v1/pages/{pageKey}/posts/{postId}` | Veröffentlichter Beitrag mit passender Seitenzuordnung |
+| `GET /api/v1/posts/{postId}/comments` | Freigegebene Kommentare, falls für die Seite aktiviert |
+| `POST /api/v1/posts/{postId}/comments` | Kommentarannahme; Gastmodus/Rechte noch offen |
 
-„Lesen“ beschreibt den Zugriffstyp; ob die Lese-API ohne Anmeldung verfügbar
-ist, bleibt offen. Vorschau ist ein eigener geschützter Zugriff. Interne
-Strukturdefinitionen und Berechtigungsdaten werden nicht öffentlich ausgeliefert.
+`pageKey` ist der Config-Schlüssel, nicht Label, Website-Pfad oder Listenindex.
+Einzelabfragen liefern `data` als Objekt; paginierte Listen `data` als Array und
+`meta` mit page/perPage/total. Vorschau und Entwürfe benötigen geschützte Routen.
+Die Veröffentlichung dynamischer Werte bleibt ein eigener Umsetzungsschritt.
+Die allgemeine Basis-API ist bereits öffentlich; Zugriff auf zukünftige
+Inhaltsrouten und Origin-Freigaben wird vor Implementierung festgelegt.
 
-## Beispiel einer Inhaltsantwort
+Für allgemeine Werte entspricht beispielsweise `data.elements.contact` dem
+Config-Container `general.contact`. Bestehende `seo`-/`headTags`-Felder werden
+nicht durch diese Doku geändert; ihre spätere Überführung braucht einen
+expliziten Kompatibilitätsadapter und eine Datenmigration.
+
+## Rekursives Werteformat
+
+Eine Seite liefert `pageKey`, `path`, `schemaRevision`, `version`, `title`,
+`seo` und `sections`. Der Titel ist der aufgelöste Seitentitel/Standardtitel.
+`seo` enthält die lokale Einzelcontainer-Instanz oder `null`, falls keine
+Definition existiert; die SEO-Vererbung erfolgt im Frontend-Adapter. Abschnitte
+sind Maps unter ihrem Config-Schlüssel; jeder enthält `elements`.
+
+- Skalare sind Strings/Zahlen oder bei fehlendem optionalem Wert `null`.
+- Bilder sind `{mediaId, alt}`, Videos `{mediaId}`; nur `ready`-Medien.
+- Links sind `{url, label}`; Ausgabe escapen und URL-Schemata prüfen.
+- Bilderserien sind geordnete Listen `{id, mediaId, alt}`.
+- Einzelcontainer sind `{id, elements}`.
+- Wiederholbare Container sind geordnete Listen solcher Instanzen, leer `[]`.
+- Jeder konfigurierte Schlüssel erscheint auch bei fehlendem Wert;
+  ein unbekannter Schlüssel wird nicht stillschweigend akzeptiert.
+
+Die API kann beim Implementieren aufgelöste Medien-URLs ergänzen; `mediaId`
+bleibt die Referenz. IDs sind opak und serverseitig erzeugt. Das genaue
+ID-Verfahren bleibt offen. Reihenfolge ergibt sich aus Listenposition,
+Identität ausschließlich aus ID. Neue Fassungen eines Containers behalten
+seine logische Instanz-ID. Config-/Systemdaten werden nicht in `elements` gemischt.
+
+[greenpanorama.values.json](examples/greenpanorama.values.json) zeigt eine
+Beispielseite mit zwei Leistungen und verschachtelten Stichpunkten. Die IDs
+und Medienreferenzen sind erfunden, keine existierenden Dateien. Drei der
+fünf Startinstanzen wurden in diesem Beispiel redaktionell entfernt; die
+Config erlaubt das. Nur die Seite „Leistungen“ wird gezeigt, nicht die ganze Website.
+
+## Instanzadressierung und Schreibaktionen
+
+Die folgenden geschützten POST-Routen sind Vorschläge:
+
+| Route | Aktion |
+| --- | --- |
+| `/api/v1/admin/content/values` | Einen definierten Wert ändern |
+| `/api/v1/admin/content/instances` | Instanz eines wiederholbaren Containers hinzufügen |
+| `/api/v1/admin/content/instances/reorder` | Bestehende Instanzen einer Sammlung umsortieren |
+| `/api/v1/admin/content/instances/{id}/delete` | Instanz samt Unterinstanzen entfernen |
+
+Jede Mutation erhält `definitionPath`, `parentIds`, `expectedVersion` und
+`schemaRevision`. `definitionPath` nutzt technische Config-Schlüssel;
+`parentIds` enthält von außen nach innen alle übergeordneten Container-IDs,
+auch Einzelcontainer. Der Server löst selbst Seite/Abschnitt und Besitz auf;
+der Pfad ist weder ein Dateizugriff noch ein frei ausführbarer JSON-Ausdruck.
+IDs anderer Seiten/Eltern werden abgewiesen.
+
+Beispiel: Hinweis einer konkreten Leistung ändern:
 
 ```json
 {
-  "data": {
-    "id": "page_123",
-    "pageKey": "home",
-    "slug": "startseite",
-    "schemaRevision": "2026-10-08.1",
-    "version": 3,
-    "title": "Startseite",
-    "seo": { "title": "Startseite", "description": "Willkommen bei Vizyon." },
-    "sections": [
-      {
-        "sectionKey": "home_hero",
-        "elements": { "headline": "Willkommen", "intro": "Neuigkeiten aus Vizyon." }
-      }
-    ]
-  }
+  "definitionPath": "content.services.sections.offer.elements.services.elements.details.elements.notice",
+  "parentIds": ["service-01", "details-01"],
+  "expectedVersion": 3,
+  "schemaRevision": "2026-10-08.config-v1",
+  "value": "Besichtigung nach Terminvereinbarung."
 }
 ```
 
-`pageKey` und `sectionKey` referenzieren die Konfiguration. `elements` enthält
-die gespeicherten Werte unter ihren definierten Schlüsseln. `seo` enthält im
-Vorschlag die aufgelösten allgemeinen und seitenspezifischen Werte.
-IDs sind opake stabile Zeichenfolgen; ein konkretes ID-Verfahren ist noch offen.
-`schemaRevision` bezeichnet die Definition, gegen die diese Fassung validiert
-wurde. Die Aktivierung inkompatibler Strukturen muss auch veröffentlichte
-Fassungen und deren Frontend-Komponenten berücksichtigen.
+Hinzufügen erhält `elements`, vergibt eine neue ID und hängt die Instanz an.
+Pflichtwerte dürfen bei Entwürfen fehlen; Typfehler sind immer verboten.
+Sortieren erhält `orderedIds`: exakt dieselben aktuellen IDs, ohne Duplikate,
+Auslassungen oder fremde Instanzen. Der Definitionspfad adressiert die Sammlung,
+`parentIds` deren Eltern, nicht die zu sortierenden Kindinstanzen.
+Löschen adressiert Sammlung/Eltern plus Ziel-ID in der Route.
 
-## Listen, Fehler und Konflikte
+Der Server prüft Config-Freigaben, Benutzerrechte, Anzahlgrenzen, Typen und
+Versionskonflikte. Jede Mutation aktualisiert ihre gesamte Inhaltsfassung
+transaktional und gibt die neue Version zurück. Struktur- und Versionswechsel
+dürfen während eines Schreibens nicht unbemerkt passieren. Leere `parentIds`
+sind nur bei Elementen außerhalb eines Containers erlaubt.
 
-Listen liefern `data` als Array und `meta` mit `page`, `perPage` und `total`.
-Filter und Sortierfelder werden explizit erlaubt; Seitengrößen sind begrenzt.
-Zeitstempel verwenden ISO 8601 mit Zeitzone.
+## Fehler und Medienkonsistenz
 
-Fehler besitzen `error.code`, `error.message` und bei Feldfehlern
-`error.fields` mit Feldpfad und Meldung. Vorgesehene HTTP-Statuscodes:
+Fehler verwenden `error.code`, `error.message`, bei dynamischen Feldfehlern
+zusätzlich `error.fields` mit Definitionspfad und Instanzkontext. Dieses
+Feldfehlerformat ist geplant, nicht in den bisherigen APIs implementiert.
 
-- `400`: ungültiges Anfrageformat; `422`: ungültige Feldwerte.
-- `401`: fehlende oder ungültige Anmeldung; `403`: unzureichende Rechte.
-- `404`: Inhalt nicht verfügbar; öffentliche Zugriffe verraten keine Entwürfe.
-- `409`: veraltete Inhaltsversion oder Konflikt mit der aktiven Struktur.
-- `429`: zu viele Anfragen; `500`: interner Fehler ohne technische Details.
+- `400`: Anfrageformat; `422`: Typ-, Werte- oder Anzahlfehler.
+- `401`/`403`: Anmeldung/Rechte; UI-Ausblenden ersetzt keine Serverprüfung.
+- `404`: Inhalt nicht verfügbar; öffentliche Antworten verraten keine Entwürfe.
+- `409`: veraltete Version/Revision oder konkurrierende Instanzänderung.
+- `429`: Rate Limit; `500`: verständliche Meldung ohne interne Details.
 
-Redaktionelle Änderungen übergeben die erwartete Versionsnummer. Der Server
-weist veraltete Änderungen ab, statt sie stillschweigend zu überschreiben.
+Medienoptimierung läuft vor Inhaltsänderungen; queued/processing/failed sind
+keine veröffentlichbaren Referenzen. Nach Commit werden freigegebene alte
+Medien nur dann vollständig bereinigt, wenn keine relevante Fassung sie noch
+referenziert. Entfernen einer Elterninstanz umfasst ihre Unterinstanzen, prüft
+aber gemeinsame Medienreferenzen. Dateibereinigung hat wiederholbare Jobs.
 
-## Integration und Datenschutz
+## Sicherheit und Darstellung
 
-Das Frontend behandelt Laden, Fehler mit Wiederholung, leere Ergebnisse und
-Erfolg ausdrücklich. Unbekannte Elementtypen erhalten einen kontrollierten
-Fallback; Frontend und Konfiguration werden vor Aktivierung gemeinsam geprüft.
-
-Öffentliche Antworten enthalten keine Benutzer-E-Mails oder sonstigen internen
-Personendaten. Statistikzugriff bleibt geschützt. Erfassung von Nutzungsdaten
-ist erst nach Festlegung von Zweck, Datenumfang und Aufbewahrung Bestandteil
-der Implementierung.
-
-Cache-Einträge werden bei Veröffentlichung und Zurückziehen invalidiert.
-Entwürfe und Vorschauantworten dürfen nicht in öffentliche Caches gelangen.
-Bei getrennten Origins wird CORS gezielt konfiguriert; administrative
-Geheimnisse gehören nicht in den Browser des öffentlichen Frontends.
+Aktive Config-Definitionen und administrative Rechte werden nicht ungeprüft
+öffentlich ausgeliefert. Cookiebasierte Schreiboperationen benötigen CSRF.
+Konfigurierte Texte sind Klartext; der Beitragseditor ist ein eigenes Modul.
+Frontend-Komponenten escapen Werte und bilden Laden/Fehler/Leer/Erfolg ab.
+Caches für veröffentlichte dynamische Inhalte werden bei Änderungen invalidiert;
+Entwürfe, Vorschau und Administration sind `no-store`.
+Unbekannte Frontend-Zuordnungen benötigen einen kontrollierten Fallback;
+Komponenten und Config werden vor Aktivierung gemeinsam geprüft.

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vizyon CMS configuration v1 (target contract, not a runtime loader)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "revision", "general", "content"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "revision": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+    "general": { "$ref": "#/$defs/elements", "propertyNames": { "not": { "enum": ["default_title", "favicon"] } } },
+    "content": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/page" } }
+  },
+  "$defs": {
+    "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 80 },
+    "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+    "order": { "type": "integer", "minimum": 0 },
+    "elements": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/element" } },
+    "page": {
+      "type": "object", "additionalProperties": false, "required": ["label", "order", "path", "sections"],
+      "properties": {
+        "label": { "$ref": "#/$defs/label" }, "order": { "$ref": "#/$defs/order" },
+        "path": { "type": "string", "maxLength": 2048, "pattern": "^/(?:[a-z0-9_-]+/)*[a-z0-9_-]*$" },
+        "title": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "text" } } }] },
+        "seo": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "container" }, "repeatable": { "const": false } } }] },
+        "posts": { "$ref": "#/$defs/posts" },
+        "sections": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } }
+      }
+    },
+    "posts": {
+      "type": "object", "additionalProperties": false, "required": ["enabled"],
+      "properties": { "enabled": { "type": "boolean" }, "commentsEnabled": { "type": "boolean", "default": false } },
+      "if": { "properties": { "enabled": { "const": false } } },
+      "then": { "properties": { "commentsEnabled": { "const": false } } }
+    },
+    "section": {
+      "type": "object", "additionalProperties": false, "required": ["label", "order", "elements"],
+      "properties": { "label": { "$ref": "#/$defs/label" }, "order": { "$ref": "#/$defs/order" }, "elements": { "$ref": "#/$defs/elements" } }
+    },
+    "element": {
+      "type": "object", "additionalProperties": false, "required": ["type", "label", "order"],
+      "properties": {
+        "type": { "enum": ["text", "number", "date", "image", "video", "image_series", "link", "container"] },
+        "label": { "$ref": "#/$defs/label" }, "order": { "$ref": "#/$defs/order" },
+        "help": { "type": "string", "maxLength": 1000 }, "required": { "type": "boolean", "default": false },
+        "validation": { "type": "object" }, "multiline": { "type": "boolean", "default": false },
+        "decorative": { "type": "boolean", "default": false },
+        "elements": { "$ref": "#/$defs/elements" }, "instanceLabel": { "$ref": "#/$defs/label" },
+        "repeatable": { "type": "boolean", "default": false }, "allowAdd": { "type": "boolean", "default": false },
+        "allowDelete": { "type": "boolean", "default": false }, "sortable": { "type": "boolean", "default": false },
+        "minInstances": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "maxInstances": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "initialInstances": { "type": "array", "maxItems": 100, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "container" } } },
+          "then": {
+            "required": ["elements"], "properties": { "validation": false },
+            "if": { "required": ["repeatable"], "properties": { "repeatable": { "const": true } } },
+            "else": { "properties": { "allowAdd": { "const": false }, "allowDelete": { "const": false }, "sortable": { "const": false }, "minInstances": { "const": 1 }, "maxInstances": { "const": 1 }, "initialInstances": { "maxItems": 0 } } }
+          },
+          "else": { "properties": { "elements": false, "instanceLabel": false, "repeatable": false, "allowAdd": false, "allowDelete": false, "sortable": false, "minInstances": false, "maxInstances": false, "initialInstances": false } }
+        },
+        { "if": { "properties": { "type": { "const": "text" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/textRules" } } }, "else": { "properties": { "multiline": false } } },
+        { "if": { "properties": { "type": { "const": "number" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/numberRules" } } } },
+        { "if": { "properties": { "type": { "const": "date" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/dateRules" } } } },
+        { "if": { "properties": { "type": { "const": "image" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/imageRules" } } } },
+        { "if": { "properties": { "type": { "const": "video" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/videoRules" } } } },
+        { "if": { "properties": { "type": { "const": "image_series" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/seriesRules" } } } },
+        { "if": { "properties": { "type": { "const": "link" } } }, "then": { "properties": { "validation": { "$ref": "#/$defs/linkRules" } } } },
+        { "if": { "properties": { "type": { "enum": ["image", "image_series"] } } }, "else": { "properties": { "decorative": false } } }
+      ]
+    },
+    "textRules": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "minLength": { "type": "integer", "minimum": 0, "maximum": 10000 }, "maxLength": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "format": { "enum": ["plain", "email", "phone", "color"] },
+        "allowedValues": { "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": { "type": "string", "maxLength": 10000 } }
+      }
+    },
+    "numberRules": { "type": "object", "additionalProperties": false, "properties": { "minimum": { "type": "number" }, "maximum": { "type": "number" }, "integer": { "type": "boolean", "default": false } } },
+    "dateRules": { "type": "object", "additionalProperties": false, "properties": { "minimum": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }, "maximum": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } } },
+    "imageRules": { "type": "object", "additionalProperties": false, "properties": { "maxBytes": { "type": "integer", "minimum": 1, "maximum": 20971520 }, "maxWidth": { "type": "integer", "minimum": 1 }, "maxHeight": { "type": "integer", "minimum": 1 } } },
+    "videoRules": { "type": "object", "additionalProperties": false, "properties": { "maxBytes": { "type": "integer", "minimum": 1, "maximum": 104857600 }, "maxDuration": { "type": "number", "exclusiveMinimum": 0 } } },
+    "seriesRules": { "type": "object", "additionalProperties": false, "properties": { "minItems": { "type": "integer", "minimum": 0, "maximum": 100 }, "maxItems": { "type": "integer", "minimum": 0, "maximum": 100 } } },
+    "linkRules": { "type": "object", "additionalProperties": false, "properties": { "schemes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["https", "http", "mailto", "tel"] } }, "allowRelative": { "type": "boolean", "default": true } } }
+  }
+}

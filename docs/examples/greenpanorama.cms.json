@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-10-08.config-v1",
+  "general": {
+    "contact": {
+      "type": "container", "label": "Kontaktdaten", "order": 0,
+      "elements": {
+        "phone": { "type": "text", "label": "Telefonnummer", "order": 0, "validation": { "format": "phone", "maxLength": 50 } },
+        "email": { "type": "text", "label": "E-Mail", "order": 1, "validation": { "format": "email", "maxLength": 254 } },
+        "website": { "type": "link", "label": "Website-Link", "order": 2, "validation": { "schemes": ["https"], "allowRelative": false } }
+      }
+    },
+    "seo": {
+      "type": "container", "label": "Allgemeines SEO", "order": 1,
+      "elements": {
+        "description": { "type": "text", "label": "Meta-Beschreibung", "order": 0, "multiline": true, "validation": { "maxLength": 500 } },
+        "robots": { "type": "text", "label": "Suchmaschinen", "order": 1, "validation": { "allowedValues": ["index, follow", "noindex, follow", "noindex, nofollow"] } }
+      }
+    }
+  },
+  "content": {
+    "home": {
+      "label": "Startseite", "order": 0, "path": "/",
+      "title": { "type": "text", "label": "Seitentitel", "order": 0, "validation": { "maxLength": 200 } },
+      "sections": {
+        "hero": {
+          "label": "Titelbereich", "order": 0,
+          "elements": {
+            "headline": { "type": "text", "label": "Überschrift", "order": 0, "required": true },
+            "images": { "type": "image_series", "label": "Bilder im Titelbereich", "order": 1, "validation": { "maxItems": 5 } },
+            "film": { "type": "video", "label": "Vorstellungsfilm", "order": 2 }
+          }
+        }
+      }
+    },
+    "services": {
+      "label": "Leistungen", "order": 1, "path": "/leistungen",
+      "title": { "type": "text", "label": "Seitentitel", "order": 0, "validation": { "maxLength": 200 } },
+      "seo": {
+        "type": "container", "label": "Seitenspezifisches SEO", "order": 1,
+        "elements": { "description": { "type": "text", "label": "Meta-Beschreibung", "order": 0, "validation": { "maxLength": 500 } } }
+      },
+      "posts": { "enabled": true, "commentsEnabled": true },
+      "sections": {
+        "offer": {
+          "label": "Leistungsübersicht", "order": 0,
+          "elements": {
+            "intro": { "type": "text", "label": "Einleitung", "order": 0, "multiline": true },
+            "services": {
+              "type": "container", "label": "Leistungen", "instanceLabel": "Leistung", "order": 1,
+              "repeatable": true, "allowAdd": true, "allowDelete": true, "sortable": true,
+              "minInstances": 1, "maxInstances": 20,
+              "initialInstances": ["baumpflege", "heckenschnitt", "verjuengung", "gartenarbeiten", "mauerarbeiten"],
+              "elements": {
+                "title": { "type": "text", "label": "Titel", "order": 0, "required": true, "validation": { "maxLength": 160 } },
+                "description": { "type": "text", "label": "Beschreibung", "order": 1, "required": true, "multiline": true },
+                "image": { "type": "image", "label": "Leistungsbild", "order": 2, "required": true },
+                "priority": { "type": "number", "label": "Priorität", "order": 3, "validation": { "integer": true, "minimum": 0, "maximum": 10 } },
+                "available_from": { "type": "date", "label": "Verfügbar ab", "order": 4 },
+                "details": {
+                  "type": "container", "label": "Weitere Angaben", "order": 5,
+                  "elements": {
+                    "notice": { "type": "text", "label": "Hinweis", "order": 0, "multiline": true },
+                    "period": { "type": "text", "label": "Zeitraum", "order": 1 },
+                    "items": {
+                      "type": "container", "label": "Stichpunkte", "instanceLabel": "Stichpunkt", "order": 2,
+                      "repeatable": true, "allowAdd": true, "allowDelete": true, "sortable": true, "maxInstances": 12,
+                      "elements": { "text": { "type": "text", "label": "Stichpunkt", "order": 0, "required": true } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

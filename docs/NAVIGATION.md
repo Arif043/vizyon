@@ -1,95 +1,94 @@
-# CMS-Navigation und Bearbeitungsansichten
+# CMS-Navigation und Bearbeitung
 
-## Grundstruktur
+## Status und Hauptbereiche
 
-Die CMS-Startseite bietet fünf Haupttabs. Inhalte werden über eine Hierarchie
-von Listen und Detailseiten erreicht. PageNavigation bezeichnet den Wechsel
-auf eine eigene Unterseite. Die Startseite ist unter `/` implementiert; ihre
-fünf Hauptbereiche verwenden Hash-URLs (`/#general`, `/#pages`, `/#statistics`,
-`/#users`, `/#settings`). Die native Fetch-API lädt Session und geschützte
-Übersichtsdaten. Auch Wechsel zwischen CMS und Zugangsansichten erfolgen ohne
-Dokument-Neuladen. Detailseiten und Inhaltsbearbeitung sind noch nicht implementiert.
+Die Startseite unter `/` hat die Tabs Allgemein, Seiten, Statistik,
+Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
+`/#general`, `/#pages`, `/#statistics`, `/#users`, `/#settings`.
+Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
+Standardtitel/Favicon, allgemeines SEO und Benutzerverwaltung sind implementiert;
+dynamische Inhaltspflege und die folgenden Detailseiten sind Zielverhalten.
 
 ```text
-Startseite
-├── Allgemein
-├── Seiten
-│   └── Seitendetail [PageNavigation]
-│       ├── Titel und seitenspezifische SEO
-│       ├── Sections [Tab]
-│       │   └── Section-Detail [PageNavigation]
-│       │       └── Editierbare Elemente aus der Konfiguration
-│       └── Beiträge [Tab]
-│           └── Beitragsdetail [PageNavigation]
-│               ├── Editierbarer Texteditor
-│               └── Kommentare dieses Beitrags
-├── Statistik
-├── Benutzer und Gruppen
-└── Einstellungen
+Allgemein
+├── Standardtitel und Favicon – fest eingebaut
+└── general-Elemente und Container – aus der Config
+Seiten
+└── Seitendetail [PageNavigation]
+    ├── Konfigurierter Seitentitel und seitenspezifisches SEO
+    ├── Abschnitte [Tab]
+    │   └── Abschnitt [PageNavigation]
+    │       └── Elemente und Container
+    │           └── Instanz → Untercontainer → weitere Elemente
+    └── Beiträge [Tab, nur bei Freigabe]
+        └── Texteditor und gegebenenfalls zugehörige Kommentare
 ```
 
 ## Allgemein
 
-Bearbeitbar sind Standardtitel der Website, allgemeine SEO-Tags, Kontaktdaten,
-Öffnungszeiten und Farbschema. Eingabefelder und Validierung stammen aus
-`general`. Die Darstellung gruppiert zusammengehörige Felder verständlich.
-Das Website-Farbschema ist vorläufig vom festen Rot-Weiß-Theme des CMS getrennt.
+Die feste Website-Basis enthält Standardtitel und Favicon. Alle weiteren
+Eingaben stammen aus `general`, einschließlich Labels und Hilfetexten.
+Kontaktdaten, Öffnungszeiten, Website-Farben und SEO sind mögliche Definitionen,
+keine automatisch vorhandenen Formulare. Das CMS selbst bleibt Rot/Weiß.
 
-## Seiten und Seitendetail
+Der derzeit feste SEO-Dialog bleibt bis zur Implementierung des Interpreters
+erhalten. Ziel: Ein konfigurierter globaler Container kann in einem Dialog
+bearbeitet werden; vorhandene SEO-Werte werden kontrolliert migriert.
 
-Unter **Seiten** werden zunächst alle konfigurierten Seiten aufgelistet.
-Die Auswahl öffnet die zugehörige Unterseite. Dort lassen sich der Titel und
-seitenspezifische SEO-Werte ändern; darunter befinden sich die Tabs **Sections**
-und **Beiträge**. Die Seite bildet gleichzeitig das Thema ihrer Beiträge.
+## Seiten, SEO und Abschnitte
 
-Das Hinzufügen oder Entfernen von Seiten und Section-Definitionen erfolgt
-über die Konfiguration. Welche redaktionellen Aktionen zusätzlich verfügbar
-sind, etwa neue Beiträge anlegen, wird später verfeinert.
+Die Seitenliste stammt aus `content` und folgt `order`. Seitendetails zeigen
+einen editierbaren Titel nur bei vorhandener `title`-Definition. Sonst gilt
+der feste Website-Standardtitel. Ein `seo`-Container definiert die SEO-Eingaben;
+ohne ihn gibt es keine zusätzliche Seitenseo-Maske.
 
-## Sections und Section-Detail
+„Abschnitte“ zeigt `content.<pageKey>.sections`, ebenfalls nach `order`.
+Ein Abschnitt öffnet die aus `elements` generierte Maske. Es gibt keine globale
+Section-Liste mit implizit geteilten Werten. Seiten-/Abschnittsdefinitionen
+werden nicht im CMS angelegt oder umgebaut, sondern in der Config.
 
-Der Tab zeigt alle Sections der ausgewählten Seite in konfigurierter Reihenfolge.
-Die Auswahl einer Section öffnet deren Unterseite. Sie zeigt sämtliche durch
-`sections` freigegebenen Elemente mit passenden Eingaben, beispielsweise
-Textfelder, Bildauswahl oder Video-Referenzen. Werte werden im Kontext dieser
-Seite und Section gespeichert.
+## Container und Instanzen
 
-## Beiträge und Beitragsdetail
+Ein Einzelcontainer gruppiert seine Felder bzw. öffnet eine Detailansicht.
+Ein wiederholbarer Container zeigt eine Instanzliste. Titel und Labels stammen
+aus der Definition; Orientierung kann durch vorhandene Textwerte ergänzt werden.
+Instanzen, nicht ihre Definitionen, werden redaktionell bearbeitet.
 
-Der Tab zeigt alle Beiträge der ausgewählten Seite. Die Auswahl öffnet den
-Beitrag in einem editierbaren Texteditor. Darunter werden dessen Kommentare
-angezeigt. Redaktionelle Kommentaransichten können je nach Berechtigung auch
-noch nicht freigegebene Kommentare enthalten; öffentliche Ansichten nicht.
+- „Hinzufügen“ nur bei repeatable + allowAdd, freiem Platz und Benutzerrecht.
+- „Entfernen“ nur bei allowDelete und Benutzerrecht; Mindestanzahl wird vor
+  Veröffentlichung geprüft, Unterinstanzen sind Teil der Bestätigung.
+- Umsortieren nur bei sortable und Benutzerrecht; Drag-and-drop braucht eine
+  Tastaturalternative, etwa „Nach oben“/„Nach unten“.
+- Ohne Sortierfreigabe ist die Reihenfolge vorgegeben; Ergänzungen kommen ans Ende.
+- Untercontainer öffnen die Felder der gewählten Elterninstanz, nicht die einer
+  anderen Leistung oder Seite. IDs bleiben beim Verschieben unverändert.
 
-Editorformat, Toolbar, Kommentaraktionen und Blog-Konfigurationsmodell sind
-noch offen. Bei vielen Kommentaren wird die Liste paginiert oder schrittweise
-geladen, ohne ihren Platz unter dem Editor zu verändern.
+Beispiel: Leistungen → Leistungsübersicht → Leistungen → Baumpflege → Weitere
+Angaben → Stichpunkte. Breadcrumbs und Zurückaktionen erhalten den gesamten
+Instanzkontext. Bilderserien verwenden eine geordnete Bildliste mit stabilen
+Eintrags-IDs, ohne dafür einen neunten Elementtyp einzuführen.
 
-## Weitere Haupttabs
+## Beiträge und Kommentare
 
-- **Statistik:** vorgesehene Kennzahlen; Umfang und Datenquellen bleiben offen.
-- **Benutzer und Gruppen:** Identitäten, Gruppenzuordnungen und Zugriffsrechte.
-- **Einstellungen:** vorgesehener Bereich; konkrete Funktionen bleiben offen.
+Nur `posts.enabled: true` zeigt den Beiträge-Tab der Seite. Die Liste ist auf
+diese Seite begrenzt. Der Editor ist eine eigene Feature-Ansicht, kein allgemeiner
+Elementtyp. Kommentarbereich nur bei `commentsEnabled: true`; Moderation prüft
+zusätzlich Gruppenrechte. Editorformat und Veröffentlichungsablauf sind offen.
 
-Glossar und FAQ bleiben geplante Module, erhalten zunächst keinen zusätzlichen
-Haupttab. Ihre Einordnung wird separat entschieden.
+## Orientierung und Zustände
 
-## Verhalten und Orientierung
+Jede Detailansicht hat verständliches Label, Breadcrumb und Zurückaktion.
+Navigieren erhält Tab, Filter, Elterninstanz und ungespeicherte Eingaben oder
+fragt vor ihrem Verlust. Stabile Detail-URLs, Browser-Zurück und direkte Aufrufe
+müssen funktionieren; die konkrete URL-Syntax bleibt vor Implementierung offen.
+Fokus folgt der neuen Überschrift; echte Tabs erhalten Tab-Tastaturbedienung.
 
-Die folgenden Verhaltensregeln sind Vorschläge zur Umsetzung:
+Laden, Fehler mit Wiederholung, Leer und Erfolg folgen [DESIGN.md](DESIGN.md).
+Eine leere, erweiterbare Containerliste bietet eine Anlegeaktion; eine feste
+leere Liste erklärt die Config-Vorgabe statt eine verbotene Aktion anzubieten.
+Formulare zeigen Feldfehler mit Pfad/Instanzkontext und erhalten Entwürfe.
+Ausblenden eines Buttons ersetzt keine serverseitige Rechte-/Config-Prüfung.
 
-- Jede Unterseite zeigt einen verständlichen Titel und den Weg zurück zur
-  übergeordneten Liste; Breadcrumbs bilden den Seitenkontext ab.
-- Zurücknavigation erhält den aktiven Tab und vorhandene Listenfilter.
-- Nicht gespeicherte Änderungen werden vor dem Verlassen angekündigt.
-- PageNavigation bietet stabile URLs; Browser-Zurück und direkte Aufrufe
-  müssen funktionieren. Bei dynamischen Wechseln wird der Fokus zur neuen
-  Seitenüberschrift gesetzt.
-- Aktive Hauptnavigation wird mit `aria-current` kenntlich gemacht. Echte
-  In-Page-Tabs erhalten die passende Tab-Semantik und Tastaturbedienung.
-- Lade-, Fehler-, Leer- und Erfolgszustände folgen [DESIGN.md](DESIGN.md).
-  Leere Sections verweisen auf die Konfiguration; leere Beitragslisten bieten
-  eine Anlegeaktion nur dann, wenn diese vorgesehen und erlaubt ist.
-
-Alle Views prüfen Rechte; das Ausblenden eines Tabs ersetzt keine serverseitige
-Berechtigungsprüfung.
+Statistik und technische Einstellungen bleiben separate Systembereiche.
+FAQ/Glossar können als konfigurierte Container erscheinen; spezielle Modul-
+Navigation wird gesondert entschieden. Benutzer/Gruppen sind keine Config-Inhalte.

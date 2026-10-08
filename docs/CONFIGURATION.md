@@ -1,152 +1,199 @@
-# Deklarative CMS-Konfiguration
+# Deklarative CMS-Konfiguration – Vertrag v1
 
-## Zweck und Status
+## Zweck und Stand
 
-Die IaC-artige Datei beschreibt den gewünschten Zustand der bearbeitbaren
-Strukturen. Sie wird versioniert, geprüft und kontrolliert aktiviert. Inhalte
-liegen in der Datenbank; ihre Struktur liegt in der Konfiguration.
+Die Config definiert nahezu alle editierbaren Inhalte, Labels und Regeln.
+Das CMS erzeugt Eingabemasken; das Website-Frontend bestimmt das HTML.
+Definitionen liegen in der versionierten Datei, Werte in der Datenbank.
+Standardtitel und Favicon bleiben fest eingebaut und stehen nicht in der Config.
 
-JSON und der Pfad `config/cms.schema.json` sind Vorschläge. Das folgende Beispiel
-setzt die vereinbarte Gliederung `general`, `pages` und `sections` um. Die
-konkrete Feldsyntax ist ein Vorschlag und noch kein implementierter Vertrag.
+Dieses Dokument legt das Ziel-Format v1 fest; der Interpreter ist noch nicht
+implementiert. Die bestehende SEO-Maske ist aktuell fest programmiert und muss
+später in einen konfigurierten Container überführt werden. Ihre API bleibt
+unverändert; siehe [GENERAL-SEO.md](GENERAL-SEO.md).
 
-## Gliederung
+Format: JSON. Die spätere aktive Datei heißt `config/cms.json`; Beispiele unter
+`docs/examples/` werden nicht automatisch geladen. Das
+[JSON Schema](schema/cms-config.schema.json) prüft Definitionen, ersetzt aber
+nicht semantische Prüfungen und die Validierung gespeicherter Werte.
 
-| Bereich | Definiert bearbeitbare Inhalte |
+## Bereiche und Hierarchie
+
+| Schlüssel | Inhalt |
 | --- | --- |
-| `general` | Standardtitel, Favicon, Farbschema, allgemeine SEO-Tags, Kontaktinformationen und Öffnungszeiten |
-| `pages` | Konkrete Seiten mit Titel, seitenspezifischen SEO-Tags, Section-Zuordnungen und Blog-Bereich |
-| `sections` | Konkrete Abschnitte mit editierbaren Elementen, etwa Text, Bilder und Videos |
+| `schemaVersion` | Muss für diesen Vertrag `1` sein |
+| `revision` | Eindeutige Revisionskennung; Aktivierung erfasst außerdem einen Hash |
+| `general` | Map websiteweiter Elementdefinitionen, meist Container |
+| `content` | Map der konfigurierten Seiten |
 
-`pages` referenziert die passenden Definitionen in `sections` durch stabile
-Schlüssel. Die Listenreihenfolge legt zunächst die Reihenfolge der Abschnitte
-fest. Eine Änderung dieser Reihenfolge über die UI ist noch nicht vorgesehen.
-Blogs erhalten noch kein endgültiges Schema. Fachlich gehören Beiträge zur
-jeweiligen Seite, die ihr Thema bildet.
+Keine weiteren Root-Schlüssel. `pages` und `sections` sind keine separaten
+Root-Bereiche mehr. Leere Maps sind erlaubt. Technische Schlüssel folgen
+`^[a-z][a-z0-9_]*$` und bleiben stabil; Labels dürfen sich ändern.
+Schlüssel sind höchstens 80 Zeichen, Labels 1–200 Zeichen und nicht nur Leerraum.
+`general.default_title` und `general.favicon` sind reserviert.
 
-## Beispiel
-
-```json
-{
-  "schemaVersion": 1,
-  "revision": "2026-10-08.1",
-  "general": {
-    "default_title": { "type": "text", "label": "Standardtitel", "required": true },
-    "favicon": { "type": "image", "label": "Favicon" },
-    "color_scheme": { "type": "color_scheme", "label": "Farbschema" },
-    "seo": { "type": "seo", "label": "Allgemeine SEO" },
-    "contact": { "type": "contact", "label": "Kontaktdaten" },
-    "opening_hours": { "type": "opening_hours", "label": "Öffnungszeiten" }
-  },
-  "pages": {
-    "home": {
-      "label": "Startseite",
-      "title": { "type": "text", "label": "Titel", "required": true },
-      "seo": { "type": "seo", "label": "Seitenspezifische SEO" },
-      "sections": ["home_hero"],
-      "blog": { "enabled": false }
-    },
-    "news": {
-      "label": "Neuigkeiten",
-      "title": { "type": "text", "label": "Titel", "required": true },
-      "seo": { "type": "seo", "label": "Seitenspezifische SEO" },
-      "sections": [],
-      "blog": { "enabled": true }
-    }
-  },
-  "sections": {
-    "home_hero": {
-      "label": "Titelbereich",
-      "elements": {
-        "headline": { "type": "text", "label": "Überschrift", "required": true },
-        "intro": { "type": "textarea", "label": "Einleitung" },
-        "image": { "type": "image", "label": "Titelbild" },
-        "video": { "type": "video", "label": "Video" }
-      }
-    }
-  }
-}
+```text
+content.<pageKey>
+├── label, order, path
+├── title                  optionale Textdefinition für einen Seitentitel
+├── seo                    optionaler Einzelcontainer
+├── posts                  optionale Freigabe des Beitragsmoduls
+└── sections.<sectionKey>
+    ├── label, order
+    └── elements.<elementKey>
+        └── elements.<childKey> … bei Containern
 ```
 
-Das vorläufige `blog.enabled` illustriert nur die Freigabe des Beiträge-Bereichs.
-Ob später `blog`, `blogs` oder eine separate Definition verwendet wird, ist offen.
-Systemfelder wie ID, Slug, Status, Versionsnummer und Zeitstempel verwaltet das
-CMS separat. Die Beispielkonfiguration enthält Definitionen, keine gespeicherten
-Redaktionswerte und keine Benutzerrechte.
+Seiten benötigen `label`, `order`, `path` und `sections`. `path` ist ein
+eindeutiger Website-Pfad wie `/` oder `/leistungen`, kein Dateipfad/CMS-Link.
+Das Frontend muss ihn unterstützen; die Config erzeugt keine Frontend-Routen.
+Seiten und Abschnitte werden nur über Config-Änderungen angelegt.
 
-## Begriffe und Regeln
+`title` verwendet `text`; ohne Definition ist kein Seitentitel editierbar.
+Ohne gespeicherten, nichtleeren Wert gilt der feste Standardtitel.
+`seo` verwendet `container` ohne Wiederholung. Felder legt die Config fest;
+die Zuordnung zu erlaubten Head-Tags übernimmt der Frontend-Adapter.
+`posts` enthält `enabled` und optional `commentsEnabled` (Standard `false`).
+Ohne `posts` ist das Modul deaktiviert. Beiträge gehören zu genau einer Seite;
+Editorformat und Veröffentlichung bleiben separate Entscheidungen.
 
-| Schlüssel | Bedeutung |
-| --- | --- |
-| `schemaVersion` | Version des Dateiformats; nicht unterstützte Versionen werden abgewiesen |
-| `revision` | Eindeutige Revision der Strukturdefinition; Aktivierung erfasst zusätzlich deren Hash |
-| `label` | Verständliche Bezeichnung für die CMS-Oberfläche |
-| `type` | Bekanntes Eingabeelement mit festgelegtem Datenformat |
-| `required` | Pflichtwert für die Veröffentlichung |
-| `pages.<key>.sections` | Geordnete Referenzen auf bekannte Section-Definitionen |
-| `sections.<key>.elements` | Benannte editierbare Elemente des Abschnitts |
+## Elemente und Werttypen
 
-Technische Schlüssel verwenden `snake_case` und ändern sich nicht bei einer
-Labeländerung. Seiten, Sections und Elemente werden durch diese Schlüssel
-identifiziert. Inhaltswerte einer Section sind zunächst an die Kombination aus
-Seite und Section gebunden. Das Wiederverwenden einer Definition teilt dadurch
-nicht automatisch ihre Werte; global geteilte Sections bleiben eine offene Frage.
+Jedes Element benötigt `type`, `label`, `order`. `order` ist eine nichtnegative
+Ganzzahl, innerhalb jeder Element-/Seiten-/Abschnittsmap eindeutig. JSON-
+Objektreihenfolge ist nicht der Sortiervertrag. Gemeinsame optionale Schlüssel:
+`help` als Erklärung und `required` (Standard `false`). Pflichtwerte müssen bei
+Veröffentlichung vorliegen. Entwürfe dürfen fehlen, aber nicht typwidrig sein.
 
-## Allgemeine Einstellungen und Vererbung
+Es gibt genau acht Typen. `textarea`, `richtext`, `boolean`, `select`, `seo`,
+`contact` und `opening_hours` sind keine zusätzlichen Elementtypen.
+Mehrzeiliger Text ist `text` mit `multiline: true`; Auswahlfelder verwenden
+`text.validation.allowedValues`. Komplexe Inhalte bestehen aus Containern.
 
-Standardtitel und Favicon sind bereits als festes Allgemein-Feature implementiert;
-Details und API stehen in [GENERAL-MEDIA.md](GENERAL-MEDIA.md). Die dynamische
-Interpretation dieser Strukturdatei bleibt ein späterer Implementierungsschritt.
+| Typ | Gespeicherter Wert | Validierung |
+| --- | --- | --- |
+| `text` | String | Unicode-Länge, allowedValues, Format plain/email/phone/color |
+| `number` | JSON-Zahl | Endlich; optional minimum/maximum, integer |
+| `date` | `YYYY-MM-DD` | Gültiges Kalenderdatum; minimum/maximum, keine Uhrzeit |
+| `image` | `{mediaId, alt}` | Berechtigtes, fertiges Bild; Alt-Text |
+| `video` | `{mediaId}` | Berechtigtes, fertig optimiertes Video |
+| `image_series` | Geordnete Liste `{id, mediaId, alt}` | Bilder, eindeutige Eintrags-IDs, minItems/maxItems |
+| `link` | `{url, label}` | Textlabel; erlaubte URL-Schemata und interne Pfade |
+| `container` | Einzelinstanz oder geordnete Instanzliste | Rekursive Prüfung, IDs, Anzahl und Aktionen |
 
-Die zusammengesetzten Typen sind Vorschläge: `seo` umfasst beispielsweise Titel,
-Beschreibung und Social-Media-Metadaten; `contact` Adresse, Telefon und E-Mail;
-`opening_hours` Wochentage mit Zeitintervallen und Geschlossen-Markierung.
-Detailfelder und Formate werden vor Implementierung festgelegt.
+Fehlende optionale Werte werden als `null` geliefert; leere Bilderserien und
+wiederholbare Container als `[]`. Einzelcontainer sind immer Objekte mit `id`
+und `elements`. Pflichttext, Linklabel und Alt-Text sind nach Trimmen nicht leer;
+`0` ist eine gültige Pflichtzahl. Bild-Alt-Text ist standardmäßig erforderlich;
+`decorative: true` erlaubt und verlangt stattdessen `alt: ""`.
 
-Vorgeschlagene SEO-Auflösung: ein gesetzter Seitenwert überschreibt den
-allgemeinen Wert desselben Feldes. Ohne SEO-Titel gilt der Seitentitel, danach
-der Standardtitel. Eine Canonical-URL ist seitenspezifisch und wird nicht
-unverändert von einer anderen Seite übernommen. Leere Werte und bewusste
-Unterdrückung benötigen eine eindeutige Regel im endgültigen Schema.
+`validation` erlaubt nur die typspezifischen Schlüssel des JSON Schemas.
+Ohne Regeln gelten Plattformgrenzen: Text/Linklabel/Alt bis 10.000 Zeichen,
+URLs bis 2048 Zeichen, Listen bis 100 Einträge, maximal 12 Containerebenen.
+Mediengrenzen aus [GENERAL-MEDIA.md](GENERAL-MEDIA.md) bleiben verbindlich;
+Config-Grenzen dürfen nur strenger sein.
 
-Das bearbeitbare Farbschema betrifft das angebundene Website-Frontend.
-Das CMS behält das Rot-Weiß-Theme aus [DESIGN.md](DESIGN.md). Dies ist die
-vorläufige Abgrenzung; zulässige Farbwerte und Kontrastprüfung sind noch offen.
+Medienregeln maxBytes/maxWidth/maxHeight/maxDuration beziehen sich auf das
+fertige referenzierte Medium (Bytes, Pixel, Sekunden). Uploadgrenzen der
+Plattform gelten zusätzlich vor Optimierung. Jede Bilderserien-Datei unterliegt
+denselben Bild-/Alt-Regeln; minItems/maxItems begrenzen die Sammlung.
 
-## Feldtypen und Validierung
+Textformate: `plain` ist Klartext, nicht HTML; `email` ist syntaktisch gültig;
+`phone` erlaubt optionale führende + sowie Ziffern, Leerzeichen, (), - und /,
+mit mindestens einer Ziffer; `color` ist `#RRGGBB`. Text verbietet Steuerzeichen
+außer Zeilenumbrüchen/Tabulatoren bei `multiline: true`. Regeln gelten serverseitig.
+Links erlauben standardmäßig https/http/mailto/tel und interne Pfade ab `/`;
+`//host`, javascript/data, Steuerzeichen und Pfad-Traversal werden abgewiesen.
+Eigene URL-Schemata sind nicht zulässig.
 
-Vorgeschlagene erste Typen: `text`, `textarea`, `richtext`, `boolean`, `integer`,
-`date`, `select`, `reference`, `image` und `video`, ergänzt um die oben genannten
-zusammengesetzten Typen. Jeder Typ erhält festgelegte Speicher- und
-Ausgabeformate. `select` benötigt erlaubte Optionen; `reference` benötigt
-Zieltypen sowie die Prüfung, ob Ziel und Zugriffsrecht bestehen. Bilder benötigen
-Alternativtexte; Uploads gegenüber externen Medienreferenzen sind noch offen.
+## Container und Instanzaktionen
 
-Unbekannte Schlüssel und Typen, ungültige Grenzen oder widersprüchliche Regeln
-führen zu einem Fehler mit Feldpfad. Länge, Wertebereich und Verschachtelung
-werden begrenzt. Pflichtfelder müssen zur Veröffentlichung vollständig sein;
-Entwürfe dürfen unvollständig, aber nicht typwidrig sein. Die Oberfläche zeigt
-dieselben Regeln an, die der Server verbindlich prüft.
+| Option | Standard | Bedeutung |
+| --- | --- | --- |
+| `elements` | Pflichtmap | Elemente und weitere Untercontainer |
+| `repeatable` | `false` | Einzelinstanz oder Liste |
+| `instanceLabel` | Containerlabel | Singularbezeichnung, z. B. „Leistung“ |
+| `allowAdd` | `false` | Weitere Instanzen im CMS anlegen |
+| `allowDelete` | `false` | Instanzen im CMS entfernen |
+| `sortable` | `false` | Instanzen im CMS umsortieren |
+| `initialInstances` | `[]` | Geordnete, eindeutige Config-Schlüssel vorgegebener Instanzen |
+| `minInstances` | `0` bei Wiederholung | Mindestanzahl für Veröffentlichung |
+| `maxInstances` | `100` bei Wiederholung | Höchstanzahl, auch bei Entwürfen |
 
-## Lebenszyklus einer Änderung
+Einzelcontainer haben genau eine Instanz. Hinzufügen, Löschen und Sortieren
+sind dort verboten; explizite Anzahlgrenzen müssen `1` sein und
+`initialInstances` leer. Alle Aktionen benötigen zusätzlich Benutzerrechte.
+`allowAdd: true` erteilt keine Berechtigung von sich aus.
 
-1. Entwickler ändern die Datei und prüfen sie in der Versionsverwaltung.
-2. Das CMS liest sie als Kandidat und validiert Format und Semantik.
-3. Ein Änderungsplan zeigt neue, geänderte und entfernte Strukturen sowie
-   betroffene bestehende Inhalte.
-4. Inkompatible Änderungen benötigen eine explizite Inhaltsmigration.
-5. Nach erfolgreicher Prüfung wird die neue Revision kontrolliert aktiviert.
-6. Der Renderer und die API verwenden anschließend dieselbe aktive Definition.
+Bei Wiederholung legt `initialInstances` die anfängliche Reihenfolge fest.
+Der Server erzeugt stabile IDs und merkt sich die Zuordnung zum Config-Schlüssel;
+die Datei enthält keine Datenbank-IDs oder Inhaltswerte. Ohne Sortierfreigabe
+werden neue Instanzen angehängt; verbleibende Instanzen behalten ihre Reihenfolge.
+Mit Sortierfreigabe bleibt die redaktionelle Reihenfolge bei Config-Aktivierung
+erhalten. Änderungen an Vorgaben benötigen einen Migrationsplan; vorhandene IDs
+und Werte bleiben erhalten. Entfernen einer Definition löscht nicht automatisch.
+Bereits initialisierte und redaktionell gelöschte Vorgaben werden bei erneutem
+Laden derselben Config nicht automatisch wieder angelegt.
 
-Fehler lassen die vorherige Revision aktiv. Die Aktivierung muss gegen
-gleichzeitige Schreibzugriffe abgesichert werden. Rollbacks sind nur möglich,
-wenn Definition und vorhandene Daten kompatibel sind; eine alte Datei allein
-stellt gelöschte oder umgewandelte Werte nicht wieder her.
+Mit `allowAdd: false` und `allowDelete: false` ist der Bestand fest; `sortable`
+darf trotzdem `true` sein. minInstances ≤ maxInstances; Startinstanzen dürfen
+maxInstances nicht überschreiten. Ohne Anlegefreigabe müssen sie auch die
+Mindestanzahl erfüllen. `required: true` verlangt bei Wiederholung
+mindestens eine Instanz, bei Bilderserien mindestens ein Bild. Untercontainer
+gehören zur konkreten Elterninstanz; Definitionen teilen keine Inhaltswerte.
+Die wirksame Mindestanzahl ist somit max(minInstances/minItems, required ? 1 : 0).
+Unmögliche Regeln, etwa required + maxItems 0, werden bereits in der Config abgewiesen.
 
-## Grenzen
+## Adressierung
 
-Keine Strukturänderungen über einen visuellen Baukasten. Kein automatisches
-Löschen von Inhalten bei entfernten Definitionen. Keine Geheimnisse, beliebigen
-Dateipfade oder ausführbaren Ausdrücke in der Konfiguration. Änderungen an
-Gruppenrechten sind administrative Operationen und kein Bestandteil dieses
-vorläufigen Inhaltsformats.
+```text
+general.contact.elements.phone
+content.home.sections.hero.elements.headline
+content.services.sections.offer.elements.services
+content.services.sections.offer.elements.services.elements.details.elements.notice
+```
+
+Pfade adressieren Inhaltsstellen bzw. Definitionen, keine CSS-Selektoren.
+Ein konkreter Wert wird über Definitionspfad und geordnete Kette seiner
+Elterninstanz-IDs angesprochen. Listenindex und Label sind keine Identität.
+Umsortieren ändert weder ID noch Zuordnung zu Medien oder Untercontainern.
+Siehe [Config-Beispiel](examples/greenpanorama.cms.json) und
+[getrennte Inhaltswerte](examples/greenpanorama.values.json).
+
+## SEO, Medien und Systemdaten
+
+SEO besteht aus konfigurierten Containern. Der Frontend-Adapter muss erlaubte
+Tags kennen, escapen und pro name/property eindeutig zusammenführen. Vorschlag:
+`null`/Leertext eines Seitenfeldes übernimmt den allgemeinen Wert; nichtleerer
+Seitenwert überschreibt ihn. Explizite Tag-Unterdrückung bleibt offen.
+Canonical-/Seiten-URLs werden nicht websiteweit unverändert vererbt.
+
+Medien müssen vor Inhaltsübernahme optimiert und `ready` sein. Originale werden
+nicht archiviert. Alte Medien werden nach Commit gelöscht, wenn keine aktive
+oder aufbewahrte Inhaltsfassung sie mehr referenziert. Die Referenzprüfung muss
+vor Einführung dynamischer Inhalte erweitert werden; Bereinigung bleibt wiederholbar.
+
+Benutzer/Gruppen, Rechte, Statistik, IDs, Versionen, Status und Zeitstempel sind
+Systemdaten, keine konfigurierbaren Elemente. FAQ/Glossar lassen sich als
+wiederholbare Container ausdrücken; Suche und Sonderregeln wären zusätzliche
+Dienste. Das CMS bleibt Rot/Weiß; Website-Farben sind Config-Werte.
+
+## Prüfung und Aktivierung
+
+1. JSON-Syntax und Schema prüfen; unbekannte Typen/Schlüssel ablehnen.
+2. Semantik prüfen: eindeutige Pfade/Sortierwerte, gültige Grenzen/Datumswerte,
+   Containerregeln, deaktivierte Beiträge ohne Kommentarfreigabe, Tiefenlimit.
+3. Auswirkungen auf gespeicherte und veröffentlichte Fassungen analysieren.
+4. Inkompatible Änderungen explizit migrieren; kein stilles Löschen/Umdeuten.
+5. Revision und Hash unter Schreibsperre aktivieren; Fehler lassen die alte aktiv.
+6. Formulare, Validator und API verwenden dieselbe aktive Definition.
+
+Der Schema-Vertrag prüft Definitionen, nicht Wert-Payloads; diese stehen in
+[API.md](API.md). Nächster Umsetzungsschritt: Loader + semantischer Validator,
+dann rekursive Wertvalidierung/Persistenz, danach generierte Eingabemasken.
+Keine Geheimnisse, ausführbaren Ausdrücke, Template-Pfade oder entfernten
+Schema-Imports. Größen-/Tiefenlimits gelten bereits beim Laden. Beispiele
+überschreiben weder Standardtitel/Favicon noch bestehende APIs.
+
+Die optionale Schema-Prüfung ist im [Beispielverzeichnis](examples/README.md)
+beschrieben. Sie ersetzt weder die semantische Prüfung noch aktiviert sie Inhalte.
