@@ -23,7 +23,16 @@ check($container->get(JsonResponder::class) === $container->get(JsonResponder::c
 
 $factory = new ServerRequestFactory();
 $prefix = $app->getBasePath();
-foreach (['/', '/health'] as $path) {
+foreach (['/', '/login', '/register'] as $path) {
+    $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
+    check($response->getStatusCode() === 200, 'Auth page must render without a configured database.');
+    check(str_contains($response->getHeaderLine('Content-Type'), 'text/html'), 'Auth pages must return HTML.');
+    $html = (string) $response->getBody();
+    check(str_contains($html, 'data-auth-page'), 'Auth page must include its feature entrypoint.');
+    check(str_contains($html, $prefix . '/assets/js/auth/page.js'), 'Assets must respect the base path.');
+    check(!str_contains($html, 'style="'), 'Templates must not contain inline styles.');
+}
+foreach (['/health'] as $path) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
     check($response->getStatusCode() === 200, 'Status route failed: ' . $path);
     check(str_starts_with($response->getHeaderLine('Content-Type'), 'application/json'), 'Missing JSON header.');

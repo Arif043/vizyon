@@ -70,4 +70,13 @@ final class AccountService
             throw new ApiException(403, 'invalid_setup_token', 'Ungültiger Einrichtungsschlüssel.');
         }
     }
+
+    /** Returns setup availability without exposing the deployment secret. */
+    public function registrationStatus(): array
+    {
+        return [
+            'setupAvailable' => $this->manager->find(SetupClaim::class, 1) === null && !$this->users->hasUsers(),
+            'setupConfigured' => strlen($this->settings['setup_token']) >= 32,
+        ];
+    }
 }

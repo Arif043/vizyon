@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Feature\Auth\Controller\AuthController;
+use App\Feature\Auth\Controller\AuthPageController;
 use App\Feature\Auth\Controller\UserController;
 use App\Feature\Auth\Middleware\CsrfMiddleware;
 use App\Feature\Auth\Middleware\RateLimitMiddleware;
@@ -13,6 +14,9 @@ use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 return static function (App $app): void {
+    $app->get('/', [AuthPageController::class, 'login'])->setName('home');
+    $app->get('/login', [AuthPageController::class, 'login'])->setName('login');
+    $app->get('/register', [AuthPageController::class, 'register'])->setName('register');
     $app->group('/api/v1/auth', function (RouteCollectorProxy $group): void {
         $group->get('/session', [AuthController::class, 'session']);
         $group->post('/setup', [AuthController::class, 'setup'])->add(RateLimitMiddleware::class);

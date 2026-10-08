@@ -38,7 +38,8 @@ composer test:auth
 ```
 
 `composer start` startet den Entwicklungsserver auf `http://127.0.0.1:8080`.
-`/` und `/health` liefern den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
+`/` und `/login` zeigen die Anmeldung; `/register` zeigt die Registrierung.
+`/health` liefert den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
 Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
 Für lokale Fehlerdetails: `APP_DEBUG=true composer start`; standardmäßig sind
 Details deaktiviert. Umgebungsvariablen werden direkt gelesen; `.env`-Dateien
@@ -74,7 +75,8 @@ Auth-Endpunkte sind in [AUTH.md](AUTH.md) dokumentiert.
 ## Noch nicht eingerichtet
 
 Eine tatsächliche Entwicklungsdatenbank samt Zugangsdaten muss noch bereitgestellt
-werden. Template-Engine, PHPUnit und ein PSR-6-Cache sind noch nicht eingerichtet.
+werden. Views verwenden raw PHP unter `templates/<feature>/`; Ausgabe wird
+über einen gemeinsamen Renderer escaped. PHPUnit und ein PSR-6-Cache sind noch nicht eingerichtet.
 Die vorhandenen ausführbaren Tests benötigen kein zusätzliches Testframework.
 
 Die Lizenz des Projekts ist noch nicht festgelegt; Composer weist darauf hin.

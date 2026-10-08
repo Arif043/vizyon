@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Feature\Auth\Controller\AuthController;
+use App\Feature\Auth\Controller\AuthPageController;
 use App\Feature\Auth\Controller\UserController;
 use App\Feature\Auth\Middleware\CsrfMiddleware;
 use App\Feature\Auth\Middleware\RateLimitMiddleware;
@@ -17,10 +18,12 @@ use App\Feature\Auth\Service\NativeSession;
 use App\Feature\Auth\Service\PasswordHasher;
 use App\Feature\Auth\Service\SessionStore;
 use App\Shared\Http\JsonResponder;
+use App\Shared\View\PhpRenderer;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 
 return static function (Container $container): void {
+    $container->addShared(AuthPageController::class)->addArguments([PhpRenderer::class, 'settings']);
     $container->addShared(UserRepository::class, fn () => $container->get(EntityManagerInterface::class)->getRepository(User::class));
     $container->addShared(PasswordHasher::class);
     $container->addShared(SessionStore::class, NativeSession::class)->addArgument('settings');

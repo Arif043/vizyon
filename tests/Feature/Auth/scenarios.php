@@ -8,6 +8,7 @@ use App\Shared\Http\ApiException;
 
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck($status === 200 && $body['data']['user'] === null, 'Session should start anonymous.');
+authCheck($body['data']['registration'] === ['setupAvailable' => true, 'setupConfigured' => true], 'First-admin registration must be available.');
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 $adminInput = ['email' => 'ADMIN@example.com', 'password' => 'correct-password-123'];
 $setupHeaders = $csrf + ['X-Setup-Token' => str_repeat('t', 32)];
@@ -22,6 +23,8 @@ authCheck($status === 422, 'Malformed credentials must be rejected.');
 authCheck($status === 201 && $body['data']['admin'] === true, 'First user must be admin.');
 authCheck($body['data']['email'] === 'admin@example.com', 'Emails must be normalized.');
 authCheck(!isset($body['data']['passwordHash']), 'Never expose password hashes.');
+[$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
+authCheck(!$body['data']['registration']['setupAvailable'], 'Public registration must close after setup.');
 [$status] = authRequest($app, 'POST', '/api/v1/auth/setup', $adminInput, $setupHeaders);
 authCheck($status === 409, 'Setup must be permanently closed.');
 

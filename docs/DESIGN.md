@@ -73,9 +73,11 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --touch-target: 3rem;
     --container-max: 75rem;
     --text-max: 65ch;
+    --auth-content-max: 30rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
     --duration-fast: 150ms;
     --duration-normal: 200ms;
+    --duration-loading: 1000ms;
     --ease-standard: ease-out;
 }
 ```
