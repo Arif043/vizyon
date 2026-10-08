@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Feature\Auth\Model;
+
+use App\Shared\Http\ApiException;
+
+/** Fixed, mutually exclusive CMS user groups. */
+enum UserGroup: string
+{
+    case Administrator = 'administrator';
+    case Editor = 'editor';
+    case Moderator = 'moderator';
+
+    /** Returns the human-readable German name. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Administrator => 'Administrator', self::Editor => 'Redakteur', self::Moderator => 'Moderator',
+        };
+    }
+
+    /** Validates explicit assignments; absent groups default only during creation. */
+    public static function fromInput(mixed $input, bool $creating = false): self
+    {
+        if ($creating && is_array($input) && !array_key_exists('group', $input)) {
+            return self::Editor;
+        }
+        $value = is_array($input) ? ($input['group'] ?? null) : null;
+
+        return (is_string($value) ? self::tryFrom($value) : null)
+            ?? throw new ApiException(422, 'invalid_group', 'Bitte eine gültige Benutzergruppe auswählen.');
+    }
+
+    /** Supplies the same group definitions to API and forms. */
+    public static function options(): array
+    {
+        return array_map(fn (self $group): array => ['value' => $group->value, 'label' => $group->label()], self::cases());
+    }
+}

@@ -90,5 +90,7 @@ export class AuthView {
     showForm() {
         this.reset();
         this.form.hidden = false;
+        this.get('group-field').hidden = true;
+        this.get('user-group').disabled = true;
     }
 }

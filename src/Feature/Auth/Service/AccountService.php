@@ -8,6 +8,7 @@ use App\Feature\Auth\Model\Credentials;
 use App\Feature\Auth\Model\SetupClaim;
 use App\Feature\Auth\Model\User;
 use App\Feature\Auth\Model\UserRepository;
+use App\Feature\Auth\Model\UserGroup;
 use App\Shared\Http\ApiException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,7 +30,7 @@ final class AccountService
         if ($this->manager->find(SetupClaim::class, 1) !== null || $this->users->hasUsers()) {
             throw new ApiException(409, 'setup_completed', 'Die Ersteinrichtung ist bereits abgeschlossen.');
         }
-        $user = new User($credentials->email, $this->passwords->hash($credentials->password), true);
+        $user = new User($credentials->email, $this->passwords->hash($credentials->password), UserGroup::Administrator);
         try {
             $this->manager->wrapInTransaction(function () use ($user): void {
                 $this->manager->persist(new SetupClaim());
@@ -42,13 +43,13 @@ final class AccountService
         return $user;
     }
 
-    /** Creates a regular user; request input cannot grant administrator privileges. */
-    public function create(Credentials $credentials, User $actor): User
+    /** Creates a user with a validated group assigned by an administrator. */
+    public function create(Credentials $credentials, User $actor, UserGroup $group = UserGroup::Editor): User
     {
         if (!$actor->isActive() || !$actor->isAdmin()) {
             throw new ApiException(403, 'admin_required', 'Diese Aktion erfordert Administratorrechte.');
         }
-        $user = new User($credentials->email, $this->passwords->hash($credentials->password));
+        $user = new User($credentials->email, $this->passwords->hash($credentials->password), $group);
         try {
             $this->manager->wrapInTransaction(fn () => $this->manager->persist($user));
         } catch (UniqueConstraintViolationException) {

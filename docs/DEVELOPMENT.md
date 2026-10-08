@@ -35,8 +35,10 @@ mit Slim, Doctrine und MVC aufzubauen.
 composer start
 composer test:bootstrap
 composer test:auth
+composer test:groups
 node --test tests/Feature/Auth/navigation.mjs
 node --test tests/dashboard.mjs
+node --test tests/groups-ui.mjs
 ```
 
 `composer start` startet den Entwicklungsserver auf `http://127.0.0.1:8080`.
@@ -44,8 +46,9 @@ node --test tests/dashboard.mjs
 Die Startseite lädt geschützte Übersichtsdaten über `/api/v1/dashboard` nach.
 Ohne Anmeldung zeigt sie einen Zugangshinweis. Die fünf Bereiche verwenden
 Hash-URLs (z. B. `/#pages`); Bereichswechsel und Wechsel zu den Zugangsansichten
-erfolgen ohne Dokument-Neuladen. Inhaltskonfiguration, Gruppen und Statistik
+erfolgen ohne Dokument-Neuladen. Inhaltskonfiguration und Statistik
 sind ausdrücklich als noch nicht angebunden gekennzeichnet.
+Benutzergruppen und ihre Verwaltung sind in [AUTH.md](AUTH.md) dokumentiert.
 `/health` liefert den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
 Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
 Der JavaScript-Test benötigt Node.js (ab Version 18) und prüft die native

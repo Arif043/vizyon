@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Feature\Auth\Controller;
 
 use App\Feature\Auth\Model\Credentials;
+use App\Feature\Auth\Model\UserGroup;
+use App\Feature\Auth\Service\UserManagementService;
+use App\Shared\Http\ApiException;
 use App\Feature\Auth\Service\AccountService;
 use App\Feature\Auth\Service\AuthService;
 use App\Shared\Http\JsonResponder;
@@ -15,17 +18,39 @@ use Psr\Http\Message\ServerRequestInterface;
 final class UserController
 {
     /** Receives account provisioning, authentication and response rendering. */
-    public function __construct(private AccountService $accounts, private AuthService $auth, private JsonResponder $json)
+    public function __construct(private AccountService $accounts, private AuthService $auth,
+        private JsonResponder $json, private UserManagementService $users)
     {
     }
 
-    /** Creates a non-administrator account from validated input. */
+    /** Creates an account with an administrator-selected group. */
     public function create(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $user = $this->accounts->create(
             Credentials::fromInput($request->getParsedBody(), true), $this->auth->requireUser(),
+            UserGroup::fromInput($request->getParsedBody(), true),
         );
 
         return $this->json->respond($response, ['data' => $user->toArray()], 201);
+    }
+
+    /** Returns the paginated account list for administrators. */
+    public function index(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $page = filter_var($request->getQueryParams()['page'] ?? 1, FILTER_VALIDATE_INT);
+        if ($page === false) {
+            throw new ApiException(422, 'invalid_page', 'Ungültige Seitennummer.');
+        }
+
+        return $this->json->respond($response, ['data' => $this->users->listing($this->auth->requireUser(), $page)]);
+    }
+
+    /** Changes one membership while preserving the last administrator. */
+    public function assign(ServerRequestInterface $request, ResponseInterface $response, array $arguments): ResponseInterface
+    {
+        $user = $this->users->assign($this->auth->requireUser(), (int) $arguments['id'],
+            UserGroup::fromInput($request->getParsedBody()));
+
+        return $this->json->respond($response, ['data' => $user->toArray()]);
     }
 }

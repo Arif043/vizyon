@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Feature\Auth\Model\SetupClaim;
+use App\Feature\Auth\Model\User;
+use App\Feature\Auth\Model\UserGroup;
+use App\Feature\Auth\Service\LoginRateLimiter;
+use App\Feature\Auth\Service\SessionStore;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+require __DIR__ . '/Feature/Auth/MemorySession.php';
+require __DIR__ . '/Feature/Auth/helpers.php';
+putenv('DATABASE_URL=sqlite:///:memory:');
+$app = require dirname(__DIR__) . '/bootstrap.php';
+$container = $app->getContainer();
+$session = new MemorySession();
+$container->extend(SessionStore::class)->setConcrete($session);
+$limitDirectory = sys_get_temp_dir() . '/vizyon-groups-test-' . bin2hex(random_bytes(8));
+$container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($limitDirectory));
+$manager = $container->get(EntityManagerInterface::class);
+(new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
+$password = 'group-test-password-123';
+$admin = new User('admin@example.com', password_hash($password, PASSWORD_DEFAULT), UserGroup::Administrator);
+$editor = new User('editor@example.com', password_hash($password, PASSWORD_DEFAULT));
+$manager->persist($admin);
+$manager->persist($editor);
+$manager->persist(new SetupClaim());
+$manager->flush();
+try {
+    require __DIR__ . '/Feature/Auth/group-scenarios.php';
+} finally {
+    $manager->getConnection()->close();
+    foreach (glob($limitDirectory . '/*') ?: [] as $file) unlink($file);
+    if (is_dir($limitDirectory)) rmdir($limitDirectory);
+}
+echo "User group integration checks passed.\n";

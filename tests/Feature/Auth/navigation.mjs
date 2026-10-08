@@ -8,7 +8,7 @@ const registrationSource = await readFile(new URL('../../../public/assets/js/aut
 const { presentSession } = await import(`data:text/javascript;base64,${Buffer.from(registrationSource).toString('base64')}`);
 
 test('a fresh installation immediately displays first-admin registration', () => {
-    const elements = { 'page-intro': {}, 'submit-button': { firstChild: {} }, 'form-caption': {} };
+    const elements = { 'page-intro': {}, 'submit-button': { firstChild: {} }, 'form-caption': {}, 'group-field': {}, 'user-group': {} };
     let visible = false;
     const view = {
         showForm() { visible = true; },
@@ -17,19 +17,23 @@ test('a fresh installation immediately displays first-admin registration', () =>
     };
     presentSession(view, { user: null, registration: { setupAvailable: true } }, 'register', '');
     assert.equal(visible, true);
+    assert.equal(elements['group-field'].hidden, true);
+    assert.equal(elements['user-group'].disabled, true);
     assert.equal(elements['submit-button'].firstChild.textContent, 'Administrator registrieren');
 });
 
 test('public registration remains closed after setup; admins can add regular users', () => {
     let empty;
-    const elements = { 'page-intro': {}, 'submit-button': { firstChild: {} }, 'form-caption': {} };
+    const elements = { 'page-intro': {}, 'submit-button': { firstChild: {} }, 'form-caption': {}, 'group-field': {}, 'user-group': {} };
     const view = { empty(...args) { empty = args; }, showForm() {}, get(id) { return elements[id]; } };
     presentSession(view, { user: null, registration: { setupAvailable: false } }, 'register', '/cms');
     assert.equal(empty[0], 'Die Registrierung ist geschlossen');
     assert.equal(empty[3], '/cms/login');
     presentSession(view, { user: { admin: true }, registration: { setupAvailable: false } }, 'register', '/cms');
     assert.equal(elements['submit-button'].firstChild.textContent, 'Benutzer anlegen');
-    assert.equal(elements['form-caption'].textContent, 'Neue Benutzer erhalten keine Administratorrechte.');
+    assert.equal(elements['form-caption'].textContent, 'Die ausgewählte Gruppe bestimmt den Zugriff.');
+    assert.equal(elements['group-field'].hidden, false);
+    assert.equal(elements['user-group'].disabled, false);
 });
 
 function fixture(basePath = '') {

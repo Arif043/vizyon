@@ -6,9 +6,10 @@ namespace App\Feature\Auth\Model;
 
 use Doctrine\ORM\Mapping as ORM;
 
-/** Persisted CMS identity with a server-controlled administrator flag. */
+/** Persisted CMS identity with one server-controlled group. */
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'auth_users')]
+#[ORM\Index(name: 'auth_users_group_active', columns: ['userGroup', 'active'])]
 final class User
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
@@ -20,18 +21,18 @@ final class User
     #[ORM\Column(length: 255)]
     private string $passwordHash;
 
-    #[ORM\Column(type: 'boolean')]
-    private bool $admin;
+    #[ORM\Column(name: 'userGroup', length: 32, enumType: UserGroup::class)]
+    private UserGroup $group;
 
     #[ORM\Column(type: 'boolean')]
     private bool $active = true;
 
     /** Creates an identity; only services decide whether it is an administrator. */
-    public function __construct(string $email, string $passwordHash, bool $admin = false)
+    public function __construct(string $email, string $passwordHash, UserGroup $group = UserGroup::Editor)
     {
         $this->email = $email;
         $this->passwordHash = $passwordHash;
-        $this->admin = $admin;
+        $this->group = $group;
     }
 
     /** Returns the persisted identifier. */
@@ -61,12 +62,25 @@ final class User
     /** Reports whether this identity may administer other identities. */
     public function isAdmin(): bool
     {
-        return $this->admin;
+        return $this->group === UserGroup::Administrator;
+    }
+
+    /** Returns the assigned group. */
+    public function getGroup(): UserGroup
+    {
+        return $this->group;
+    }
+
+    /** Changes membership after authorization and consistency checks by the service. */
+    public function changeGroup(UserGroup $group): void
+    {
+        $this->group = $group;
     }
 
     /** Exposes identity data without password hashes. */
     public function toArray(): array
     {
-        return ['id' => $this->id, 'email' => $this->email, 'admin' => $this->admin];
+        return ['id' => $this->id, 'email' => $this->email, 'admin' => $this->isAdmin(),
+            'group' => $this->group->value, 'groupLabel' => $this->group->label()];
     }
 }

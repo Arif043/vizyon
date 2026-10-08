@@ -12,6 +12,7 @@ use App\Feature\Auth\Middleware\SessionMiddleware;
 use App\Feature\Auth\Model\User;
 use App\Feature\Auth\Model\UserRepository;
 use App\Feature\Auth\Service\AccountService;
+use App\Feature\Auth\Service\UserManagementService;
 use App\Feature\Auth\Service\AuthService;
 use App\Feature\Auth\Service\LoginRateLimiter;
 use App\Feature\Auth\Service\NativeSession;
@@ -35,7 +36,10 @@ return static function (Container $container): void {
         UserRepository::class, PasswordHasher::class, SessionStore::class, EntityManagerInterface::class,
     ]);
     $container->addShared(AuthController::class)->addArguments([AuthService::class, AccountService::class, JsonResponder::class]);
-    $container->addShared(UserController::class)->addArguments([AccountService::class, AuthService::class, JsonResponder::class]);
+    $container->addShared(UserManagementService::class)->addArguments([EntityManagerInterface::class, UserRepository::class]);
+    $container->addShared(UserController::class)->addArguments([
+        AccountService::class, AuthService::class, JsonResponder::class, UserManagementService::class,
+    ]);
     $container->addShared(SessionMiddleware::class)->addArgument(SessionStore::class);
     $container->addShared(CsrfMiddleware::class)->addArgument(AuthService::class);
     $container->addShared(RequireAdminMiddleware::class)->addArgument(AuthService::class);

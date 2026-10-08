@@ -18,6 +18,14 @@
             <label for="password-confirmation">Passwort bestätigen</label>
             <input id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" <?= $mode === 'login' ? 'disabled' : 'required' ?>>
         </div>
+        <div id="group-field" class="field" hidden>
+            <label for="user-group">Gruppe</label>
+            <select id="user-group" name="group" disabled>
+                <?php foreach (\App\Feature\Auth\Model\UserGroup::options() as $group): ?>
+                <option value="<?= $escape($group['value']) ?>" <?= $group['value'] === 'editor' ? 'selected' : '' ?>><?= $escape($group['label']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
         <button id="submit-button" class="button button-primary" type="submit"><?= $mode === 'login' ? 'Anmelden' : 'Zugang erstellen' ?><span aria-hidden="true">→</span></button>
     </fieldset>
     <p class="form-caption" id="form-caption"><?= $mode === 'login' ? 'Dein Zugang zur Website-Verwaltung.' : 'Der erste Zugang erhält Administratorrechte.' ?></p>

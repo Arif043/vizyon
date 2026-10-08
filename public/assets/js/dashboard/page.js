@@ -1,12 +1,14 @@
 import { AuthApi } from '../auth/api.js';
 import { areaFromHash, renderArea } from './areas.js';
 import { installPageNavigation } from '../page-navigation.js';
+import { UserManagement } from './users.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
     const api = new AuthApi(root.dataset.basePath);
     const get = id => root.querySelector(`#${id}`);
     const controller = new AbortController();
+    const users = new UserManagement(get('user-management'), api, load);
     let busy = false;
     let retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
@@ -42,12 +44,14 @@ export function startDashboard(root) {
     function showAccount(data) {
         get('account-email').textContent = data.user.email;
         get('user-email').textContent = data.user.email;
-        get('account-role').textContent = data.user.admin ? 'Administrator' : 'Benutzer';
+        get('account-role').textContent = data.user.groupLabel;
         get('user-count').hidden = data.userCount === null;
         get('user-count').textContent = `${data.userCount} Benutzer in dieser Installation`;
         get('add-user').hidden = !data.user.admin;
+        get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;
         state('dashboard-content');
+        if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
     async function load() {
         await run(async () => {
@@ -72,8 +76,12 @@ export function startDashboard(root) {
         const hash = `#${link.dataset.area}`;
         if (location.hash !== hash) history.pushState(null, '', hash);
         renderArea(root, areaFromHash(hash), true);
+        if (link.dataset.area === 'users' && !get('user-management').hidden) users.load();
     }, { signal: controller.signal });
-    const restoreArea = () => renderArea(root, areaFromHash(location.hash), true);
+    const restoreArea = () => {
+        renderArea(root, areaFromHash(location.hash), true);
+        if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
+    };
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
     root.addEventListener('pageleave', () => controller.abort(), { once: true });

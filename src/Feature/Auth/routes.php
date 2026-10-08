@@ -24,7 +24,9 @@ return static function (App $app): void {
     })->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 
     $app->group('/api/v1/admin', function (RouteCollectorProxy $group): void {
+        $group->get('/users', [UserController::class, 'index']);
         $group->post('/users', [UserController::class, 'create']);
+        $group->post('/users/{id:[0-9]+}/group', [UserController::class, 'assign']);
     })->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)
         ->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 };

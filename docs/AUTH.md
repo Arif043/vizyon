@@ -10,9 +10,29 @@ Es gibt JSON-Endpunkte und responsive PHP-Views unter `/login` und `/register`.
 Anmeldebestätigung mit „CMS öffnen“ und kann sich abmelden; ein Admin kann weitere Benutzer anlegen.
 
 Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
-Benutzer kann nur ein angemeldeter Admin anlegen; sie erhalten normale Rechte.
-Ein übermitteltes `admin`-Feld hat keinen Einfluss. Gruppenverwaltung,
-Passwort-Reset und Benutzeränderungen sind noch nicht implementiert.
+Benutzer kann nur ein angemeldeter Admin anlegen und einer Gruppe zuweisen.
+Ein übermitteltes `admin`-Feld hat keinen Einfluss. Passwort-Reset und weitere
+Benutzeränderungen sind noch nicht implementiert.
+
+## Benutzergruppen
+
+Jeder Benutzer gehört genau einer festen Gruppe an:
+
+- **Administrator** (`administrator`): Benutzer auflisten, anlegen und Gruppen ändern.
+- **Redakteur** (`editor`): CMS-Zugang ohne Benutzeradministration; Standardgruppe neuer Benutzer.
+- **Moderator** (`moderator`): CMS-Zugang ohne Benutzeradministration.
+
+Inhaltsbearbeitung für Redakteure und Kommentarmoderation für Moderatoren sind
+vorgesehen, aber die entsprechenden Module sind noch nicht implementiert.
+Unter „Benutzer und Gruppen“ sehen Administratoren eine paginierte Benutzerliste
+mit Gruppenauswahl und AJAX-Speichern. Gruppen selbst sind nicht frei editierbar.
+Die Registrierung bietet Administratoren dieselbe Auswahl; öffentliche
+Ersteinrichtung erzwingt immer Administrator, unabhängig von übermittelten Werten.
+
+Die Migration `Version20261008100000` ersetzt das bisherige Admin-Feld: Admins
+bleiben Administratoren, normale Benutzer werden Redakteure. Vor Deployment
+`composer migrate` ausführen. Ein Rollback verliert die Unterscheidung zwischen
+Redakteur und Moderator.
 
 ## Datenbank und Einrichtung
 
@@ -34,7 +54,7 @@ nicht automatisch eingelesen. Für lokales HTTP ausdrücklich
 
 Die Registrierungsseite richtet auf einer leeren Installation den ersten Admin
 ohne zusätzlichen Schlüssel ein. Nach dem Setup bleibt die öffentliche Registrierung
-geschlossen. Angemeldete Admins können dort normale Benutzer anlegen. Die Oberfläche
+geschlossen. Angemeldete Admins können dort Benutzer mit Gruppenauswahl anlegen. Die Oberfläche
 fragt den Status über die Session-API ab; Serverrechte bleiben verbindlich.
 Laden, Fehler mit Wiederholung, geschlossene Einrichtung und Erfolg werden im DOM
 angezeigt. Eingaben bleiben bei Fehlern erhalten; erfolgreich registrierte
@@ -46,7 +66,9 @@ Passwörter werden aus dem Formular gelöscht.
 | `POST /api/v1/auth/setup` | Ersten Admin anlegen; CSRF-Token erforderlich |
 | `POST /api/v1/auth/login` | Anmelden; Benutzer und neuer CSRF-Token in der Antwort |
 | `POST /api/v1/auth/logout` | Abmelden; neuer anonymer CSRF-Token in der Antwort |
-| `POST /api/v1/admin/users` | Als Admin einen normalen Benutzer anlegen |
+| `GET /api/v1/admin/users?page=1` | Admin-Benutzerliste: `users`, `groups`, `page`, `pages`, `total`; maximal 50 Einträge |
+| `POST /api/v1/admin/users` | Als Admin einen Benutzer mit optionalem `group` anlegen (Standard `editor`) |
+| `POST /api/v1/admin/users/{id}/group` | Als Admin die Gruppe ändern: `{"group":"moderator"}` |
 
 Zuerst Session und CSRF-Token abrufen. Cookies bei Folgeanfragen mitsenden.
 Alle POST-Anfragen benötigen `X-CSRF-Token`.
@@ -57,6 +79,10 @@ und `password`; neue Passwörter müssen 12 bis 72 Bytes lang sein.
 Fehler verwenden `error.code` und `error.message`: ungültige Eingaben `422`,
 falscher Login `401`, fehlende Rechte oder CSRF `403`, abgeschlossenes Setup
 oder belegte E-Mail `409`, Versuchslimit `429`.
+Ungültige Gruppen ergeben `422 invalid_group`, unbekannte Benutzer `404 user_not_found`,
+die Herabstufung des letzten aktiven Administrators `409 last_administrator`.
+Benutzerantworten enthalten `group`, `groupLabel` und ein daraus abgeleitetes
+`admin`-Feld für bestehende Clients; niemals Passwort-Hashes.
 
 ## Sicherheits- und Konsistenzregeln
 
@@ -67,6 +93,9 @@ oder belegte E-Mail `409`, Versuchslimit `429`.
 - Login und Logout wechseln die Session-ID und den CSRF-Token; Cookies sind
   HttpOnly und SameSite=Lax. Nach 30 Minuten Inaktivität verfällt die Anmeldung.
 - Rechte werden aus dem Benutzer in der Datenbank geprüft, nicht aus Clientfeldern.
+- Gruppenänderungen sperren innerhalb einer ORM-Transaktion den permanenten
+  Setup-Datensatz. So können parallele Herabstufungen nicht alle aktiven Admins
+  entfernen. Geänderte Rechte gelten ab der nächsten Anfrage, ohne erneuten Login.
 - Auth-Antworten erhalten `Cache-Control: no-store`.
 - Die erste Erstellung schreibt Admin und den Singleton `auth_setup_claim`
   atomar. Dessen Primärschlüssel verhindert zwei erfolgreiche parallele Setups.
@@ -79,6 +108,8 @@ oder belegte E-Mail `409`, Versuchslimit `429`.
 
 ## Tests
 
+`composer test:groups` prüft die drei Gruppen, Erstellung, Liste, Validierung,
+CSRF, Berechtigungen, sofortigen Rechteverlust und Schutz des letzten Admins.
 `composer test:auth` prüft den Slim-Stack mit Doctrine und einer temporären
 SQLite-Datenbank. Mit `TEST_DATABASE_URL` laufen dieselben Tests auf MySQL;
 die Testdatenbank muss auf `_test` enden und darf keine Benutzer enthalten.

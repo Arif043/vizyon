@@ -15,9 +15,11 @@ export function presentSession(view, session, mode, basePath) {
 
 function registrationForm(view, setup) {
     view.showForm();
+    view.get('group-field').hidden = setup;
+    view.get('user-group').disabled = setup;
     view.get('page-intro').textContent = setup ? 'Erstelle den ersten Administrator für dein CMS.' : 'Lege einen neuen Zugang für dein Team an.';
     view.get('submit-button').firstChild.textContent = setup ? 'Administrator registrieren' : 'Benutzer anlegen';
-    view.get('form-caption').textContent = setup ? 'Der erste Zugang erhält Administratorrechte.' : 'Neue Benutzer erhalten keine Administratorrechte.';
+    view.get('form-caption').textContent = setup ? 'Der erste Zugang erhält Administratorrechte.' : 'Die ausgewählte Gruppe bestimmt den Zugriff.';
 }
 
 export function signedIn(view, user) {

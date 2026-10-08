@@ -76,6 +76,7 @@ async function submit() {
 
 async function register(payload) {
     const setup = !session.user?.admin;
+    if (!setup) payload.group = view.get('user-group').value;
     const user = await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload);
     view.form.reset();
     view.success(setup ? 'Dein Administrator ist bereit.' : 'Benutzer angelegt.', `Der Zugang für ${user.email} wurde erstellt.`,

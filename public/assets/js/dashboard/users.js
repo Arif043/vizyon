@@ -1,0 +1,81 @@
+import { userRow } from './user-row.js';
+
+/** Handles paginated membership management with explicit asynchronous states. */
+export class UserManagement {
+    constructor(root, api, onChange) {
+        this.root = root;
+        this.api = api;
+        this.onChange = onChange;
+        this.page = 1;
+        this.busy = false;
+        this.retry = () => this.load();
+        this.get('users-retry').addEventListener('click', () => this.retry());
+        this.get('users-previous').addEventListener('click', () => this.load(this.page - 1));
+        this.get('users-next').addEventListener('click', () => this.load(this.page + 1));
+        this.get('users-list').addEventListener('submit', event => {
+            event.preventDefault();
+            this.save(event.target);
+        });
+    }
+
+    get(id) { return this.root.querySelector(`#${id}`); }
+
+    controls(disabled) {
+        this.root.querySelectorAll('select, button').forEach(control => { control.disabled = disabled; });
+        this.root.setAttribute('aria-busy', String(disabled));
+    }
+
+    async run(operation, retry) {
+        if (this.busy) return;
+        this.busy = true;
+        this.retry = retry;
+        this.get('users-error').hidden = true;
+        this.get('users-success').hidden = true;
+        this.get('users-loading').hidden = false;
+        this.controls(true);
+        try { await operation(); }
+        catch (error) { await this.error(error); }
+        finally {
+            this.busy = false;
+            this.get('users-loading').hidden = true;
+            this.controls(false);
+            this.pagination();
+        }
+    }
+
+    async error(error) {
+        if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {});
+        this.get('users-error-message').textContent = error.message;
+        this.get('users-error').hidden = false;
+        this.get('users-retry').disabled = false;
+        this.get('users-retry').focus();
+        if (error.status === 401 || error.status === 403) await this.onChange();
+    }
+
+    async load(page = this.page) {
+        await this.run(async () => {
+            const data = await this.api.request(`/api/v1/admin/users?page=${page}`);
+            this.page = data.page;
+            this.pages = data.pages;
+            this.get('users-list').replaceChildren(...data.users.map(user => userRow(user, data.groups)));
+            this.get('users-empty').hidden = data.users.length !== 0;
+        }, () => this.load(page));
+    }
+
+    async save(form) {
+        const group = form.querySelector('select').value;
+        await this.run(async () => {
+            await this.api.request(`/api/v1/admin/users/${form.dataset.userId}/group`, { group });
+            this.get('users-success').textContent = 'Gruppe gespeichert.';
+            this.get('users-success').hidden = false;
+            await this.onChange();
+        }, () => this.save(form));
+    }
+
+    pagination() {
+        this.get('users-pagination').hidden = !(this.pages > 1);
+        this.get('users-page').textContent = `Seite ${this.page} von ${this.pages ?? 1}`;
+        this.get('users-previous').disabled = this.page <= 1;
+        this.get('users-next').disabled = this.page >= (this.pages ?? 1);
+    }
+}

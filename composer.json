@@ -23,6 +23,7 @@
         "start": "php -S 127.0.0.1:8080 -t public public/router.php",
         "test:bootstrap": "php tests/bootstrap.php",
         "test:auth": "php tests/auth.php",
+        "test:groups": "php tests/groups.php",
         "migrate": "php bin/migrations.php migrate"
     },
     "config": {
