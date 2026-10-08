@@ -46,8 +46,8 @@ die ausgelieferten Inhalte mit eigenen Komponenten. Stabile Seiten-,
 Section- und Elementschlüssel verbinden beide Seiten; Labels sind
 ausschließlich Anzeige. `general` definiert globale Elemente; `content` enthält
 Seiten mit `sections`, deren `elements` rekursiv Container enthalten können.
-Standardtitel/Favicon sind feste Systemfelder. Die bislang feste SEO-Maske
-bleibt bis zur kontrollierten Überführung in dieses Modell bestehen.
+Standardtitel/Favicon und allgemeines SEO bleiben feste Systemfunktionen,
+unabhängig von konfigurierten Elementen. Seitenspezifisches SEO ist konfigurierbar.
 Die UI folgt der Hierarchie aus [NAVIGATION.md](NAVIGATION.md).
 
 ## Vorgeschlagenes Datenmodell

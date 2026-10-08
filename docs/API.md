@@ -32,9 +32,9 @@ Die allgemeine Basis-API ist bereits öffentlich; Zugriff auf zukünftige
 Inhaltsrouten und Origin-Freigaben wird vor Implementierung festgelegt.
 
 Für allgemeine Werte entspricht beispielsweise `data.elements.contact` dem
-Config-Container `general.contact`. Bestehende `seo`-/`headTags`-Felder werden
-nicht durch diese Doku geändert; ihre spätere Überführung braucht einen
-expliziten Kompatibilitätsadapter und eine Datenmigration.
+Config-Container `general.contact`. Die festen `seo`-/`headTags`-Felder und
+`POST /api/v1/admin/general/seo` bleiben unabhängig von diesen Elementen bestehen.
+Allgemeines SEO wird nicht in Config-Container überführt.
 
 ## Rekursives Werteformat
 

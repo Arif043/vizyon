@@ -10,6 +10,9 @@ sie sind keine Behauptung über vorhandene Greenpanorama-Felder.
 „Leistungen“. Instanz-IDs und Medienreferenzen sind Platzhalter; keine Datei ist
 eine aktive Config, ein Datenbank-Import oder eine aktuelle API-Antwort.
 
+Standardtitel, Favicon und allgemeines SEO sind feste CMS-Funktionen und deshalb
+nicht Teil der Config. Das Beispiel enthält nur konfiguriertes seitenspezifisches SEO.
+
 Für eine feste, nicht erweiterbare Leistungssammlung gilt beispielsweise:
 
 ```json

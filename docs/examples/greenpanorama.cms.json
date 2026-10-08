@@ -9,13 +9,6 @@
         "email": { "type": "text", "label": "E-Mail", "order": 1, "validation": { "format": "email", "maxLength": 254 } },
         "website": { "type": "link", "label": "Website-Link", "order": 2, "validation": { "schemes": ["https"], "allowRelative": false } }
       }
-    },
-    "seo": {
-      "type": "container", "label": "Allgemeines SEO", "order": 1,
-      "elements": {
-        "description": { "type": "text", "label": "Meta-Beschreibung", "order": 0, "multiline": true, "validation": { "maxLength": 500 } },
-        "robots": { "type": "text", "label": "Suchmaschinen", "order": 1, "validation": { "allowedValues": ["index, follow", "noindex, follow", "noindex, nofollow"] } }
-      }
     }
   },
   "content": {

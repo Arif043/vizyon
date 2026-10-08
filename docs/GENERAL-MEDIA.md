@@ -2,7 +2,7 @@
 
 ## Website-Einstellungen
 
-Standardtitel und Favicon bleiben feste CMS-Funktionen. Weitere globale Inhalte
+Standardtitel, Favicon und allgemeines SEO bleiben feste CMS-Funktionen. Weitere globale Inhalte
 werden künftig über `general` definiert; Seiten und Abschnitte über `content`.
 Der Zielvertrag steht in [CONFIGURATION.md](CONFIGURATION.md); Beispiele sind
 noch keine aktive Config und verändern diese implementierten Funktionen nicht.

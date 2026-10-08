@@ -3,12 +3,12 @@
 ## Einordnung in den Config-Vertrag
 
 Dieses Dokument beschreibt die aktuell implementierte, feste SEO-Maske.
-Im Zielmodell v1 wird allgemeines SEO als Container unter `general` definiert,
-seitenspezifisches SEO unter `content.<pageKey>.seo`; siehe
-[CONFIGURATION.md](CONFIGURATION.md). Es gibt keinen speziellen `seo`-Elementtyp.
-Standardtitel und Favicon bleiben fest eingebaut. Der Übergang benötigt einen
-Kompatibilitätsadapter und eine kontrollierte Migration; der Interpreter ist
-noch nicht implementiert und bestehende APIs/Werte bleiben zunächst unverändert.
+Allgemeines SEO bleibt wie Standardtitel und Favicon fest im CMS integriert:
+Felder, Validierung und Dialog sind unabhängig von der Config; die Werte bleiben
+editierbar und werden in der Datenbank gespeichert. `general.seo` ist reserviert.
+Nur seitenspezifisches SEO wird unter `content.<pageKey>.seo` konfiguriert;
+siehe [CONFIGURATION.md](CONFIGURATION.md). Es gibt keinen speziellen
+`seo`-Elementtyp und keine Migration des allgemeinen SEO in Config-Container.
 
 ## Bedienung
 

@@ -11,7 +11,7 @@ dynamische Inhaltspflege und die folgenden Detailseiten sind Zielverhalten.
 
 ```text
 Allgemein
-├── Standardtitel und Favicon – fest eingebaut
+├── Standardtitel, Favicon und allgemeines SEO – fest eingebaut
 └── general-Elemente und Container – aus der Config
 Seiten
 └── Seitendetail [PageNavigation]
@@ -26,14 +26,13 @@ Seiten
 
 ## Allgemein
 
-Die feste Website-Basis enthält Standardtitel und Favicon. Alle weiteren
+Die feste Website-Basis enthält Standardtitel, Favicon und allgemeines SEO. Weitere
 Eingaben stammen aus `general`, einschließlich Labels und Hilfetexten.
-Kontaktdaten, Öffnungszeiten, Website-Farben und SEO sind mögliche Definitionen,
+Kontaktdaten, Öffnungszeiten und Website-Farben sind mögliche Definitionen,
 keine automatisch vorhandenen Formulare. Das CMS selbst bleibt Rot/Weiß.
 
-Der derzeit feste SEO-Dialog bleibt bis zur Implementierung des Interpreters
-erhalten. Ziel: Ein konfigurierter globaler Container kann in einem Dialog
-bearbeitet werden; vorhandene SEO-Werte werden kontrolliert migriert.
+Der allgemeine SEO-Dialog bleibt dauerhaft eine feste CMS-Funktion, unabhängig
+vom Interpreter. Vorhandene SEO-Werte und die zugehörige API bleiben bestehen.
 
 ## Seiten, SEO und Abschnitte
 

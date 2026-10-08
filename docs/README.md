@@ -18,7 +18,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |
 | [GENERAL-MEDIA.md](GENERAL-MEDIA.md) | Standardtitel, Favicon und transparente Bild-/Video-Verarbeitung |
-| [GENERAL-SEO.md](GENERAL-SEO.md) | Implementierter SEO-Dialog und Übergang zur Config |
+| [GENERAL-SEO.md](GENERAL-SEO.md) | Fester allgemeiner SEO-Dialog, Speicherung und API |
 | [schema/cms-config.schema.json](schema/cms-config.schema.json) | Definitionsvertrag v1 als JSON Schema |
 | [examples/greenpanorama.cms.json](examples/greenpanorama.cms.json) | Leistung-Container und alle acht Elementtypen |
 | [examples/greenpanorama.values.json](examples/greenpanorama.values.json) | Getrennte Werte, Instanz-IDs und Reihenfolge |
@@ -40,6 +40,6 @@ Beitragsfreigabe und Abschnitten. Abschnitte enthalten typisierte Elemente;
 Container enthalten Elemente, Untercontainer und optional mehrere Instanzen.
 Redakteure bearbeiten deren Werte in der CMS-Oberfläche. Seiten führen über
 PageNavigation zu Sections und deren Elementen beziehungsweise zu Beiträgen
-mit Texteditor und Kommentaren. Standardtitel und Favicon sind feste Ausnahmen.
-Die bislang feste SEO-Maske wird erst bei Implementierung des Interpreters
-überführt; diese Dokumentationsänderung verändert keine bestehenden Inhalte.
+mit Texteditor und Kommentaren. Standardtitel, Favicon und allgemeines SEO
+bleiben feste Ausnahmen außerhalb der Config. Diese Dokumentationsänderung
+verändert keine bestehenden Inhalte.

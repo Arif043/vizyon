@@ -5,12 +5,12 @@
 Die Config definiert nahezu alle editierbaren Inhalte, Labels und Regeln.
 Das CMS erzeugt Eingabemasken; das Website-Frontend bestimmt das HTML.
 Definitionen liegen in der versionierten Datei, Werte in der Datenbank.
-Standardtitel und Favicon bleiben fest eingebaut und stehen nicht in der Config.
+Standardtitel, Favicon und allgemeines SEO bleiben fest eingebaut und stehen
+nicht in der Config. Ihre Werte bleiben im CMS editierbar.
 
 Dieses Dokument legt das Ziel-Format v1 fest; der Interpreter ist noch nicht
-implementiert. Die bestehende SEO-Maske ist aktuell fest programmiert und muss
-später in einen konfigurierten Container überführt werden. Ihre API bleibt
-unverändert; siehe [GENERAL-SEO.md](GENERAL-SEO.md).
+implementiert. Die allgemeine SEO-Maske und ihre API bleiben unabhängig von
+der Config bestehen; siehe [GENERAL-SEO.md](GENERAL-SEO.md).
 
 Format: JSON. Die spätere aktive Datei heißt `config/cms.json`; Beispiele unter
 `docs/examples/` werden nicht automatisch geladen. Das
@@ -30,7 +30,7 @@ Keine weiteren Root-Schlüssel. `pages` und `sections` sind keine separaten
 Root-Bereiche mehr. Leere Maps sind erlaubt. Technische Schlüssel folgen
 `^[a-z][a-z0-9_]*$` und bleiben stabil; Labels dürfen sich ändern.
 Schlüssel sind höchstens 80 Zeichen, Labels 1–200 Zeichen und nicht nur Leerraum.
-`general.default_title` und `general.favicon` sind reserviert.
+`general.default_title`, `general.favicon` und `general.seo` sind reserviert.
 
 ```text
 content.<pageKey>
@@ -162,7 +162,8 @@ Siehe [Config-Beispiel](examples/greenpanorama.cms.json) und
 
 ## SEO, Medien und Systemdaten
 
-SEO besteht aus konfigurierten Containern. Der Frontend-Adapter muss erlaubte
+Allgemeines SEO ist eine feste CMS-Funktion; nur seitenspezifisches SEO wird
+als Container konfiguriert. Der Frontend-Adapter muss erlaubte
 Tags kennen, escapen und pro name/property eindeutig zusammenführen. Vorschlag:
 `null`/Leertext eines Seitenfeldes übernimmt den allgemeinen Wert; nichtleerer
 Seitenwert überschreibt ihn. Explizite Tag-Unterdrückung bleibt offen.
@@ -193,7 +194,7 @@ Der Schema-Vertrag prüft Definitionen, nicht Wert-Payloads; diese stehen in
 dann rekursive Wertvalidierung/Persistenz, danach generierte Eingabemasken.
 Keine Geheimnisse, ausführbaren Ausdrücke, Template-Pfade oder entfernten
 Schema-Imports. Größen-/Tiefenlimits gelten bereits beim Laden. Beispiele
-überschreiben weder Standardtitel/Favicon noch bestehende APIs.
+überschreiben weder Standardtitel/Favicon/allgemeines SEO noch bestehende APIs.
 
 Die optionale Schema-Prüfung ist im [Beispielverzeichnis](examples/README.md)
 beschrieben. Sie ersetzt weder die semantische Prüfung noch aktiviert sie Inhalte.
