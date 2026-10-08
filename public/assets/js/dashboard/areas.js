@@ -1,9 +1,9 @@
 export const areas = {
-    general: ['Allgemein', 'Die Grundlage für deinen Webauftritt.'],
-    pages: ['Seiten', 'Deine Inhalte. Klar strukturiert.'],
-    statistics: ['Statistik', 'Deine Website im Blick.'],
-    users: ['Benutzer und Gruppen', 'Gemeinsam an deinen Inhalten arbeiten.'],
-    settings: ['Einstellungen', 'Die technische Grundlage deines CMS.'],
+    general: 'Allgemein',
+    pages: 'Seiten',
+    statistics: 'Statistik',
+    users: 'Benutzer und Gruppen',
+    settings: 'Einstellungen',
 };
 
 export function areaFromHash(hash) {
@@ -12,10 +12,8 @@ export function areaFromHash(hash) {
 }
 
 export function renderArea(root, key, focus = false) {
-    const [title, description] = areas[key];
+    const title = areas[key];
     root.querySelector('#area-title').textContent = title;
-    root.querySelector('#area-description').textContent = description;
-    root.querySelector('#current-area').textContent = title;
     document.title = `${title} · Vizyon CMS`;
     root.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== key; });
     root.querySelectorAll('.cms-nav a').forEach(link => {

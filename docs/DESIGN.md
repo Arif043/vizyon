@@ -7,6 +7,13 @@ Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
 Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit. Komponenten
 verwenden einheitliche Formen und zurückhaltende Dekoration.
 
+Die CMS-Oberfläche ist minimalistisch: oben nur Benutzeranzeige und Abmeldung,
+darunter eine AppBar mit horizontal zentrierter Hauptnavigation. Auf kleinen
+Bildschirmen dürfen die Tabs mittig umbrechen. Der aktive Bereich erhält eine
+rote Unterlinie; Seitentitel sind kompakt. Keine Seitenleiste, Werbetexte,
+Hero-Banner, dekorativen Karten, Symbole oder Slogan-Footer. Inhaltsbereiche
+zeigen ausschließlich Funktionen und notwendige Statushinweise.
+
 Diese Datei ist die verbindliche Grundlage für neue Oberflächen. Die folgenden
 Tokens werden bei der Frontend-Implementierung zentral in
 `public/assets/css/theme.css` definiert. Keine Inline-Styles oder individuellen

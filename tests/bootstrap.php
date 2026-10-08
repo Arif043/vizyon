@@ -39,6 +39,10 @@ $html = (string) $home->getBody();
 check(str_contains($html, 'data-dashboard'), 'Root must serve the CMS homepage.');
 check(str_contains($html, $prefix . '/assets/js/dashboard/bootstrap.js'), 'CMS assets must respect the base path.');
 check(!str_contains($html, 'style="'), 'CMS must use centralized styles.');
+check(str_contains($html, 'class="cms-appbar"'), 'CMS navigation must use the app bar.');
+foreach (['cms-sidebar', 'welcome-banner', 'foundation-card', 'cms-footer'] as $decoration) {
+    check(!str_contains($html, $decoration), 'CMS must not render decoration: ' . $decoration);
+}
 foreach (['general', 'pages', 'statistics', 'users', 'settings'] as $area) {
     check(str_contains($html, 'data-panel="' . $area . '"'), 'Missing CMS area: ' . $area);
 }

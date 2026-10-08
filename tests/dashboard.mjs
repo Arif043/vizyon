@@ -12,7 +12,7 @@ test('all five areas have stable deep links and unknown keys fall back safely', 
 });
 
 test('navigation updates the visible panel, title, active link and keyboard focus', () => {
-    const elements = { '#area-title': { focus() { this.focused = true; } }, '#area-description': {}, '#current-area': {} };
+    const elements = { '#area-title': { focus() { this.focused = true; } } };
     const panels = Object.keys(areas).map(key => ({ dataset: { panel: key } }));
     const links = Object.keys(areas).map(key => ({ dataset: { area: key },
         setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } }));
