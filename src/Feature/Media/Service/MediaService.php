@@ -20,21 +20,41 @@ final class MediaService
     /** Validates an upload before publishing only generated, safe file formats. */
     public function upload(?UploadedFileInterface $file, bool $favicon = false): Media
     {
-        $file = $this->validator->check($file);
-        $temporary = new Media('image', $favicon);
-        $path = $this->storage->path($temporary->id(), 'source');
-        $file->moveTo($path);
-        chmod($path, 0600);
+        $media = $this->prepare($file, $favicon);
         try {
-            $kind = $this->validator->kind($path, $favicon);
-            return $this->store($temporary, $path, $kind, $favicon);
+            $this->manager->persist($media);
+            $this->manager->flush();
+            return $media;
         } catch (Throwable $error) {
-            if (is_file($path)) unlink($path);
+            $this->discard($media);
             throw $error;
         }
     }
 
-    private function store(Media $temporary, string $path, string $kind, bool $favicon): Media
+    /** Optimizes without database writes, so a caller can commit content and media together. */
+    public function prepare(?UploadedFileInterface $file, bool $favicon = false): Media
+    {
+        $file = $this->validator->check($file);
+        $temporary = new Media('image', $favicon);
+        $path = $this->storage->path($temporary->id(), 'source');
+        try {
+            $file->moveTo($path);
+            chmod($path, 0600);
+            $kind = $this->validator->kind($path, $favicon);
+            return $this->process($temporary, $path, $kind, $favicon);
+        } catch (Throwable $error) {
+            $this->discard($temporary);
+            throw $error;
+        }
+    }
+
+    /** Compensates filesystem staging even after Doctrine closes on rollback. */
+    public function discard(Media $media): void
+    {
+        $this->storage->remove($media->id());
+    }
+
+    private function process(Media $temporary, string $path, string $kind, bool $favicon): Media
     {
         $media = $kind === 'image' ? $temporary : new Media($kind, $favicon);
         if ($media !== $temporary && !rename($path, $this->storage->path($media->id(), 'source'))) {
@@ -43,10 +63,9 @@ final class MediaService
         if ($kind === 'image') {
             try { $this->images->optimize($media); }
             catch (\RuntimeException) { throw new ApiException(422, 'invalid_image', 'Das Bild konnte nicht gespeichert werden. Bitte ein anderes Bild auswählen.'); }
+            $this->storage->removeSource($media->id());
             $media->complete();
         }
-        $this->manager->persist($media);
-        $this->manager->flush();
         return $media;
     }
 

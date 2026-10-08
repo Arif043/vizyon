@@ -18,6 +18,14 @@ für JSON, `1`/`0` für Multipart). Ohne neue Datei bleibt das bisherige Favicon
 erhalten. Entfernen und Ersetzen gleichzeitig wird abgewiesen. Alle Mutationen
 erfordern Administratorrechte und `X-CSRF-Token`.
 
+Neue Favicons werden zuerst vollständig optimiert. Erst danach werden Titel,
+Favicon-Referenz und Medienmetadaten gemeinsam in einer Doctrine-Transaktion
+übernommen. Bei Optimierungs- oder Datenbankfehlern bleiben die bisherigen Werte
+und Dateien erhalten; neue temporäre Dateien und Derivate werden verworfen.
+Ein ersetztes oder entferntes Favicon wird anschließend vollständig gelöscht:
+WebP, PNG, etwaige Arbeitsdateien und Datenbankeintrag. Reines Speichern des
+Titels löscht keine Medien. Noch referenzierte Medien werden nicht entfernt.
+
 ## Gemeinsame Medienverarbeitung
 
 Jeder unterstützte Upload läuft durch `MediaService`, auch das Favicon:
@@ -48,6 +56,9 @@ Zukünftige Section-/Beitrags-Uploads müssen dieselbe Pipeline verwenden.
 
 Video-Clients warten auf `ready` und zeigen bis dahin den normalen Uploadstatus.
 Bei `failed` bieten sie erneutes Hochladen an; sie veröffentlichen nie das Original.
+Ein eingereihter Video-Upload ist nur ein Verarbeitungsauftrag, keine Änderung
+an Website-Inhalten. Zukünftige Medieneditoren dürfen bestehende Referenzen erst
+nach `ready` ersetzen und müssen anschließend die alte Referenz freigeben.
 Aktuell gibt es außerhalb des Favicons noch keinen Medieneditor im Dashboard.
 
 ## Betrieb und Sicherheit
@@ -55,10 +66,13 @@ Aktuell gibt es außerhalb des Favicons noch keinen Medieneditor im Dashboard.
 PHP-GD mit WebP-Unterstützung, Fileinfo und FFmpeg mit libx264/AAC sind notwendig.
 `FFMPEG_BINARY` ist ein absoluter Betreiberpfad. Encoder-Aufrufe verwenden keine
 Shell; externe FFmpeg-Protokolle sind deaktiviert. Dateinamen/MIME-Angaben des
-Browsers werden nicht vertraut. Originale und Ergebnisse liegen privat unter
+Browsers werden nicht vertraut. Optimierte Ergebnisse liegen privat unter
 `var/media` oder `MEDIA_DIRECTORY`; nur fertige Derivate werden ausgeliefert.
-Originale bleiben für Wiederherstellung erhalten; Aufbewahrung, Speicherquoten,
-Virenscan und Bereinigung verwaister Dateien sind Betreiberaufgaben.
+Es gibt kein Originalarchiv: `.source`-Dateien sind ausschließlich temporäre
+Verarbeitungseingaben. Bei Bildern werden sie vor der Datenbankänderung gelöscht,
+bei Videos nach der Kodierung und vor `ready`. Bei endgültigen Fehlern werden
+Eingaben und Ergebnisse gelöscht; der Status bleibt für die Fehleranzeige erhalten.
+Speicherquoten und Virenscan bleiben Betreiberaufgaben.
 
 ```sh
 composer migrate
@@ -70,6 +84,21 @@ php -d memory_limit=256M bin/media-worker.php --once
 Ein Worker pro gemeinsamem Medienverzeichnis: Eine exklusive Dateisperre
 verhindert parallele Worker. Nach Neustart werden unterbrochene Aufträge bis zu
 drei Versuchen wieder aufgenommen. Fehler bleiben privat und werden protokolliert.
+Ein interner `optimized`-Checkpoint (API: `processing`) erlaubt die Fortsetzung
+auch dann, wenn die Eingabe bereits gelöscht wurde. Unterbrochene Encoder-Ausgaben
+werden bereinigt. Beim Start entfernt der Worker auch früher archivierte Originale
+fertiger oder fehlgeschlagener Aufträge. Temporäre Dateien eines hart abgebrochenen
+HTTP-Uploads ohne Datenbankeintrag benötigen weiterhin eine altersbasierte
+Betreiberbereinigung; laufende Uploads dürfen dabei nicht entfernt werden.
+
+Löschaufträge erhalten innerhalb der Inhalts-Transaktion den internen Status
+`deleting` und werden direkt nach dem Commit ausgeführt. Falls das Dateisystem
+die Löschung verhindert, wird der Fehler protokolliert und der Auftrag bleibt
+für den Worker erhalten. Dateien werden vor den Metadaten gelöscht, sodass ein
+Abbruch wiederholbar bleibt. Datenbank und Dateisystem sind keine gemeinsame
+Transaktion; eine fehlgeschlagene Nachbereinigung rollt veröffentlichte Inhalte
+nicht zurück. Für neue Medienbeziehungen ist die Referenzprüfung in
+`MediaCleanup` zu erweitern.
 Produktiv den Worker mit Prozessaufsicht und automatischem Neustart betreiben,
 ohne Root-Rechte, mit aktuellem FFmpeg und OS-/Container-Ressourcenlimits.
 Mehrere unabhängige Worker-Hosts werden derzeit nicht unterstützt.
@@ -85,6 +114,8 @@ und Medienmetadaten, löscht aber keine gespeicherten Dateien.
 
 `composer test:general-media` testet echte Bild-/Video-Konvertierung, Titel-Fallback,
 Favicon, Rechte, CSRF, MIME-Spoofing und Byte-Ranges in isolierter Speicherung.
+Zusätzlich werden Original-Löschung, Ersatz/Entfernung samt Metadaten,
+Referenzschutz, Optimierungsfehler, Transaktions-Rollback und Worker-Recovery geprüft.
 `node --test tests/general-ui.mjs` prüft AJAX-Zustände, Multipart und Eingabeerhalt.
 
 Implementierungsreferenzen: [Slim-Uploads](https://www.slimframework.com/docs/v4/cookbook/uploading-files.html),

@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Feature\Media\Service;
+
+use App\Feature\General\Model\WebsiteSettings;
+use App\Feature\Media\Model\Media;
+use Doctrine\ORM\EntityManagerInterface;
+
+/** Coordinates durable, reference-safe deletion across ORM metadata and private files. */
+final class MediaCleanup
+{
+    /** Receives persistence and ID-scoped storage operations. */
+    public function __construct(private EntityManagerInterface $manager, private MediaStorage $storage) {}
+
+    /** Called after reference updates are flushed, inside the same transaction. */
+    public function schedule(Media $media): void
+    {
+        if (!$this->referenced($media)) $media->delete();
+    }
+
+    /** Deletes files before metadata; an interrupted deletion remains a retryable job. */
+    public function purge(Media $media): void
+    {
+        if ($media->status() !== 'deleting' || $this->referenced($media)) return;
+        $this->storage->remove($media->id());
+        $this->manager->remove($media);
+        $this->manager->flush();
+    }
+
+    private function referenced(Media $media): bool
+    {
+        // Extend this policy when pages/sections gain media associations.
+        return $this->manager->getRepository(WebsiteSettings::class)->count(['favicon' => $media]) > 0;
+    }
+}

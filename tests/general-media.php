@@ -66,6 +66,7 @@ try {
     authCheck($status === 200 && $body['data']['defaultTitle'] === 'Website Titel', 'Title and favicon save failed.');
     $media = $body['data']['favicon'];
     $storage = $container->get(MediaStorage::class);
+    authCheck(!is_file($storage->path($media['id'], 'source')), 'Image originals must be deleted before settings are published.');
     authCheck((new finfo(FILEINFO_MIME_TYPE))->file($storage->path($media['id'], 'webp')) === 'image/webp', 'Image must be re-encoded as WebP regardless of the client filename.');
     $icon = getimagesize($storage->path($media['id'], 'png'));
     authCheck($icon[0] === 32 && $icon[1] === 32, 'Favicon must be a square compatibility PNG.');
@@ -79,14 +80,19 @@ try {
     [$status] = mediaRequest($app, '/api/v1/admin/general', ['defaultTitle' => 'Must not replace'],
         ['favicon' => new UploadedFile($directory . '/unsafe.svg', 'icon.png', 'image/png', filesize($directory . '/unsafe.svg'))], $csrf);
     authCheck($status === 422 && $settings->titleFor(null) === 'Website Titel', 'Spoofed SVG must fail without changing settings.');
+    require __DIR__ . '/Feature/Media/replacement-scenarios.php';
     [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Website Titel', 'removeFavicon' => true], $csrf);
     authCheck($status === 200 && $body['data']['favicon'] === null, 'Explicit favicon removal failed.');
+    authCheck($manager->find(\App\Feature\Media\Model\Media::class, $media['id']) === null
+        && !is_file($storage->path($media['id'], 'webp')) && !is_file($storage->path($media['id'], 'png')),
+        'Removing an icon must delete metadata and every derivative.');
     require __DIR__ . '/Feature/Media/video-scenarios.php';
     $editor = ['email' => 'editor@example.com', 'password' => 'media-password-123', 'fullName' => 'Test Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     [$status] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Forbidden'], ['X-CSRF-Token' => $login['data']['csrfToken']]);
     authCheck($status === 403, 'Editors must not change website-wide settings.');
+    require __DIR__ . '/Feature/Media/rollback-scenarios.php';
 } finally {
     $manager->getConnection()->close();
     foreach ([$directory . '/storage', $directory . '/limits', $directory] as $folder) {

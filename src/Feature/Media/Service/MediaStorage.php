@@ -6,7 +6,7 @@ namespace App\Feature\Media\Service;
 
 use RuntimeException;
 
-/** Stores originals and generated files outside the public document root. */
+/** Stores temporary processing inputs and optimized files outside the document root. */
 final class MediaStorage
 {
     /** Receives an operator-controlled private directory. */
@@ -22,6 +22,37 @@ final class MediaStorage
         }
         $this->ensureDirectory();
         return $this->directory . '/' . $id . '.' . $extension;
+    }
+
+    /** Deletes a temporary input; failure prevents publication and can be retried. */
+    public function removeSource(string $id): void
+    {
+        $this->unlink($this->path($id, 'source'));
+    }
+
+    /** Removes every file owned by one validated ID, including interrupted encoder outputs. */
+    public function remove(string $id): void
+    {
+        foreach (['source', 'webp', 'png', 'mp4'] as $extension) $this->unlink($this->path($id, $extension));
+        $this->removeParts($id);
+    }
+
+    /** Clears encoder staging after a crashed worker, never an unrelated file. */
+    public function removeParts(string $id): void
+    {
+        $this->path($id, 'mp4');
+        foreach (new \DirectoryIterator($this->directory) as $file) {
+            if (preg_match('/\A' . $id . '\.mp4\.[a-f0-9]{16}\.part\.mp4\z/', $file->getFilename())) {
+                $this->unlink($file->getPathname());
+            }
+        }
+    }
+
+    private function unlink(string $path): void
+    {
+        if ((file_exists($path) || is_link($path)) && !unlink($path)) {
+            throw new RuntimeException('Unable to delete media file.');
+        }
     }
 
     /** Holds one worker lock per shared media directory for its entire lifetime. */

@@ -24,6 +24,8 @@ final class WebsiteSettings
     public function title(string $title): void { $this->defaultTitle = $title; }
     /** Replaces or clears the icon without deleting existing media references. */
     public function favicon(?Media $media): void { $this->favicon = $media; }
+    /** Returns the current icon for reference-safe replacement and cleanup. */
+    public function currentFavicon(): ?Media { return $this->favicon; }
     /** Resolves a page's explicit title before the website-wide fallback. */
     public function titleFor(?string $pageTitle): string
     {

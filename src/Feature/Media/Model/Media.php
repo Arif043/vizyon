@@ -39,19 +39,25 @@ final class Media
     public function ready(): bool { return $this->status === 'ready'; }
     /** Reports whether a compatibility icon is present. */
     public function isFavicon(): bool { return $this->favicon; }
+    /** Exposes the internal lifecycle to processing services. */
+    public function status(): string { return $this->status; }
     /** Records an attempt before starting an encoder. */
     public function start(): void { $this->status = 'processing'; $this->attempts++; }
+    /** Records a durable checkpoint before removing the temporary input. */
+    public function optimized(): void { $this->status = 'optimized'; }
     /** Publishes only completely written derivatives. */
     public function complete(): void { $this->status = 'ready'; }
-    /** Keeps failed originals private and permits bounded operator retries. */
+    /** Marks a terminal failure; its files must be removed. */
     public function fail(): void { $this->status = 'failed'; }
+    /** Records a durable deletion job without making the old file public. */
+    public function delete(): void { $this->status = 'deleting'; }
     /** Requeues interrupted or explicitly retried processing. */
     public function retry(): void { $this->status = $this->attempts < 3 ? 'queued' : 'failed'; }
 
     /** Exposes URLs only after successful processing; never exposes private paths. */
     public function toArray(string $basePath = ''): array
     {
-        return ['id' => $this->id, 'kind' => $this->kind, 'status' => $this->status,
+        return ['id' => $this->id, 'kind' => $this->kind, 'status' => $this->status === 'optimized' ? 'processing' : $this->status,
             'url' => $this->ready() ? "$basePath/media/{$this->id}/file" : null,
             'faviconUrl' => $this->ready() && $this->favicon ? "$basePath/media/{$this->id}/icon" : null];
     }
