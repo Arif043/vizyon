@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Service;
+namespace Vizyon\Feature\Auth\Service;
 
-use App\Feature\Auth\Model\SetupClaim;
-use App\Feature\Auth\Model\FullName;
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Model\UserGroup;
-use App\Feature\Auth\Model\UserRepository;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Model\SetupClaim;
+use Vizyon\Feature\Auth\Model\FullName;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Model\UserGroup;
+use Vizyon\Feature\Auth\Model\UserRepository;
+use Vizyon\Shared\Http\ApiException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 

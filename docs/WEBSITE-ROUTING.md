@@ -1,0 +1,88 @@
+# Gemeinsamer Document Root für CMS und Website
+
+## Installation und reservierte Pfade
+
+Apache verwendet `public/` als DocumentRoot, nicht den Projektordner. Die
+vorhandene `.htaccess` leitet Anwendungsanfragen an `public/index.php`; echte
+Dateien werden direkt ausgeliefert. Lokal übernimmt `public/router.php` diese
+Aufgabe (`composer start`). `APP_BASE_PATH` bleibt bei Installation im Root leer.
+Bei Paketinstallation gehören Register, Templates und `var/` dem Website-Projekt;
+CMS-Assets liegen unter `/assets/vizyon`. Siehe [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md).
+
+| Pfad | Verwendung |
+| --- | --- |
+| `/admin` | CMS-Dashboard; Tabs beispielsweise `/admin#pages` |
+| `/admin/login`, `/admin/register` | Anmeldung und Registrierung |
+| `/api/v1/...` | Unveränderte JSON-API, einschließlich Auth und Verwaltung |
+| `/assets/...`, `/media/...`, `/health` | Dateien, optimierte Medien, Status |
+| `/...` bzw. `/de/...`, `/en/...` | Öffentliche Website |
+
+`/admin/` leitet auf `/admin` um; alte `/login`- und `/register`-Links erhalten
+301-Weiterleitungen. Diese Namen und die Infrastruktur-Präfixe sind für
+Website-Seiten reserviert, auch in sprachabhängigen Pfaddefinitionen.
+`/` gehört ausschließlich der Website und zeigt niemals das Dashboard.
+
+## Website-Templates anbinden
+
+`config/website.php` ist das entwicklerseitige Register veröffentlichter
+Frontend-Seiten. Es ist standardmäßig leer: Ohne angebundene Seiten liefern
+Website-Anfragen 404. Es ersetzt nicht den noch ausstehenden CMS-Config-Interpreter
+oder einen Veröffentlichungsworkflow. Später muss die Pfadliste aus der
+Inhaltskonfiguration und tatsächlich veröffentlichten Sprachfassungen entstehen.
+
+Beispiel für das Register, nachdem passende Templates erstellt wurden:
+
+```php
+return [
+    'home' => [
+        'paths' => ['de-DE' => '/', 'en-GB' => '/'],
+        'template' => 'website/home',
+    ],
+    'services' => [
+        'paths' => ['de-DE' => '/leistungen', 'en-GB' => '/services'],
+        'template' => 'website/services',
+    ],
+];
+```
+
+Templates liegen unter `templates/website/`, hier `home.php` und `services.php`.
+Der Name im Register hat keine Dateiendung. Nur sichere `website/*`-Templates
+sind erlaubt; Template-Namen stammen nie aus der URL oder Benutzereingaben.
+Mindestens eine Website-Sprache muss unter Allgemein aktiviert sein.
+
+Templates erhalten `$pageKey`, `$locale`, `$basePath`, `$general`, `$headTags`
+und `$websiteRouter`. Website-Inhalte und deren Übersetzungen müssen separat
+geladen werden; der Router erfindet keine Inhalte. Texte mit `$escape()` ausgeben.
+Links verwenden beispielsweise:
+
+```php
+<a href="<?= $escape($basePath . $websiteRouter->url('services', $locale)) ?>">
+    Leistungen
+</a>
+```
+
+## Auflösung und Weiterleitungen
+
+Konkrete CMS-/API-Routen werden vor dem Website-Fallback registriert.
+`WebsiteController` ruft den Service auf, rendert die bekannte kanonische Seite
+oder sendet einen HTTP-301-Redirect mit `Location`. Unbekannte Seiten, fehlende
+Sprachfassungen und Infrastrukturpfade ergeben 404 statt eines CMS-/SPA-Fallbacks.
+Die Spracheinstellungen werden direkt über DI und Doctrine gelesen, ohne
+HTTP-Aufruf an die eigene API. Query-Parameter bleiben bei Sprachalias-Redirects
+erhalten; Fragmente erreichen den Server nicht.
+
+Eine Sprache bedeutet kein Präfix, mehrere bedeuten Präfixe für alle Sprachen.
+Für JavaScript-Navigation steht derselbe Adapter unter
+`public/assets/js/website/routing.js` bereit. Details: [MULTILINGUAL.md](MULTILINGUAL.md).
+Bei Unterverzeichnis-Installation ist `$basePath` allen erzeugten Links
+voranzustellen und vor `resolve()` zu entfernen. CMS-/API-Pfade bleiben ohne
+Sprachpräfix. Historische Slug-Weiterleitungen sind noch nicht implementiert.
+
+## Tests
+
+`composer test:bootstrap` prüft CMS-Pfade, Assets, Alias-Redirects und 404/405.
+`composer test:website-http` prüft Rendering, echte Redirects, Doctrine-Einstellungen,
+Query-Parameter, reservierte Pfade und Unterverzeichnisse mit isoliertem SQLite.
+`composer test:website-routing` und `node --test tests/website-routing.mjs`
+prüfen PHP-/JavaScript-Parität; Auth-Navigation wird mit
+`node --test tests/Feature/Auth/navigation.mjs` geprüft. Keine Migration nötig.

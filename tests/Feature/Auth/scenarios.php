@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Service\LoginRateLimiter;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Service\LoginRateLimiter;
+use Vizyon\Shared\Http\ApiException;
 
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck($status === 200 && $body['data']['user'] === null, 'Session should start anonymous.');

@@ -20,6 +20,9 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [GENERAL-MEDIA.md](GENERAL-MEDIA.md) | Standardtitel, Favicon und transparente Bild-/Video-Verarbeitung |
 | [GENERAL-SEO.md](GENERAL-SEO.md) | Fester allgemeiner SEO-Dialog, Speicherung und API |
 | [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) | Feste Social-Profile und Sprach-/Darstellungsvorgaben, API und Tests |
+| [MULTILINGUAL.md](MULTILINGUAL.md) | Aktive Sprachen, CMS-Inhaltssprache und automatische URL-Präfixe |
+| [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md) | Gemeinsamer Document Root, `/admin`, Website-Templates und HTTP-Redirects |
+| [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md) | Privater Composer-Core, Website-Starter und Build/Deployment |
 | [schema/cms-config.schema.json](schema/cms-config.schema.json) | Definitionsvertrag v1 als JSON Schema |
 | [examples/greenpanorama.cms.json](examples/greenpanorama.cms.json) | Leistung-Container und alle acht Elementtypen |
 | [examples/greenpanorama.values.json](examples/greenpanorama.values.json) | Getrennte Werte, Instanz-IDs und Reihenfolge |

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Media\Controller\MediaController;
-use App\Feature\Media\Service\{ImageOptimizer, MediaCleanup, MediaService, MediaStorage, MediaWorker, UploadValidator, VideoOptimizer};
-use App\Shared\Http\{FileResponder, JsonResponder};
+use Vizyon\Feature\Media\Controller\MediaController;
+use Vizyon\Feature\Media\Service\{ImageOptimizer, MediaCleanup, MediaService, MediaStorage, MediaWorker, UploadValidator, VideoOptimizer};
+use Vizyon\Shared\Http\{FileResponder, JsonResponder};
 use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 

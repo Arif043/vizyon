@@ -3,8 +3,8 @@ export function installNavigation(basePath, navigate, browser = window, page = d
     const controller = new AbortController();
     const modeFor = url => {
         if (url.origin !== browser.location.origin || url.search || url.hash) return null;
-        if (url.pathname === `${basePath}/login`) return 'login';
-        return url.pathname === `${basePath}/register` ? 'register' : null;
+        if (url.pathname === `${basePath}/admin/login`) return 'login';
+        return url.pathname === `${basePath}/admin/register` ? 'register' : null;
     };
 
     page.addEventListener('click', event => {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\General\Model;
+namespace Vizyon\Feature\General\Model;
 
-use App\Shared\Http\ApiException;
+use Vizyon\Shared\Http\ApiException;
 
 /** Validated ordered social links, independent of SEO metadata. */
 final readonly class SocialProfiles

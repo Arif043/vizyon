@@ -88,7 +88,7 @@ export function installPageNavigation() {
     });
     window.addEventListener('popstate', () => {
         const auth = document.querySelector('[data-auth-page]');
-        if (auth && [`${auth.dataset.basePath}/login`, `${auth.dataset.basePath}/register`].includes(location.pathname)) {
+        if (auth && [`${auth.dataset.basePath}/admin/login`, `${auth.dataset.basePath}/admin/register`].includes(location.pathname)) {
             currentPath = location.pathname;
             return;
         }

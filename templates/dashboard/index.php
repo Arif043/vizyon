@@ -9,15 +9,15 @@ $areas = ['general' => 'Allgemein', 'pages' => 'Seiten', 'statistics' => 'Statis
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Startseite · Vizyon CMS</title>
-    <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/css/theme.css">
-    <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/css/dashboard.css">
-    <script type="module" src="<?= $escape($basePath) ?>/assets/js/dashboard/bootstrap.js"></script>
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/dashboard.css">
+    <script type="module" src="<?= $escape($assetsPath) ?>/js/dashboard/bootstrap.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Zum Inhalt</a>
 <div class="cms-shell" data-dashboard data-base-path="<?= $escape($basePath) ?>">
     <header class="cms-appbar">
-        <div class="cms-topbar"><div class="account-actions"><span id="account-email"></span><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div></div>
+        <div class="cms-topbar"><div class="account-actions"><span id="account-email"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div></div>
         <nav class="cms-nav" aria-label="Hauptnavigation">
             <?php foreach ($areas as $key => $label): ?>
             <a href="#<?= $escape($key) ?>" data-area="<?= $escape($key) ?>" <?= $key === 'general' ? 'aria-current="page"' : '' ?>><?= $escape($label) ?></a>
@@ -28,11 +28,11 @@ $areas = ['general' => 'Allgemein', 'pages' => 'Seiten', 'statistics' => 'Statis
             <h1 id="area-title" tabindex="-1">Allgemein</h1>
             <section id="dashboard-loading" class="cms-notice" role="status">Dein Arbeitsplatz wird geladen …</section>
             <section id="dashboard-error" class="cms-notice cms-error" role="alert" hidden><p id="dashboard-error-message"></p><button id="dashboard-retry" class="button button-secondary" type="button">Erneut versuchen</button></section>
-            <section id="dashboard-guest" class="cms-section" hidden><h2 id="guest-title">Bitte zuerst anmelden</h2><p id="guest-description">Melde dich an, um deine Website zu verwalten.</p><a id="guest-action" class="button button-primary" href="<?= $escape($basePath) ?>/login" data-app-link>Zur Anmeldung</a></section>
+            <section id="dashboard-guest" class="cms-section" hidden><h2 id="guest-title">Bitte zuerst anmelden</h2><p id="guest-description">Melde dich an, um deine Website zu verwalten.</p><a id="guest-action" class="button button-primary" href="<?= $escape($adminPath) ?>/login" data-app-link>Zur Anmeldung</a></section>
             <div id="dashboard-content" hidden>
                 <?php require __DIR__ . '/panels.php'; ?>
             </div>
-            <noscript><p class="cms-notice cms-error">Bitte aktiviere JavaScript, um das CMS zu verwenden.</p><a class="button button-secondary" href="<?= $escape($basePath) ?>/login">Zur Anmeldung</a></noscript>
+            <noscript><p class="cms-notice cms-error">Bitte aktiviere JavaScript, um das CMS zu verwenden.</p><a class="button button-secondary" href="<?= $escape($adminPath) ?>/login">Zur Anmeldung</a></noscript>
         </main>
 </div>
 </body>

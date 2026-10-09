@@ -14,6 +14,7 @@ const { SocialProfiles } = await module('social-profiles');
 
 function node(id = '') {
     return { id, hidden: true, value: '', dataset: {}, attributes: {}, events: {}, children: [],
+        get options() { return this.children; }, get selectedOptions() { return this.children.filter(option => option.selected); },
         addEventListener(name, callback) { this.events[name] = callback; },
         setAttribute(name, value) { this.attributes[name] = value; },
         removeAttribute(name) { delete this.attributes[name]; },
@@ -32,6 +33,7 @@ function fixture(Class, api) {
     const root = { querySelector(selector) { return nodes[selector.slice(1)] ??= node(selector.slice(1)); },
         querySelectorAll() { return fields; }, setAttribute() {} };
     const section = Class === Presentation ? new Class(root, api) : new Class(root, api, 'presentation', '/save');
+    if (Class === Presentation) section.fill('languages', { 'de-DE': 'Deutsch', 'en-GB': 'English' }, true);
     return { section, nodes, fields };
 }
 
@@ -65,7 +67,7 @@ test('presentation choices come from the server and readonly forms cannot submit
     } });
     await section.load();
     assert.equal(nodes['presentation-language'].children[0].value, '');
-    assert.equal(nodes['presentation-language'].children[1].value, 'de-DE');
+    assert.equal(nodes['presentation-languages'].children[0].value, 'de-DE');
     assert.equal(nodes['presentation-fields'].disabled, true);
     await section.save();
     assert.equal(calls.length, 2);
@@ -82,7 +84,7 @@ test('save retains drafts and links field errors; retry only posts the selected 
     section.render({ presentation: { language: 'de-DE', timezone: 'Draft', dateFormat: 'iso', timeFormat: '24h' } });
     await section.save();
     assert.equal(submitted.path, '/api/v1/admin/general/presentation');
-    assert.deepEqual(Object.keys(submitted.payload), ['language', 'timezone', 'dateFormat', 'timeFormat']);
+    assert.deepEqual(Object.keys(submitted.payload), ['language', 'timezone', 'dateFormat', 'timeFormat', 'languages']);
     assert.equal(nodes['presentation-timezone'].value, 'Draft');
     assert.equal(nodes['presentation-timezone'].attributes['aria-invalid'], 'true');
     assert.equal(nodes['presentation-timezone-error'].hidden, false);

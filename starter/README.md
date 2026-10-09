@@ -1,0 +1,31 @@
+# Vizyon-Website-Starter
+
+Dieses Projekt enthält ausschließlich die Website-spezifischen Dateien.
+Der private Vizyon-Core wird über Composer eingebunden.
+
+Innerhalb des Core-Repositorys:
+
+```sh
+composer install
+AUTH_COOKIE_SECURE=false composer start
+```
+
+Die lokale Repository-URL `..` mit Symlink ist nur für Entwicklung. Für ein
+eigenständiges Projekt ersetzen: zunächst durch den tatsächlichen Core-Pfad,
+später durch die private Git-URL und eine veröffentlichte Release-Version.
+Dann eine eigene `composer.lock` erstellen und versionieren.
+
+`/admin` öffnet das CMS, `/admin/login` die Anmeldung. Website-Seiten werden
+in `config/website.php` mit Templates unter `templates/website/` angebunden.
+Ohne Seiten ist `/` absichtlich 404. Eigene PHP-Klassen nutzen `Website\`.
+
+`composer assets` veröffentlicht CMS-Assets nach `public/assets/vizyon`.
+`composer migrate` führt Doctrine-Migrationen für die konfigurierte Datenbank
+aus; `composer media:worker` startet den Medienworker. Vor Migrationen Backup
+erstellen. Keine Zugangsdaten in Git; `.env.example` ist nur eine Vorlage und
+wird nicht automatisch geladen.
+
+Deployment: frischer Build inklusive `vendor/`, ohne Repository-Zugangsdaten
+oder Entwicklungssymlinks. DocumentRoot auf `public/` setzen, Laufzeitvariablen
+und eine eigene Datenbank konfigurieren; Medien und `var/` dauerhaft erhalten.
+Vollständige Anleitung im Core unter `docs/PRIVATE-PACKAGE.md`.

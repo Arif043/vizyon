@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Service\AuthService;
-use App\Feature\General\Controller\GeneralController;
-use App\Feature\General\Service\GeneralService;
-use App\Feature\Media\Service\{MediaCleanup, MediaService};
-use App\Shared\Http\JsonResponder;
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Feature\General\Controller\GeneralController;
+use Vizyon\Feature\General\Service\GeneralService;
+use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService};
+use Vizyon\Shared\Http\JsonResponder;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 

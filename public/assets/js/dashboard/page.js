@@ -6,6 +6,7 @@ import { GeneralSettings } from './general.js';
 import { SeoSettings } from './seo.js';
 import { SocialProfiles } from './social-profiles.js';
 import { Presentation } from './presentation.js';
+import { ContentLanguage } from './content-language.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -16,7 +17,8 @@ export function startDashboard(root) {
     const general = new GeneralSettings(get('general-settings'), api);
     const seo = new SeoSettings(get('general-settings'), api);
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
-    const presentation = new Presentation(get('presentation-settings'), api);
+    const contentLanguage = new ContentLanguage(get('content-language'), api);
+    const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
     const loadGeneral = () => { general.load(); social.load(); presentation.load(); };
     let busy = false;
     let retry = load;
@@ -24,6 +26,7 @@ export function startDashboard(root) {
     function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }
     function guest() {
         state('dashboard-guest');
+        contentLanguage.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
         seo.setAccess(false);
@@ -70,6 +73,7 @@ export function startDashboard(root) {
         seo.setAccess(data.user.admin);
         social.setAccess(data.user.admin);
         presentation.setAccess(data.user.admin);
+        contentLanguage.load();
         if (areaFromHash(location.hash) === 'general') loadGeneral();
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }

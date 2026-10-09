@@ -4,11 +4,11 @@
 
 Vizyon verwendet ein klares, helles Rot-Weiß-Theme. Weiß dominiert die Flächen;
 Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
-Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit. Komponenten
-verwenden einheitliche Formen und zurückhaltende Dekoration.
+Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit;
+Komponenten verwenden einheitliche Formen und zurückhaltende Dekoration.
 
-Die CMS-Oberfläche ist minimalistisch: oben nur Benutzeranzeige und Abmeldung,
-darunter eine AppBar mit horizontal zentrierter Hauptnavigation. Auf kleinen
+Die CMS-Oberfläche ist minimalistisch: oben Benutzeranzeige, Abmeldung und bei
+mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar. Auf kleinen
 Bildschirmen dürfen die Tabs mittig umbrechen. Der aktive Bereich erhält eine
 rote Unterlinie; Seitentitel sind kompakt. Keine Seitenleiste, Werbetexte,
 Hero-Banner, dekorativen Karten, Symbole oder Slogan-Footer. Inhaltsbereiche
@@ -155,8 +155,12 @@ Formulare unter Allgemein, mit dezenten Trennlinien statt Karten. Profilzeilen
 haben sichtbare Labels und Buttons zum Umsortieren; kein Drag-Zwang. Aktionen
 umbrechen mobil. Auswahlwerte kommen vom Server. Beide Bereiche haben eigene
 Lade-/Fehler-/Leer-/Erfolgszustände und speichern unabhängig von Titel/Favicon/SEO.
-Feldfehler sind mit `aria-describedby` verknüpft; die fokussierbare Fehlerzusammenfassung
-verlinkt betroffene Felder. Verbindungsfehler erhalten alle Eingaben.
+Feldfehler nutzen `aria-describedby`; die fokussierbare Fehlerzusammenfassung
+verlinkt Felder. Verbindungsfehler erhalten alle Eingaben.
+Aktive Website-Sprachen werden per nativer Mehrfachauswahl festgelegt; die
+Standardsprache kann nur aus aktiven Sprachen gewählt werden. Der Header-Wähler
+ändert den Bearbeitungskontext, nicht die Sprache der Verwaltung. Bei null oder
+einer Sprache ist er unsichtbar und besitzt eigene Lade-/Fehler-/Leer-/Erfolgszustände.
 
 Die Benutzerverwaltung verwendet einen kompakten Kopfbereich: Benutzeranzahl
 und Zugangsinformation links, „Benutzer anlegen“ rechts (mobil mit Umbruch).
@@ -193,5 +197,4 @@ Animationen und sanftes Scrollen. Statusfeedback bleibt sichtbar.
 ## Prüfung vor Freigabe
 
 Bei 320, 375, 768, 1024 und 1440 CSS-Pixeln sowie 200 % Textvergrößerung prüfen:
-Lesbarkeit, Umbruch, Touch-Ziele, sichtbaren Fokus und alle vier Datenzustände.
-Kontraste jeder tatsächlich verwendeten Farbkombination kontrollieren.
+Lesbarkeit, Umbruch, Touch-Ziele, Fokus, alle Datenzustände und Farbkontraste prüfen.

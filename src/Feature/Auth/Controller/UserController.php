@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Controller;
+namespace Vizyon\Feature\Auth\Controller;
 
-use App\Feature\Auth\Model\Credentials;
-use App\Feature\Auth\Model\FullName;
-use App\Feature\Auth\Model\UserGroup;
-use App\Feature\Auth\Service\UserManagementService;
-use App\Shared\Http\ApiException;
-use App\Feature\Auth\Service\AccountService;
-use App\Feature\Auth\Service\AuthService;
-use App\Shared\Http\JsonResponder;
+use Vizyon\Feature\Auth\Model\Credentials;
+use Vizyon\Feature\Auth\Model\FullName;
+use Vizyon\Feature\Auth\Model\UserGroup;
+use Vizyon\Feature\Auth\Service\UserManagementService;
+use Vizyon\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Service\AccountService;
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Shared\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 

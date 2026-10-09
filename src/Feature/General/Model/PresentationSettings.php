@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\General\Model;
+namespace Vizyon\Feature\General\Model;
 
-use App\Shared\Http\ApiException;
+use Vizyon\Shared\Http\ApiException;
 use DateTimeZone;
 
 /** Explicit website presentation choices; unset values never invent defaults. */
@@ -18,7 +18,7 @@ final readonly class PresentationSettings
         'month_day_year' => '10/09/2026'];
     private const TIMES = ['24h' => '24 Stunden (14:30)', '12h' => '12 Stunden (2:30 PM)'];
 
-    private function __construct(public array $values) {}
+    private function __construct(public array $values, public bool $explicitLanguages) {}
 
     /** Returns central choices shared by validation and the native select controls. */
     public static function options(): array
@@ -38,7 +38,7 @@ final readonly class PresentationSettings
     public static function fromInput(mixed $input): self
     {
         $options = self::options();
-        if (!is_array($input) || array_diff(array_keys($input), array_keys($options))
+        if (!is_array($input) || array_diff(array_keys($input), [...array_keys($options), 'languages'])
             || array_diff(array_keys($options), array_keys($input))) self::invalid('presentation', 'Bitte alle vier Darstellungsfelder angeben.');
         $values = [];
         foreach ($options as $field => $choices) {
@@ -46,7 +46,10 @@ final readonly class PresentationSettings
             if (!is_string($value) || ($value !== '' && !isset($choices[$value]))) self::invalid($field, 'Bitte einen gültigen Auswahlwert verwenden.');
             $values[$field] = $value === '' ? null : $value;
         }
-        return new self($values);
+        $explicit = array_key_exists('languages', $input);
+        $languages = $explicit ? $input['languages'] : ($values['language'] === null ? [] : [$values['language']]);
+        $values['languages'] = WebsiteLanguages::validate($languages, $values['language']);
+        return new self($values, $explicit);
     }
 
     private static function invalid(string $field, string $message): never

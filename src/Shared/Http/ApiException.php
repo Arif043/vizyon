@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Http;
+namespace Vizyon\Shared\Http;
 
 use RuntimeException;
 

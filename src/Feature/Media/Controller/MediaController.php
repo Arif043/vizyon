@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Controller;
+namespace Vizyon\Feature\Media\Controller;
 
-use App\Feature\Media\Service\MediaService;
-use App\Shared\Http\FileResponder;
-use App\Shared\Http\JsonResponder;
+use Vizyon\Feature\Media\Service\MediaService;
+use Vizyon\Shared\Http\FileResponder;
+use Vizyon\Shared\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\UploadedFileInterface;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Service;
+namespace Vizyon\Feature\Auth\Service;
 
-use App\Feature\Auth\Model\Credentials;
-use App\Feature\Auth\Model\SetupClaim;
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Model\UserRepository;
-use App\Feature\Auth\Model\UserGroup;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Model\Credentials;
+use Vizyon\Feature\Auth\Model\SetupClaim;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Model\UserRepository;
+use Vizyon\Feature\Auth\Model\UserGroup;
+use Vizyon\Shared\Http\ApiException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 

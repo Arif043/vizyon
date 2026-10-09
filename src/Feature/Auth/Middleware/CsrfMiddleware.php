@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Middleware;
+namespace Vizyon\Feature\Auth\Middleware;
 
-use App\Feature\Auth\Service\AuthService;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Shared\Http\ApiException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;

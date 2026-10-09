@@ -2,11 +2,18 @@
 
 declare(strict_types=1);
 
+$projectDirectory ??= dirname(__DIR__);
+
 return [
+    'project_directory' => $projectDirectory,
+    'website_config' => $projectDirectory . '/config/website.php',
+    'website_templates' => $projectDirectory . '/templates',
+    'auth_limits_directory' => $projectDirectory . '/var/auth-limits',
+    'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
     'debug' => filter_var(getenv('APP_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN),
     'base_path' => rtrim(getenv('APP_BASE_PATH') ?: '', '/'),
     'database_url' => getenv('DATABASE_URL') ?: '',
     'cookie_secure' => filter_var(getenv('AUTH_COOKIE_SECURE') ?: 'true', FILTER_VALIDATE_BOOLEAN),
-    'media_directory' => getenv('MEDIA_DIRECTORY') ?: dirname(__DIR__) . '/var/media',
+    'media_directory' => getenv('MEDIA_DIRECTORY') ?: $projectDirectory . '/var/media',
     'ffmpeg_binary' => getenv('FFMPEG_BINARY') ?: (is_executable('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : '/usr/bin/ffmpeg'),
 ];

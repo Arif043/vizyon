@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Middleware\{CsrfMiddleware, RequireAdminMiddleware, SessionMiddleware};
-use App\Feature\Media\Controller\MediaController;
-use App\Shared\Http\ApiExceptionMiddleware;
+use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, RequireAdminMiddleware, SessionMiddleware};
+use Vizyon\Feature\Media\Controller\MediaController;
+use Vizyon\Shared\Http\ApiExceptionMiddleware;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 

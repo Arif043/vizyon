@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
-use App\Feature\General\Model\WebsiteSettings;
-use App\Feature\Media\Service\{MediaService, MediaStorage, MediaWorker};
+use Vizyon\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
+use Vizyon\Feature\General\Model\WebsiteSettings;
+use Vizyon\Feature\Media\Service\{MediaService, MediaStorage, MediaWorker};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -84,7 +84,7 @@ try {
     require __DIR__ . '/Feature/Media/replacement-scenarios.php';
     [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Website Titel', 'removeFavicon' => true], $csrf);
     authCheck($status === 200 && $body['data']['favicon'] === null, 'Explicit favicon removal failed.');
-    authCheck($manager->find(\App\Feature\Media\Model\Media::class, $media['id']) === null
+    authCheck($manager->find(\Vizyon\Feature\Media\Model\Media::class, $media['id']) === null
         && !is_file($storage->path($media['id'], 'webp')) && !is_file($storage->path($media['id'], 'png')),
         'Removing an icon must delete metadata and every derivative.');
     require __DIR__ . '/Feature/Media/video-scenarios.php';

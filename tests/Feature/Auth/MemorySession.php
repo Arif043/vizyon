@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Service\SessionStore;
+use Vizyon\Feature\Auth\Service\SessionStore;
 
 /** Keeps HTTP integration tests independent of PHP's global cookie handling. */
 final class MemorySession implements SessionStore

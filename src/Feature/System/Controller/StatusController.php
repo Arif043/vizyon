@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\System\Controller;
+namespace Vizyon\Feature\System\Controller;
 
-use App\Shared\Http\JsonResponder;
+use Vizyon\Shared\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 

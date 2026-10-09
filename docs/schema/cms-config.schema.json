@@ -16,10 +16,12 @@
     "order": { "type": "integer", "minimum": 0 },
     "elements": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/element" } },
     "page": {
-      "type": "object", "additionalProperties": false, "required": ["label", "order", "path", "sections"],
+      "type": "object", "additionalProperties": false, "required": ["label", "order", "sections"],
+      "anyOf": [{ "required": ["path"] }, { "required": ["paths"] }],
       "properties": {
         "label": { "$ref": "#/$defs/label" }, "order": { "$ref": "#/$defs/order" },
-        "path": { "type": "string", "maxLength": 2048, "pattern": "^/(?:[a-z0-9_-]+/)*[a-z0-9_-]*$" },
+        "path": { "type": "string", "maxLength": 2048, "pattern": "^/(?!(?:admin|api|assets|media|health|login|register)(?:/|$))(?:[a-z0-9_-]+/)*[a-z0-9_-]*$" },
+        "paths": { "type": "object", "minProperties": 1, "propertyNames": { "enum": ["de-DE", "de-AT", "de-CH", "en-GB", "en-US", "fr-FR", "es-ES", "it-IT", "nl-NL", "pt-PT", "pl-PL", "tr-TR"] }, "additionalProperties": { "type": "string", "maxLength": 2048, "pattern": "^/(?!(?:admin|api|assets|media|health|login|register)(?:/|$))(?:[a-z0-9_-]+/)*[a-z0-9_-]*$" } },
         "title": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "text" } } }] },
         "seo": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "container" }, "repeatable": { "const": false } } }] },
         "posts": { "$ref": "#/$defs/posts" },

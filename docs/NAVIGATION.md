@@ -2,9 +2,9 @@
 
 ## Status und Hauptbereiche
 
-Die Startseite unter `/` hat die Tabs Allgemein, Seiten, Statistik,
+Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Seiten, Statistik,
 Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
-`/#general`, `/#pages`, `/#statistics`, `/#users`, `/#settings`.
+`/admin#general`, `/admin#pages`, `/admin#statistics`, `/admin#users`, `/admin#settings`.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
 Standardtitel/Favicon, allgemeines SEO, Social-Media-Profile, Sprache/Darstellung
 und Benutzerverwaltung sind implementiert; dynamische Inhaltspflege und die

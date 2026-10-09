@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Model;
+namespace Vizyon\Feature\Auth\Model;
 
 use Doctrine\ORM\EntityRepository;
 

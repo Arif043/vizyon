@@ -3,12 +3,12 @@ export function presentSession(view, session, mode, basePath) {
     if (mode === 'login' && !session.registration.setupAvailable) return view.showForm();
     if (mode === 'login') {
         return view.empty('Noch kein Zugang eingerichtet', 'Erstelle den ersten Administrator, um dein CMS zu starten.',
-            'Administrator registrieren', `${basePath}/register`);
+            'Administrator registrieren', `${basePath}/admin/register`);
     }
     if (session.user?.admin) return registrationForm(view, false);
     if (!session.registration.setupAvailable) {
         return view.empty('Die Registrierung ist geschlossen', 'Neue Zugänge werden von deinem Administrator angelegt.',
-            'Zur Anmeldung', `${basePath}/login`);
+            'Zur Anmeldung', `${basePath}/admin/login`);
     }
     return registrationForm(view, true);
 }

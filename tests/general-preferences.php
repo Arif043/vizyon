@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
-use App\Feature\General\Model\WebsiteSettings;
-use App\Feature\Media\Model\Media;
+use Vizyon\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
+use Vizyon\Feature\General\Model\WebsiteSettings;
+use Vizyon\Feature\Media\Model\Media;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 
@@ -56,7 +56,7 @@ try {
     authCheck($status === 200 && strlen($rows[0]['id']) === 32 && $rows[0]['label'] === 'Instagram', 'Profiles must receive stable server IDs.');
     [$status, $saved] = authRequest($app, 'POST', $socialPath, ['profiles' => array_reverse($rows)], $csrf);
     authCheck($saved['data']['socialProfiles'] === array_reverse($rows), 'Reordering must retain IDs and values.');
-    $presentation = ['language' => 'de-DE', 'timezone' => 'Europe/Berlin', 'dateFormat' => 'iso', 'timeFormat' => '24h'];
+    $presentation = ['language' => 'de-DE', 'timezone' => 'Europe/Berlin', 'dateFormat' => 'iso', 'timeFormat' => '24h', 'languages' => ['de-DE']];
     [$status, $saved] = authRequest($app, 'POST', $presentationPath, $presentation, $csrf);
     authCheck($status === 200 && $saved['data']['presentation'] === $presentation, 'Presentation must persist selected IDs.');
     $expected = $saved['data'];
@@ -83,7 +83,7 @@ try {
     authCheck($saved['data'] === $expected, 'All failed validation must preserve saved settings.');
     [$status, $saved] = authRequest($app, 'POST', $socialPath, ['profiles' => [$rows[0]]], $csrf);
     authCheck(count($saved['data']['socialProfiles']) === 1, 'Deleting profiles must be supported.');
-    [$status, $saved] = authRequest($app, 'POST', $presentationPath, array_fill_keys(array_keys($presentation), ''), $csrf);
+    [$status, $saved] = authRequest($app, 'POST', $presentationPath, [...array_fill_keys(['language', 'timezone', 'dateFormat', 'timeFormat'], ''), 'languages' => []], $csrf);
     authCheck(!array_filter($saved['data']['presentation']), 'Explicit unset choices must become null.');
     $editor = ['email' => 'editor@example.com', 'password' => 'preferences-password', 'fullName' => 'Preferences Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);

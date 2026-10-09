@@ -5,8 +5,9 @@
 Auth ist ein eigenständiges Feature mit Controllern, Doctrine-Entities,
 Repositories, Services und Middleware. Die Datenbank ist MySQL; Geschäftsabfragen
 und Schreiboperationen laufen ausschließlich über Doctrine ORM.
-Es gibt JSON-Endpunkte und responsive PHP-Views unter `/login` und `/register`.
-`/` zeigt die CMS-Startseite. Ein angemeldeter Benutzer sieht seine
+Es gibt JSON-Endpunkte und responsive PHP-Views unter `/admin/login` und `/admin/register`.
+`/admin` zeigt die CMS-Startseite. Alte `/login`-/`/register`-Links leiten mit 301 um.
+Ein angemeldeter Benutzer sieht seine
 Anmeldebestätigung mit „CMS öffnen“ und kann sich abmelden; ein Admin kann weitere Benutzer anlegen.
 
 Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere

@@ -30,12 +30,15 @@ Unter **Allgemein → Sprache und Darstellung** gibt es feste Auswahlfelder:
 
 | Feld | Bedeutung | Beispiel |
 | --- | --- | --- |
-| Standardsprache | Sprache der Website, gültiger BCP-47-Sprachtag | `de-DE` |
+| Unterstützte Sprachen | Mehrfachauswahl der aktiven Website-Sprachen | Deutsch und Englisch |
+| Standardsprache | Eine der aktivierten Sprachen | `de-DE` |
 | Zeitzone | IANA-Zeitzone für die Anzeige von Zeitpunkten | `Europe/Berlin` |
 | Datumsformat | Auswahl aus zentralen Formatvorgaben | `09.10.2026` oder `2026-10-09` |
 | Uhrzeitformat | 24- oder 12-Stunden-Anzeige | `14:30` oder `2:30 PM` |
 
 Es werden keine Startwerte gespeichert: leere Auswahlen ergeben `null`.
+Die Sprachliste ist initial leer. Eine Sprache erzeugt URLs ohne Präfix,
+mehrere mit Präfix; siehe [MULTILINGUAL.md](MULTILINGUAL.md).
 Unterstützte Sprachen: de-DE, de-AT, de-CH, en-GB, en-US, fr-FR, es-ES,
 it-IT, nl-NL, pt-PT, pl-PL und tr-TR. Zeitzonen stammen aus PHPs IANA-Liste.
 Datumskennungen: `day_month_year`, `iso`, `month_day_year`; Uhrzeit: `24h`, `12h`.
@@ -68,7 +71,10 @@ Bestehende Titel-, Favicon- und SEO-Werte bleiben unberührt.
   jeder Eintrag hat `id`, `label`, `url`. Neue Einträge senden `id: null` oder
   lassen die ID weg. Der Server erzeugt IDs; Listenposition ist die Reihenfolge.
 - `POST /api/v1/admin/general/presentation`: vollständiges Objekt mit
-  `language`, `timezone`, `dateFormat`, `timeFormat`; `""` setzt ein Feld zurück.
+  `language`, `languages`, `timezone`, `dateFormat`, `timeFormat`;
+  `languages` ist eine Liste von Sprachkennungen, `language` ihre Standardsprache.
+  `""` setzt skalare Felder zurück; leere Sprachliste verlangt leere Standardsprache.
+  Alte Einzelsprachen-Payloads bleiben bei einsprachigen Websites kompatibel.
 
 Beide Schreibrouten benötigen Administratorrechte und `X-CSRF-Token`.
 Validierungsfehler (`422`) enthalten `error.fields` für zugängliche Feldhinweise.

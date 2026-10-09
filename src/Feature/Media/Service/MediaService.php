@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Service;
+namespace Vizyon\Feature\Media\Service;
 
-use App\Feature\Media\Model\Media;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Shared\Http\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Throwable;

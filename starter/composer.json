@@ -1,0 +1,34 @@
+{
+    "name": "vizyon/website",
+    "description": "Website project using the private Vizyon core.",
+    "type": "project",
+    "license": "proprietary",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "..",
+            "options": {
+                "symlink": true,
+                "versions": { "vizyon/core": "dev-main" }
+            }
+        }
+    ],
+    "require": {
+        "vizyon/core": "dev-main"
+    },
+    "autoload": {
+        "psr-4": { "Website\\": "src/" }
+    },
+    "scripts": {
+        "start": "php -d upload_max_filesize=100M -d post_max_size=105M -d memory_limit=256M -S 127.0.0.1:8080 -t public public/router.php",
+        "assets": "@php vendor/bin/vizyon assets",
+        "migrate": "@php vendor/bin/vizyon migrations migrate",
+        "media:worker": "@php -d memory_limit=256M vendor/bin/vizyon media:worker",
+        "post-install-cmd": ["@assets"],
+        "post-update-cmd": ["@assets"]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": false
+    }
+}

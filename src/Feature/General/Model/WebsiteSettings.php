@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\General\Model;
+namespace Vizyon\Feature\General\Model;
 
-use App\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Model\Media;
 use Doctrine\ORM\Mapping as ORM;
 
 /** Singleton website defaults; page-specific titles remain separate overrides. */
@@ -33,7 +33,7 @@ final class WebsiteSettings
     /** Replaces only website locale and display choices. */
     public function setPresentation(PresentationSettings $settings): void { $this->presentation = $settings->values; }
     /** Preserves unset values on older installations. */
-    public function presentation(): array { return $this->presentation ?? PresentationSettings::emptyValues(); }
+    public function presentation(): array { return WebsiteLanguages::normalize($this->presentation ?? PresentationSettings::emptyValues()); }
 
     /** Replaces website-wide head metadata without changing title or favicon. */
     public function setSeo(SeoSettings $seo): void { $this->seo = $seo->values; }
@@ -57,6 +57,7 @@ final class WebsiteSettings
     {
         return ['defaultTitle' => $this->defaultTitle, 'favicon' => $this->favicon?->toArray($basePath),
             'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags(),
-            'socialProfiles' => $this->socialProfiles(), 'presentation' => $this->presentation()];
+            'socialProfiles' => $this->socialProfiles(), 'presentation' => $this->presentation(),
+            'routing' => WebsiteLanguages::policy($this->presentation())];
     }
 }

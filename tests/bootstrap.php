@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Feature\System\Controller\StatusController;
-use App\Shared\Http\JsonResponder;
+use Vizyon\Feature\System\Controller\StatusController;
+use Vizyon\Shared\Http\JsonResponder;
 use Psr\Container\ContainerInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
@@ -23,7 +23,7 @@ check($container->get(JsonResponder::class) === $container->get(JsonResponder::c
 
 $factory = new ServerRequestFactory();
 $prefix = $app->getBasePath();
-foreach (['/login', '/register'] as $path) {
+foreach (['/admin/login', '/admin/register'] as $path) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
     check($response->getStatusCode() === 200, 'Auth page must render without a configured database.');
     check(str_contains($response->getHeaderLine('Content-Type'), 'text/html'), 'Auth pages must return HTML.');
@@ -33,10 +33,12 @@ foreach (['/login', '/register'] as $path) {
     check(!str_contains($html, 'style="'), 'Templates must not contain inline styles.');
     check(!str_contains($html, 'id="setup-field"'), 'Auth pages must not render a deployment-secret field.');
 }
-$home = $app->handle($factory->createServerRequest('GET', $prefix . '/'));
+$home = $app->handle($factory->createServerRequest('GET', $prefix . '/admin'));
 check($home->getStatusCode() === 200, 'CMS shell must render independently of database availability.');
 $html = (string) $home->getBody();
-check(str_contains($html, 'data-dashboard'), 'Root must serve the CMS homepage.');
+check(str_contains($html, 'data-dashboard'), '/admin must serve the CMS homepage.');
+check(str_contains($html, 'href="' . $prefix . '/admin/login"'), 'CMS links must point to admin routes.');
+check(str_contains($html, 'href="' . $prefix . '/admin/register"'), 'User creation must use admin registration.');
 check(str_contains($html, $prefix . '/assets/js/dashboard/bootstrap.js'), 'CMS assets must respect the base path.');
 check(!str_contains($html, 'style="'), 'CMS must use centralized styles.');
 check(str_contains($html, 'class="cms-appbar"'), 'CMS navigation must use the app bar.');
@@ -58,6 +60,17 @@ $missing = $app->handle($factory->createServerRequest('GET', $prefix . '/missing
 check($missing->getStatusCode() === 404, 'Unknown routes must return 404.');
 check(str_contains($missing->getHeaderLine('Content-Type'), 'application/json'), 'Errors must use JSON.');
 json_decode((string) $missing->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+foreach (['/', '/admin/missing', '/api/missing', '/assets/missing', '/media/missing'] as $path) {
+    $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
+    check($response->getStatusCode() === 404, 'Unconfigured website and infrastructure paths must return 404.');
+    check(!str_contains((string) $response->getBody(), 'data-dashboard'), 'Website paths must never render the CMS.');
+}
+foreach (['/login' => '/admin/login', '/register' => '/admin/register', '/admin/' => '/admin'] as $from => $to) {
+    $response = $app->handle($factory->createServerRequest('GET', $prefix . $from));
+    check($response->getStatusCode() === 301 && $response->getHeaderLine('Location') === $prefix . $to,
+        'Legacy and slash aliases must redirect to canonical CMS paths.');
+}
 
 $wrongMethod = $app->handle($factory->createServerRequest('POST', $prefix . '/health'));
 check($wrongMethod->getStatusCode() === 405, 'Unsupported methods must return 405.');

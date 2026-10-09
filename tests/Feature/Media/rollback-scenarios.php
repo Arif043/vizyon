@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\User;
-use App\Feature\General\Model\GeneralInput;
-use App\Feature\General\Model\WebsiteSettings;
-use App\Feature\General\Service\GeneralService;
-use App\Feature\Media\Model\Media;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\General\Model\GeneralInput;
+use Vizyon\Feature\General\Model\WebsiteSettings;
+use Vizyon\Feature\General\Service\GeneralService;
+use Vizyon\Feature\Media\Model\Media;
 use Doctrine\ORM\EntityManager;
 
 [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin,

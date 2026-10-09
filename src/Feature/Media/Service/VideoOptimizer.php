@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Service;
+namespace Vizyon\Feature\Media\Service;
 
-use App\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Model\Media;
 use RuntimeException;
 
 /** Runs a bounded, shell-free local encoder with external protocols disabled. */

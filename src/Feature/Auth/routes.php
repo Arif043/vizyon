@@ -2,20 +2,23 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Controller\AuthController;
-use App\Feature\Auth\Controller\AuthPageController;
-use App\Feature\Auth\Controller\UserController;
-use App\Feature\Auth\Middleware\CsrfMiddleware;
-use App\Feature\Auth\Middleware\RateLimitMiddleware;
-use App\Feature\Auth\Middleware\RequireAdminMiddleware;
-use App\Feature\Auth\Middleware\SessionMiddleware;
-use App\Shared\Http\ApiExceptionMiddleware;
+use Vizyon\Feature\Auth\Controller\AuthController;
+use Vizyon\Feature\Auth\Controller\AuthPageController;
+use Vizyon\Feature\Auth\Controller\UserController;
+use Vizyon\Feature\Auth\Middleware\CsrfMiddleware;
+use Vizyon\Feature\Auth\Middleware\RateLimitMiddleware;
+use Vizyon\Feature\Auth\Middleware\RequireAdminMiddleware;
+use Vizyon\Feature\Auth\Middleware\SessionMiddleware;
+use Vizyon\Shared\Http\ApiExceptionMiddleware;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 return static function (App $app): void {
-    $app->get('/login', [AuthPageController::class, 'login'])->setName('login');
-    $app->get('/register', [AuthPageController::class, 'register'])->setName('register');
+    $app->get('/admin/login', [AuthPageController::class, 'login'])->setName('login');
+    $app->get('/admin/register', [AuthPageController::class, 'register'])->setName('register');
+    $basePath = $app->getBasePath();
+    $app->redirect('/login', $basePath . '/admin/login', 301);
+    $app->redirect('/register', $basePath . '/admin/register', 301);
     $app->group('/api/v1/auth', function (RouteCollectorProxy $group): void {
         $group->get('/session', [AuthController::class, 'session']);
         $group->post('/setup', [AuthController::class, 'setup'])->add(RateLimitMiddleware::class);

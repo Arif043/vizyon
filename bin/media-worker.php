@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Feature\Media\Service\MediaStorage;
-use App\Feature\Media\Service\MediaWorker;
+use Vizyon\Feature\Media\Service\MediaStorage;
+use Vizyon\Feature\Media\Service\MediaWorker;
+use Vizyon\Core\ApplicationFactory;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
-$container = require dirname(__DIR__) . '/config/container.php';
+require_once $GLOBALS['_composer_autoload_path'] ?? dirname(__DIR__) . '/vendor/autoload.php';
+$container = ApplicationFactory::container(getcwd());
 $lock = $container->get(MediaStorage::class)->workerLock();
 $worker = $container->get(MediaWorker::class);
 $worker->recover();

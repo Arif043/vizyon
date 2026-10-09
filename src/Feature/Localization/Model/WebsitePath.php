@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Localization\Model;
+
+/** Protects infrastructure paths from configured website pages. */
+final class WebsitePath
+{
+    /** Includes legacy authentication aliases until their redirects are retired. */
+    public static function reserved(string $path): bool
+    {
+        return (bool) preg_match('~\A/(?:admin|api|assets|media|health|login|register)(?:/|\z)~i', $path);
+    }
+}

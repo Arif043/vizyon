@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Service;
+namespace Vizyon\Feature\Auth\Service;
 
-use App\Shared\Http\ApiException;
+use Vizyon\Shared\Http\ApiException;
 use RuntimeException;
 
 /** Enforces an atomic per-IP login/setup budget for a single application host. */

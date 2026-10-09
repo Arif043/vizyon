@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Media\Service\MediaStorage;
-use App\Feature\Media\Service\MediaWorker;
-use App\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Service\MediaStorage;
+use Vizyon\Feature\Media\Service\MediaWorker;
+use Vizyon\Feature\Media\Model\Media;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\UploadedFile;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\View;
+namespace Vizyon\Shared\View;
 
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
@@ -11,7 +11,7 @@ use Throwable;
 final class PhpRenderer
 {
     /** Receives the fixed template directory. */
-    public function __construct(private string $directory)
+    public function __construct(private string $directory, private ?string $websiteDirectory = null)
     {
     }
 
@@ -22,7 +22,8 @@ final class PhpRenderer
         extract($data, EXTR_SKIP);
         ob_start();
         try {
-            require $this->directory . '/' . $template . '.php';
+            $directory = str_starts_with($template, 'website/') ? ($this->websiteDirectory ?? $this->directory) : $this->directory;
+            require $directory . '/' . $template . '.php';
             $html = ob_get_clean();
         } catch (Throwable $error) {
             ob_end_clean();

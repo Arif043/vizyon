@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Model;
+namespace Vizyon\Feature\Media\Model;
 
 use Doctrine\ORM\Mapping as ORM;
 

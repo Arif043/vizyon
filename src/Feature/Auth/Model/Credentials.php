@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Model;
+namespace Vizyon\Feature\Auth\Model;
 
-use App\Shared\Http\ApiException;
+use Vizyon\Shared\Http\ApiException;
 
 /** Validated credentials used during account creation and login. */
 final readonly class Credentials

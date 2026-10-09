@@ -23,7 +23,7 @@ Die Erstinstallation wurde mit PHP 8.5 durchgeführt.
 - `doctrine/orm`: ORM einschließlich transitiver Doctrine-DBAL-Abhängigkeit.
 - `doctrine/migrations`: Schemaänderungen für die MySQL-Datenbank.
 - `league/container`: PSR-11-DI mit ausdrücklich registrierten Abhängigkeiten.
-- `App\` wird über PSR-4 auf `src/` abgebildet.
+- `Vizyon\` wird über PSR-4 auf `src/` abgebildet; bestehende Migrationen behalten `App\Migrations`.
 
 Die benötigten transitiven Symfony-Abhängigkeiten der Doctrine-Pakete sind
 ausdrücklich genehmigt. Diese Ausnahme ersetzt nicht die Vorgabe, Anwendungscode
@@ -42,10 +42,12 @@ node --test tests/groups-ui.mjs
 ```
 
 `composer start` startet den Entwicklungsserver auf `http://127.0.0.1:8080`.
-`/` zeigt die CMS-Startseite; `/login` die Anmeldung und `/register` die Registrierung.
+`/admin` zeigt die CMS-Startseite; `/admin/login` die Anmeldung und
+`/admin/register` die Registrierung. `/` ist für die Website reserviert;
+ohne angebundene Website-Seiten liefert es 404. Siehe [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md).
 Die Startseite lädt geschützte Übersichtsdaten über `/api/v1/dashboard` nach.
 Ohne Anmeldung zeigt sie einen Zugangshinweis. Die fünf Bereiche verwenden
-Hash-URLs (z. B. `/#pages`); Bereichswechsel und Wechsel zu den Zugangsansichten
+Hash-URLs (z. B. `/admin#pages`); Bereichswechsel und Wechsel zu den Zugangsansichten
 erfolgen ohne Dokument-Neuladen. Inhaltskonfiguration und Statistik
 sind ausdrücklich als noch nicht angebunden gekennzeichnet.
 Benutzergruppen und ihre Verwaltung sind in [AUTH.md](AUTH.md) dokumentiert.
@@ -79,6 +81,9 @@ leitet Anwendungs-URLs unter Erhalt der Query-Parameter an `index.php` weiter;
 existierende Dateien werden direkt ausgeliefert. Verzeichnislisten, MultiViews
 und Zugriffe auf versteckte Dateien sind deaktiviert. Der Projektordner selbst
 darf nicht als DocumentRoot verwendet werden.
+
+Der Core ist als private Composer-Bibliothek vorbereitet. `starter/` trennt
+Website-Dateien von Core und Laufzeitdaten; siehe [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md).
 
 Slim verarbeitet JSON-/Formularbodies und gibt Routingfehler als JSON aus.
 Die Fehler-Middleware wird zuletzt hinzugefügt, damit sie Routing und

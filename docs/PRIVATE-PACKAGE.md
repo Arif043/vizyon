@@ -1,0 +1,95 @@
+# Privater Vizyon-Core und Website-Projekte
+
+## Aufteilung
+
+Dieses Repository ist die Composer-Bibliothek `vizyon/core`, mit Namespace
+`Vizyon\` und deklarierter proprietärer Lizenz. Es wird **nicht** auf dem
+öffentlichen Packagist veröffentlicht. Ein privates Git-Repository begrenzt
+den Download auf berechtigte Entwickler und Build-Systeme. Lokal ist die
+Paketintegration bereits testbar; eine private Remote-URL und Release-Tags
+sind noch nicht eingerichtet.
+
+Der Core enthält Features, CMS-Views, Assets und Doctrine-Migrationen.
+Das Website-Projekt besitzt Frontcontroller, `config/website.php`,
+`templates/website/`, eigenen Anwendungscode unter `Website\`, Datenbank und
+`var/`. Core-Dateien unter `vendor/vizyon/core/` werden nicht direkt verändert.
+Bestehende Migrationen behalten ausdrücklich `App\Migrations` als Namen,
+damit Doctrine bereits ausgeführte Migrationen nicht erneut ausführt.
+
+## Lokaler Starter
+
+`starter/` enthält ein minimales Website-Projekt. Innerhalb dieses Repositorys:
+
+```sh
+composer install --working-dir=starter
+cd starter
+AUTH_COOKIE_SECURE=false composer start
+```
+
+Der lokale Path-Eintrag `..` bindet den Core mit `dev-main` per Symlink ein.
+Das ist nur für Entwicklung, **kein deploybares Release**. Wird der Starter
+in ein anderes Verzeichnis übernommen, muss die Path-URL auf den Core zeigen.
+Website-Seiten sind zunächst leer; `/admin` funktioniert, `/` liefert 404.
+Der Starter ist kein weiteres Kundenprojekt und gehört nicht ins Core-Release.
+
+## Privates Repository einbinden
+
+Nach Bereitstellung eines privaten Repositories und eines tatsächlichen Tags
+`v1.0.0` ersetzt das Website-Projekt den Path-Eintrag beispielsweise durch:
+
+```json
+{
+  "repositories": [
+    { "type": "vcs", "url": "git@github.com:ORGANISATION/vizyon-core.git" }
+  ],
+  "require": { "vizyon/core": "^1.0" }
+}
+```
+
+Die URL ist ein Platzhalter. Keine Remote, Veröffentlichung oder Tags werden
+automatisch erstellt. Versionswechsel erfolgen bewusst im Website-Projekt mit
+`composer update vizyon/core --with-dependencies`; dessen `composer.lock`
+wird eingecheckt. Builds verwenden `composer install`, nicht ungeprüfte Updates.
+Der Core-Starter selbst verwendet lokal eine ignorierte Entwicklungs-Lockdatei.
+
+## Build und Deployment
+
+```sh
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+composer assets
+```
+
+Die Root-Scripts des Website-Projekts veröffentlichen Assets bereits nach
+Installation/Update; bei `--no-scripts` anschließend `composer assets` ausführen.
+Composer führt Scripts aus Abhängigkeiten nicht automatisch aus, deshalb stehen
+die Hooks im Website-Projekt. Keine Composer-Plugins erforderlich.
+
+Der Asset-Befehl aktualisiert ausschließlich `public/assets/vizyon/`, ohne
+Website-Assets oder Medien zu überschreiben. Dieses Verzeichnis gehört dem Core;
+eigene Frontend-Assets liegen außerhalb. Symlink-Ziele werden abgewiesen.
+Alte, im neuen Release entfallene Dateien werden nicht automatisch gelöscht;
+für Deployments ein frisches Build-Verzeichnis verwenden.
+
+Die fertige Anwendung einschließlich `vendor/` und veröffentlichter Assets
+wird deployt. DocumentRoot ist ausschließlich `public/`. Laufzeitvariablen
+werden vom Hosting gesetzt; `.env` wird nicht automatisch eingelesen.
+Pro Website eine eigene MySQL-Datenbank; bestehende Medien/`var/` bei Updates
+erhalten. Migrationen nach Backup gezielt mit `composer migrate` ausführen.
+Der Medienworker startet über `composer media:worker` oder
+`php vendor/bin/vizyon media:worker --once`.
+
+SSH-Keys/Tokens gehören in geschützte Build-Secrets, nicht in Manifest, Git,
+Webspace oder Build-Artefakt. `auth.json` und echte `.env`-Dateien sind ignoriert;
+dies schützt nicht vor bereits eingecheckten Geheimnissen. Deployments brauchen
+keine Repository-Zugangsdaten, solange dort kein Composer-Download erfolgt.
+Privater Zugriff verhindert keinen Zugriff auf ausgelieferten PHP-Code durch
+Personen mit Dateizugriff auf den Webspace.
+
+## Prüfung
+
+`composer test:package` prüft separate Projekte, Storage, Template-Zuständigkeit
+und sichere Asset-Veröffentlichung; `composer test:package-cli` prüft die
+Argumentweiterleitung an Doctrine. Die bisherigen Feature-Tests bleiben gültig.
+[Composer: private Repositories](https://getcomposer.org/doc/05-repositories.md#using-private-repositories),
+[Authentifizierung](https://getcomposer.org/doc/articles/authentication-for-private-packages.md)
+und [Scripts](https://getcomposer.org/doc/articles/scripts.md) beschreiben die Grundlage.

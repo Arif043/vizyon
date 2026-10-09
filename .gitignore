@@ -4,3 +4,12 @@
 !/.env.example
 /.phpunit.cache/
 /var/
+/auth.json
+/starter/vendor/
+/starter/composer.lock
+/starter/var/
+/starter/auth.json
+/starter/.env
+/starter/.env.*
+!/starter/.env.example
+/starter/public/assets/vizyon/

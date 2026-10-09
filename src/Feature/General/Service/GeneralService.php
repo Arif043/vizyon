@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\General\Service;
+namespace Vizyon\Feature\General\Service;
 
-use App\Feature\Auth\Model\SetupClaim;
-use App\Feature\Auth\Model\User;
-use App\Feature\General\Model\GeneralInput;
-use App\Feature\General\Model\SeoSettings;
-use App\Feature\General\Model\SocialProfiles;
-use App\Feature\General\Model\PresentationSettings;
-use App\Feature\General\Model\WebsiteSettings;
-use App\Feature\Media\Model\Media;
-use App\Feature\Media\Service\MediaService;
-use App\Feature\Media\Service\MediaCleanup;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Model\SetupClaim;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\General\Model\GeneralInput;
+use Vizyon\Feature\General\Model\SeoSettings;
+use Vizyon\Feature\General\Model\SocialProfiles;
+use Vizyon\Feature\General\Model\PresentationSettings;
+use Vizyon\Feature\General\Model\WebsiteSettings;
+use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Service\MediaService;
+use Vizyon\Feature\Media\Service\MediaCleanup;
+use Vizyon\Shared\Http\ApiException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -53,7 +53,13 @@ final class GeneralService
     /** Stores website presentation independently of other forms. */
     public function savePresentation(User $actor, PresentationSettings $presentation): WebsiteSettings
     {
-        return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setPresentation($presentation));
+        return $this->saveSection($actor, function (WebsiteSettings $settings) use ($presentation): void {
+            if (!$presentation->explicitLanguages && count($settings->presentation()['languages']) > 1) {
+                throw new ApiException(422, 'invalid_presentation', 'Bitte die aktive Sprachliste mitsenden.',
+                    ['languages' => 'Ein alter Client darf mehrere aktive Sprachen nicht unbemerkt entfernen.']);
+            }
+            $settings->setPresentation($presentation);
+        });
     }
 
     private function saveSection(User $actor, callable $update): WebsiteSettings

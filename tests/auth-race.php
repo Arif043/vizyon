@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\Credentials;
-use App\Feature\Auth\Model\SetupClaim;
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Service\AccountService;
-use App\Feature\Auth\Service\PasswordHasher;
-use App\Shared\Http\ApiException;
-use App\Shared\Persistence\EntityManagerFactory;
+use Vizyon\Feature\Auth\Model\Credentials;
+use Vizyon\Feature\Auth\Model\SetupClaim;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Service\AccountService;
+use Vizyon\Feature\Auth\Service\PasswordHasher;
+use Vizyon\Shared\Http\ApiException;
+use Vizyon\Shared\Persistence\EntityManagerFactory;
 use Doctrine\ORM\Tools\SchemaTool;
 
 require dirname(__DIR__) . '/vendor/autoload.php';

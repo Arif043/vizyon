@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Service;
+namespace Vizyon\Feature\Media\Service;
 
 use RuntimeException;
 

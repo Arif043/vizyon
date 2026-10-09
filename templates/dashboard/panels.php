@@ -14,7 +14,7 @@
             <p id="user-count" class="users-count" hidden></p>
             <p class="muted users-access">Dein Zugang: <span id="user-email"></span> · <span id="account-role"></span></p>
         </div>
-        <a id="add-user" class="button button-primary" href="<?= $escape($basePath) ?>/register" data-app-link hidden>Benutzer anlegen</a>
+        <a id="add-user" class="button button-primary" href="<?= $escape($adminPath) ?>/register" data-app-link hidden>Benutzer anlegen</a>
     </div>
     <div id="user-management" hidden>
         <h2 class="sr-only">Benutzer bearbeiten</h2>

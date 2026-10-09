@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\General\Model;
+namespace Vizyon\Feature\General\Model;
 
-use App\Shared\Http\ApiException;
+use Vizyon\Shared\Http\ApiException;
 
 /** Validated settings mutation from JSON or multipart form data. */
 final readonly class GeneralInput

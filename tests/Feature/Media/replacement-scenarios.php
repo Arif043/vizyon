@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Feature\Media\Model\Media;
-use App\Feature\Media\Service\MediaCleanup;
+use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Service\MediaCleanup;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 $cleanup = $container->get(MediaCleanup::class);
@@ -21,7 +21,7 @@ $count = $manager->getRepository(Media::class)->count([]);
 authCheck($status === 422 && glob($directory . '/storage/*') === $before
     && $manager->getRepository(Media::class)->count([]) === $count,
     'Failed optimization must leave neither originals, outputs nor metadata.');
-authCheck($manager->find(\App\Feature\General\Model\WebsiteSettings::class, 1)->titleFor(null) === 'Website Titel',
+authCheck($manager->find(\Vizyon\Feature\General\Model\WebsiteSettings::class, 1)->titleFor(null) === 'Website Titel',
     'Failed optimization must preserve the previous title and icon.');
 [$status] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Website Titel'], $csrf);
 authCheck($status === 200 && glob($directory . '/storage/*') === $before, 'Saving only a title must preserve the icon.');
@@ -45,7 +45,7 @@ file_put_contents($storage->path($obsolete->id(), 'png'), 'obsolete derivative')
 file_put_contents($storage->path($obsolete->id(), 'mp4') . '.' . str_repeat('a', 16) . '.part.mp4', 'partial');
 $manager->persist($obsolete);
 $manager->flush();
-authCheck($container->get(\App\Feature\Media\Service\MediaWorker::class)->tick(), 'Worker must resume persisted deletions.');
+authCheck($container->get(\Vizyon\Feature\Media\Service\MediaWorker::class)->tick(), 'Worker must resume persisted deletions.');
 authCheck($manager->find(Media::class, $obsolete->id()) === null
     && !file_exists($storage->path($obsolete->id(), 'png'))
     && glob($storage->path($obsolete->id(), 'mp4') . '.*.part.mp4') === [], 'Deletion recovery must remove remaining files and metadata.');

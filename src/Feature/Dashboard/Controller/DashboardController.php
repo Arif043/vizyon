@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Dashboard\Controller;
+namespace Vizyon\Feature\Dashboard\Controller;
 
-use App\Feature\Auth\Service\AuthService;
-use App\Feature\Dashboard\Service\DashboardService;
-use App\Shared\Http\JsonResponder;
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Feature\Dashboard\Service\DashboardService;
+use Vizyon\Shared\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 

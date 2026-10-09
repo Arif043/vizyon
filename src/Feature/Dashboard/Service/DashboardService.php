@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Dashboard\Service;
+namespace Vizyon\Feature\Dashboard\Service;
 
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Model\UserRepository;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Model\UserRepository;
 
 /** Provides only real overview data from implemented modules. */
 final class DashboardService

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\FullName;
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Service\LoginRateLimiter;
-use App\Feature\Auth\Service\SessionStore;
+use Vizyon\Feature\Auth\Model\FullName;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Service\LoginRateLimiter;
+use Vizyon\Feature\Auth\Service\SessionStore;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -80,8 +80,8 @@ userScenario(function ($app, $manager): void {
     $otherSession = new MemorySession();
     $otherSession->set('user_id', $id);
     $otherSession->set('last_activity', time());
-    $otherAuth = new App\Feature\Auth\Service\AuthService($manager->getRepository(User::class),
-        new App\Feature\Auth\Service\PasswordHasher(), $otherSession, $manager);
+    $otherAuth = new Vizyon\Feature\Auth\Service\AuthService($manager->getRepository(User::class),
+        new Vizyon\Feature\Auth\Service\PasswordHasher(), $otherSession, $manager);
     [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $id . '/delete', [], $csrf);
     authCheck($status === 200 && $manager->find(User::class, $id) === null, 'Deletion must remove the ORM entity.');
     authCheck($otherAuth->currentUser() === null, 'Deleted accounts must lose existing session access.');

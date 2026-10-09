@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Service;
+namespace Vizyon\Feature\Auth\Service;
 
-use App\Feature\Auth\Model\Credentials;
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Model\UserRepository;
-use App\Shared\Http\ApiException;
+use Vizyon\Feature\Auth\Model\Credentials;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Model\UserRepository;
+use Vizyon\Shared\Http\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
 
 /** Verifies credentials and manages authenticated session identity. */

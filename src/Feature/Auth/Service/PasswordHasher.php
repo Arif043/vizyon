@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Service;
+namespace Vizyon\Feature\Auth\Service;
 
 /** Uses PHP's password hashing API and consistent verification cost. */
 final class PasswordHasher

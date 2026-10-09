@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Service;
+namespace Vizyon\Feature\Media\Service;
 
-use App\Feature\General\Model\WebsiteSettings;
-use App\Feature\Media\Model\Media;
+use Vizyon\Feature\General\Model\WebsiteSettings;
+use Vizyon\Feature\Media\Model\Media;
 use Doctrine\ORM\EntityManagerInterface;
 
 /** Coordinates durable, reference-safe deletion across ORM metadata and private files. */

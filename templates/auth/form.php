@@ -25,7 +25,7 @@
         <div id="group-field" class="field" hidden>
             <label for="user-group">Gruppe</label>
             <select id="user-group" name="group" disabled>
-                <?php foreach (\App\Feature\Auth\Model\UserGroup::options() as $group): ?>
+                <?php foreach (\Vizyon\Feature\Auth\Model\UserGroup::options() as $group): ?>
                 <option value="<?= $escape($group['value']) ?>" <?= $group['value'] === 'editor' ? 'selected' : '' ?>><?= $escape($group['label']) ?></option>
                 <?php endforeach; ?>
             </select>

@@ -1,7 +1,8 @@
 {
-    "name": "vizyon/cms",
+    "name": "vizyon/core",
     "description": "Configuration-driven CMS built with Slim and Doctrine ORM.",
-    "type": "project",
+    "type": "library",
+    "license": "proprietary",
     "require": {
         "php": "^8.4",
         "ext-pdo": "*",
@@ -17,9 +18,13 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "src/",
+            "Vizyon\\": "src/",
             "App\\Migrations\\": "migrations/"
         }
+    },
+    "bin": ["bin/vizyon"],
+    "archive": {
+        "exclude": ["/vendor", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/.git", "/.github"]
     },
     "scripts": {
         "start": "php -d upload_max_filesize=100M -d post_max_size=105M -d memory_limit=256M -S 127.0.0.1:8080 -t public public/router.php",
@@ -30,6 +35,11 @@
         "test:general-media": "php tests/general-media.php",
         "test:seo": "php tests/seo.php",
         "test:general-preferences": "php tests/general-preferences.php",
+        "test:website-routing": "php tests/website-routing.php",
+        "test:website-http": "php tests/website-http.php",
+        "test:website-languages": "php tests/website-languages.php",
+        "test:package": "php tests/package.php",
+        "test:package-cli": "php tests/package-cli.php",
         "media:worker": "php -d memory_limit=256M bin/media-worker.php",
         "migrate": "php bin/migrations.php migrate"
     },

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
-use App\Feature\General\Model\{SeoSettings, WebsiteSettings};
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
+use Vizyon\Feature\General\Model\{SeoSettings, WebsiteSettings};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 

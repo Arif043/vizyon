@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Persistence;
+namespace Vizyon\Shared\Persistence;
 
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;

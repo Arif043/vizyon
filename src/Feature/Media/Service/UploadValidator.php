@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Media\Service;
+namespace Vizyon\Feature\Media\Service;
 
-use App\Shared\Http\ApiException;
+use Vizyon\Shared\Http\ApiException;
 use Psr\Http\Message\UploadedFileInterface;
 
 /** Checks actual file content, not client extensions or browser MIME types. */

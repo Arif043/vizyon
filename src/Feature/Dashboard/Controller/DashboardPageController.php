@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Dashboard\Controller;
+namespace Vizyon\Feature\Dashboard\Controller;
 
-use App\Shared\View\PhpRenderer;
+use Vizyon\Shared\View\PhpRenderer;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -19,6 +19,10 @@ final class DashboardPageController
     /** Does not embed protected data; the client requests it after authentication. */
     public function index(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        return $this->view->render($response, 'dashboard/index', ['basePath' => $this->settings['base_path']]);
+        return $this->view->render($response, 'dashboard/index', [
+            'basePath' => $this->settings['base_path'],
+            'adminPath' => $this->settings['base_path'] . '/admin',
+            'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
+        ]);
     }
 }

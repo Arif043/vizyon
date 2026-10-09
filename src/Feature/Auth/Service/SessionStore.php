@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Service;
+namespace Vizyon\Feature\Auth\Service;
 
 /** Abstracts session persistence from authentication business rules. */
 interface SessionStore

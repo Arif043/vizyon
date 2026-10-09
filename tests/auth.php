@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\SetupClaim;
-use App\Feature\Auth\Model\User;
-use App\Feature\Auth\Service\LoginRateLimiter;
-use App\Feature\Auth\Service\SessionStore;
+use Vizyon\Feature\Auth\Model\SetupClaim;
+use Vizyon\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Service\LoginRateLimiter;
+use Vizyon\Feature\Auth\Service\SessionStore;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\ORM\Tools\SchemaValidator;

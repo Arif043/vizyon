@@ -14,7 +14,7 @@ export class AuthView {
         this.get('page-intro').textContent = login ? 'Melde dich an und gib deinen Inhalten Raum.' : 'Richte deinen Zugang zur Website-Verwaltung ein.';
         this.configureForm(login, basePath);
         this.root.querySelectorAll('.access-nav a').forEach(link => {
-            if (new URL(link.href).pathname === `${basePath}/${mode}`) link.setAttribute('aria-current', 'page');
+            if (new URL(link.href).pathname === `${basePath}/admin/${mode}`) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
         });
     }

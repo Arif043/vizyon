@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\General\Controller;
+namespace Vizyon\Feature\General\Controller;
 
-use App\Feature\Auth\Service\AuthService;
-use App\Feature\General\Model\GeneralInput;
-use App\Feature\General\Model\SeoSettings;
-use App\Feature\General\Model\SocialProfiles;
-use App\Feature\General\Model\PresentationSettings;
-use App\Feature\General\Service\GeneralService;
-use App\Shared\Http\ApiException;
-use App\Shared\Http\JsonResponder;
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Feature\General\Model\GeneralInput;
+use Vizyon\Feature\General\Model\SeoSettings;
+use Vizyon\Feature\General\Model\SocialProfiles;
+use Vizyon\Feature\General\Model\PresentationSettings;
+use Vizyon\Feature\General\Service\GeneralService;
+use Vizyon\Shared\Http\ApiException;
+use Vizyon\Shared\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\UploadedFileInterface;

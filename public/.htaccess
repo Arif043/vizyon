@@ -9,7 +9,7 @@ RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 # Keep hidden files inaccessible even when they exist under public/.
 RewriteRule (^|/)\. - [F,L]
 
-# Serve existing assets directly; route application URLs through Slim.
+# Serve existing assets directly; route /admin, /api and website URLs through Slim.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]

@@ -10,7 +10,8 @@ passenden Frontend-Router, nicht einen vom CMS generierten HTML-Baukasten.
 Auth ist in [AUTH.md](AUTH.md) implementiert, Standardtitel/Favicon/Medien in
 [GENERAL-MEDIA.md](GENERAL-MEDIA.md), allgemeines SEO in
 [GENERAL-SEO.md](GENERAL-SEO.md). `GET /api/v1/general` liefert aktuell
-`defaultTitle`, `favicon`, `seo`, `headTags`, `socialProfiles` und `presentation`.
+`defaultTitle`, `favicon`, `seo`, `headTags`, `socialProfiles`, `presentation` und
+`routing` (aktive Sprachen und automatische Präfixregel; siehe [MULTILINGUAL.md](MULTILINGUAL.md)).
 Alle folgenden dynamischen
 Inhaltsrouten und Erweiterungen sind Zielverträge, noch keine laufenden APIs.
 

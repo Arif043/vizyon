@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Middleware\{CsrfMiddleware, RequireAdminMiddleware, SessionMiddleware};
-use App\Feature\General\Controller\GeneralController;
-use App\Shared\Http\ApiExceptionMiddleware;
+use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, RequireAdminMiddleware, SessionMiddleware};
+use Vizyon\Feature\General\Controller\GeneralController;
+use Vizyon\Shared\Http\ApiExceptionMiddleware;
 use Slim\App;
 
 return static function (App $app): void {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Feature\Auth\Controller;
+namespace Vizyon\Feature\Auth\Controller;
 
-use App\Shared\View\PhpRenderer;
+use Vizyon\Shared\View\PhpRenderer;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -32,6 +32,8 @@ final class AuthPageController
     {
         return $this->view->render($response, 'auth/access', [
             'mode' => $mode, 'basePath' => $this->settings['base_path'],
+            'adminPath' => $this->settings['base_path'] . '/admin',
+            'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
             'title' => $mode === 'login' ? 'Anmelden' : 'Registrieren',
         ]);
     }

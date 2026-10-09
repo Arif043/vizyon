@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Vizyon\Core\AssetPublisher;
+
+require_once $GLOBALS['_composer_autoload_path'] ?? dirname(__DIR__) . '/vendor/autoload.php';
+$command = $argv[1] ?? 'help';
+try {
+    if ($command === 'assets') {
+        $count = (new AssetPublisher())->publish(getcwd());
+        fwrite(STDOUT, "Published {$count} core assets to public/assets/vizyon.\n");
+    } elseif (in_array($command, ['migrations', 'media:worker'], true)) {
+        array_splice($argv, 1, 1);
+        $argc = count($argv);
+        $_SERVER['argv'] = $argv;
+        $_SERVER['argc'] = $argc;
+        require __DIR__ . ($command === 'migrations' ? '/migrations.php' : '/media-worker.php');
+    } elseif ($command === 'help') {
+        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon migrations migrate\nvizyon media:worker [--once]\n");
+    } else {
+        throw new InvalidArgumentException('Unknown Vizyon command. Run vizyon help.');
+    }
+} catch (Throwable $error) {
+    fwrite(STDERR, $error->getMessage() . "\n");
+    exit(1);
+}

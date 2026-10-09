@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Feature\Auth\Model\User;
+use Vizyon\Feature\Auth\Model\User;
 use Doctrine\ORM\EntityManager;
 
 [$status] = authRequest($app, 'GET', '/api/v1/admin/users');

@@ -2,9 +2,9 @@
 
 ## Zweck und Stand
 
-Die Config definiert nahezu alle editierbaren Inhalte, Labels und Regeln.
-Das CMS erzeugt Eingabemasken; das Website-Frontend bestimmt das HTML.
-Definitionen liegen in der versionierten Datei, Werte in der Datenbank.
+Die Config definiert editierbare Inhalte, Labels und Regeln; das CMS erzeugt
+Eingabemasken, das Frontend bestimmt das HTML. Definitionen liegen in der
+versionierten Datei, Werte in der Datenbank.
 Standardtitel, Favicon, allgemeines SEO sowie Social-Media-Profile und Sprache/
 Darstellung sind feste CMS-Funktionen außerhalb der Config; ihre Werte sind editierbar.
 
@@ -13,9 +13,8 @@ implementiert. Die allgemeine SEO-Maske und ihre API bleiben unabhängig von
 der Config bestehen; siehe [GENERAL-SEO.md](GENERAL-SEO.md).
 
 Format: JSON. Die spätere aktive Datei heißt `config/cms.json`; Beispiele unter
-`docs/examples/` werden nicht automatisch geladen. Das
-[JSON Schema](schema/cms-config.schema.json) prüft Definitionen, ersetzt aber
-nicht semantische Prüfungen und die Validierung gespeicherter Werte.
+`docs/examples/` werden nicht automatisch geladen. Das [JSON Schema](schema/cms-config.schema.json)
+prüft Definitionen, ersetzt aber keine Semantik- oder Wertvalidierung.
 
 ## Bereiche und Hierarchie
 
@@ -26,8 +25,8 @@ nicht semantische Prüfungen und die Validierung gespeicherter Werte.
 | `general` | Map websiteweiter Elementdefinitionen, meist Container |
 | `content` | Map der konfigurierten Seiten |
 
-Keine weiteren Root-Schlüssel. `pages` und `sections` sind keine separaten
-Root-Bereiche mehr. Leere Maps sind erlaubt. Technische Schlüssel folgen
+Keine weiteren Root-Schlüssel; `pages`/`sections` sind keine Root-Bereiche.
+Leere Maps sind erlaubt. Technische Schlüssel folgen
 `^[a-z][a-z0-9_]*$` und bleiben stabil; Labels dürfen sich ändern.
 Schlüssel sind höchstens 80 Zeichen, Labels 1–200 Zeichen und nicht nur Leerraum.
 Reserviert unter `general`: `default_title`, `favicon`, `seo`, `social_profiles`
@@ -35,7 +34,7 @@ und `presentation`; siehe [feste globale Vorgaben](GENERAL-PREFERENCES.md).
 
 ```text
 content.<pageKey>
-├── label, order, path
+├── label, order, path oder paths
 ├── title                  optionale Textdefinition für einen Seitentitel
 ├── seo                    optionaler Einzelcontainer
 ├── posts                  optionale Freigabe des Beitragsmoduls
@@ -45,13 +44,13 @@ content.<pageKey>
         └── elements.<childKey> … bei Containern
 ```
 
-Seiten benötigen `label`, `order`, `path` und `sections`. `path` ist ein
-eindeutiger Website-Pfad wie `/` oder `/leistungen`, kein Dateipfad/CMS-Link.
-Das Frontend muss ihn unterstützen; die Config erzeugt keine Frontend-Routen.
-Seiten und Abschnitte werden nur über Config-Änderungen angelegt.
+Seiten benötigen `label`, `order`, `sections` und `path` oder `paths`. `path` ist ein
+je Sprache eindeutiger Website-Pfad wie `/` oder `/leistungen`, kein Dateipfad/CMS-Link.
+Das Frontend muss die Pfade unterstützen; die Config erzeugt keine Frontend-Routen.
+Seiten/Abschnitte werden nur über Config-Änderungen angelegt; reservierte Pfade siehe [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md).
+`paths` ordnet Sprachen präfixfreie Pfade zu und hat Vorrang vor `path`; siehe [MULTILINGUAL.md](MULTILINGUAL.md).
 
-`title` verwendet `text`; ohne Definition ist kein Seitentitel editierbar.
-Ohne gespeicherten, nichtleeren Wert gilt der feste Standardtitel.
+`title` verwendet `text`; ohne Definition ist kein Seitentitel editierbar. Ohne nichtleeren Wert gilt der feste Standardtitel.
 `seo` verwendet `container` ohne Wiederholung. Felder legt die Config fest;
 die Zuordnung zu erlaubten Head-Tags übernimmt der Frontend-Adapter.
 `posts` enthält `enabled` und optional `commentsEnabled` (Standard `false`).
@@ -197,5 +196,4 @@ Keine Geheimnisse, ausführbaren Ausdrücke, Template-Pfade oder entfernten
 Schema-Imports. Größen-/Tiefenlimits gelten bereits beim Laden. Beispiele
 überschreiben weder Standardtitel/Favicon/allgemeines SEO noch bestehende APIs.
 
-Die optionale Schema-Prüfung ist im [Beispielverzeichnis](examples/README.md)
-beschrieben. Sie ersetzt weder die semantische Prüfung noch aktiviert sie Inhalte.
+Die [Schema-Prüfung](examples/README.md) ersetzt keine Semantikprüfung und aktiviert nichts.

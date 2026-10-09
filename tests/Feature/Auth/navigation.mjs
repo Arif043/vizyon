@@ -28,7 +28,7 @@ test('public registration remains closed after setup; admins can add regular use
     const view = { empty(...args) { empty = args; }, showForm() {}, get(id) { return elements[id]; } };
     presentSession(view, { user: null, registration: { setupAvailable: false } }, 'register', '/cms');
     assert.equal(empty[0], 'Die Registrierung ist geschlossen');
-    assert.equal(empty[3], '/cms/login');
+    assert.equal(empty[3], '/cms/admin/login');
     presentSession(view, { user: { admin: true }, registration: { setupAvailable: false } }, 'register', '/cms');
     assert.equal(elements['submit-button'].firstChild.textContent, 'Benutzer anlegen');
     assert.equal(elements['form-caption'].textContent, 'Die ausgewählte Gruppe bestimmt den Zugriff.');
@@ -41,7 +41,7 @@ function fixture(basePath = '') {
     const navigations = [];
     const entries = [];
     const browser = {
-        location: new URL(`https://cms.example${basePath}/login`),
+        location: new URL(`https://cms.example${basePath}/admin/login`),
         history: { pushState(state, title, href) { entries.push(href); browser.location = new URL(href); } },
         addEventListener(name, callback) { handlers[name] = callback; },
     };
@@ -60,24 +60,24 @@ function fixture(basePath = '') {
 
 test('auth links update history and views without a document request', () => {
     const app = fixture();
-    assert.equal(app.click('/register').defaultPrevented, true);
+    assert.equal(app.click('/admin/register').defaultPrevented, true);
     assert.deepEqual(app.navigations, ['register']);
-    assert.equal(app.browser.location.pathname, '/register');
-    app.click('/register');
+    assert.equal(app.browser.location.pathname, '/admin/register');
+    app.click('/admin/register');
     assert.equal(app.entries.length, 1, 'same-route actions refresh through AJAX without duplicating history');
-    app.click('/login');
+    app.click('/admin/login');
     assert.deepEqual(app.navigations, ['register', 'register', 'login']);
 });
 
 test('back/forward and deployment base paths use the matching view', () => {
     const app = fixture('/cms');
-    app.click('/cms/register');
-    app.browser.location = new URL('https://cms.example/cms/login');
+    app.click('/cms/admin/register');
+    app.browser.location = new URL('https://cms.example/cms/admin/login');
     app.handlers.popstate();
-    app.browser.location = new URL('https://cms.example/cms/');
+    app.browser.location = new URL('https://cms.example/cms/admin');
     app.handlers.popstate();
     assert.deepEqual(app.navigations, ['register', 'login']);
-    assert.equal(app.click('/cms/').defaultPrevented, undefined, 'The CMS homepage is not an auth view.');
+    assert.equal(app.click('/cms/admin').defaultPrevented, undefined, 'The CMS homepage is not an auth view.');
     assert.equal(app.click('/login').defaultPrevented, undefined);
 });
 
@@ -85,14 +85,14 @@ test('modified clicks, unrelated links, downloads and new tabs remain native', (
     const app = fixture();
     for (const properties of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true },
         { altKey: true }, { button: 1 }, { defaultPrevented: true }]) {
-        const event = app.click('/register', properties);
+        const event = app.click('/admin/register', properties);
         assert.equal(event.defaultPrevented, properties.defaultPrevented);
     }
-    for (const path of ['https://external.example/register', '/health', '/login#main', '/register?other=true']) {
+    for (const path of ['https://external.example/admin/register', '/health', '/admin/login#main', '/admin/register?other=true', '/login', '/register']) {
         assert.equal(app.click(path).defaultPrevented, undefined);
     }
-    assert.equal(app.click('/register', {}, { target: '_blank' }).defaultPrevented, undefined);
-    assert.equal(app.click('/register', {}, { download: '' }).defaultPrevented, undefined);
+    assert.equal(app.click('/admin/register', {}, { target: '_blank' }).defaultPrevented, undefined);
+    assert.equal(app.click('/admin/register', {}, { download: '' }).defaultPrevented, undefined);
     app.handlers.click({ target: { closest: () => null } });
     assert.deepEqual(app.navigations, []);
 });
