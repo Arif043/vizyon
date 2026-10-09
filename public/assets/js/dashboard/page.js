@@ -19,7 +19,7 @@ export function startDashboard(root) {
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
     const contentLanguage = new ContentLanguage(get('content-language'), api);
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
-    const loadGeneral = () => { general.load(); social.load(); presentation.load(); };
+    const loadGeneral = () => general.load();
     let busy = false;
     let retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];

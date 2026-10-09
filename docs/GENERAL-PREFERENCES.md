@@ -58,7 +58,10 @@ automatisch die Sprache der CMS-Oberfläche.
 
 ## Bedienung und Speicherung
 
-Beide Bereiche sind separate, kompakte Formulare unter Allgemein. Nur
+Beide Bereiche erscheinen wie SEO als kompakte Zeilen unter Allgemein. Details
+werden erst beim Öffnen des jeweiligen nativen Dialogs geladen. Schließen erhält
+Entwürfe; während des Speicherns sind Schließen und Escape gesperrt. Mobil sind
+die Dialoge vollflächig, ab Tablet zentriert und bei Bedarf scrollbar. Nur
 Administratoren dürfen speichern; andere Gruppen sehen sie schreibgeschützt.
 Native Fetch-Aufrufe benötigen Session, CSRF-Schutz und serverseitige Validierung.
 Jedes Formular behandelt Laden, Fehler mit Wiederholung, leere Werte und Erfolg.

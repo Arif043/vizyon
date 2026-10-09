@@ -7,8 +7,13 @@ export class SettingsSection {
         this.route = route;
         this.busy = false;
         this.loaded = false;
+        this.saving = false;
         this.admin = false;
         this.retry = () => this.load(true);
+        this.get('open').addEventListener('click', () => this.open());
+        this.get('close').addEventListener('click', () => this.close());
+        this.get('dialog').addEventListener('cancel', event => { event.preventDefault(); this.close(); });
+        this.get('dialog').addEventListener('close', () => this.get('open').focus());
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('retry').addEventListener('click', () => {
             if (!this.reloadConflict || window.confirm('Liste neu laden und ungespeicherte Änderungen verwerfen?')) this.retry();
@@ -17,11 +22,22 @@ export class SettingsSection {
 
     get(name) { return this.root.querySelector(`#${this.key}-${name}`); }
 
+    async open() {
+        this.get('dialog').showModal();
+        this.get('close').focus();
+        await this.load();
+    }
+
+    close() {
+        if (!this.saving) this.get('dialog').close();
+    }
+
     setAccess(admin) {
         this.admin = admin;
         this.get('readonly').hidden = admin;
         this.get('save').hidden = !admin;
         this.get('fields').disabled = this.busy || !admin;
+        this.get('close').disabled = this.saving;
     }
 
     clearErrors() {
@@ -59,21 +75,23 @@ export class SettingsSection {
         catch (error) { await this.error(error); }
         finally {
             this.busy = false;
+            this.saving = false;
             this.get('loading').hidden = true;
-            this.root.setAttribute('aria-busy', 'false');
+            this.get('dialog').setAttribute('aria-busy', 'false');
             this.setAccess(this.admin);
         }
     }
 
     begin(saving) {
         this.busy = true;
+        this.saving = saving;
         this.reloadConflict = false;
         this.get('retry').textContent = 'Erneut versuchen';
         this.get('error').hidden = this.get('success').hidden = true;
         this.clearErrors();
         this.get('loading').textContent = saving ? 'Einstellungen werden gespeichert …' : 'Einstellungen werden geladen …';
         this.get('loading').hidden = false;
-        this.root.setAttribute('aria-busy', 'true');
+        this.get('dialog').setAttribute('aria-busy', 'true');
         this.setAccess(this.admin);
     }
 
@@ -88,7 +106,7 @@ export class SettingsSection {
         this.get('error-message').textContent = error.message;
         this.fieldErrors(error.fields);
         this.get('error').hidden = false;
-        this.get('error').focus();
+        if (this.get('dialog').open) this.get('error').focus();
     }
 
     async load(force = false) {

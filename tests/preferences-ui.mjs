@@ -13,12 +13,13 @@ const { Presentation } = await module('presentation');
 const { SocialProfiles } = await module('social-profiles');
 
 function node(id = '') {
-    return { id, hidden: true, value: '', dataset: {}, attributes: {}, events: {}, children: [],
+    return { id, hidden: true, value: '', open: false, dataset: {}, attributes: {}, events: {}, children: [],
         get options() { return this.children; }, get selectedOptions() { return this.children.filter(option => option.selected); },
         addEventListener(name, callback) { this.events[name] = callback; },
         setAttribute(name, value) { this.attributes[name] = value; },
         removeAttribute(name) { delete this.attributes[name]; },
         focus() { this.focused = true; }, reportValidity() { return true; },
+        showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); },
         append(value) { this.children.push(value); }, replaceChildren(...values) { this.children = values; } };
 }
 globalThis.document = { createElement: () => node() };
@@ -42,7 +43,8 @@ test('independent sections expose loading, empty, errors with retry and successf
     const { section, nodes } = fixture(Presentation, { request: () => new Promise(resolve => { finish = resolve; }) });
     section.read = () => new Promise(resolve => { finish = resolve; });
     section.setAccess(true);
-    const pending = section.load();
+    const pending = section.open();
+    assert.equal(nodes['presentation-dialog'].open, true);
     assert.equal(nodes['presentation-loading'].hidden, false);
     assert.equal(nodes['presentation-fields'].disabled, true);
     finish({ presentation: { language: null, timezone: null, dateFormat: null, timeFormat: null } });
@@ -142,5 +144,43 @@ test('templates provide labels, native controls, retry, empty and success states
     assert.match(html, /role="alert" tabindex="-1"/);
     assert.match(html, /social-empty/);
     assert.match(html, /presentation-empty/);
+    assert.match(html, /<dialog/);
+    assert.match(html, /aria-haspopup="dialog"/);
+    assert.match(html, /preferences-dialog/);
     assert.equal(html.includes('style="'), false);
+    const css = await readFile(new URL('../public/assets/css/dashboard.css', import.meta.url), 'utf8');
+    assert.match(css, /height: fit-content/);
+});
+
+test('closing and reopening preserves drafts and restores trigger focus without refetching', async () => {
+    let calls = 0;
+    const { section, nodes } = fixture(Presentation, {});
+    section.read = async () => { calls++; return { presentation: { language: 'de-DE' } }; };
+    await section.open();
+    nodes['presentation-timezone'].value = 'Draft';
+    section.close();
+    assert.equal(nodes['presentation-dialog'].open, false);
+    assert.equal(nodes['presentation-open'].focused, true);
+    await section.open();
+    assert.equal(calls, 1);
+    assert.equal(nodes['presentation-timezone'].value, 'Draft');
+});
+
+test('saving blocks close and Escape until the request completes', async () => {
+    let finish;
+    const { section, nodes } = fixture(Presentation, { request: () => new Promise(resolve => { finish = resolve; }) });
+    section.loaded = true;
+    section.setAccess(true);
+    await section.open();
+    const pending = section.save();
+    assert.equal(nodes['presentation-close'].disabled, true);
+    let prevented = false;
+    nodes['presentation-dialog'].events.cancel({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(nodes['presentation-dialog'].open, true);
+    finish({ presentation: {} });
+    await pending;
+    assert.equal(nodes['presentation-close'].disabled, false);
+    section.close();
+    assert.equal(nodes['presentation-dialog'].open, false);
 });

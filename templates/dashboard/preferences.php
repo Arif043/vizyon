@@ -1,8 +1,18 @@
 <?php declare(strict_types=1); ?>
 <?php foreach (['social' => 'Social-Media-Profile', 'presentation' => 'Sprache und Darstellung'] as $key => $title): ?>
 <section id="<?= $key ?>-settings" class="general-preferences" aria-labelledby="<?= $key ?>-title">
-    <h2 id="<?= $key ?>-title"><?= $title ?></h2>
-    <p id="<?= $key ?>-loading" class="cms-notice" role="status">Einstellungen werden geladen …</p>
+    <div class="general-field">
+        <h2 id="<?= $key ?>-title"><?= $title ?></h2>
+        <p class="general-hint"><?= $key === 'social' ? 'Profil-Links für deine Website, getrennt von SEO-Tags.' : 'Website-Sprachen, Zeitzone und Datums- und Uhrzeitformate.' ?></p>
+    </div>
+    <button id="<?= $key ?>-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="<?= $key ?>-dialog"><?= $key === 'social' ? 'Profile verwalten' : 'Spracheinstellungen' ?></button>
+    <dialog id="<?= $key ?>-dialog" class="seo-dialog preferences-dialog" aria-labelledby="<?= $key ?>-dialog-title" aria-describedby="<?= $key ?>-description">
+    <header class="seo-header">
+        <h2 id="<?= $key ?>-dialog-title"><?= $title ?></h2>
+        <button id="<?= $key ?>-close" type="button" class="button button-secondary">Schließen</button>
+    </header>
+    <p id="<?= $key ?>-description" class="general-hint">Diese Einstellungen gelten websiteweit und werden unabhängig von Titel, Favicon und SEO gespeichert.</p>
+    <p id="<?= $key ?>-loading" class="cms-notice" role="status" hidden>Einstellungen werden geladen …</p>
     <div id="<?= $key ?>-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
         <p id="<?= $key ?>-error-message"></p>
         <ul id="<?= $key ?>-error-links"></ul>
@@ -41,6 +51,7 @@
             <?php endif; ?>
         </fieldset>
     </form>
+    </dialog>
 </section>
 <?php endforeach; ?>
 <template id="social-row-template">

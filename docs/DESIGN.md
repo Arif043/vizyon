@@ -150,8 +150,12 @@ wird Schließen verhindert. SEO hat eigene Lade-/Fehler-/Leer-/Erfolgszustände
 und wird unabhängig vom Hauptformular gespeichert. Eine aufklappbare Vorschau
 zeigt die Head-Tags ausschließlich als Text.
 
-„Social-Media-Profile“ und „Sprache und Darstellung“ sind getrennte einspaltige
-Formulare unter Allgemein, mit dezenten Trennlinien statt Karten. Profilzeilen
+„Social-Media-Profile“ und „Sprache und Darstellung“ erscheinen wie SEO als
+kompakte Zeilen mit Überschrift, kurzer Beschreibung und sekundärem Button.
+Die detaillierten, getrennten Formulare öffnen sich in nativen Dialogen mit
+demselben responsiven Layout und Fokusverhalten wie SEO. Daten werden erst beim
+Öffnen geladen; Schließen erhält Entwürfe und ist während des Speicherns gesperrt.
+Dezente Trennlinien ersetzen Karten. Profilzeilen
 haben sichtbare Labels und Buttons zum Umsortieren; kein Drag-Zwang. Aktionen
 umbrechen mobil. Auswahlwerte kommen vom Server. Beide Bereiche haben eigene
 Lade-/Fehler-/Leer-/Erfolgszustände und speichern unabhängig von Titel/Favicon/SEO.

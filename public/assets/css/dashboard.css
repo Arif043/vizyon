@@ -39,7 +39,8 @@
 .user-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
 #users-success { color: var(--color-success); margin-block: var(--space-4); }
 .general-settings { max-width: var(--text-max); }
-.general-preferences { display: grid; gap: var(--space-4); margin-top: var(--space-8); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
+.general-preferences { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); margin-top: var(--space-8); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
+.preferences-dialog form { display: grid; gap: var(--space-6); }
 .general-preferences select { width: 100%; max-width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
 .preferences-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .social-list { display: grid; gap: var(--space-6); }
@@ -81,7 +82,7 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
 .seo-preview pre { margin: var(--space-2) var(--space-0); padding: var(--space-4); background: var(--color-surface-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .seo-actions { display: flex; justify-content: flex-end; }
 @media (min-width: 48rem) {
-    .seo-dialog { width: calc(100% - var(--space-8)); max-width: var(--dialog-max); height: auto; max-height: calc(100dvh - var(--space-8)); margin: auto; padding: var(--space-6); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+    .seo-dialog { width: calc(100% - var(--space-8)); max-width: var(--dialog-max); height: fit-content; max-height: calc(100dvh - var(--space-8)); margin: auto; padding: var(--space-6); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
     .seo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cms-topbar { padding-inline: var(--space-6); }
     .cms-main { padding: var(--space-6); }
