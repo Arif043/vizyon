@@ -1,5 +1,10 @@
 # Allgemein – Profile, Sprache und Darstellung
 
+Sprachänderungen veröffentlichen zusätzlich eine lokale Routingdatei für das
+Frontend. Beim Öffnen des angemeldeten Dashboards wird sie automatisch angelegt,
+mit Config-Pfaden abgeglichen und bei Bedarf repariert. Inhalt und Darstellungswerte
+bleiben in der DB; siehe [ROUTING-SNAPSHOT.md](ROUTING-SNAPSHOT.md).
+
 ## Status und Abgrenzung
 
 Diese Bereiche sind implementierte CMS-Funktionen unter „Allgemein“.

@@ -53,14 +53,17 @@ auflösen, nicht einen Präfix im bisherigen URL-String austauschen.
 Der portable JavaScript-Adapter liegt in `public/assets/js/website/routing.js`:
 
 ```js
-const router = new WebsiteRouter(general.routing, publishedPagePaths);
+const router = new WebsiteRouter(settings.routing, settings.pages);
 const href = router.url('services', 'en-GB');
 const result = router.resolve(window.location.pathname);
 ```
 
-`WebsiteRouter` muss aus dem Adapter importiert werden. Alternativ baut PHPs
-`WebsiteRouterFactory` über DI einen Router aus aktuellen Website-Einstellungen.
-Das Frontend übergibt ausschließlich tatsächlich veröffentlichte Seiten/Sprachen.
+`WebsiteRouter` muss aus dem Adapter importiert werden. `settings` stammt aus dem
+Snapshot (`$routingSettings` im PHP-Template), nicht aus der DB-basierten General-API.
+PHPs `WebsiteRouterFactory` liest ebenfalls nur `var/website/routing.json` und
+prüft die Pfade gegen das Register. Initialisierung und automatische Aktualisierung
+bei Sprachänderungen: [ROUTING-SNAPSHOT.md](ROUTING-SNAPSHOT.md).
+Es werden ausschließlich tatsächlich veröffentlichte Seiten/Sprachen übergeben.
 Navigation, Sprachwechsel, Sitemap und SEO verwenden dieselbe `url()`-Funktion.
 
 `resolve()` liefert `pageKey`, `locale`, `canonicalPath`, `redirectStatus`;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Vizyon\Feature\General\Model\{PresentationSettings, WebsiteSettings};
 use Vizyon\Feature\Website\Service\WebsiteService;
+use Vizyon\Feature\Localization\Service\{RoutingSnapshotStore, RoutingPublicationService};
 use Vizyon\Shared\View\PhpRenderer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -16,10 +17,13 @@ $pages = ['home' => ['paths' => ['de-DE' => '/', 'en-GB' => '/'], 'template' => 
     'services' => ['paths' => ['de-DE' => '/leistungen', 'en-GB' => '/services'], 'template' => 'website/page']];
 $factory = new ServerRequestFactory();
 $originalBasePath = getenv('APP_BASE_PATH');
+$directory = sys_get_temp_dir() . '/vizyon-website-http-' . bin2hex(random_bytes(8));
+mkdir($directory, 0700);
 foreach (['', '/site'] as $basePath) {
     putenv('APP_BASE_PATH=' . $basePath);
     $app = require dirname(__DIR__) . '/bootstrap.php';
     $container = $app->getContainer();
+    $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory));
     $container->extend('website.pages')->setConcrete($pages);
     $container->extend(PhpRenderer::class)->setConcrete(new PhpRenderer(__DIR__ . '/fixtures'));
     $manager = $container->get(EntityManagerInterface::class);
@@ -32,6 +36,7 @@ foreach (['', '/site'] as $basePath) {
             'timezone' => 'Europe/Berlin', 'dateFormat' => 'iso', 'timeFormat' => '24h']));
         $manager->persist($settings);
         $manager->flush();
+        $container->get(RoutingPublicationService::class)->rebuild(fn () => $settings->presentation());
         // Recreate the request-scoped resolver after changing the test policy.
         $container->extend(WebsiteService::class)->setConcrete(function () use ($container, $basePath, $pages): WebsiteService {
             return new WebsiteService($pages,
@@ -65,6 +70,8 @@ foreach (['', '/site'] as $basePath) {
     $manager->getConnection()->close();
 }
 putenv($originalBasePath === false ? 'APP_BASE_PATH' : 'APP_BASE_PATH=' . $originalBasePath);
+foreach (glob($directory . '/*') ?: [] as $file) unlink($file);
+rmdir($directory);
 foreach (['auth/access', '../auth/access', 'website/../../auth/access'] as $template) {
     try { new WebsiteService(['home' => ['template' => $template]], fn () => null, fn () => [], ''); throw new RuntimeException('Unsafe frontend template accepted.'); }
     catch (InvalidArgumentException) {}

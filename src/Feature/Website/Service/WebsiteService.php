@@ -30,7 +30,7 @@ final class WebsiteService
     public function resolve(string $path): ?array
     {
         if ($this->pages === [] || WebsitePath::reserved($path)) return null;
-        $this->router ??= ($this->createRouter)($this->pages);
+        $this->router = ($this->createRouter)($this->pages);
         try { return $this->router->resolve($path); }
         catch (InvalidArgumentException) { return null; }
     }
@@ -43,6 +43,7 @@ final class WebsiteService
             'pageKey' => $match['pageKey'], 'locale' => $match['locale'],
             'basePath' => $this->basePath, 'general' => $general,
             'headTags' => $general['headTags'], 'websiteRouter' => $this->router,
+            'routingSettings' => $this->router->configuration(),
         ]];
     }
 }

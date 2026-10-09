@@ -6,6 +6,7 @@ namespace Vizyon\Feature\Localization\Service;
 
 use Vizyon\Feature\General\Model\WebsiteLanguages;
 use Vizyon\Feature\Localization\Model\WebsitePath;
+use Vizyon\Feature\Localization\Model\WebsitePagePaths;
 use InvalidArgumentException;
 
 /** Resolves website page keys and canonical URLs without changing CMS routes. */
@@ -47,6 +48,12 @@ final class WebsiteRouter
         if ($route === null) return null;
         $canonical = $this->url($route['pageKey'], $route['locale']);
         return [...$route, 'canonicalPath' => $canonical, 'redirectStatus' => $canonical === $path ? null : 301];
+    }
+
+    /** Supplies the published routing-only policy and path map to optional frontend JavaScript. */
+    public function configuration(): array
+    {
+        return ['routing' => $this->policy, 'pages' => WebsitePagePaths::fromDefinitions($this->pages)];
     }
 
     private function index(): void

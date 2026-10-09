@@ -24,6 +24,10 @@ Ohne Seiten ist `/` absichtlich 404. Eigene PHP-Klassen nutzen `Website\`.
 aus; `composer media:worker` startet den Medienworker. Vor Migrationen Backup
 erstellen. Keine Zugangsdaten in Git; `.env.example` ist nur eine Vorlage und
 wird nicht automatisch geladen.
+Das angemeldete Dashboard erzeugt und aktualisiert `var/website/routing.json`
+automatisch, auch nach Änderungen der Seitenpfade. Sprachänderungen im CMS
+veröffentlichen sie sofort; das Frontend liest sie ohne Routing-Abfragen an die DB.
+`composer routing:publish` bleibt ein optionales Entwickler-/Reparaturwerkzeug.
 
 Deployment: frischer Build inklusive `vendor/`, ohne Repository-Zugangsdaten
 oder Entwicklungssymlinks. DocumentRoot auf `public/` setzen, Laufzeitvariablen

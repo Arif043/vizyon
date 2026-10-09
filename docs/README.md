@@ -23,6 +23,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [MULTILINGUAL.md](MULTILINGUAL.md) | Aktive Sprachen, CMS-Inhaltssprache und automatische URL-Präfixe |
 | [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md) | Gemeinsamer Document Root, `/admin`, Website-Templates und HTTP-Redirects |
 | [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md) | Privater Composer-Core, Website-Starter und Build/Deployment |
+| [ROUTING-SNAPSHOT.md](ROUTING-SNAPSHOT.md) | Lokale Routingdatei, DB-freie Auflösung und atomare Veröffentlichung |
 | [schema/cms-config.schema.json](schema/cms-config.schema.json) | Definitionsvertrag v1 als JSON Schema |
 | [examples/greenpanorama.cms.json](examples/greenpanorama.cms.json) | Leistung-Container und alle acht Elementtypen |
 | [examples/greenpanorama.values.json](examples/greenpanorama.values.json) | Getrennte Werte, Instanz-IDs und Reihenfolge |

@@ -14,6 +14,7 @@ use Vizyon\Feature\General\Model\WebsiteSettings;
 use Vizyon\Feature\Media\Model\Media;
 use Vizyon\Feature\Media\Service\MediaService;
 use Vizyon\Feature\Media\Service\MediaCleanup;
+use Vizyon\Feature\Localization\Service\RoutingPublicationService;
 use Vizyon\Shared\Http\ApiException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,12 +26,22 @@ final class GeneralService
 {
     /** Receives ORM persistence and the common media pipeline. */
     public function __construct(private EntityManagerInterface $manager, private MediaService $media,
-        private MediaCleanup $cleanup) {}
+        private MediaCleanup $cleanup, private RoutingPublicationService $routing) {}
 
     /** Reads defaults without creating a row or inventing website content. */
     public function get(): WebsiteSettings
     {
         return $this->manager->find(WebsiteSettings::class, 1) ?? new WebsiteSettings();
+    }
+
+    /** Initializes or repairs derived routing on authenticated CMS entry, never on website requests. */
+    public function synchronizeRouting(): void
+    {
+        $this->routing->rebuild(function (): array {
+            $settings = $this->get();
+            if ($this->manager->contains($settings)) $this->manager->refresh($settings);
+            return $settings->presentation();
+        });
     }
 
     /** Commits head metadata independently of unsaved title or favicon edits. */
@@ -52,6 +63,12 @@ final class GeneralService
 
     /** Stores website presentation independently of other forms. */
     public function savePresentation(User $actor, PresentationSettings $presentation): WebsiteSettings
+    {
+        $this->requireAdmin($actor);
+        return $this->routing->save($presentation->values, fn () => $this->savePresentationSection($actor, $presentation));
+    }
+
+    private function savePresentationSection(User $actor, PresentationSettings $presentation): WebsiteSettings
     {
         return $this->saveSection($actor, function (WebsiteSettings $settings) use ($presentation): void {
             if (!$presentation->explicitLanguages && count($settings->presentation()['languages']) > 1) {

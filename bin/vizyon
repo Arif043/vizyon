@@ -4,6 +4,9 @@
 declare(strict_types=1);
 
 use Vizyon\Core\AssetPublisher;
+use Vizyon\Core\ApplicationFactory;
+use Vizyon\Feature\General\Service\GeneralService;
+use Vizyon\Feature\Localization\Service\RoutingPublicationService;
 
 require_once $GLOBALS['_composer_autoload_path'] ?? dirname(__DIR__) . '/vendor/autoload.php';
 $command = $argv[1] ?? 'help';
@@ -11,6 +14,11 @@ try {
     if ($command === 'assets') {
         $count = (new AssetPublisher())->publish(getcwd());
         fwrite(STDOUT, "Published {$count} core assets to public/assets/vizyon.\n");
+    } elseif ($command === 'routing:publish') {
+        $container = ApplicationFactory::container(getcwd());
+        $container->get(RoutingPublicationService::class)->rebuild(
+            fn () => $container->get(GeneralService::class)->get()->presentation());
+        fwrite(STDOUT, "Published website routing to var/website/routing.json.\n");
     } elseif (in_array($command, ['migrations', 'media:worker'], true)) {
         array_splice($argv, 1, 1);
         $argc = count($argv);
@@ -18,7 +26,7 @@ try {
         $_SERVER['argc'] = $argc;
         require __DIR__ . ($command === 'migrations' ? '/migrations.php' : '/media-worker.php');
     } elseif ($command === 'help') {
-        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon migrations migrate\nvizyon media:worker [--once]\n");
+        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\n");
     } else {
         throw new InvalidArgumentException('Unknown Vizyon command. Run vizyon help.');
     }

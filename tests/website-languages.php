@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Vizyon\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
 use Vizyon\Feature\General\Model\WebsiteSettings;
 use Vizyon\Feature\Localization\Service\WebsiteRouterFactory;
+use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 
@@ -16,6 +17,8 @@ mkdir($directory, 0700);
 putenv('DATABASE_URL=sqlite:///:memory:');
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $container = $app->getContainer();
+$container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory));
+$container->extend('website.pages')->setConcrete(['services' => ['paths' => ['de-DE' => '/leistungen', 'en-GB' => '/services']]]);
 $container->extend(SessionStore::class)->setConcrete(new MemorySession());
 $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory));
 $manager = $container->get(EntityManagerInterface::class);

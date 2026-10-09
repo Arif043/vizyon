@@ -75,6 +75,10 @@ wird deployt. DocumentRoot ist ausschließlich `public/`. Laufzeitvariablen
 werden vom Hosting gesetzt; `.env` wird nicht automatisch eingelesen.
 Pro Website eine eigene MySQL-Datenbank; bestehende Medien/`var/` bei Updates
 erhalten. Migrationen nach Backup gezielt mit `composer migrate` ausführen.
+Nach Einrichtung bzw. Pfad-/Config-Änderungen das angemeldete CMS öffnen:
+Das Dashboard veröffentlicht Routing automatisch; der Website-Router liest nur
+die lokale Datei. `composer routing:publish` ist für Deployments ohne CMS-Aufruf
+optional. Details: [ROUTING-SNAPSHOT.md](ROUTING-SNAPSHOT.md).
 Der Medienworker startet über `composer media:worker` oder
 `php vendor/bin/vizyon media:worker --once`.
 

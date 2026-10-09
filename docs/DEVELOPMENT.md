@@ -36,6 +36,9 @@ composer start
 composer test:bootstrap
 composer test:auth
 composer test:groups
+composer test:routing-snapshot
+composer test:routing-publication
+composer test:routing-publish-cli
 node --test tests/Feature/Auth/navigation.mjs
 node --test tests/dashboard.mjs
 node --test tests/groups-ui.mjs
@@ -84,6 +87,10 @@ darf nicht als DocumentRoot verwendet werden.
 
 Der Core ist als private Composer-Bibliothek vorbereitet. `starter/` trennt
 Website-Dateien von Core und Laufzeitdaten; siehe [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md).
+Das angemeldete Dashboard erzeugt und synchronisiert `var/website/routing.json`
+automatisch, auch nach Änderungen an Seitenpfaden. Website-Routing liest die
+Datei ohne DB-Zugriff; CMS-Sprachänderungen veröffentlichen sie sofort.
+`composer routing:publish` ist lediglich ein optionales Reparaturwerkzeug.
 
 Slim verarbeitet JSON-/Formularbodies und gibt Routingfehler als JSON aus.
 Die Fehler-Middleware wird zuletzt hinzugefügt, damit sie Routing und

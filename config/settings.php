@@ -8,6 +8,7 @@ return [
     'project_directory' => $projectDirectory,
     'website_config' => $projectDirectory . '/config/website.php',
     'website_templates' => $projectDirectory . '/templates',
+    'routing_directory' => $projectDirectory . '/var/website',
     'auth_limits_directory' => $projectDirectory . '/var/auth-limits',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
     'debug' => filter_var(getenv('APP_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN),

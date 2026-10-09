@@ -40,6 +40,10 @@
         "test:website-languages": "php tests/website-languages.php",
         "test:package": "php tests/package.php",
         "test:package-cli": "php tests/package-cli.php",
+        "test:routing-snapshot": "php tests/routing-snapshot.php",
+        "test:routing-publication": "php tests/routing-publication.php",
+        "test:routing-publish-cli": "php tests/routing-publish-cli.php",
+        "routing:publish": "php bin/vizyon routing:publish",
         "media:worker": "php -d memory_limit=256M bin/media-worker.php",
         "migrate": "php bin/migrations.php migrate"
     },

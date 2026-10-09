@@ -50,8 +50,8 @@ Der Name im Register hat keine Dateiendung. Nur sichere `website/*`-Templates
 sind erlaubt; Template-Namen stammen nie aus der URL oder Benutzereingaben.
 Mindestens eine Website-Sprache muss unter Allgemein aktiviert sein.
 
-Templates erhalten `$pageKey`, `$locale`, `$basePath`, `$general`, `$headTags`
-und `$websiteRouter`. Website-Inhalte und deren Übersetzungen müssen separat
+Templates erhalten `$pageKey`, `$locale`, `$basePath`, `$general`, `$headTags`,
+`$routingSettings` und `$websiteRouter`. Website-Inhalte und deren Übersetzungen müssen separat
 geladen werden; der Router erfindet keine Inhalte. Texte mit `$escape()` ausgeben.
 Links verwenden beispielsweise:
 
@@ -67,8 +67,9 @@ Konkrete CMS-/API-Routen werden vor dem Website-Fallback registriert.
 `WebsiteController` ruft den Service auf, rendert die bekannte kanonische Seite
 oder sendet einen HTTP-301-Redirect mit `Location`. Unbekannte Seiten, fehlende
 Sprachfassungen und Infrastrukturpfade ergeben 404 statt eines CMS-/SPA-Fallbacks.
-Die Spracheinstellungen werden direkt über DI und Doctrine gelesen, ohne
-HTTP-Aufruf an die eigene API. Query-Parameter bleiben bei Sprachalias-Redirects
+Routing und Präfixe werden ausschließlich aus `var/website/routing.json` gelesen,
+ohne DB-/API-Zugriff. Inhalte bleiben in der DB; Initialisierung und Aktualisierung
+siehe [ROUTING-SNAPSHOT.md](ROUTING-SNAPSHOT.md). Query-Parameter bleiben bei Sprachalias-Redirects
 erhalten; Fragmente erreichen den Server nicht.
 
 Eine Sprache bedeutet kein Präfix, mehrere bedeuten Präfixe für alle Sprachen.

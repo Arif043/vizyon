@@ -5,12 +5,13 @@ declare(strict_types=1);
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\General\Controller\GeneralController;
 use Vizyon\Feature\General\Service\GeneralService;
+use Vizyon\Feature\Localization\Service\RoutingPublicationService;
 use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService};
 use Vizyon\Shared\Http\JsonResponder;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 
 return static function (Container $container): void {
-    $container->addShared(GeneralService::class)->addArguments([EntityManagerInterface::class, MediaService::class, MediaCleanup::class]);
+    $container->addShared(GeneralService::class)->addArguments([EntityManagerInterface::class, MediaService::class, MediaCleanup::class, RoutingPublicationService::class]);
     $container->addShared(GeneralController::class)->addArguments([GeneralService::class, AuthService::class, JsonResponder::class, 'settings']);
 };
