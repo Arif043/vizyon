@@ -9,6 +9,11 @@ per Fetch, ohne Dokument-Neuladen.
 
 Bearbeitbar sind ein konfigurierter Seitentitel und direkte Textfelder eines
 SEO-Einzelcontainers. Leere Titel verwenden den Website-Standardtitel.
+SEO erscheint als kompakte Zusammenfassung mit „SEO-Einstellungen“-Button.
+Die Felder öffnen sich im responsiven Dialog wie unter „Allgemein“;
+Schließen erhält Eingaben und ist während des Speicherns gesperrt. Titel und
+SEO werden weiterhin gemeinsam gespeichert. Fehler öffnen bei Bedarf den
+Dialog und verlinken das betroffene Feld; Meldungen bleiben im aktiven Editor.
 Abschnitte werden als Übersicht angezeigt. Element-/Containereditor,
 Beitragseditor, Kommentare und Veröffentlichung sind noch nicht implementiert.
 Gespeicherte Metadaten sind ausschließlich Entwürfe, keine öffentlichen Inhalte.

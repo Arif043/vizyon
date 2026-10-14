@@ -1,35 +1,44 @@
 /** Renders only fields explicitly editable in the current page definition. */
 export class ContentForm {
-    constructor(root) { this.root = root; this.controls = new Map(); }
+    constructor(root, reveal = () => {}) { this.root = root; this.controls = new Map(); this.reveal = reveal; }
     get(id) { return this.root.querySelector(`#content-${id}`); }
 
     render(data) {
         this.controls.clear();
-        const fieldset = this.get('fields');
-        fieldset.replaceChildren();
-        const legend = document.createElement('legend'); legend.className = 'sr-only';
-        legend.textContent = 'Seitentitel und SEO'; fieldset.append(legend);
+        this.clearFields('fields', 'Seitentitel'); this.clearFields('seo-fields', 'SEO-Einstellungen');
         if (data.titleDefinition) this.field('title', data.titleDefinition, data.values.title || '');
         else this.notice(`Kein editierbarer Seitentitel konfiguriert. Website-Standardtitel: ${data.defaultTitle || 'Nicht festgelegt'}`);
         if (Object.keys(data.seoFields).length) {
-            const title = document.createElement('h3');
-            title.textContent = 'Seitenspezifisches SEO';
-            fieldset.append(title);
             for (const [key, definition] of Object.entries(data.seoFields)) this.field(`seo.${key}`, definition, data.values.seo[key] || '');
-        } else this.notice('Keine editierbaren SEO-Textfelder konfiguriert.');
-        if (data.additionalSeoFields) this.notice('Weitere SEO-Elementtypen benötigen den zukünftigen Elementeditor.');
+        } else this.notice('Keine editierbaren SEO-Textfelder konfiguriert.', 'seo-fields');
+        if (data.additionalSeoFields) this.notice('Weitere SEO-Elementtypen benötigen den zukünftigen Elementeditor.', 'seo-fields');
         this.get('readonly').hidden = data.canEdit && data.languageAvailable !== false;
         this.get('readonly').textContent = data.languageAvailable === false
             ? 'Für diese Sprache ist die Seite nicht konfiguriert. Bitte eine andere Inhaltssprache auswählen.'
             : 'Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.';
-        this.get('save').hidden = !data.canEdit || data.languageAvailable === false || this.controls.size === 0;
+        this.get('save').hidden = !data.canEdit || !data.titleDefinition;
+        this.get('seo-save').hidden = !data.canEdit || Object.keys(data.seoFields).length === 0;
+        this.get('seo-readonly').hidden = data.canEdit;
+        this.summary(data);
         this.access(data.canEdit, false);
     }
 
-    notice(message) {
+    clearFields(id, label) {
+        const legend = document.createElement('legend'); legend.className = 'sr-only'; legend.textContent = label;
+        this.get(id).replaceChildren(legend);
+    }
+
+    summary(data) {
+        const fields = Object.keys(data.seoFields);
+        const filled = fields.filter(key => (data.values.seo[key] || '').trim() !== '').length;
+        this.get('seo-summary').textContent = fields.length ? `${filled} von ${fields.length} SEO-Feldern im gespeicherten Entwurf ausgefüllt.` : 'Keine editierbaren SEO-Textfelder konfiguriert.';
+        this.get('seo-open').hidden = fields.length === 0 && !data.additionalSeoFields;
+    }
+
+    notice(message, target = 'fields') {
         const hint = document.createElement('p');
         hint.className = 'general-hint'; hint.textContent = message;
-        this.get('fields').append(hint);
+        this.get(target).append(hint);
     }
 
     field(path, definition, value) {
@@ -47,7 +56,7 @@ export class ContentForm {
         const hint = document.createElement('p'); hint.id = `${id}-hint`; hint.className = 'general-hint';
         hint.textContent = definition.help || (path === 'title' ? `Leer lassen, um den Website-Standardtitel zu verwenden.` : 'Leere Entwurfswerte sind erlaubt.');
         wrapper.append(label, field, hint, error);
-        this.get('fields').append(wrapper);
+        this.get(path.startsWith('seo.') ? 'seo-fields' : 'fields').append(wrapper);
         this.controls.set(path, { field, error, label: definition.label });
     }
 
@@ -57,7 +66,10 @@ export class ContentForm {
         }
     }
 
-    access(canEdit, busy) { this.get('fields').disabled = !canEdit || busy; this.get('save').disabled = busy; }
+    access(canEdit, busy) {
+        this.get('fields').disabled = this.get('seo-fields').disabled = !canEdit || busy;
+        this.get('save').disabled = this.get('seo-save').disabled = busy;
+    }
 
     payload(data) {
         const seo = {};
@@ -74,7 +86,7 @@ export class ContentForm {
             control.field.setAttribute('aria-invalid', 'true'); control.error.textContent = message; control.error.hidden = false;
             const item = document.createElement('li'); const link = document.createElement('a');
             link.href = `#${control.field.id}`; link.textContent = `${control.label}: ${message}`;
-            link.addEventListener('click', event => { event.preventDefault(); control.field.focus(); });
+            link.addEventListener('click', event => { event.preventDefault(); this.reveal(path); control.field.focus(); });
             item.append(link); list.append(item);
         }
     }

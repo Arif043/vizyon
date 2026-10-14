@@ -28,7 +28,7 @@ export class ContentView {
         this.get('detail').hidden = false;
         this.get('current').textContent = this.get('title').textContent = data.label;
         this.get('path').textContent = data.path || 'Kein Website-Pfad für diese Sprache konfiguriert.';
-        this.get('language').textContent = `Inhaltssprache: ${data.locale} · Entwurfsversion: ${data.values.version}`;
+        this.get('language').textContent = `Inhaltssprache: ${data.locale}`;
         this.get('sections').replaceChildren();
         for (const section of data.sections) {
             const item = document.createElement('li'); item.className = 'content-section-row';

@@ -5,7 +5,8 @@ const source = await readFile(new URL('../public/assets/js/dashboard/content.js'
 const encode = text => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
 const form = encode(await readFile(new URL('../public/assets/js/dashboard/content-form.js', import.meta.url), 'utf8'));
 const view = encode(await readFile(new URL('../public/assets/js/dashboard/content-view.js', import.meta.url), 'utf8'));
-const { ContentBrowser, contentKey } = await import(encode(source.replace("'./content-form.js'", JSON.stringify(form)).replace("'./content-view.js'", JSON.stringify(view))));
+const dialog = encode(await readFile(new URL('../public/assets/js/dashboard/content-seo-dialog.js', import.meta.url), 'utf8'));
+const { ContentBrowser, contentKey } = await import(encode(source.replace("'./content-form.js'", JSON.stringify(form)).replace("'./content-view.js'", JSON.stringify(view)).replace("'./content-seo-dialog.js'", JSON.stringify(dialog))));
 
 function fixture(request) {
     const nodes = {};
@@ -14,6 +15,7 @@ function fixture(request) {
             append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
             addEventListener(key, callback) { this.events[key] = callback; },
             setAttribute(key, value) { this.attributes[key] = value; }, removeAttribute(key) { delete this.attributes[key]; },
+            showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); },
             focus() { this.focused = true; } };
         Object.defineProperty(item, 'id', { get() { return this._id; }, set(value) { this._id = value; nodes[value] = this; } });
         return item;
@@ -107,4 +109,58 @@ test('leaving a panel suppresses late focus changes and language restoration can
     api.contentLocale = 'en-GB'; let restorations = 0;
     browser.restoreLocale = locale => { restorations++; api.contentLocale = locale; browser.load('#content/home'); };
     await browser.load('#content/home'); assert.equal(restorations, 1); assert.equal(api.contentLocale, 'de-DE');
+});
+
+test('SEO uses a compact summary and a native dialog that preserves unsaved fields without refetching', async () => {
+    let calls = 0;
+    const data = { ...detail(), seoFields: { description: { ...definition, label: 'Beschreibung', multiline: true } } };
+    const { browser, nodes } = fixture(async () => { calls++; return data; });
+    await browser.load('#content/home');
+    assert.equal(nodes['content-fields'].children.length, 2);
+    assert.equal(nodes['content-seo-fields'].children.length, 2);
+    assert.match(nodes['content-seo-summary'].textContent, /0 von 1/);
+    nodes['content-seo-open'].events.click();
+    assert.equal(nodes['content-seo-dialog'].open, true);
+    nodes['content-field-seo-description'].value = 'Ungespeicherter Entwurf';
+    browser.dirty = true; nodes['content-seo-close'].events.click();
+    assert.equal(nodes['content-seo-dialog'].open, false);
+    assert.equal(nodes['content-seo-open'].focused, true);
+    nodes['content-seo-open'].events.click();
+    assert.equal(nodes['content-field-seo-description'].value, 'Ungespeicherter Entwurf');
+    assert.equal(browser.dirty, true); assert.equal(calls, 1);
+    browser.dialog.setBusy(true);
+    let prevented = false;
+    nodes['content-seo-dialog'].events.cancel({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true); assert.equal(nodes['content-seo-dialog'].open, true);
+    assert.equal(nodes['content-seo-close'].disabled, true);
+    browser.dialog.setBusy(false); nodes['content-seo-dialog'].events.cancel({ preventDefault() {} });
+    assert.equal(nodes['content-seo-dialog'].open, false);
+});
+
+test('SEO validation opens the dialog, links its field and leaves retry feedback reachable', async () => {
+    const data = { ...detail(), seoFields: { description: definition } };
+    const { browser, nodes, api } = fixture(async () => data);
+    await browser.load('#content/home');
+    api.request = async () => { throw Object.assign(new Error('Beschreibung prüfen'), { status: 422, fields: { 'seo.description': 'Zu lang' } }); };
+    await browser.save();
+    assert.equal(nodes['content-seo-dialog'].open, true);
+    assert.equal(nodes['content-error'].focused, true);
+    assert.equal(nodes['content-field-seo-description'].attributes['aria-invalid'], 'true');
+    nodes['content-error-fields'].children[0].children[0].events.click({ preventDefault() {} });
+    assert.equal(nodes['content-field-seo-description'].focused, true);
+    api.request = async () => { throw Object.assign(new Error('Titel prüfen'), { status: 422, fields: { title: 'Zu lang' } }); };
+    await browser.save();
+    assert.equal(nodes['content-seo-dialog'].open, false);
+    assert.equal(nodes['content-error'].focused, true);
+    browser.data.canEdit = false; browser.form.render(browser.data);
+    assert.equal(nodes['content-seo-save'].hidden, true);
+    assert.equal(nodes['content-seo-fields'].disabled, true);
+    assert.equal(nodes['content-seo-readonly'].hidden, false);
+});
+
+test('content template exposes a named responsive SEO dialog without inline styling', async () => {
+    const template = await readFile(new URL('../templates/dashboard/content.php', import.meta.url), 'utf8');
+    assert.match(template, /<dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title"/);
+    assert.match(template, /aria-haspopup="dialog" aria-controls="content-seo-dialog"/);
+    assert.doesNotMatch(template, /\sstyle=/);
 });

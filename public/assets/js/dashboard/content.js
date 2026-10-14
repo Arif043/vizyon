@@ -1,5 +1,6 @@
 import { ContentForm } from './content-form.js';
 import { ContentView } from './content-view.js';
+import { ContentSeoDialog } from './content-seo-dialog.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -11,7 +12,8 @@ export function contentKey(hash) {
 export class ContentBrowser {
     constructor(root, api, restoreLocale = () => {}) {
         this.root = root; this.api = api; this.restoreLocale = restoreLocale;
-        this.form = new ContentForm(root); this.view = new ContentView(root);
+        this.dialog = new ContentSeoDialog(root);
+        this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());
         this.get('refresh').addEventListener('click', () => this.load(location.hash, true));
@@ -28,11 +30,13 @@ export class ContentBrowser {
         this.dirty = false; return true;
     }
     reset() {
+        this.dialog.close(true);
         ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
-        this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('pages').replaceChildren();
+        this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('seo-fields').replaceChildren(); this.get('pages').replaceChildren();
         this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
     }
     suspend() {
+        this.dialog.close(true);
         ++this.generation; this.loaded = false;
         this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
     }
@@ -67,6 +71,8 @@ export class ContentBrowser {
         finally { if (generation === this.generation) this.finish(); }
     }
     begin(saving) {
+        this.dialog.setBusy(saving);
+        if (!saving) this.dialog.close();
         this.get('error').hidden = this.get('success').hidden = true;
         this.get('loading').textContent = saving ? 'Entwurf wird gespeichert …' : 'Inhalte werden geladen …';
         this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true');
@@ -76,6 +82,7 @@ export class ContentBrowser {
         this.form.errors();
     }
     finish() {
+        this.dialog.setBusy(false);
         this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
         this.form.access(this.data?.canEdit || false, false);
     }
@@ -87,6 +94,8 @@ export class ContentBrowser {
         this.get('error').hidden = false;
         this.get('retry').hidden = error.status === 422 || error.status === 409 || error.status === 403;
         this.get('reload').hidden = error.status !== 409;
+        const paths = Object.keys(error.fields || {});
+        if (paths.length) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
         this.get('error').focus();
     }
     async save() {

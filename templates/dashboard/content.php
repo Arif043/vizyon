@@ -2,8 +2,9 @@
 <div id="content-browser" class="content-browser">
     <nav id="content-breadcrumb" class="content-breadcrumb" aria-label="Inhaltsnavigation" hidden>
         <a href="#content" data-content-page="" class="button button-secondary">Zur Seitenübersicht</a>
-        <span id="content-current"></span>
+        <span id="content-current" class="sr-only"></span>
     </nav>
+    <div id="content-status">
     <p id="content-loading" class="cms-notice" role="status" hidden>Inhalte werden geladen …</p>
     <div id="content-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
         <p id="content-error-message"></p><ul id="content-error-fields"></ul>
@@ -14,6 +15,7 @@
         </div>
     </div>
     <p id="content-success" class="general-success" role="status" hidden>Entwurf gespeichert. Die Website wurde nicht veröffentlicht.</p>
+    </div>
     <div id="content-empty" class="cms-notice" hidden>
         <p id="content-empty-message"></p>
         <p>Seiten und Abschnitte werden in <code>config/cms.json</code> definiert, nicht im CMS angelegt.</p>
@@ -34,12 +36,30 @@
             <p id="content-path" class="muted"></p>
             <p id="content-language" class="general-hint"></p>
         </header>
-        <p class="general-hint">Du bearbeitest einen Metadaten-Entwurf. Speichern veröffentlicht keine Website-Inhalte.</p>
         <p id="content-readonly" class="cms-notice" hidden>Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.</p>
         <form id="content-form" novalidate>
-            <fieldset id="content-fields"><legend class="sr-only">Seitentitel und SEO</legend></fieldset>
+            <fieldset id="content-fields"><legend class="sr-only">Seitentitel</legend></fieldset>
             <button id="content-save" class="button button-primary" type="submit">Entwurf speichern</button>
+            <section class="general-seo content-seo" aria-labelledby="content-seo-title">
+                <div class="general-field">
+                    <h3 id="content-seo-title">Seitenspezifisches SEO</h3>
+                    <p id="content-seo-summary" class="general-hint"></p>
+                </div>
+                <button id="content-seo-open" class="button button-secondary" type="button" aria-haspopup="dialog" aria-controls="content-seo-dialog">SEO-Einstellungen</button>
+            </section>
+            <dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title" aria-describedby="content-seo-description">
+                <header class="seo-header">
+                    <h2 id="content-seo-dialog-title">Seitenspezifisches SEO</h2>
+                    <button id="content-seo-close" type="button" class="button button-secondary">Schließen</button>
+                </header>
+                <p id="content-seo-description" class="general-hint">Gilt für diese Seite und die ausgewählte Inhaltssprache. Speichern sichert Titel und SEO gemeinsam als Entwurf, ohne Veröffentlichung.</p>
+                <div id="content-seo-status"></div>
+                <p id="content-seo-readonly" class="cms-notice" hidden>Die Einstellungen können nur angesehen werden.</p>
+                <fieldset id="content-seo-fields"><legend class="sr-only">SEO-Einstellungen</legend></fieldset>
+                <button id="content-seo-save" class="button button-primary" type="submit">Entwurf speichern</button>
+            </dialog>
         </form>
+        <p class="general-hint content-draft-hint">Entwürfe werden nicht auf der Website veröffentlicht.</p>
         <section class="content-sections" aria-labelledby="content-sections-title">
             <h3 id="content-sections-title">Abschnitte</h3>
             <p class="general-hint">Die Abschnitte stammen aus der Config. Ihr Element- und Containereditor ist noch nicht implementiert.</p>
