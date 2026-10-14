@@ -105,6 +105,7 @@ test('head preview is escaped text with proper name/property attributes', () => 
     assert.match(output, /property="og:site_name"/);
     assert.equal(headPreview({}), '');
     assert.equal(source.includes('innerHTML ='), false);
+    assert.match(headPreview({ titleTemplate: 'Mein freier Titel {Zusatz}' }), /<title>Mein freier Titel \{Zusatz\}<\/title>/);
 });
 
 test('preview includes title templates, website identity, publisher and saved image metadata', () => {
@@ -181,12 +182,12 @@ test('empty PHP translation arrays become keyed objects before adding a locale',
 test('blur explains the exact error without stealing focus; correction clears the error', () => {
     const { seo, nodes } = fixture({});
     seo.render({});
-    nodes['seo-title-template'].value = 'Nur ein Titel';
+    nodes['seo-title-template'].value = 'x'.repeat(301);
     nodes['seo-title-template'].events.blur();
     assert.equal(nodes['seo-title-template'].attributes['aria-invalid'], 'true');
-    assert.match(nodes['seo-title-template-error'].textContent, /\{Seitentitel\}/);
+    assert.match(nodes['seo-title-template-error'].textContent, /300/);
     assert.equal(nodes['seo-error']?.focused, undefined);
-    nodes['seo-title-template'].value = '{Seitentitel} – {Website-Name}';
+    nodes['seo-title-template'].value = 'Ein beliebiger Titel';
     nodes['seo-title-template'].events.input();
     assert.equal(nodes['seo-title-template-error'].hidden, true);
     assert.equal(nodes['seo-title-template'].attributes['aria-invalid'], undefined);
@@ -196,13 +197,13 @@ test('invalid submit focuses a linked summary, blocks the request and preserves 
     let calls = 0;
     const { seo, nodes } = fixture({ request: async () => { calls++; } });
     seo.setAccess(true);
-    seo.render({ titleTemplate: 'Invalid', googleVerification: '<meta content="abc">' });
+    seo.render({ titleTemplate: '<b>Invalid</b>', googleVerification: '<meta content="abc">' });
     await seo.save();
     assert.equal(calls, 0);
     assert.equal(nodes['seo-error'].focused, true);
     assert.equal(nodes['seo-retry'].hidden, true);
     assert.equal(nodes['seo-error-links'].children.length, 2);
-    assert.equal(nodes['seo-title-template'].value, 'Invalid');
+    assert.equal(nodes['seo-title-template'].value, '<b>Invalid</b>');
     nodes['seo-error-links'].children.map(item => item.children[0]).find(link => link.href === '#seo-title-template').events.click({ preventDefault() {} });
     assert.equal(nodes['seo-title-template'].focused, true);
 });

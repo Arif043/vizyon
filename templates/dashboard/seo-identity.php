@@ -10,7 +10,7 @@
     <label for="seo-<?= $id ?>"><?= $label ?></label>
     <input id="seo-<?= $id ?>" type="text" maxlength="<?= $limit ?>" <?= $id === 'title-template' ? 'aria-describedby="seo-template-hint"' : '' ?>>
     <p id="seo-<?= $id ?>-error" class="field-error" aria-live="polite" hidden></p>
-    <?php if ($id === 'title-template'): ?><p id="seo-template-hint" class="general-hint">Beispiel: {Seitentitel} – {Website-Name}. {Seitentitel} ist erforderlich. Ein vollständiger Seiten-SEO-Titel hat Vorrang.</p><?php endif; ?>
+    <?php if ($id === 'title-template'): ?><p id="seo-template-hint" class="general-hint">Freier Text, maximal 300 Zeichen. Optional: {Seitentitel} und {Website-Name}. Ohne Platzhalter wird dein Text unverändert verwendet. Ein vollständiger Seiten-SEO-Titel hat Vorrang.</p><?php endif; ?>
 </div>
 <?php endforeach; ?>
 <div class="general-field">

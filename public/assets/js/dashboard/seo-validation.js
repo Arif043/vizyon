@@ -27,8 +27,5 @@ function validateValues(input) {
     if (!['', 'summary', 'summary_large_image'].includes(values.twitterCard)) errors.twitterCard = 'Bitte eine der angebotenen Vorschauarten auswählen.';
     if (values.twitterSite && !/^@[A-Za-z0-9_]{1,15}$/.test(values.twitterSite)) errors.twitterSite = 'Mit @ beginnen, danach 1–15 Buchstaben, Ziffern oder Unterstriche; keine URL.';
     if (values.googleVerification && !/^[A-Za-z0-9_-]+$/.test(values.googleVerification)) errors.googleVerification ||= 'Nur den Code aus content einfügen: Buchstaben, Ziffern, Unterstriche und Bindestriche.';
-    if (values.titleTemplate && (!values.titleTemplate.includes('{Seitentitel}') || /[{}]/.test(values.titleTemplate.replaceAll('{Seitentitel}', '').replaceAll('{Website-Name}', '')))) {
-        errors.titleTemplate = 'Bitte {Seitentitel} einfügen. Erlaubt sind nur {Seitentitel} und {Website-Name}, z. B. {Seitentitel} – {Website-Name}.';
-    }
     return errors;
 }

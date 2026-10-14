@@ -94,9 +94,6 @@ final readonly class SeoSettings
         if (!in_array($values['twitterCard'], ['', 'summary', 'summary_large_image'], true)) $errors['twitterCard'] = 'Bitte eine der angebotenen Vorschauarten auswählen.';
         if (!preg_match('/\A(?:@[A-Za-z0-9_]{1,15})?\z/', $values['twitterSite'])) $errors['twitterSite'] = 'Mit @ beginnen, danach 1–15 Buchstaben, Ziffern oder Unterstriche; keine URL.';
         if ($values['googleVerification'] !== '' && !preg_match('/\A[A-Za-z0-9_-]+\z/', $values['googleVerification'])) $errors['googleVerification'] = 'Nur den Code aus content einfügen: Buchstaben, Ziffern, Unterstriche und Bindestriche.';
-        $template = $values['titleTemplate'];
-        if ($template !== '' && (!str_contains($template, '{Seitentitel}')
-            || preg_match('/[{}]/', str_replace(['{Seitentitel}', '{Website-Name}'], '', $template)))) $errors['titleTemplate'] = 'Bitte {Seitentitel} einfügen. Erlaubt sind nur {Seitentitel} und {Website-Name}, z. B. {Seitentitel} – {Website-Name}.';
     }
 
     private static function invalid(array $fields): never

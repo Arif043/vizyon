@@ -56,9 +56,11 @@ nicht erfunden. Der eigentliche Frontend-Vertrag bleibt unverändert.
 
 ## Website-Identität, Titel und Bilder
 
-`titleTemplate` (300 Zeichen) unterstützt `{Seitentitel}` und `{Website-Name}`;
-beispielsweise `{Seitentitel} – {Website-Name}`. Der Seitentitel-Platzhalter ist
-erforderlich. `websiteName` und `websiteAlternateName` (je 200 Zeichen) beschreiben
+`titleTemplate` erlaubt freien Text (300 Zeichen), ohne vorgeschriebene Struktur.
+`{Seitentitel}` und `{Website-Name}` werden optional ersetzt, beispielsweise in
+`{Seitentitel} – {Website-Name}`. Ohne diese Platzhalter wird der eingegebene Text
+direkt als Titel verwendet; andere geschweifte Klammern bleiben normaler Text.
+`websiteName` und `websiteAlternateName` (je 200 Zeichen) beschreiben
 die Website, `publisherName` (200 Zeichen) den Herausgeber. `previewAlt` (300 Zeichen)
 beschreibt das Standard-Vorschaubild. Verifizierung steht unter **Erweitert**;
 nur den content-Wert eintragen, kein HTML. Es erfolgt keine Verbindung zu Google.

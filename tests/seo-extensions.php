@@ -55,12 +55,14 @@ try {
     authCheck(is_file($storage->path($first, 'webp')) && !is_file($storage->path($first, 'source')), 'Only optimized preview files may remain.');
     $head = SeoHead::build($general, ['title' => 'Services', 'home' => true], 'en-GB', '/en/', ['en-GB' => '/en/'], 'https://example.com');
     authCheck($head['seoTitle'] === 'Services – Example', 'Title templates must resolve tokens.');
+    $freeTitle = SeoHead::build([...$general, 'seo' => [...$general['seo'], 'titleTemplate' => 'Mein freier Titel {Zusatz}']], ['title' => 'Services'], 'de-DE', '/', [], 'https://example.com');
+    authCheck($freeTitle['seoTitle'] === 'Mein freier Titel {Zusatz}', 'Free title text must render without requiring placeholders.');
     authCheck(in_array(['name' => 'description', 'content' => 'English'], $head['headTags'], true), 'Translated metadata must override general defaults.');
     authCheck(count($head['structuredData']) === 2 && $head['structuredData'][1]['logo'] === 'https://example.com' . $general['seoMedia']['logo']['url'], 'Homepage must expose website and organization JSON-LD.');
     authCheck($head['headLinks'][0]['href'] === 'https://example.com/en/', 'Canonical links must use the trusted origin.');
     $override = SeoHead::build($general, ['title' => 'A', 'seo' => ['title' => 'Full SEO title', 'description' => 'Page description']], 'en-GB', '/en/a', [], 'https://example.com');
     authCheck($override['seoTitle'] === 'Full SEO title' && $override['structuredData'] === [], 'Page titles override templates; organization markup belongs on the homepage.');
-    foreach ([['titleTemplate' => '{unknown}'], ['googleVerification' => '<meta>'], ['translations' => ['xx' => []]],
+    foreach ([['titleTemplate' => str_repeat('x', 301)], ['googleVerification' => '<meta>'], ['translations' => ['xx' => []]],
         ['translations' => ['en-GB' => ['publisherName' => 'No']]]] as $invalid) {
         try { SeoSettings::fromInput($invalid); throw new RuntimeException('Invalid SEO accepted.'); }
         catch (ApiException $error) { authCheck($error->status === 422, 'Invalid SEO must be rejected.'); }

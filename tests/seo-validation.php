@@ -8,19 +8,23 @@ use Vizyon\Shared\Http\ApiException;
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
 try {
-    SeoSettings::fromInput(['titleTemplate' => 'Nur ein Titel', 'googleVerification' => '<meta content="code">',
+    SeoSettings::fromInput(['titleTemplate' => str_repeat('x', 301), 'googleVerification' => '<meta content="code">',
         'description' => str_repeat('x', 501), 'translations' => ['en-GB' => ['twitterSite' => 'forbidden']]]);
     throw new RuntimeException('Invalid settings accepted.');
 } catch (ApiException $error) {
     authCheck(isset($error->fields['titleTemplate'], $error->fields['googleVerification'], $error->fields['description'],
         $error->fields['translations.en-GB']), 'Return every invalid field, including translated settings.');
-    authCheck(str_contains($error->fields['titleTemplate'], '{Seitentitel}'), 'Explain how to repair title templates.');
+    authCheck(str_contains($error->fields['titleTemplate'], '300'), 'Explain the title length limit.');
 }
 try {
-    SeoSettings::fromInput(['translations' => ['en-GB' => ['titleTemplate' => '{unknown}']]]);
+    SeoSettings::fromInput(['translations' => ['en-GB' => ['titleTemplate' => str_repeat('x', 301)]]]);
     throw new RuntimeException('Invalid translation accepted.');
 } catch (ApiException $error) {
     authCheck(isset($error->fields['translations.en-GB.titleTemplate']), 'Translated field errors need stable paths.');
 }
 authCheck(SeoSettings::fromInput(['description' => "One\nTwo"])->values['description'] === 'One Two', 'Preserve normalization.');
+foreach (['Mein beliebiger Titel', '{Website-Name}', 'Text mit {beliebigen Klammern}'] as $title) {
+    $seo = SeoSettings::fromInput(['titleTemplate' => $title, 'translations' => ['en-GB' => ['titleTemplate' => $title]]]);
+    authCheck($seo->values['titleTemplate'] === $title && $seo->localized('en-GB')->values['titleTemplate'] === $title, 'Accept free text in all languages.');
+}
 echo "Actionable, aggregate and localized SEO validation checks passed.\n";
