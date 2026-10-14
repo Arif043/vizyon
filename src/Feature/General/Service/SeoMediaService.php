@@ -42,11 +42,13 @@ final class SeoMediaService
     {
         foreach (['preview', 'logo'] as $slot) {
             $file = $files[$slot] ?? null;
-            if ($file !== null && !$file instanceof UploadedFileInterface) throw new ApiException(422, 'invalid_upload', 'Bitte genau ein Bild auswählen.');
+            if ($file !== null && !$file instanceof UploadedFileInterface) throw new ApiException(422, 'invalid_upload', 'Bitte genau ein Bild auswählen.', [$slot => 'Bitte genau ein Bild auswählen.']);
             if ($file?->getError() === UPLOAD_ERR_NO_FILE) $file = null;
-            if ($file !== null && $remove[$slot]) throw new ApiException(422, 'invalid_upload', 'Bild ersetzen oder entfernen, nicht beides.');
-            if ($file !== null) $prepared[$slot] = $this->media->prepare($file);
-            if (isset($prepared[$slot]) && $prepared[$slot]->kind() !== 'image') throw new ApiException(422, 'invalid_image', 'Bitte ein Bild auswählen.');
+            if ($file !== null && $remove[$slot]) throw new ApiException(422, 'invalid_upload', 'Bild ersetzen oder entfernen, nicht beides.', [$slot => 'Entfernen abwählen oder die neue Datei zurücksetzen.']);
+            if (($file?->getSize() ?? 0) > 20 * 1024 * 1024) throw new ApiException(422, 'upload_too_large', 'Bitte das markierte Bild prüfen.', [$slot => 'Bitte ein Bild mit maximal 20 MB auswählen.']);
+            try { if ($file !== null) $prepared[$slot] = $this->media->prepare($file); }
+            catch (ApiException $error) { throw new ApiException($error->status, $error->errorCode, 'Bitte das markierte Bild prüfen. Es wurde nichts gespeichert.', [$slot => $error->errorCode === 'unsupported_media' ? 'Bitte ein PNG-, JPEG- oder WebP-Bild auswählen, kein Video oder SVG.' : $error->getMessage()]); }
+            if (isset($prepared[$slot]) && $prepared[$slot]->kind() !== 'image') throw new ApiException(422, 'invalid_image', 'Bitte ein Bild auswählen.', [$slot => 'Nur PNG, JPEG oder WebP, kein Video.']);
         }
     }
 

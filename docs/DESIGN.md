@@ -158,6 +158,10 @@ Sprachvarianten. Website-Identität, Titelvorlage und Bildfelder verwenden diese
 Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
 „Erweitert“ eingeklappt. Vorhandene Bilder werden über eindeutig beschriftete
 Links geöffnet, neue Dateien erst beim Speichern übernommen.
+SEO-Feldfehler erscheinen nach dem Verlassen des Felds und werden bei Korrektur
+aktualisiert. Erst beim fehlgeschlagenen Speichern wandert der Fokus zur verlinkten
+Fehlerübersicht. Links öffnen bei Bedarf „Erweitert“ und die betroffene Textsprache;
+Fehler sind zusätzlich mit `aria-invalid` und `aria-describedby` am Feld verknüpft.
 
 „Social-Media-Profile“ und „Sprache und Darstellung“ erscheinen wie SEO als
 kompakte Zeilen mit Überschrift, kurzer Beschreibung und sekundärem Button.

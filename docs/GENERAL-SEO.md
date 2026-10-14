@@ -18,6 +18,15 @@ andere Gruppen sehen die Werte schreibgeschützt. Schließen/Escape behalten den
 Entwurf bis zum Verlassen des Dashboards. Während des Speicherns wird Schließen
 verhindert. Fehler erhalten Eingaben und bieten eine Wiederholung.
 
+Eingaben werden beim Verlassen eines Felds und vor dem Speichern geprüft.
+Konkrete Hinweise stehen direkt am Feld; beim Korrigieren verschwinden sie,
+sobald der Wert gültig ist. Eine fokussierbare Fehlerübersicht verlinkt alle
+betroffenen Felder, wechselt nötigenfalls zur fehlerhaften Textsprache und öffnet
+„Erweitert“. Größen-/Formatfehler an Bildern werden dem jeweiligen Upload zugeordnet.
+Backend-Fehler liefern `error.fields` mit Schlüsseln wie `titleTemplate`, `preview`
+oder `translations.en-GB.titleTemplate`. Eingabefehler zeigen keinen wirkungslosen
+Retry-Button; Verbindungsfehler bieten weiterhin „Erneut versuchen“.
+
 SEO wird per nativem `fetch` unabhängig von Titel/Favicon gespeichert. Die
 Head-Vorschau ist escaped Text, kein ausgeführtes HTML. Leere Felder entfernen
 ihren Tag; eine leere Konfiguration erzeugt keine zusätzlichen Tags.

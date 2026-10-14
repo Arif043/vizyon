@@ -5,18 +5,27 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../public/assets/js/dashboard/seo.js', import.meta.url), 'utf8');
 const previewSource = await readFile(new URL('../public/assets/js/dashboard/seo-preview.js', import.meta.url), 'utf8');
 const previewUrl = `data:text/javascript;base64,${Buffer.from(previewSource).toString('base64')}`;
-const { SeoSettings, headPreview } = await import(`data:text/javascript;base64,${Buffer.from(source.replaceAll("'./seo-preview.js'", JSON.stringify(previewUrl))).toString('base64')}`);
+const validationSource = await readFile(new URL('../public/assets/js/dashboard/seo-validation.js', import.meta.url), 'utf8');
+const validationUrl = `data:text/javascript;base64,${Buffer.from(validationSource).toString('base64')}`;
+const feedbackSource = await readFile(new URL('../public/assets/js/dashboard/seo-feedback.js', import.meta.url), 'utf8');
+const feedbackUrl = `data:text/javascript;base64,${Buffer.from(feedbackSource.replaceAll("'./seo-validation.js'", JSON.stringify(validationUrl))).toString('base64')}`;
+const { SeoSettings, headPreview } = await import(`data:text/javascript;base64,${Buffer.from(source.replaceAll("'./seo-preview.js'", JSON.stringify(previewUrl))
+    .replaceAll("'./seo-validation.js'", JSON.stringify(validationUrl)).replaceAll("'./seo-feedback.js'", JSON.stringify(feedbackUrl))).toString('base64')}`);
 const { previewNotes } = await import(previewUrl);
-globalThis.document = { createElement: () => ({ value: '', textContent: '' }) };
+function uiNode() {
+    return { hidden: true, value: '', textContent: '', open: false, events: {}, attributes: {}, children: [],
+        addEventListener(name, listener) { const previous = this.events[name]; this.events[name] = event => { previous?.(event); listener(event); }; }, focus() { this.focused = true; },
+        setAttribute(name, value) { this.attributes[name] = value; }, getAttribute(name) { return this.attributes[name] || ''; },
+        removeAttribute(name) { delete this.attributes[name]; }, reportValidity() { return true; },
+        append(child) { this.children.push(child); }, replaceChildren(...children) { this.children = children; },
+        showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); } };
+}
+globalThis.document = { createElement: uiNode };
 
 function fixture(api) {
     const nodes = {};
     const root = { querySelector(selector) {
-        return nodes[selector.slice(1)] ??= { hidden: true, value: '', open: false, events: {}, attributes: {},
-            addEventListener(name, listener) { this.events[name] = listener; }, focus() { this.focused = true; },
-            setAttribute(name, value) { this.attributes[name] = value; }, reportValidity() { return true; },
-            replaceChildren(...children) { this.children = children; },
-            showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); } };
+        return nodes[selector.slice(1)] ??= uiNode();
     } };
     return { seo: new SeoSettings(root, api), nodes };
 }
@@ -167,6 +176,61 @@ test('empty PHP translation arrays become keyed objects before adding a locale',
     nodes['seo-locale'].events.change();
     nodes['seo-description-field'].value = 'English';
     assert.equal(JSON.parse(JSON.stringify(seo.payload())).translations['en-GB'].description, 'English');
+});
+
+test('blur explains the exact error without stealing focus; correction clears the error', () => {
+    const { seo, nodes } = fixture({});
+    seo.render({});
+    nodes['seo-title-template'].value = 'Nur ein Titel';
+    nodes['seo-title-template'].events.blur();
+    assert.equal(nodes['seo-title-template'].attributes['aria-invalid'], 'true');
+    assert.match(nodes['seo-title-template-error'].textContent, /\{Seitentitel\}/);
+    assert.equal(nodes['seo-error']?.focused, undefined);
+    nodes['seo-title-template'].value = '{Seitentitel} – {Website-Name}';
+    nodes['seo-title-template'].events.input();
+    assert.equal(nodes['seo-title-template-error'].hidden, true);
+    assert.equal(nodes['seo-title-template'].attributes['aria-invalid'], undefined);
+});
+
+test('invalid submit focuses a linked summary, blocks the request and preserves drafts', async () => {
+    let calls = 0;
+    const { seo, nodes } = fixture({ request: async () => { calls++; } });
+    seo.setAccess(true);
+    seo.render({ titleTemplate: 'Invalid', googleVerification: '<meta content="abc">' });
+    await seo.save();
+    assert.equal(calls, 0);
+    assert.equal(nodes['seo-error'].focused, true);
+    assert.equal(nodes['seo-retry'].hidden, true);
+    assert.equal(nodes['seo-error-links'].children.length, 2);
+    assert.equal(nodes['seo-title-template'].value, 'Invalid');
+    nodes['seo-error-links'].children.map(item => item.children[0]).find(link => link.href === '#seo-title-template').events.click({ preventDefault() {} });
+    assert.equal(nodes['seo-title-template'].focused, true);
+});
+
+test('server field links switch to the erroneous locale and open collapsed advanced fields', async () => {
+    const { seo, nodes } = fixture({});
+    seo.render({ description: 'General', translations: { 'en-GB': { titleTemplate: 'Invalid English' } } });
+    await seo.error(Object.assign(new Error('Invalid'), { status: 422, fields: { 'translations.en-GB.titleTemplate': 'Missing token' } }));
+    nodes['seo-error-links'].children[0].children[0].events.click({ preventDefault() {} });
+    assert.equal(seo.locale, 'en-GB');
+    assert.equal(nodes['seo-title-template'].value, 'Invalid English');
+    assert.equal(nodes['seo-title-template-error'].hidden, false);
+    const details = {};
+    nodes['seo-google-verification'].closest = () => details;
+    await seo.error(Object.assign(new Error('Invalid'), { status: 422, fields: { googleVerification: 'Only code, no HTML' } }));
+    nodes['seo-error-links'].children[0].children[0].events.click({ preventDefault() {} });
+    assert.equal(details.open, true);
+    assert.equal(nodes['seo-google-verification'].focused, true);
+});
+
+test('file size checks happen before uploading and network errors still offer retry', async () => {
+    const { seo, nodes } = fixture({});
+    seo.render({});
+    nodes['seo-preview'].files = [{ size: 21 * 1024 * 1024, type: 'image/png' }];
+    nodes['seo-preview'].events.change();
+    assert.match(nodes['seo-preview-error'].textContent, /20 MB/);
+    await seo.error(new Error('Offline'));
+    assert.equal(nodes['seo-retry'].hidden, false);
 });
 
 test('dialog uses native semantics, visible labels and token-driven responsive styling', async () => {

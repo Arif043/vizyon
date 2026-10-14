@@ -1,11 +1,7 @@
 import { headPreview, previewNotes } from './seo-preview.js';
 export { headPreview } from './seo-preview.js';
-
-const fields = { description: 'seo-description-field', author: 'seo-author', robots: 'seo-robots',
-    ogSiteName: 'seo-site-name', twitterCard: 'seo-twitter-card', twitterSite: 'seo-twitter-site',
-    titleTemplate: 'seo-title-template', websiteName: 'seo-website-name', websiteAlternateName: 'seo-website-alternate-name',
-    publisherName: 'seo-publisher-name', previewAlt: 'seo-preview-alt', googleVerification: 'seo-google-verification' };
-const localized = ['description', 'titleTemplate', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
+import { fields, localized } from './seo-validation.js';
+import { SeoFeedback } from './seo-feedback.js';
 /** Independent AJAX editor; closing retains drafts until the dashboard is left. */
 export class SeoSettings {
     constructor(root, api) {
@@ -18,6 +14,7 @@ export class SeoSettings {
         this.translations = {};
         this.locale = '';
         this.context = {};
+        this.feedback = new SeoFeedback(this);
         this.saving = false;
         this.retry = () => this.load();
         this.get('seo-open').addEventListener('click', () => this.open());
@@ -25,7 +22,7 @@ export class SeoSettings {
         this.get('seo-dialog').addEventListener('cancel', event => { event.preventDefault(); this.close(); });
         this.get('seo-dialog').addEventListener('close', () => this.get('seo-open').focus());
         this.get('seo-form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
-        this.get('seo-form').addEventListener('input', () => this.preview());
+        this.get('seo-form').addEventListener('input', () => { this.get('seo-success').hidden = true; this.preview(); });
         this.get('seo-retry').addEventListener('click', () => this.retry());
         this.get('seo-locale').addEventListener('change', () => {
             this.values();
@@ -80,6 +77,7 @@ export class SeoSettings {
             this.get(id).value = this.locale && localized.includes(key) ? this.translations[this.locale]?.[key] ?? '' : this.common[key] ?? '';
         });
         this.preview();
+        this.feedback.render();
     }
 
     configure(data) {
@@ -132,6 +130,7 @@ export class SeoSettings {
         this.get('seo-loading').textContent = saving ? 'SEO-Einstellungen werden gespeichert …' : 'SEO-Einstellungen werden geladen …';
         this.get('seo-loading').hidden = false;
         this.get('seo-error').hidden = true;
+        this.get('seo-retry').hidden = false;
         this.get('seo-success').hidden = true;
         this.setAccess(this.admin);
         try { await operation(); }
@@ -149,6 +148,8 @@ export class SeoSettings {
         if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {});
         if (error.status === 401 || error.status === 403 && error.code !== 'invalid_csrf_token') this.admin = false;
         this.get('seo-error-message').textContent = error.message;
+        this.feedback.server(error.fields);
+        this.get('seo-retry').hidden = error.status === 422 || Object.keys(error.fields || {}).length > 0;
         this.get('seo-error').hidden = false;
         if (this.get('seo-dialog').open) this.get('seo-error').focus();
     }
@@ -163,10 +164,11 @@ export class SeoSettings {
     }
 
     async save() {
-        if (!this.admin || this.busy || !this.get('seo-form').reportValidity()) return;
+        if (!this.admin || this.busy || !this.feedback.validateAll()) return;
         await this.run(async () => {
             const data = await this.api.request('/api/v1/admin/general/seo', this.payload(), {}, 120000);
             this.configure(data);
+            this.feedback.clear();
             this.render(data.seo);
             for (const slot of ['preview', 'logo']) {
                 this.get(`seo-${slot}`).value = '';

@@ -82,6 +82,9 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
 .seo-preview pre { margin: var(--space-2) var(--space-0); padding: var(--space-4); background: var(--color-surface-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .seo-actions { display: flex; justify-content: flex-end; }
 .seo-media-link { display: flex; align-items: center; min-height: var(--touch-target); }
+.seo-dialog [aria-invalid="true"] { border-color: var(--color-error); }
+#seo-error-links:empty { display: none; }
+#seo-error-links a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 @media (min-width: 48rem) {
     .seo-dialog { width: calc(100% - var(--space-8)); max-width: var(--dialog-max); height: fit-content; max-height: calc(100dvh - var(--space-8)); margin: auto; padding: var(--space-6); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
     .seo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

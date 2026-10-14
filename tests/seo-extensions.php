@@ -73,6 +73,8 @@ try {
     $current = $body['data']['seoMedia']['preview']['id'];
     [$status] = $upload(['seo' => json_encode($values), 'removePreview' => '1'], ['preview' => $image()], $csrf);
     authCheck($status === 422 && is_file($storage->path($current, 'webp')), 'Conflicting replace/remove must not change saved media.');
+    [$status, $invalid] = $upload(['seo' => json_encode($values), 'removePreview' => '1'], ['preview' => $image()], $csrf);
+    authCheck($status === 422 && isset($invalid['error']['fields']['preview']), 'Image failures must name the affected upload control.');
     [$status] = $upload(['seo' => json_encode($values), 'removePreview' => '1', 'removeLogo' => '1'], [], $csrf);
     authCheck($status === 200 && !is_file($storage->path($current, 'webp')) && !is_file($storage->path($logo, 'webp')), 'Removal must clean both owned images completely.');
     $before = glob($directory . '/storage/*');
