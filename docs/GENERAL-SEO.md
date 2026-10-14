@@ -50,9 +50,18 @@ nicht erfunden. Der eigentliche Frontend-Vertrag bleibt unverändert.
 | `author` | `meta name="author"` | 200 Zeichen |
 | `robots` | `meta name="robots"` | leer oder index/noindex + follow/nofollow |
 | `ogSiteName` | `meta property="og:site_name"` | 200 Zeichen |
-| `twitterCard` | `meta name="twitter:card"` | leer, summary, summary_large_image |
-| `twitterSite` | `meta name="twitter:site"` | @ + 1–15 Buchstaben/Ziffern/Unterstriche |
 | `googleVerification` | `meta name="google-site-verification"` | maximal 256 Zeichen, nur Buchstaben/Ziffern/Unterstrich/Bindestrich |
+
+Twitter-/X-Konto und Vorschauart sind keine Formularfelder mehr. Die
+Website-Ausgabe leitet `twitter:title` und `twitter:description` aus dem effektiven
+Seitentitel bzw. der Beschreibung ab. Mit nutzbarem Vorschaubild wird
+`twitter:card=summary_large_image` erzeugt, andernfalls `summary`. Bild und
+Alternativtext liefern `twitter:image` und `twitter:image:alt`. Die Vorschau
+zeigt dieselbe automatische Ableitung. Profil-Links gehören ausschließlich zu
+Social-Media-Profilen; `twitter:site` wird nicht ausgegeben.
+Die alten JSON-Schlüssel `twitterCard` und `twitterSite` werden beim Lesen oder
+bei Anfragen älterer Clients ignoriert und nicht mehr zurückgegeben. Ein erneutes
+Speichern entfernt sie aus der SEO-Konfiguration; keine Migration erforderlich.
 
 ## Website-Identität, Titel und Bilder
 

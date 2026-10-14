@@ -28,8 +28,21 @@ final class SeoHead
     {
         $tags = SeoSettings::fromInput($values)->tags();
         $tags[] = ['property' => 'og:title', 'content' => $title];
-        if ($values['description'] !== '') $tags[] = ['property' => 'og:description', 'content' => $values['description']];
+        if ($title !== '') $tags[] = ['name' => 'twitter:title', 'content' => $title];
+        if ($values['description'] !== '') {
+            $tags[] = ['property' => 'og:description', 'content' => $values['description']];
+            $tags[] = ['name' => 'twitter:description', 'content' => $values['description']];
+        }
         $image = $overrides['image'] ?? $general['seoMedia']['preview']['url'] ?? null;
+        if ($title !== '' || $values['description'] !== '' || ($image && $origin !== '')) {
+            $tags[] = ['name' => 'twitter:card', 'content' => $image && $origin !== '' ? 'summary_large_image' : 'summary'];
+        }
+        return [...$tags, ...self::imageTags($values, $overrides, $image, $origin)];
+    }
+
+    private static function imageTags(array $values, array $overrides, ?string $image, string $origin): array
+    {
+        $tags = [];
         if ($image && $origin !== '') {
             $url = self::absolute($image, $origin);
             $tags[] = ['property' => 'og:image', 'content' => $url];

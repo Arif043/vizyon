@@ -1,5 +1,5 @@
 const tags = { description: ['name', 'description'], author: ['name', 'author'], robots: ['name', 'robots'],
-    ogSiteName: ['property', 'og:site_name'], twitterCard: ['name', 'twitter:card'], twitterSite: ['name', 'twitter:site'],
+    ogSiteName: ['property', 'og:site_name'],
     googleVerification: ['name', 'google-site-verification'] };
 const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;',
     '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
@@ -17,8 +17,9 @@ export function headPreview(values, context = {}) {
     const name = text(values.websiteName) || text(values.ogSiteName) || context.defaultTitle || '{Website-Name}';
     const pageTitle = context.defaultTitle || '{Seitentitel}';
     const title = values.titleTemplate ? text(values.titleTemplate).replaceAll('{Seitentitel}', () => pageTitle).replaceAll('{Website-Name}', () => name) : context.defaultTitle;
-    if (title) output.unshift(`<title>${escape(title)}</title>`, meta('property', 'og:title', title));
-    if (text(values.description)) output.push(meta('property', 'og:description', text(values.description)));
+    if (title) output.unshift(`<title>${escape(title)}</title>`, meta('property', 'og:title', title), meta('name', 'twitter:title', title));
+    if (text(values.description)) output.push(meta('property', 'og:description', text(values.description)), meta('name', 'twitter:description', text(values.description)));
+    if (title || text(values.description) || context.seoMedia?.preview?.url) output.push(meta('name', 'twitter:card', context.seoMedia?.preview?.url ? 'summary_large_image' : 'summary'));
     if (context.locale) output.push(meta('property', 'og:locale', context.locale.replaceAll('-', '_')));
     output.push(...imageTags(values, context, origin));
     output.push(...structured(values, context, origin));

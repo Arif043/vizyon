@@ -10,7 +10,7 @@ use Vizyon\Shared\Http\ApiException;
 final readonly class SeoSettings
 {
     private const LIMITS = ['description' => 500, 'author' => 200, 'robots' => 32,
-        'ogSiteName' => 200, 'twitterCard' => 32, 'twitterSite' => 16,
+        'ogSiteName' => 200,
         'titleTemplate' => 300, 'websiteName' => 200, 'websiteAlternateName' => 200,
         'publisherName' => 200, 'previewAlt' => 300, 'googleVerification' => 256];
     public const LOCALIZED = ['description', 'titleTemplate', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
@@ -20,6 +20,8 @@ final readonly class SeoSettings
     /** Validates a complete metadata update; empty fields remove their tags. */
     public static function fromInput(mixed $input): self
     {
+        // Retired fields may still exist in stored JSON or older clients; never expose or render them.
+        if (is_array($input)) unset($input['twitterCard'], $input['twitterSite']);
         if (!is_array($input) || array_diff(array_keys($input), [...array_keys(self::LIMITS), 'translations'])) {
             self::invalid(['seo' => 'Die SEO-Einstellungen enthalten unbekannte Felder oder ein ungültiges Datenformat. Bitte das Dashboard neu laden.']);
         }
@@ -79,7 +81,6 @@ final readonly class SeoSettings
     {
         $mapping = ['description' => ['name', 'description'], 'author' => ['name', 'author'],
             'robots' => ['name', 'robots'], 'ogSiteName' => ['property', 'og:site_name'],
-            'twitterCard' => ['name', 'twitter:card'], 'twitterSite' => ['name', 'twitter:site'],
             'googleVerification' => ['name', 'google-site-verification']];
         $tags = [];
         foreach ($mapping as $key => [$attribute, $name]) {
@@ -91,8 +92,6 @@ final readonly class SeoSettings
     private static function choices(array $values, array &$errors): void
     {
         if (!in_array($values['robots'], ['', 'index, follow', 'index, nofollow', 'noindex, follow', 'noindex, nofollow'], true)) $errors['robots'] = 'Bitte eine der angebotenen Suchmaschinen-Regeln auswählen.';
-        if (!in_array($values['twitterCard'], ['', 'summary', 'summary_large_image'], true)) $errors['twitterCard'] = 'Bitte eine der angebotenen Vorschauarten auswählen.';
-        if (!preg_match('/\A(?:@[A-Za-z0-9_]{1,15})?\z/', $values['twitterSite'])) $errors['twitterSite'] = 'Mit @ beginnen, danach 1–15 Buchstaben, Ziffern oder Unterstriche; keine URL.';
         if ($values['googleVerification'] !== '' && !preg_match('/\A[A-Za-z0-9_-]+\z/', $values['googleVerification'])) $errors['googleVerification'] = 'Nur den Code aus content einfügen: Buchstaben, Ziffern, Unterstriche und Bindestriche.';
     }
 

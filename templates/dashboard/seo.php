@@ -49,24 +49,6 @@
                 <p id="seo-site-name-error" class="field-error" aria-live="polite" hidden></p>
                 <p id="seo-site-hint" class="general-hint">Wird als og:site_name ausgegeben. Ändert nicht den Standardtitel.</p>
             </div>
-            <div class="seo-grid">
-                <div class="general-field">
-                    <label for="seo-twitter-card">X / Twitter-Vorschau</label>
-                    <select id="seo-twitter-card" name="twitterCard" aria-describedby="seo-card-hint">
-                        <option value="">Kein zusätzlicher Tag</option>
-                        <option value="summary">Kompakte Vorschau</option>
-                        <option value="summary_large_image">Vorschau mit großem Bild</option>
-                    </select>
-                    <p id="seo-twitter-card-error" class="field-error" aria-live="polite" hidden></p>
-                    <p id="seo-card-hint" class="general-hint">Ein seitenbezogenes Vorschaubild hat Vorrang vor dem Standard-Vorschaubild.</p>
-                </div>
-                <div class="general-field">
-                    <label for="seo-twitter-site">X / Twitter-Konto</label>
-                    <input id="seo-twitter-site" name="twitterSite" type="text" maxlength="16" pattern="(@[A-Za-z0-9_]{1,15})?" placeholder="@dein_konto" aria-describedby="seo-twitter-hint">
-                    <p id="seo-twitter-site-error" class="field-error" aria-live="polite" hidden></p>
-                    <p id="seo-twitter-hint" class="general-hint">Optional, @ gefolgt von bis zu 15 Buchstaben, Ziffern oder Unterstrichen.</p>
-                </div>
-            </div>
             <details class="seo-preview">
                 <summary>Erweitert</summary>
                 <div class="general-field">

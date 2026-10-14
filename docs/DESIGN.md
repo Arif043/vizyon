@@ -158,6 +158,8 @@ Sprachvarianten. Website-Identität, Titelvorlage und Bildfelder verwenden diese
 Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
 „Erweitert“ eingeklappt. Vorhandene Bilder werden über eindeutig beschriftete
 Links geöffnet, neue Dateien erst beim Speichern übernommen.
+Plattformspezifische Kontofelder und Vorschau-Auswahllisten entfallen; technische
+Sharing-Tags werden automatisch aus Titel, Beschreibung und Vorschaubild abgeleitet.
 SEO-Feldfehler erscheinen nach dem Verlassen des Felds und werden bei Korrektur
 aktualisiert. Erst beim fehlgeschlagenen Speichern wandert der Fokus zur verlinkten
 Fehlerübersicht. Links öffnen bei Bedarf „Erweitert“ und die betroffene Textsprache;

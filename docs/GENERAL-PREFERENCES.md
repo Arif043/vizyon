@@ -25,7 +25,7 @@ Leere Listen sind zulässig. Anzeigenamen sind Pflichtfelder; URLs mit
 Zugangsdaten, Steuerzeichen oder anderen Protokollen werden abgewiesen.
 Das CMS führt keine URL-Abrufe aus. Das Frontend entscheidet über die Darstellung
 der Links und escaped Namen/URLs. Diese Werte erzeugen keine SEO- oder
-Open-Graph-Tags und sind unabhängig von `twitterSite` im SEO-Dialog.
+Open-Graph-Tags; plattformspezifische Kontofelder gibt es im SEO-Dialog nicht.
 Maximal 20 Profile, Namen mit 1–100 Unicode-Zeichen und URLs bis 2048 Zeichen.
 Nicht-ASCII-Domains müssen als Punycode-URL angegeben werden.
 

@@ -108,6 +108,16 @@ test('head preview is escaped text with proper name/property attributes', () => 
     assert.match(headPreview({ titleTemplate: 'Mein freier Titel {Zusatz}' }), /<title>Mein freier Titel \{Zusatz\}<\/title>/);
 });
 
+test('sharing tags are automatic and retired account fields have no effect', () => {
+    const output = headPreview({ titleTemplate: 'Page', description: 'Description', twitterSite: '@old', twitterCard: 'summary_large_image' });
+    assert.match(output, /name="twitter:card" content="summary"/);
+    assert.match(output, /name="twitter:title" content="Page"/);
+    assert.match(output, /name="twitter:description" content="Description"/);
+    assert.equal(output.includes('twitter:site'), false);
+    const withImage = headPreview({ titleTemplate: 'Page' }, { seoMedia: { preview: { url: '/media/image/file' } } });
+    assert.match(withImage, /name="twitter:card" content="summary_large_image"/);
+});
+
 test('preview includes title templates, website identity, publisher and saved image metadata', () => {
     const output = headPreview({ titleTemplate: '{Seitentitel} – {Website-Name}', websiteName: 'Example',
         websiteAlternateName: 'EX', publisherName: 'Example GmbH', previewAlt: 'Unser Team' },
@@ -239,6 +249,9 @@ test('dialog uses native semantics, visible labels and token-driven responsive s
     const css = await readFile(new URL('../public/assets/css/dashboard.css', import.meta.url), 'utf8');
     assert.match(html, /<dialog[^>]+aria-labelledby="seo-title"/);
     assert.match(html, /label for="seo-description-field"/);
+    assert.equal(html.includes('seo-twitter'), false);
+    assert.equal(validationSource.includes('twitterCard'), false);
+    assert.equal(validationSource.includes('twitterSite'), false);
     assert.equal(html.includes('style="'), false);
     assert.match(css, /height: 100dvh/);
     assert.match(css, /max-width: var\(--dialog-max\)/);

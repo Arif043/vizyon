@@ -32,26 +32,26 @@ try {
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Preserved title'], $csrf);
     $seo = ['description' => ' Eine "Website" & ihre Inhalte ', 'author' => 'Vizyon', 'robots' => 'index, follow',
-        'ogSiteName' => 'Vizyon Website', 'twitterCard' => 'summary', 'twitterSite' => '@vizyon'];
+        'ogSiteName' => 'Vizyon Website'];
     [$status] = authRequest($app, 'POST', '/api/v1/admin/general/seo', $seo);
     authCheck($status === 403, 'SEO updates must require CSRF.');
     [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/general/seo', $seo, $csrf);
     authCheck($status === 200 && $body['data']['defaultTitle'] === 'Preserved title'
-        && count($body['data']['headTags']) === 6, 'SEO saves must preserve website defaults and expose head tags.');
+        && count($body['data']['headTags']) === 4, 'SEO saves must preserve website defaults and expose head tags.');
     $expected = $body['data'];
     $manager->clear();
     authCheck($manager->find(WebsiteSettings::class, 1)->toArray() === $expected, 'SEO must persist through ORM reloading.');
     foreach ([['description' => []], ['description' => null], ['description' => '<script>alert(1)</script>'],
         ['description' => str_repeat('a', 501)], ['author' => "bad\0value"], ['robots' => 'refresh'],
-        ['twitterCard' => 'unsupported'], ['twitterSite' => 'https://example.com'], ['canonical' => 'https://example.com']] as $invalid) {
+        ['googleVerification' => '<meta>'], ['canonical' => 'https://example.com']] as $invalid) {
         [$status] = authRequest($app, 'POST', '/api/v1/admin/general/seo', $invalid, $csrf);
         authCheck($status === 422, 'Invalid metadata must fail before persistence.');
         [, $body] = authRequest($app, 'GET', '/api/v1/general');
         authCheck($body['data'] === $expected, 'Validation errors must preserve existing metadata.');
     }
     $headTags = $expected['headTags'];
-    [$status, $invalid] = authRequest($app, 'POST', '/api/v1/admin/general/seo', ['titleTemplate' => str_repeat('x', 301), 'twitterSite' => 'https://example.com'], $csrf);
-    authCheck($status === 422 && isset($invalid['error']['fields']['titleTemplate'], $invalid['error']['fields']['twitterSite']), 'HTTP validation must expose actionable errors for every invalid field.');
+    [$status, $invalid] = authRequest($app, 'POST', '/api/v1/admin/general/seo', ['titleTemplate' => str_repeat('x', 301), 'googleVerification' => '<meta>'], $csrf);
+    authCheck($status === 422 && isset($invalid['error']['fields']['titleTemplate'], $invalid['error']['fields']['googleVerification']), 'HTTP validation must expose actionable errors for every invalid field.');
     ob_start();
     require dirname(__DIR__) . '/templates/website/seo-head.php';
     $html = ob_get_clean();
