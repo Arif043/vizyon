@@ -38,9 +38,25 @@
         </header>
         <p id="content-readonly" class="cms-notice" hidden>Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.</p>
         <form id="content-form" novalidate>
-            <fieldset id="content-fields"><legend class="sr-only">Seitentitel</legend></fieldset>
-            <button id="content-save" class="button button-primary" type="submit">Entwurf speichern</button>
-            <section class="general-seo content-seo" aria-labelledby="content-seo-title">
+            <section class="content-setting-row" aria-labelledby="content-title-setting-title">
+                <div class="general-field">
+                    <h3 id="content-title-setting-title">Seitentitel</h3>
+                    <p id="content-title-summary" class="general-hint"></p>
+                </div>
+                <button id="content-title-open" class="button button-secondary" type="button" aria-haspopup="dialog" aria-controls="content-title-dialog">Titel bearbeiten</button>
+            </section>
+            <dialog id="content-title-dialog" class="seo-dialog content-settings-dialog" aria-labelledby="content-title-dialog-title" aria-describedby="content-title-description">
+                <header class="seo-header">
+                    <h2 id="content-title-dialog-title">Seitentitel</h2>
+                    <button id="content-title-close" type="button" class="button button-secondary">Schließen</button>
+                </header>
+                <p id="content-title-description" class="general-hint">Leer lassen, um den Website-Standardtitel zu verwenden. Speichern sichert Titel und SEO gemeinsam als Entwurf, ohne Veröffentlichung.</p>
+                <div id="content-title-status"></div>
+                <p id="content-title-readonly" class="cms-notice" hidden>Die Einstellungen können nur angesehen werden.</p>
+                <fieldset id="content-fields"><legend class="sr-only">Seitentitel</legend></fieldset>
+                <button id="content-save" class="button button-primary" type="submit">Entwurf speichern</button>
+            </dialog>
+            <section class="content-setting-row" aria-labelledby="content-seo-title">
                 <div class="general-field">
                     <h3 id="content-seo-title">Seitenspezifisches SEO</h3>
                     <p id="content-seo-summary" class="general-hint"></p>

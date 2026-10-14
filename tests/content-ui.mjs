@@ -151,6 +151,7 @@ test('SEO validation opens the dialog, links its field and leaves retry feedback
     api.request = async () => { throw Object.assign(new Error('Titel prüfen'), { status: 422, fields: { title: 'Zu lang' } }); };
     await browser.save();
     assert.equal(nodes['content-seo-dialog'].open, false);
+    assert.equal(nodes['content-title-dialog'].open, true);
     assert.equal(nodes['content-error'].focused, true);
     browser.data.canEdit = false; browser.form.render(browser.data);
     assert.equal(nodes['content-seo-save'].hidden, true);
@@ -162,5 +163,28 @@ test('content template exposes a named responsive SEO dialog without inline styl
     const template = await readFile(new URL('../templates/dashboard/content.php', import.meta.url), 'utf8');
     assert.match(template, /<dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title"/);
     assert.match(template, /aria-haspopup="dialog" aria-controls="content-seo-dialog"/);
+    assert.match(template, /aria-haspopup="dialog" aria-controls="content-title-dialog"/);
+    assert.equal((template.match(/class="content-setting-row"/g) || []).length, 2);
     assert.doesNotMatch(template, /\sstyle=/);
+});
+
+test('title uses the same dialog behavior as SEO and displays the website fallback', async () => {
+    const { browser, nodes } = fixture(async () => detail());
+    await browser.load('#content/home');
+    assert.match(nodes['content-title-summary'].textContent, /Website-Standardtitel: Default/);
+    nodes['content-title-open'].events.click();
+    assert.equal(nodes['content-title-dialog'].open, true);
+    nodes['content-field-title'].value = 'Neuer Titel'; browser.dirty = true;
+    nodes['content-title-close'].events.click();
+    assert.equal(nodes['content-title-open'].focused, true);
+    nodes['content-title-open'].events.click();
+    assert.equal(nodes['content-field-title'].value, 'Neuer Titel');
+    browser.dialog.setBusy(true); nodes['content-title-close'].events.click();
+    assert.equal(nodes['content-title-dialog'].open, true);
+    browser.dialog.setBusy(false); browser.dialog.open('seo');
+    assert.equal(nodes['content-title-dialog'].open, false);
+    assert.equal(nodes['content-seo-dialog'].open, true);
+    browser.form.render({ ...detail(), titleDefinition: null });
+    assert.equal(nodes['content-title-open'].hidden, true);
+    assert.equal(nodes['content-save'].hidden, true);
 });

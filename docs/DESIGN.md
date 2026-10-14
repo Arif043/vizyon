@@ -19,10 +19,11 @@ Detailansicht mit Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
 verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfsstatus
 und Nur-Lesen-Zustand werden textlich erklärt. Abschnitte ohne implementierten
 Editor sind als Übersicht dargestellt, nicht als scheinbar bedienbare Aktionen.
-Der Seitentitel bleibt direkt bearbeitbar; SEO erscheint wie unter „Allgemein“
-als kompakte Zeile mit Ausfüllstatus und Dialog-Button. Der native SEO-Dialog
-verwendet dieselben responsiven Tokens, erhält ungespeicherte Eingaben beim
-Schließen und sperrt Schließen/Escape während des Speicherns. Lade-, Fehler-
+Seitentitel und SEO erscheinen als einheitliche, vollbreite Einstellungszeilen:
+Überschrift und Zusammenfassung links, sekundärer Dialog-Button rechts, mobil
+mit Umbruch. Abstände und Trennlinien sind identisch. Die nativen Dialoge
+verwenden dieselben responsiven Tokens, erhalten ungespeicherte Eingaben beim
+Schließen und sperren Schließen/Escape während des Speicherns. Lade-, Fehler-
 und Erfolgsmeldungen stehen immer im aktiven Editor. Titel und Seiten-SEO
 werden weiterhin gemeinsam als Metadaten-Entwurf gespeichert.
 

@@ -91,13 +91,16 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
 .content-page-link { display: grid; gap: var(--space-2); min-height: var(--touch-target); padding-block: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); text-decoration: none; }
 .content-page-link:hover { background: var(--color-surface-muted); }
 .content-page-name { color: var(--color-text); font-weight: var(--font-weight-medium); }
-#content-form { max-width: var(--text-max); display: grid; justify-items: start; gap: var(--space-4); }
+#content-form { display: grid; }
 #content-fields, #content-seo-fields { display: grid; width: 100%; gap: var(--space-6); min-width: 0; padding: var(--space-0); margin: var(--space-0); border: none; }
 #content-seo-fields select, #content-seo-fields textarea { width: 100%; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
 #content-seo-fields textarea { resize: vertical; }
 #content-form [aria-invalid="true"] { border-color: var(--color-error); }
-.content-seo { width: 100%; margin-top: var(--space-0); padding-top: var(--space-4); }
-.content-seo-dialog > #content-seo-fields { margin-bottom: var(--space-6); }
+.content-setting-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); padding-block: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
+.content-setting-row .general-field { flex: 1 1 var(--auth-content-max); }
+.content-setting-row .button { flex-shrink: 0; }
+.content-setting-row p { overflow-wrap: anywhere; }
+.content-settings-dialog > #content-fields, .content-seo-dialog > #content-seo-fields { margin-bottom: var(--space-6); }
 .content-draft-hint { margin-top: var(--space-3); }
 .content-sections { margin-top: var(--space-8); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
 .content-section-row { padding-block: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }

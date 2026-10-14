@@ -19,6 +19,10 @@ export class ContentForm {
         this.get('save').hidden = !data.canEdit || !data.titleDefinition;
         this.get('seo-save').hidden = !data.canEdit || Object.keys(data.seoFields).length === 0;
         this.get('seo-readonly').hidden = data.canEdit;
+        this.get('title-readonly').hidden = data.canEdit;
+        this.get('title-open').hidden = !data.titleDefinition;
+        this.get('title-open').textContent = data.canEdit ? 'Titel bearbeiten' : 'Titel ansehen';
+        this.get('seo-open').textContent = data.canEdit ? 'SEO-Einstellungen' : 'SEO ansehen';
         this.summary(data);
         this.access(data.canEdit, false);
     }
@@ -29,6 +33,7 @@ export class ContentForm {
     }
 
     summary(data) {
+        this.get('title-summary').textContent = data.values.title || `Website-Standardtitel: ${data.defaultTitle || 'Nicht festgelegt'}`;
         const fields = Object.keys(data.seoFields);
         const filled = fields.filter(key => (data.values.seo[key] || '').trim() !== '').length;
         this.get('seo-summary').textContent = fields.length ? `${filled} von ${fields.length} SEO-Feldern im gespeicherten Entwurf ausgefüllt.` : 'Keine editierbaren SEO-Textfelder konfiguriert.';
