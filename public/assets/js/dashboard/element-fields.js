@@ -9,6 +9,8 @@ export class ElementFields {
         const caption = elementNode('label', label); caption.htmlFor = id;
         const input = this.input(entry, key, options, id);
         const { hint, error, validate } = this.feedback(input, options);
+        const path = entry.path + (key === 'value' ? entry.kind === 'link' ? '.url' : '' : key === 'file' ? '' : '.' + key);
+        this.editor.controls.set(path, { input, error, validate, label });
         input.addEventListener('blur', validate);
         if (input.type !== 'file') input.addEventListener('input', () => {
             if (!this.editor.canEdit) return;

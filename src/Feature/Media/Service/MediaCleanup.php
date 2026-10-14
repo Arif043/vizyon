@@ -7,6 +7,7 @@ namespace Vizyon\Feature\Media\Service;
 use Vizyon\Feature\General\Model\WebsiteSettings;
 use Vizyon\Feature\Media\Model\Media;
 use Doctrine\ORM\EntityManagerInterface;
+use Vizyon\Feature\Content\Model\PageDraft;
 
 /** Coordinates durable, reference-safe deletion across ORM metadata and private files. */
 final class MediaCleanup
@@ -31,10 +32,11 @@ final class MediaCleanup
 
     private function referenced(Media $media): bool
     {
-        // Extend this policy when pages/sections gain media associations.
         foreach (['favicon', 'seoPreview', 'publisherLogo'] as $field) {
             if ($this->manager->getRepository(WebsiteSettings::class)->count([$field => $media]) > 0) return true;
         }
-        return false;
+        return (int) $this->manager->getRepository(PageDraft::class)->createQueryBuilder('draft')
+            ->select('COUNT(draft.id)')->join('draft.media', 'media')->where('media.id = :id')
+            ->setParameter('id', $media->id())->getQuery()->getSingleScalarResult() > 0;
     }
 }

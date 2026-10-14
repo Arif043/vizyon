@@ -18,13 +18,13 @@ Dialog und verlinken das betroffene Feld; Meldungen bleiben im aktiven Editor.
 Abschnitte sind anklickbar und öffnen `#content/<pageKey>/sections/<sectionKey>`.
 Die Abschnittsansicht erzeugt die Eingabemasken rekursiv nach `order`, mit Labels,
 Hilfetexten und konfigurierten Regeln; siehe [ELEMENT-FORMS.md](ELEMENT-FORMS.md).
-Diese Masken sind aktuell lokale Formularvorschauen ohne Speicherung oder Upload.
+„Abschnitt speichern“ übernimmt Werte und fertig optimierte Medien als
+sprachabhängigen Entwurf in der Datenbank, ohne Veröffentlichung.
 Breadcrumb, Browser-Zurück und direkte Links erhalten die Inhaltssprache.
 Leere oder entfernte Abschnitte zeigen Hinweise und einen Weg zurück zur Seite.
 Die Navigation lädt die bestehenden Seitendetails per Fetch; deren `sections`
-enthalten jetzt auch `elements`-Zusammenfassungen. Es gibt noch keinen eigenen
-Abschnitts-Schreibendpunkt und keinen vorgetäuschten Speicherbutton.
-Dauerhafte Abschnittswerte und die Medienanbindung,
+enthalten `elements`-Zusammenfassungen, rekursive `definitions` und `values`.
+Ein eigener Abschnitts-Schreibendpunkt speichert mit Versions-/Config-Prüfung.
 Beitragseditor, Kommentare und Veröffentlichung sind noch nicht implementiert.
 Gespeicherte Metadaten sind ausschließlich Entwürfe, keine öffentlichen Inhalte.
 
@@ -75,6 +75,7 @@ Die Rechteprüfung erfolgt serverseitig, Schreibzugriffe benötigen CSRF.
 - `GET /api/v1/admin/content`: Seitenübersicht.
 - `GET /api/v1/admin/content/{key}?locale=de-DE`: Seitendetails.
 - `POST /api/v1/admin/content/{key}?locale=de-DE`: Entwurf speichern.
+- `POST /api/v1/admin/content/{key}/sections/{section}?locale=de-DE`: Abschnitt mit Medien speichern.
 
 Der JSON-Schreibvertrag enthält `title`, `seo`, `version` und `schemaHash`.
 Veraltete Entwürfe oder eine geänderte Config ergeben HTTP 409, ungültige Werte

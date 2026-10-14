@@ -114,7 +114,8 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
 .element-group > legend, .element-instance > legend { font-weight: var(--font-weight-medium); padding-inline: var(--space-2); overflow-wrap: anywhere; }
 .element-instances { display: grid; gap: var(--space-4); padding: var(--space-0); margin: var(--space-0); list-style: none; }
 .element-group > .button { justify-self: start; }
-#content-error-fields a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+#content-error-fields a, #content-element-errors a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+#content-element-save { margin-top: var(--space-6); }
 .seo-dialog [aria-invalid="true"] { border-color: var(--color-error); }
 #seo-error-links:empty { display: none; }
 #seo-error-links a { display: inline-flex; align-items: center; min-height: var(--touch-target); }

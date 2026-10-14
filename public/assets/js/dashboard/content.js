@@ -20,7 +20,9 @@ export class ContentBrowser {
         this.root = root; this.api = api; this.restoreLocale = restoreLocale;
         this.dialog = new ContentSeoDialog(root);
         this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
-        this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Lokale Eingaben geändert. Noch nicht gespeichert oder hochgeladen.'; });
+        this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Ungespeicherte Änderungen.'; });
+        this.elements.basePath = api.basePath;
+        this.get('section-form').addEventListener('submit', event => { event.preventDefault(); this.saveSection(); });
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());
         this.get('refresh').addEventListener('click', () => this.load(location.hash, true));
@@ -78,12 +80,13 @@ export class ContentBrowser {
             if (generation !== this.generation) return;
             if (section) {
                 this.view.section(data, section);
-                this.elements.render(data.sections.find(item => item.key === section).definitions || {}, data.canEdit);
+                const selected = data.sections.find(item => item.key === section);
+                this.elements.render(selected.definitions || {}, data.canEdit, selected.values, data.media || []);
             }
             else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else this.view.overview(data);
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${section ? '/sections/' + section : ''}` : '#content';
-            this.data = section ? { locale: data.locale, canEdit: false } : key ? data : null;
+            this.data = section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }
     }
@@ -100,26 +103,28 @@ export class ContentBrowser {
         }
         this.form.access(this.data?.canEdit || false, true);
         this.form.errors();
+        this.elements.access(saving); this.elements.errors();
     }
     finish() {
         this.dialog.setBusy(false);
         this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
         this.form.access(this.data?.canEdit || false, false);
+        this.elements.access(false);
     }
     error(error) {
         this.get('error-message').textContent = error.code === 'content_config_invalid'
             ? 'Die Inhaltskonfiguration ist ungültig oder nicht lesbar. Bitte config/cms.json durch den Website-Entwickler prüfen lassen und erneut versuchen.'
             : error.message;
-        this.form.errors(error.fields);
+        if (this.data?.sectionKey) this.elements.errors(error.fields); else this.form.errors(error.fields);
         this.get('error').hidden = false;
         this.get('retry').hidden = error.status === 422 || error.status === 409 || error.status === 403;
         this.get('reload').hidden = error.status !== 409;
         const paths = Object.keys(error.fields || {});
-        if (paths.length) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
+        if (paths.length && !this.data?.sectionKey) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
         this.get('error').focus();
     }
     async save() {
-        if (this.saving || !this.data?.canEdit) return;
+        if (this.saving || !this.data?.canEdit || this.data.sectionKey) return;
         const payload = this.form.payload(this.data); const generation = this.generation;
         this.saving = true; this.begin(true); this.retry = () => this.save();
         try {
@@ -127,6 +132,24 @@ export class ContentBrowser {
             if (generation !== this.generation) return;
             this.data = data; this.dirty = false; this.form.render(data); this.view.detail(data);
             this.get('success').hidden = false;
+        } catch (error) { if (generation === this.generation) { if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {}); this.error(error); } }
+        finally { this.saving = false; if (generation === this.generation) this.finish(); }
+    }
+    async saveSection() {
+        if (this.saving || !this.data?.canEdit || !this.data.sectionKey) return;
+        const fields = this.elements.validate();
+        if (Object.keys(fields).length) { this.error(Object.assign(new Error('Bitte die markierten Felder korrigieren.'), { status: 422, fields })); return; }
+        let payload;
+        try { payload = this.elements.payload(this.data); } catch (error) { this.error(Object.assign(error, { status: 422 })); return; }
+        const sectionKey = this.data.sectionKey; const generation = this.generation;
+        this.saving = true; this.begin(true); this.retry = () => this.saveSection();
+        try {
+            const page = await this.api.request(`/api/v1/admin/content/${this.data.key}/sections/${sectionKey}?locale=${encodeURIComponent(this.data.locale)}`, payload, {}, 300000);
+            if (generation !== this.generation) return;
+            this.data = { ...page, sectionKey }; this.dirty = false;
+            const section = page.sections.find(item => item.key === sectionKey);
+            this.elements.render(section.definitions, page.canEdit, section.values, page.media || []);
+            this.get('success').hidden = false; this.get('element-status').textContent = 'Abschnitt gespeichert.';
         } catch (error) { if (generation === this.generation) { if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {}); this.error(error); } }
         finally { this.saving = false; if (generation === this.generation) this.finish(); }
     }

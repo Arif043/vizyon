@@ -1,0 +1,50 @@
+import { elementState } from './element-core.js';
+
+/** Hydrates typed database values without manufacturing file inputs or losing stable instance IDs. */
+export function hydrateElements(definitions, values, media = []) {
+    const lookup = new Map(media.map(item => [item.id, item]));
+    return hydrate(definitions, values, lookup);
+}
+function hydrate(definitions, values = {}, media) {
+    const state = elementState(definitions);
+    for (const [key, definition] of Object.entries(definitions)) {
+        const value = values?.[key]; const entry = state[key];
+        if (value === undefined || value === null) continue;
+        if (definition.type === 'container') {
+            entry.instances = (definition.repeatable ? value : [value]).map(instance => ({ id: instance.id, fields: hydrate(definition.elements, instance.elements, media) }));
+        } else if (definition.type === 'image_series') entry.items = value.map(item => ({ id: item.id, file: null, media: media.get(item.mediaId), mediaId: item.mediaId, alt: item.alt || '' }));
+        else if (definition.type === 'image' || definition.type === 'video') { entry.mediaId = value.mediaId; entry.media = media.get(value.mediaId); entry.alt = value.alt || ''; }
+        else if (definition.type === 'link') { entry.value = value.url; entry.label = value.label; }
+        else entry.value = String(value);
+    }
+    return state;
+}
+
+/** Serializes files and scalar values together; no media is uploaded outside the save transaction. */
+export function sectionPayload(definitions, state, page) {
+    const form = new FormData(); const files = [];
+    const elements = encode(definitions, state, files);
+    if (files.length > 20 || files.reduce((size, file) => size + file.size, 0) > 104857600) throw new Error('Maximal 20 Dateien und insgesamt 100 MB pro Speichervorgang erlaubt.');
+    form.append('payload', JSON.stringify({ version: page.values.version, schemaHash: page.schemaHash, elements }));
+    files.forEach((file, index) => form.append(`f${index}`, file));
+    return form;
+}
+function encode(definitions, state, files) {
+    const values = Object.create(null);
+    for (const [key, definition] of Object.entries(definitions)) {
+        const entry = state[key];
+        if (definition.type === 'container') {
+            const instances = entry.instances.map(instance => ({ id: instance.id, elements: encode(definition.elements, instance.fields, files) }));
+            values[key] = definition.repeatable ? instances : instances[0];
+        } else if (definition.type === 'image_series') values[key] = entry.items.map(item => ({ id: item.id, ...image(item, definition, files) }));
+        else if (definition.type === 'image' || definition.type === 'video') values[key] = image(entry, definition, files);
+        else if (definition.type === 'link') values[key] = entry.value || entry.label ? { url: entry.value || '', label: entry.label || '' } : null;
+        else values[key] = entry.value === '' ? null : definition.type === 'number' ? Number(entry.value) : entry.value;
+    }
+    return values;
+}
+function image(entry, definition, files) {
+    if (!entry.file && !entry.mediaId) return null;
+    const source = entry.file ? { upload: `f${files.push(entry.file) - 1}` } : { mediaId: entry.mediaId };
+    return definition.type === 'video' ? source : { ...source, alt: definition.decorative ? '' : entry.alt || '' };
+}

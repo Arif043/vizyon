@@ -11,7 +11,10 @@ export function elementState(definitions, budget = { count: 0 }) {
         const entry = { id: crypto.randomUUID(), value: '', alt: '', file: null, items: [] };
         if (definition.type === 'container') {
             const seeds = definition.repeatable ? definition.initialInstances || [] : ['single'];
-            entry.instances = seeds.map(seed => ({ id: crypto.randomUUID(), seed, fields: elementState(definition.elements, budget) }));
+            entry.instances = seeds.map(seed => {
+                if (++budget.count > 500) throw new Error('Maximal 500 Formularfelder und Instanzen gleichzeitig.');
+                return { id: crypto.randomUUID(), seed, fields: elementState(definition.elements, budget) };
+            });
         }
         result[key] = entry;
     }
@@ -19,7 +22,7 @@ export function elementState(definitions, budget = { count: 0 }) {
 }
 
 export function stateSize(state) {
-    return Object.values(state).reduce((size, entry) => size + 1 + (entry.instances || []).reduce((total, instance) => total + stateSize(instance.fields), 0), 0);
+    return Object.values(state).reduce((size, entry) => size + 1 + (entry.items?.length || 0) + (entry.instances || []).reduce((total, instance) => total + 1 + stateSize(instance.fields), 0), 0);
 }
 
 /** Checks draft scalar values without treating optional empty drafts as published content. */

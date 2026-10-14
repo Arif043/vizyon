@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Content\Controller;
 
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Feature\Content\Service\ContentService;
+use Vizyon\Feature\Content\Service\{ContentService, SectionService};
 use Vizyon\Shared\Http\{ApiException, JsonResponder};
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 
@@ -13,7 +13,18 @@ use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as R
 final class ContentController
 {
     /** Receives identity, application service and response rendering. */
-    public function __construct(private AuthService $auth, private ContentService $content, private JsonResponder $json) {}
+    public function __construct(private AuthService $auth, private ContentService $content, private JsonResponder $json, private SectionService $sections) {}
+    /** Accepts JSON metadata plus bounded multipart files; services own validation and transactions. */
+    public function saveSection(Request $request, Response $response, array $arguments): Response
+    {
+        $actor = $this->auth->requireUser(); $body = $request->getParsedBody();
+        if (is_array($body) && isset($body['payload'])) {
+            if (!is_string($body['payload']) || strlen($body['payload']) > 1048576 || count($body) !== 1) throw new ApiException(422, 'invalid_section', 'Ungültige Abschnittsdaten.');
+            try { $body = json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
+            catch (\JsonException) { throw new ApiException(422, 'invalid_section', 'Die Abschnittsdaten konnten nicht gelesen werden.'); }
+        }
+        return $this->json->respond($response, ['data' => $this->sections->save($actor, $arguments['key'], $arguments['section'], $this->locale($request), $body, $request->getUploadedFiles())]);
+    }
     /** Lists configured content for the selected editing language. */
     public function overview(Request $request, Response $response): Response
     {

@@ -19,4 +19,5 @@ return [
     'cookie_secure' => filter_var(getenv('AUTH_COOKIE_SECURE') ?: 'true', FILTER_VALIDATE_BOOLEAN),
     'media_directory' => getenv('MEDIA_DIRECTORY') ?: $projectDirectory . '/var/media',
     'ffmpeg_binary' => getenv('FFMPEG_BINARY') ?: (is_executable('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : '/usr/bin/ffmpeg'),
+    'ffprobe_binary' => getenv('FFPROBE_BINARY') ?: (is_executable('/opt/homebrew/bin/ffprobe') ? '/opt/homebrew/bin/ffprobe' : '/usr/bin/ffprobe'),
 ];

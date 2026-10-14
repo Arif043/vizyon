@@ -8,7 +8,7 @@
     <div id="content-status">
     <p id="content-loading" class="cms-notice" role="status" hidden>Inhalte werden geladen …</p>
     <div id="content-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
-        <p id="content-error-message"></p><ul id="content-error-fields"></ul>
+        <p id="content-error-message"></p><ul id="content-error-fields"></ul><ul id="content-element-errors"></ul>
         <div class="preferences-actions">
             <button id="content-retry" type="button" class="button button-secondary">Erneut versuchen</button>
             <button id="content-reload" type="button" class="button button-secondary" hidden>Aktuellen Stand laden</button>
@@ -93,12 +93,13 @@
             <h2 id="content-section-title" tabindex="-1"></h2>
             <p id="content-section-context" class="general-hint"></p>
         </header>
-        <p class="cms-notice">Formularvorschau: Eingaben und Dateien bleiben nur in diesem Browser-Tab. Noch keine Speicherung, kein Upload und keine Veröffentlichung.</p>
+        <p class="general-hint">Du bearbeitest einen sprachabhängigen Entwurf. Änderungen werden erst beim Speichern übernommen; die Website wird nicht veröffentlicht.</p>
         <p id="content-element-readonly" class="cms-notice" hidden>Deine Gruppe kann die Formulare ansehen, aber nicht bearbeiten.</p>
         <p id="content-element-status" class="general-hint" role="status"></p>
         <p id="content-section-empty" class="cms-notice" hidden>Dieser Abschnitt enthält noch keine Elemente. Dein Website-Entwickler kann sie in der Config ergänzen. Über die Navigation gelangst du zurück zur Seite.</p>
         <form id="content-section-form" novalidate>
-            <fieldset id="content-element-fields"><legend class="sr-only">Lokale Eingaben für diesen Abschnitt</legend></fieldset>
+            <fieldset id="content-element-fields"><legend class="sr-only">Abschnitt bearbeiten</legend></fieldset>
+            <button id="content-element-save" type="submit" class="button button-primary">Abschnitt speichern</button>
         </form>
     </article>
 </div>

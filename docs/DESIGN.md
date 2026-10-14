@@ -23,8 +23,11 @@ Breadcrumb und Zurücklinks erhalten den Seitenkontext; der Fokus folgt der
 Abschnittsüberschrift. Abschnittselemente erzeugen native Eingabemasken mit
 sichtbaren Labels, Hilfen und Feldfehlern. Rekursive Container verwenden
 beschriftete Feldgruppen; erlaubte Instanzaktionen haben Tastaturbuttons.
-Ein deutlicher Hinweis unterscheidet lokale Formularvorschau von gespeicherten
-Inhalten; Dateiauswahl löst keinen Upload aus. Nur-Lesen-Masken sind deaktiviert.
+Ein Hinweis kennzeichnet Entwürfe ohne Veröffentlichung. „Abschnitt speichern“
+übernimmt Werte und Medien gemeinsam; Dateiauswahl allein löst keinen Upload
+aus. Verarbeitung bleibt transparent hinter dem normalen Speicherstatus.
+Feldfehler und verlinkte Zusammenfassung erhalten alle Eingaben; Konflikte
+bieten bewusstes Neuladen an. Nur-Lesen-Masken sind deaktiviert.
 Seitentitel und SEO erscheinen als einheitliche, vollbreite Einstellungszeilen:
 Überschrift und Zusammenfassung links, sekundärer Dialog-Button rechts, mobil
 mit Umbruch. Abstände und Trennlinien sind identisch. Die nativen Dialoge

@@ -1,19 +1,20 @@
 import { elementNode, elementError } from './element-core.js';
 
-/** Keeps selected files in browser memory; no original or derivative is uploaded by form preview. */
+/** Stages selected files until the atomic section save, retaining saved references separately. */
 export class ElementMedia {
     constructor(editor) { this.editor = editor; }
     render(host, definition, entry) {
         const series = definition.type === 'image_series'; const video = definition.type === 'video';
         const { input, error } = this.editor.fields.field(host, entry, 'file', series ? 'Bilder auswählen' : 'Datei auswählen', {
             type: 'file', multiple: series, accept: video ? 'video/mp4,video/quicktime,video/webm' : 'image/png,image/jpeg,image/webp',
-            help: `${definition.help || ''} ${video ? 'MP4, MOV oder WebM, maximal 100 MB.' : 'PNG, JPEG oder WebP, maximal 20 MB pro Bild.'} Dateien bleiben lokal.` });
+            help: `${definition.help || ''} ${video ? 'MP4, MOV oder WebM, maximal 100 MB.' : 'PNG, JPEG oder WebP, maximal 20 MB pro Bild.'} Übernahme erst beim Speichern.` });
         input.addEventListener('change', () => this.select(definition, entry, input, error));
         if (series) this.series(host, definition, entry);
         else {
-            const selected = elementNode('p', entry.file ? `Lokal ausgewählt: ${entry.file.name}` : 'Noch keine Datei ausgewählt.', 'general-hint');
+            const selected = elementNode('p', entry.file ? `Ausgewählt: ${entry.file.name}` : entry.mediaId ? 'Gespeicherte Datei vorhanden.' : 'Noch keine Datei ausgewählt.', 'general-hint');
             host.append(selected);
-            if (entry.file) host.append(this.editor.button('Dateiauswahl entfernen', () => { entry.file = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
+            this.savedLink(host, entry);
+            if (entry.file || entry.mediaId) host.append(this.editor.button('Datei entfernen', () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
             if (!video && !definition.decorative) this.alt(host, entry);
         }
     }
@@ -28,7 +29,7 @@ export class ElementMedia {
     }
     validate(definition, files, entry) {
         const video = definition.type === 'video';
-        const maximum = definition.type === 'image_series' ? 20 * 1024 * 1024 : definition.validation?.maxBytes ?? (video ? 100 : 20) * 1024 * 1024;
+        const maximum = (video ? 100 : 20) * 1024 * 1024;
         if (files.some(file => file.size < 1 || file.size > maximum)) return `Bitte Dateien mit maximal ${Math.round(maximum / 1024 / 1024)} MB auswählen.`;
         const allowed = video ? ['video/mp4', 'video/quicktime', 'video/webm'] : ['image/png', 'image/jpeg', 'image/webp'];
         if (files.some(file => !allowed.includes(file.type))) return 'Bitte eines der angegebenen Dateiformate auswählen.';
@@ -44,9 +45,14 @@ export class ElementMedia {
         const list = elementNode('ol', '', 'element-instances'); host.append(list);
         entry.items.forEach((item, index) => {
             const row = elementNode('li', '', 'element-instance');
-            row.append(elementNode('p', `${index + 1}. ${item.file.name}`));
+            row.append(elementNode('p', `${index + 1}. ${item.file?.name || 'Gespeichertes Bild'}`)); this.savedLink(row, item);
             if (!definition.decorative) this.alt(row, item);
             row.append(this.editor.actions(entry.items, item, { sortable: true, allowDelete: true })); list.append(row);
         });
+    }
+    savedLink(host, entry) {
+        if (!entry.media?.url || entry.file) return;
+        const link = elementNode('a', 'Gespeicherte Datei öffnen', 'seo-media-link');
+        link.href = (this.editor.basePath || '') + entry.media.url; link.target = '_blank'; link.rel = 'noopener'; host.append(link);
     }
 }

@@ -10,9 +10,10 @@ Darstellung sind feste CMS-Funktionen außerhalb der Config; ihre Werte sind edi
 
 Dieses Dokument legt das Ziel-Format v1 fest. Ein erster Seitenkatalog mit
 Titel-/SEO-Textentwürfen ist implementiert, siehe [CONTENT.md](CONTENT.md).
-Für Abschnittselemente existiert eine rekursive Definitionsprüfung mit lokalen
+Für Abschnittselemente existiert eine rekursive Definitionsprüfung mit
 Eingabemasken für alle acht Typen; siehe [ELEMENT-FORMS.md](ELEMENT-FORMS.md).
-Serverseitige Wertpersistenz, Medienanbindung und Config-Aktivierung fehlen noch.
+Abschnittswerte, Instanzaktionen und Medien werden serverseitig validiert und
+als sprachabhängige Entwürfe gespeichert. Config-Aktivierung und Veröffentlichung fehlen noch.
 Die allgemeine SEO-Maske und ihre API bleiben unabhängig von
 der Config bestehen; siehe [GENERAL-SEO.md](GENERAL-SEO.md).
 

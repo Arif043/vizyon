@@ -25,6 +25,10 @@ final class PageView
             'defaultTitle' => $defaultTitle, 'values' => $draft?->values() ?? ['title' => '', 'seo' => [], 'version' => 0],
             'titleDefinition' => $page['title'] ?? null, 'seoFields' => $fields,
             'additionalSeoFields' => count($fields) !== count($page['seo']['elements'] ?? []),
-            'sections' => array_map(SectionView::summary(...), array_keys($page['sections']), array_values($page['sections']))];
+            'media' => array_map(static fn ($media): array => $media->toArray(), $draft?->media() ?? []),
+            'sections' => array_map(static fn (string $sectionKey, array $section): array => [
+                ...SectionView::summary($sectionKey, $section),
+                'values' => $draft?->sections()[$sectionKey] ?? SectionDefaults::values($section['elements'], $key . '@' . $locale . '.' . $sectionKey),
+            ], array_keys($page['sections']), array_values($page['sections']))];
     }
 }
