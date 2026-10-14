@@ -19,6 +19,10 @@ Dann eine eigene `composer.lock` erstellen und versionieren.
 in `config/website.php` mit Templates unter `templates/website/` angebunden.
 Ohne Seiten ist `/` absichtlich 404. Eigene PHP-Klassen nutzen `Website\`.
 
+`config/cms.json` definiert separat den CMS-Seitenkatalog unter „Inhalt“ und
+ist zunächst leer. Titel-/SEO-Entwürfe werden sprachabhängig in der Datenbank
+gespeichert, aber noch nicht veröffentlicht. Details im Core unter `docs/CONTENT.md`.
+
 `composer assets` veröffentlicht CMS-Assets nach `public/assets/vizyon`.
 `composer migrate` führt Doctrine-Migrationen für die konfigurierte Datenbank
 aus; `composer media:worker` startet den Medienworker. Vor Migrationen Backup

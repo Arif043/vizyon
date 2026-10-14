@@ -1,0 +1,40 @@
+/** Uses text-only DOM construction for config-owned labels and metadata summaries. */
+export class ContentView {
+    constructor(root) { this.root = root; this.pages = []; }
+    get(id) { return this.root.querySelector(`#content-${id}`); }
+    overview(data) {
+        this.pages = data.pages;
+        this.get('overview').hidden = data.pages.length === 0;
+        this.get('empty').hidden = data.pages.length !== 0;
+        this.get('empty-message').textContent = data.configured ? 'Noch keine Seiten in der Inhaltskonfiguration definiert.' : 'Noch keine Inhaltskonfiguration vorhanden. Dein Website-Entwickler kann config/cms.json bereitstellen.';
+        this.filter();
+    }
+    filter() {
+        const term = this.get('search').value.trim().toLocaleLowerCase();
+        const pages = this.pages.filter(page => `${page.label} ${page.path || ''} ${page.title}`.toLocaleLowerCase().includes(term));
+        this.get('pages').replaceChildren();
+        for (const page of pages) {
+            const item = document.createElement('li'); const link = document.createElement('a');
+            link.href = `#content/${page.key}`; link.dataset.contentPage = page.key; link.className = 'content-page-link';
+            const name = document.createElement('span'); name.className = 'content-page-name'; name.textContent = page.label;
+            const info = document.createElement('span'); info.className = 'general-hint';
+            info.textContent = `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte · ${page.hasDraft ? 'Metadaten-Entwurf vorhanden' : 'Noch kein Metadaten-Entwurf'}`;
+            link.append(name, info); item.append(link); this.get('pages').append(item);
+        }
+        this.get('count').textContent = `${pages.length} von ${this.pages.length} Seiten`;
+        this.get('no-results').hidden = pages.length !== 0;
+    }
+    detail(data) {
+        this.get('detail').hidden = false;
+        this.get('current').textContent = this.get('title').textContent = data.label;
+        this.get('path').textContent = data.path || 'Kein Website-Pfad für diese Sprache konfiguriert.';
+        this.get('language').textContent = `Inhaltssprache: ${data.locale} · Entwurfsversion: ${data.values.version}`;
+        this.get('sections').replaceChildren();
+        for (const section of data.sections) {
+            const item = document.createElement('li'); item.className = 'content-section-row';
+            item.textContent = `${section.label} · ${section.elementCount} Elemente`; this.get('sections').append(item);
+        }
+        this.get('sections-empty').hidden = data.sections.length !== 0;
+        this.get('posts').hidden = !data.postsEnabled;
+    }
+}

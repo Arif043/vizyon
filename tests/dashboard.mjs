@@ -8,6 +8,9 @@ const { areas, areaFromHash, renderArea } = await import(`data:text/javascript;b
 test('all five areas have stable deep links and unknown keys fall back safely', () => {
     assert.equal(Object.keys(areas).length, 5);
     for (const key of Object.keys(areas)) assert.equal(areaFromHash(`#${key}`), key);
+    assert.equal(areas.content, 'Inhalt');
+    assert.equal(areaFromHash('#pages'), 'content');
+    assert.equal(areaFromHash('#content/home'), 'content');
     for (const hash of ['', '#missing', '#toString', '#__proto__']) assert.equal(areaFromHash(hash), 'general');
 });
 

@@ -7,6 +7,7 @@ import { SeoSettings } from './seo.js';
 import { SocialProfiles } from './social-profiles.js';
 import { Presentation } from './presentation.js';
 import { ContentLanguage } from './content-language.js';
+import { ContentBrowser } from './content.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -18,6 +19,7 @@ export function startDashboard(root) {
     const seo = new SeoSettings(get('general-settings'), api);
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
     const contentLanguage = new ContentLanguage(get('content-language'), api);
+    const content = new ContentBrowser(get('content-browser'), api, locale => contentLanguage.select(locale));
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
     const loadGeneral = () => general.load();
     let busy = false;
@@ -27,6 +29,7 @@ export function startDashboard(root) {
     function guest() {
         state('dashboard-guest');
         contentLanguage.reset();
+        content.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
         seo.setAccess(false);
@@ -75,6 +78,7 @@ export function startDashboard(root) {
         presentation.setAccess(data.user.admin);
         contentLanguage.load();
         if (areaFromHash(location.hash) === 'general') loadGeneral();
+        if (areaFromHash(location.hash) === 'content') content.load(location.hash);
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
     async function load() {
@@ -85,6 +89,7 @@ export function startDashboard(root) {
         }, load);
     }
     async function logout() {
+        if (!content.allowLeave()) return;
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
@@ -97,17 +102,28 @@ export function startDashboard(root) {
         const link = event.target.closest('a[data-area]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        if (link.dataset.area !== 'content' && !content.allowLeave()) return;
+        if (link.dataset.area !== 'content') content.suspend();
         const hash = `#${link.dataset.area}`;
         if (location.hash !== hash) history.pushState(null, '', hash);
         renderArea(root, areaFromHash(hash), true);
         if (link.dataset.area === 'users' && !get('user-management').hidden) users.load();
         if (link.dataset.area === 'general') loadGeneral();
+        if (link.dataset.area === 'content') content.load(location.hash);
     }, { signal: controller.signal });
     const restoreArea = () => {
+        if (areaFromHash(location.hash) !== 'content' && !content.allowLeave()) {
+            history.replaceState(null, '', content.hash || '#content');
+            renderArea(root, 'content', true); return;
+        }
         renderArea(root, areaFromHash(location.hash), true);
+        if (areaFromHash(location.hash) !== 'content') content.suspend();
         if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
         if (areaFromHash(location.hash) === 'general') loadGeneral();
+        if (areaFromHash(location.hash) === 'content') content.load(location.hash);
     };
+    root.addEventListener('contentlanguagechange', () => { if (areaFromHash(location.hash) === 'content') content.load(location.hash); }, { signal: controller.signal });
+    window.addEventListener('beforeunload', event => { if (content.dirty || content.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
     root.addEventListener('pageleave', () => controller.abort(), { once: true });

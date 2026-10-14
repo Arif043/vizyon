@@ -2,13 +2,16 @@
 
 ## Status und Hauptbereiche
 
-Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Seiten, Statistik,
+Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Inhalt, Statistik,
 Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
-`/admin#general`, `/admin#pages`, `/admin#statistics`, `/admin#users`, `/admin#settings`.
+`/admin#general`, `/admin#content`, `/admin#statistics`, `/admin#users`, `/admin#settings`.
+`#pages` bleibt ein kompatibler Alias. Seitendetails liegen unter `#content/<pageKey>`.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
 Standardtitel/Favicon, allgemeines SEO, Social-Media-Profile, Sprache/Darstellung
-und Benutzerverwaltung sind implementiert; dynamische Inhaltspflege und die
-folgenden Detailseiten sind Zielverhalten.
+und Benutzerverwaltung sind implementiert. „Inhalt“ bietet Seitenübersicht,
+Suche, konfigurierte Titel-/SEO-Textentwürfe und Abschnittsübersicht, siehe
+[CONTENT.md](CONTENT.md). Die folgenden Element-/Container- und Beitragsansichten
+bleiben Zielverhalten, nicht bereits fertige Editoren.
 
 ```text
 Allgemein
@@ -16,7 +19,7 @@ Allgemein
 ├── Social-Media-Profile – fest eingebaut
 ├── Sprache und Darstellung – fest eingebaut
 └── general-Elemente und Container – aus der Config
-Seiten
+Inhalt
 └── Seitendetail [PageNavigation]
     ├── Konfigurierter Seitentitel und seitenspezifisches SEO
     ├── Abschnitte [Tab]
@@ -84,7 +87,7 @@ zusätzlich Gruppenrechte. Editorformat und Veröffentlichungsablauf sind offen.
 Jede Detailansicht hat verständliches Label, Breadcrumb und Zurückaktion.
 Navigieren erhält Tab, Filter, Elterninstanz und ungespeicherte Eingaben oder
 fragt vor ihrem Verlust. Stabile Detail-URLs, Browser-Zurück und direkte Aufrufe
-müssen funktionieren; die konkrete URL-Syntax bleibt vor Implementierung offen.
+müssen funktionieren; URLs für tiefere Elementansichten sind noch offen.
 Fokus folgt der neuen Überschrift; echte Tabs erhalten Tab-Tastaturbedienung.
 
 Laden, Fehler mit Wiederholung, Leer und Erfolg folgen [DESIGN.md](DESIGN.md).

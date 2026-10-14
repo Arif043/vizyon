@@ -45,7 +45,7 @@ check(str_contains($html, 'class="cms-appbar"'), 'CMS navigation must use the ap
 foreach (['cms-sidebar', 'welcome-banner', 'foundation-card', 'cms-footer'] as $decoration) {
     check(!str_contains($html, $decoration), 'CMS must not render decoration: ' . $decoration);
 }
-foreach (['general', 'pages', 'statistics', 'users', 'settings'] as $area) {
+    foreach (['general', 'content', 'statistics', 'users', 'settings'] as $area) {
     check(str_contains($html, 'data-panel="' . $area . '"'), 'Missing CMS area: ' . $area);
 }
 foreach (['/health'] as $path) {

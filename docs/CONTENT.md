@@ -1,0 +1,74 @@
+# Inhalt – Seitenübersicht und Metadaten-Entwürfe
+
+## Implementierter Umfang
+
+`/admin#content` ersetzt den Tab „Seiten“. Alte Links mit `#pages` bleiben
+kompatibel. Die Übersicht liest Seiten aus `config/cms.json`, sortiert nach
+`order` und bietet eine Suche. `#content/<pageKey>` öffnet die Seitendetails
+per Fetch, ohne Dokument-Neuladen.
+
+Bearbeitbar sind ein konfigurierter Seitentitel und direkte Textfelder eines
+SEO-Einzelcontainers. Leere Titel verwenden den Website-Standardtitel.
+Abschnitte werden als Übersicht angezeigt. Element-/Containereditor,
+Beitragseditor, Kommentare und Veröffentlichung sind noch nicht implementiert.
+Gespeicherte Metadaten sind ausschließlich Entwürfe, keine öffentlichen Inhalte.
+
+## Konfiguration
+
+Die mitgelieferte Datei enthält absichtlich keine Beispielseiten. Minimalbeispiel:
+
+```json
+{
+  "schemaVersion": 1,
+  "revision": "website-1",
+  "general": {},
+  "content": {
+    "home": {
+      "label": "Startseite",
+      "order": 0,
+      "path": "/",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": { "maxLength": 200 }
+      },
+      "sections": {}
+    }
+  }
+}
+```
+
+Der Katalog prüft Dateiformat, Seitenpfade, Schlüssel, Reihenfolgen und
+unterstützte Metadaten-Definitionen; maximal 1 MiB und 1.000 Seiten.
+Dies ist noch kein vollständiger rekursiver Schema-/Elementinterpreter.
+Der Zielvertrag steht in [CONFIGURATION.md](CONFIGURATION.md).
+`config/website.php` bleibt die separate Registrierung öffentlicher Routen und
+Templates. Änderungen an `cms.json` veröffentlichen keine Website-Routen.
+
+## Sprachen und Berechtigungen
+
+Eine aktive Website-Sprache unter „Allgemein“ ist vor der Bearbeitung nötig.
+Die Sprachauswahl im Header bestimmt den Bearbeitungskontext; Entwürfe werden
+je Seite und Sprache getrennt in `cms_page_drafts` gespeichert.
+Administratoren und Redakteure dürfen speichern, Moderatoren nur lesen.
+Die Rechteprüfung erfolgt serverseitig, Schreibzugriffe benötigen CSRF.
+
+## API und Konflikte
+
+- `GET /api/v1/admin/content`: Seitenübersicht.
+- `GET /api/v1/admin/content/{key}?locale=de-DE`: Seitendetails.
+- `POST /api/v1/admin/content/{key}?locale=de-DE`: Entwurf speichern.
+
+Der JSON-Schreibvertrag enthält `title`, `seo`, `version` und `schemaHash`.
+Veraltete Entwürfe oder eine geänderte Config ergeben HTTP 409, ungültige Werte
+HTTP 422 mit Feldfehlern. Die Oberfläche erhält Eingaben und bietet bewusstes
+Neuladen an; ungespeicherte Änderungen werden beim Verlassen bestätigt.
+Leere Entwurfswerte sind auch bei später erforderlichen Feldern erlaubt.
+
+## Einrichtung und Tests
+
+Vor dem Einsatz Datenbank sichern und `composer migrate -- --no-interaction`
+ausführen. Die additive Migration erstellt nur die neue Entwurfstabelle.
+`composer test:content` testet die API mit isolierter SQLite-Datenbank;
+`node --test tests/content-ui.mjs` prüft AJAX-Zustände und Entwurfsschutz.

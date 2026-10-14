@@ -8,11 +8,13 @@ versionierten Datei, Werte in der Datenbank.
 Standardtitel, Favicon, allgemeines SEO sowie Social-Media-Profile und Sprache/
 Darstellung sind feste CMS-Funktionen außerhalb der Config; ihre Werte sind editierbar.
 
-Dieses Dokument legt das Ziel-Format v1 fest; der Interpreter ist noch nicht
-implementiert. Die allgemeine SEO-Maske und ihre API bleiben unabhängig von
+Dieses Dokument legt das Ziel-Format v1 fest. Ein erster Seitenkatalog mit
+Titel-/SEO-Textentwürfen ist implementiert, siehe [CONTENT.md](CONTENT.md).
+Der vollständige rekursive Elementinterpreter ist noch nicht implementiert.
+Die allgemeine SEO-Maske und ihre API bleiben unabhängig von
 der Config bestehen; siehe [GENERAL-SEO.md](GENERAL-SEO.md).
 
-Format: JSON. Die spätere aktive Datei heißt `config/cms.json`; Beispiele unter
+Format: JSON. Der Seitenkatalog liest `config/cms.json`; Beispiele unter
 `docs/examples/` werden nicht automatisch geladen. Das [JSON Schema](schema/cms-config.schema.json)
 prüft Definitionen, ersetzt aber keine Semantik- oder Wertvalidierung.
 

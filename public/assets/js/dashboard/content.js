@@ -1,0 +1,104 @@
+import { ContentForm } from './content-form.js';
+import { ContentView } from './content-view.js';
+
+/** Decodes canonical and legacy content links without accepting paths as API identifiers. */
+export function contentKey(hash) {
+    const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79}))?$/.exec(hash);
+    return match?.[1] || '';
+}
+
+/** Owns AJAX page navigation and protects metadata drafts against stale requests and accidental loss. */
+export class ContentBrowser {
+    constructor(root, api, restoreLocale = () => {}) {
+        this.root = root; this.api = api; this.restoreLocale = restoreLocale;
+        this.form = new ContentForm(root); this.view = new ContentView(root);
+        this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
+        this.get('retry').addEventListener('click', () => this.retry());
+        this.get('refresh').addEventListener('click', () => this.load(location.hash, true));
+        this.get('reload').addEventListener('click', () => { if (this.allowLeave()) this.load(location.hash, true); });
+        this.get('search').addEventListener('input', () => this.view.filter());
+        this.get('form').addEventListener('input', () => { this.dirty = true; this.get('success').hidden = true; });
+        this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
+        root.addEventListener('click', event => this.navigate(event));
+    }
+    get(id) { return this.root.querySelector(`#content-${id}`); }
+    allowLeave() {
+        if (this.saving) return false;
+        if (this.dirty && !window.confirm('Ungespeicherte Änderungen verwerfen?')) return false;
+        this.dirty = false; return true;
+    }
+    reset() {
+        ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
+        this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('pages').replaceChildren();
+        this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+    }
+    suspend() {
+        ++this.generation; this.loaded = false;
+        this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
+    }
+    navigate(event) {
+        const link = event.target.closest('a[data-content-page]');
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (!this.allowLeave()) return;
+        history.pushState(null, '', link.getAttribute('href'));
+        this.load(location.hash);
+    }
+    async load(hash = location.hash, force = false) {
+        if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
+        const key = contentKey(hash); const locale = this.api.contentLocale || '';
+        const identity = `${key}@${locale}`;
+        if (this.loaded && this.identity === identity && !force) return;
+        if (this.dirty && !this.allowLeave()) {
+            history.replaceState(null, '', this.hash);
+            if (this.data?.locale) this.restoreLocale(this.data.locale);
+            return;
+        }
+        const generation = ++this.generation;
+        this.begin(false); this.get('breadcrumb').hidden = !key;
+        this.retry = () => this.load(hash, true);
+        try {
+            const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
+            if (generation !== this.generation) return;
+            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}` : '#content'; this.data = key ? data : null;
+            if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
+            else this.view.overview(data);
+        } catch (error) { if (generation === this.generation) this.error(error); }
+        finally { if (generation === this.generation) this.finish(); }
+    }
+    begin(saving) {
+        this.get('error').hidden = this.get('success').hidden = true;
+        this.get('loading').textContent = saving ? 'Entwurf wird gespeichert …' : 'Inhalte werden geladen …';
+        this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true');
+        this.get('retry').hidden = false; this.get('reload').hidden = true;
+        if (!saving) this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+        this.form.access(this.data?.canEdit || false, true);
+        this.form.errors();
+    }
+    finish() {
+        this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
+        this.form.access(this.data?.canEdit || false, false);
+    }
+    error(error) {
+        this.get('error-message').textContent = error.code === 'content_config_invalid'
+            ? 'Die Inhaltskonfiguration ist ungültig oder nicht lesbar. Bitte config/cms.json durch den Website-Entwickler prüfen lassen und erneut versuchen.'
+            : error.message;
+        this.form.errors(error.fields);
+        this.get('error').hidden = false;
+        this.get('retry').hidden = error.status === 422 || error.status === 409 || error.status === 403;
+        this.get('reload').hidden = error.status !== 409;
+        this.get('error').focus();
+    }
+    async save() {
+        if (this.saving || !this.data?.canEdit) return;
+        const payload = this.form.payload(this.data); const generation = this.generation;
+        this.saving = true; this.begin(true); this.retry = () => this.save();
+        try {
+            const data = await this.api.request(`/api/v1/admin/content/${this.data.key}?locale=${encodeURIComponent(this.data.locale)}`, payload);
+            if (generation !== this.generation) return;
+            this.data = data; this.dirty = false; this.form.render(data); this.view.detail(data);
+            this.get('success').hidden = false;
+        } catch (error) { if (generation === this.generation) { if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {}); this.error(error); } }
+        finally { this.saving = false; if (generation === this.generation) this.finish(); }
+    }
+}

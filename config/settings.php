@@ -7,6 +7,7 @@ $projectDirectory ??= dirname(__DIR__);
 return [
     'project_directory' => $projectDirectory,
     'website_config' => $projectDirectory . '/config/website.php',
+    'content_config' => $projectDirectory . '/config/cms.json',
     'website_templates' => $projectDirectory . '/templates',
     'website_origin' => rtrim(getenv('WEBSITE_ORIGIN') ?: '', '/'),
     'routing_directory' => $projectDirectory . '/var/website',

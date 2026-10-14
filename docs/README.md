@@ -13,6 +13,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | MVC, Dienste, Datenhaltung und Verantwortlichkeiten |
 | [CONFIGURATION.md](CONFIGURATION.md) | Deklarative Strukturdefinition und deren Lebenszyklus |
 | [NAVIGATION.md](NAVIGATION.md) | Haupttabs, PageNavigation und redaktionelle Ansichten |
+| [CONTENT.md](CONTENT.md) | Implementierte Seitenübersicht und sprachabhängige Metadaten-Entwürfe |
 | [API.md](API.md) | Vorgeschlagener Vertrag zwischen Frontend und CMS |
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
@@ -33,12 +34,14 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 Die Dokumentation beschreibt das geplante Produkt. Das PHP-/Composer-Grundgerüst
 und Auth-API sind eingerichtet. Auth nutzt Doctrine ORM mit MySQL;
 Standardtitel, Favicon, allgemeiner SEO-Dialog und Medienverarbeitung sind implementiert.
-Die dynamische Strukturinterpretation und die übrigen Inhaltsmodule sind noch nicht implementiert.
+Der Bereich „Inhalt“ bietet eine Config-basierte Seitenübersicht und Metadaten-Entwürfe.
+Der vollständige Element-/Containerinterpreter und die übrigen Inhaltsmodule sind noch nicht implementiert.
 Social-Media-Profile und Sprache/Darstellung sind implementiert und per AJAX editierbar.
 Die gewünschten Module und die konfigurationsgetriebene Arbeitsweise
 sind Anforderungen. Das Ziel-Config-Format v1 ist in CONFIGURATION.md festgelegt;
-Schema/Beispiele sind Dokumentationsartefakte, kein installierter Interpreter.
-Inhaltsrouten, Datenmodelle und Veröffentlichung bleiben Umsetzungsvorschläge.
+Schema/Beispiele beschreiben den vollständigen Zielvertrag; der aktuelle Katalog
+unterstützt nur den in CONTENT.md dokumentierten Ausschnitt. Veröffentlichung
+und die übrigen Inhaltsmodelle bleiben Umsetzungsvorschläge.
 
 Strukturdefinitionen werden ausschließlich als Konfiguration gepflegt.
 `general` enthält globale Elemente; `content` enthält Seiten mit SEO,

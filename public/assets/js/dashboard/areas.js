@@ -1,13 +1,14 @@
 export const areas = {
     general: 'Allgemein',
-    pages: 'Seiten',
+    content: 'Inhalt',
     statistics: 'Statistik',
     users: 'Benutzer und Gruppen',
     settings: 'Einstellungen',
 };
 
 export function areaFromHash(hash) {
-    const key = hash.slice(1);
+    const key = hash.slice(1).split('/')[0];
+    if (key === 'pages') return 'content';
     return Object.hasOwn(areas, key) ? key : 'general';
 }
 

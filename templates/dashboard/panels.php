@@ -2,8 +2,8 @@
 <section data-panel="general" aria-labelledby="area-title">
     <?php require __DIR__ . '/general.php'; ?>
 </section>
-<section data-panel="pages" aria-labelledby="area-title" hidden>
-    <div class="cms-section"><p class="muted">Noch keine Seiten angebunden.</p><a href="#settings" data-area="settings" class="button button-secondary">Zu den Einstellungen</a></div>
+<section data-panel="content" aria-labelledby="area-title" hidden>
+    <?php require __DIR__ . '/content.php'; ?>
 </section>
 <section data-panel="statistics" aria-labelledby="area-title" hidden>
     <p class="muted">Noch keine Statistikquelle eingerichtet.</p>

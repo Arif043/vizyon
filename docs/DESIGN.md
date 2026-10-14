@@ -14,6 +14,12 @@ rote Unterlinie; Seitentitel sind kompakt. Keine Seitenleiste, Werbetexte,
 Hero-Banner, dekorativen Karten, Symbole oder Slogan-Footer. Inhaltsbereiche
 zeigen ausschließlich Funktionen und notwendige Statushinweise.
 
+„Inhalt“ verwendet eine schlichte, durchsuchbare Seitenliste und eine eigene
+Detailansicht mit Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
+verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfsstatus
+und Nur-Lesen-Zustand werden textlich erklärt. Abschnitte ohne implementierten
+Editor sind als Übersicht dargestellt, nicht als scheinbar bedienbare Aktionen.
+
 Diese Datei ist die verbindliche Grundlage für neue Oberflächen. Die folgenden
 Tokens werden bei der Frontend-Implementierung zentral in
 `public/assets/css/theme.css` definiert. Keine Inline-Styles oder individuellen
