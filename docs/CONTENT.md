@@ -16,14 +16,15 @@ Schließen erhält Eingaben und ist während des Speicherns gesperrt. Titel und
 SEO werden weiterhin gemeinsam gespeichert. Fehler öffnen bei Bedarf den
 Dialog und verlinken das betroffene Feld; Meldungen bleiben im aktiven Editor.
 Abschnitte sind anklickbar und öffnen `#content/<pageKey>/sections/<sectionKey>`.
-Die Abschnittsansicht zeigt die direkten Elemente nach `order`, mit Label und
-Typ; Container zusätzlich mit Anzahl ihrer Unterelemente und Wiederholbarkeit.
+Die Abschnittsansicht erzeugt die Eingabemasken rekursiv nach `order`, mit Labels,
+Hilfetexten und konfigurierten Regeln; siehe [ELEMENT-FORMS.md](ELEMENT-FORMS.md).
+Diese Masken sind aktuell lokale Formularvorschauen ohne Speicherung oder Upload.
 Breadcrumb, Browser-Zurück und direkte Links erhalten die Inhaltssprache.
 Leere oder entfernte Abschnitte zeigen Hinweise und einen Weg zurück zur Seite.
 Die Navigation lädt die bestehenden Seitendetails per Fetch; deren `sections`
 enthalten jetzt auch `elements`-Zusammenfassungen. Es gibt noch keinen eigenen
-Abschnitts-Schreibendpunkt und keine Eingaben mit scheinbarer Speicherfunktion.
-Element-/Containereditor,
+Abschnitts-Schreibendpunkt und keinen vorgetäuschten Speicherbutton.
+Dauerhafte Abschnittswerte und die Medienanbindung,
 Beitragseditor, Kommentare und Veröffentlichung sind noch nicht implementiert.
 Gespeicherte Metadaten sind ausschließlich Entwürfe, keine öffentlichen Inhalte.
 

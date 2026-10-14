@@ -20,8 +20,11 @@ verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfssta
 und Nur-Lesen-Zustand werden textlich erklärt. Abschnittszeilen sind als ganze
 Zeile per Link bedienbar und öffnen eine eigene Ansicht mit Elementübersicht.
 Breadcrumb und Zurücklinks erhalten den Seitenkontext; der Fokus folgt der
-Abschnittsüberschrift. Elementeditoren und Containeraktionen werden erst
-angeboten, wenn sie implementiert sind.
+Abschnittsüberschrift. Abschnittselemente erzeugen native Eingabemasken mit
+sichtbaren Labels, Hilfen und Feldfehlern. Rekursive Container verwenden
+beschriftete Feldgruppen; erlaubte Instanzaktionen haben Tastaturbuttons.
+Ein deutlicher Hinweis unterscheidet lokale Formularvorschau von gespeicherten
+Inhalten; Dateiauswahl löst keinen Upload aus. Nur-Lesen-Masken sind deaktiviert.
 Seitentitel und SEO erscheinen als einheitliche, vollbreite Einstellungszeilen:
 Überschrift und Zusammenfassung links, sekundärer Dialog-Button rechts, mobil
 mit Umbruch. Abstände und Trennlinien sind identisch. Die nativen Dialoge

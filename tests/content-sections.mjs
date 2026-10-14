@@ -33,8 +33,7 @@ test('clicking a section navigates via AJAX and back restores page details', asy
     assert.equal(nodes['content-section-title'].textContent, 'Titelbereich');
     assert.equal(nodes['content-section-title'].focused, true);
     assert.equal(nodes['content-page-back'].href, '#content/home');
-    assert.equal(nodes['content-section-elements'].children[0].children[0].textContent, '<script>Überschrift</script>');
-    assert.match(nodes['content-section-elements'].children[1].children[1].textContent, /Container · 3 Elemente · Wiederholbar/);
+    assert.equal(nodes['content-element-fields'].disabled, false);
     location.hash = '#content/home'; await browser.load(location.hash);
     assert.equal(nodes['content-section'].hidden, true); assert.equal(nodes['content-detail'].hidden, false);
     assert.equal(nodes['content-page-back'].hidden, true); assert.equal(calls, 3);

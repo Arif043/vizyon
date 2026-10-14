@@ -46,19 +46,8 @@ export class ContentView {
         this.get('page-back').textContent = data.label;
         this.get('current').textContent = this.get('section-title').textContent = section.label;
         this.get('section-context').textContent = `${data.label} · Inhaltssprache: ${data.locale}`;
-        this.get('section-elements').replaceChildren();
-        for (const element of section.elements) this.element(element);
         this.get('section-empty').hidden = section.elements.length !== 0;
         this.get('section').hidden = false;
         this.get('section-title').focus();
-    }
-    element(element) {
-        const types = { text: 'Text', number: 'Zahl', date: 'Datum', image: 'Bild', video: 'Video', image_series: 'Bilderserie', link: 'Link', container: 'Container' };
-        const item = document.createElement('li'); item.className = 'content-section-row';
-        const label = document.createElement('span'); label.className = 'content-page-name'; label.textContent = element.label;
-        const info = document.createElement('span'); info.className = 'general-hint';
-        info.textContent = types[element.type] || 'Element';
-        if (element.type === 'container') info.textContent += ` · ${element.elementCount} Elemente${element.repeatable ? ' · Wiederholbar' : ''}`;
-        item.append(label, info); this.get('section-elements').append(item);
     }
 }

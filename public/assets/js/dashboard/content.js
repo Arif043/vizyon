@@ -1,6 +1,7 @@
 import { ContentForm } from './content-form.js';
 import { ContentView } from './content-view.js';
 import { ContentSeoDialog } from './content-seo-dialog.js';
+import { ElementForm } from './element-form.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -19,6 +20,7 @@ export class ContentBrowser {
         this.root = root; this.api = api; this.restoreLocale = restoreLocale;
         this.dialog = new ContentSeoDialog(root);
         this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
+        this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Lokale Eingaben geändert. Noch nicht gespeichert oder hochgeladen.'; });
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());
         this.get('refresh').addEventListener('click', () => this.load(location.hash, true));
@@ -32,6 +34,7 @@ export class ContentBrowser {
     allowLeave() {
         if (this.saving) return false;
         if (this.dirty && !window.confirm('Ungespeicherte Änderungen verwerfen?')) return false;
+        if (this.dirty) this.elements.clear();
         this.dirty = false; return true;
     }
     reset() {
@@ -39,7 +42,7 @@ export class ContentBrowser {
         ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
         this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('seo-fields').replaceChildren(); this.get('pages').replaceChildren();
         this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
-        this.get('section-elements').replaceChildren();
+        this.elements.clear();
     }
     suspend() {
         this.dialog.close(true);
@@ -73,7 +76,10 @@ export class ContentBrowser {
         try {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation !== this.generation) return;
-            if (section) this.view.section(data, section);
+            if (section) {
+                this.view.section(data, section);
+                this.elements.render(data.sections.find(item => item.key === section).definitions || {}, data.canEdit);
+            }
             else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else this.view.overview(data);
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${section ? '/sections/' + section : ''}` : '#content';

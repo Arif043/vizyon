@@ -2,11 +2,14 @@ import { readFile } from 'node:fs/promises';
 
 const base = new URL('../../../public/assets/js/dashboard/', import.meta.url);
 const encode = text => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
-let source = await readFile(new URL('content.js', base), 'utf8');
-for (const file of ['content-form.js', 'content-view.js', 'content-seo-dialog.js']) {
-    source = source.replace(`'./${file}'`, JSON.stringify(encode(await readFile(new URL(file, base), 'utf8'))));
+async function inline(file) {
+    let source = await readFile(new URL(file, base), 'utf8');
+    for (const match of [...source.matchAll(/from '\.\/([^']+)'/g)]) source = source.replace(`'./${match[1]}'`, JSON.stringify(await inline(match[1])));
+    return encode(source);
 }
-export const { ContentBrowser, contentKey, contentRoute } = await import(encode(source));
+export const { ContentBrowser, contentKey, contentRoute } = await import(await inline('content.js'));
+export const { ElementForm } = await import(await inline('element-form.js'));
+export const { elementError, linkError, elementState } = await import(await inline('element-core.js'));
 
 export function fixture(request) {
     const nodes = {};
@@ -22,12 +25,12 @@ export function fixture(request) {
         return item;
     }
     const root = node(); root.querySelector = selector => nodes[selector.slice(1)] ??= node();
-    globalThis.document = { createElement: node };
+    globalThis.document = { createElement: tag => { const item = node(); item.tagName = tag.toUpperCase(); return item; } };
     globalThis.location = { hash: '#content' };
     globalThis.window = { confirm: () => true };
     globalThis.history = { pushState(a, b, hash) { location.hash = hash; }, replaceState(a, b, hash) { location.hash = hash; } };
     const api = { contentLocale: 'de-DE', request };
-    return { browser: new ContentBrowser(root, api), nodes, api };
+    return { browser: new ContentBrowser(root, api), nodes, api, root };
 }
 export const definition = { type: 'text', label: 'Titel', order: 0 };
 export const detail = (key = 'home') => ({ key, label: key, path: '/', locale: 'de-DE', values: { title: '', seo: {}, version: 0 },

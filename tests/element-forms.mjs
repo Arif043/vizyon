@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, ElementForm, elementError, linkError, elementState } from './Feature/Content/ui-fixture.mjs';
+
+const definitions = () => ({
+    title: { type: 'text', label: 'Überschrift', order: 0, required: true, validation: { maxLength: 10 } },
+    intro: { type: 'text', label: 'Einleitung', order: 1, multiline: true },
+    choice: { type: 'text', label: 'Auswahl', order: 2, validation: { allowedValues: ['A', 'B'] } },
+    number: { type: 'number', label: 'Anzahl', order: 3, validation: { integer: true, minimum: 0, maximum: 5 } },
+    date: { type: 'date', label: 'Datum', order: 4 },
+    image: { type: 'image', label: 'Bild', order: 5 },
+    video: { type: 'video', label: 'Film', order: 6 },
+    gallery: { type: 'image_series', label: 'Galerie', order: 7, validation: { maxItems: 2 } },
+    link: { type: 'link', label: 'Kontakt', order: 8 },
+    cards: { type: 'container', label: 'Leistungen', instanceLabel: 'Leistung', order: 9,
+        repeatable: true, allowAdd: true, allowDelete: true, sortable: true, maxInstances: 2, initialInstances: ['first'],
+        elements: { text: { type: 'text', label: 'Leistungsname', order: 0 },
+            details: { type: 'container', label: 'Details', order: 1, elements: { text: { type: 'text', label: 'Hinweis', order: 0 } } } } },
+});
+
+function setup(canEdit = true) {
+    const { root, nodes } = fixture(async () => {}); let changes = 0;
+    const editor = new ElementForm(root, () => { changes++; }); editor.render(definitions(), canEdit);
+    return { root, nodes, editor, changes: () => changes };
+}
+const descendants = node => [node, ...node.children.flatMap(descendants)];
+const control = (nodes, entry, key = 'value') => nodes[`element-${entry.id}-${key}`];
+
+test('all element types generate native labeled controls and nested containers', () => {
+    const { editor, nodes } = setup(); const state = editor.state;
+    assert.equal(control(nodes, state.title).tagName, 'INPUT');
+    assert.equal(control(nodes, state.intro).tagName, 'TEXTAREA');
+    assert.equal(control(nodes, state.choice).tagName, 'SELECT');
+    assert.equal(control(nodes, state.choice).children[1].value, 'A');
+    assert.equal(control(nodes, state.number).type, 'number'); assert.equal(control(nodes, state.number).step, '1');
+    assert.equal(control(nodes, state.date).type, 'date');
+    assert.equal(control(nodes, state.image, 'file').type, 'file');
+    assert.match(control(nodes, state.video, 'file').accept, /video\/mp4/);
+    assert.equal(control(nodes, state.gallery, 'file').multiple, true);
+    assert.ok(control(nodes, state.link, 'label'));
+    const nested = state.cards.instances[0].fields.details.instances[0].fields.text;
+    assert.ok(control(nodes, nested));
+    assert.match(control(nodes, state.title).attributes['aria-describedby'], /hint.*error/);
+    assert.ok(descendants(nodes['content-element-fields']).some(node => node.tagName === 'LABEL' && node.htmlFor === control(nodes, state.title).id));
+});
+
+test('blur validation retains local drafts, reports exact errors and clears after correction', () => {
+    const { editor, nodes, changes } = setup(); const input = control(nodes, editor.state.title);
+    input.value = 'Viel zu langer Text'; input.events.input(); input.events.blur();
+    assert.equal(input.attributes['aria-invalid'], 'true');
+    assert.match(nodes[`${input.id}-error`].textContent, /Maximal 10/);
+    input.value = 'Kurz'; input.events.input(); assert.equal(input.attributes['aria-invalid'], undefined);
+    assert.equal(editor.state.title.value, 'Kurz'); assert.equal(changes(), 2);
+    assert.equal(elementError(definitions().number, '0'), '');
+    assert.match(elementError(definitions().number, '1.2'), /ganze/);
+    assert.match(elementError({ type: 'date' }, '2026-02-30'), /gültiges Datum/);
+    assert.equal(elementError({ type: 'date' }, '2028-02-29'), '');
+    for (const url of ['javascript:alert(1)', '//evil.test', '/a/../b', '/%2e%2e/private']) assert.notEqual(linkError({ type: 'link' }, url), '');
+    assert.equal(linkError({ type: 'link' }, '/kontakt'), '');
+});
+
+test('container actions preserve stable IDs and values and obey configured permissions', () => {
+    const { editor, nodes } = setup(); const cards = editor.state.cards;
+    const firstId = cards.instances[0].id; cards.instances[0].fields.text.value = 'Baumpflege';
+    nodes[`element-${cards.id}-add`].events.click();
+    assert.equal(cards.instances.length, 2); assert.equal(nodes[`element-${cards.id}-add`].disabled, true);
+    nodes[`element-${firstId}-down`].events.click();
+    assert.equal(cards.instances[1].id, firstId); assert.equal(cards.instances[1].fields.text.value, 'Baumpflege');
+    editor.definitions.cards.allowDelete = false; editor.definitions.cards.sortable = false; editor.redraw();
+    const buttons = descendants(nodes['content-element-fields']).filter(node => node.tagName === 'BUTTON');
+    assert.equal(buttons.some(button => button.textContent === 'Entfernen' || button.textContent === 'Nach oben'), false);
+});
+
+test('media selection stays local, retains files through redraw and enforces limits', () => {
+    const { editor, nodes } = setup(); const image = editor.state.image;
+    let input = control(nodes, image, 'file');
+    const file = { name: 'bild.png', type: 'image/png', size: 123 };
+    input.files = [file]; input.events.change(); assert.equal(image.file, file);
+    editor.redraw(); assert.equal(image.file, file);
+    input = control(nodes, image, 'file'); input.files = [{ ...file, type: 'image/svg+xml' }]; input.events.change();
+    assert.equal(image.file, file); assert.equal(input.attributes['aria-invalid'], 'true');
+    const gallery = control(nodes, editor.state.gallery, 'file'); gallery.files = [file, file, file]; gallery.events.change();
+    assert.equal(editor.state.gallery.items.length, 0); assert.match(nodes[`${gallery.id}-error`].textContent, /Maximal 2/);
+});
+
+test('readonly masks cannot change state and excessive recursive defaults are bounded', () => {
+    const { editor, nodes, changes } = setup(false);
+    const input = control(nodes, editor.state.title); input.value = 'Verboten'; input.events.input();
+    assert.equal(editor.state.title.value, ''); assert.equal(changes(), 0);
+    assert.equal(nodes['content-element-fields'].disabled, true);
+    assert.equal(nodes['content-element-readonly'].hidden, false);
+    const many = Object.fromEntries(Array.from({ length: 501 }, (_, i) => ['x' + i, { type: 'text' }]));
+    assert.throws(() => elementState(many), /500/);
+    editor.clear(); assert.equal(editor.state, null); assert.equal(nodes['content-element-fields'].children.length, 0);
+});

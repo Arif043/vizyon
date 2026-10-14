@@ -14,6 +14,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [CONFIGURATION.md](CONFIGURATION.md) | Deklarative Strukturdefinition und deren Lebenszyklus |
 | [NAVIGATION.md](NAVIGATION.md) | Haupttabs, PageNavigation und redaktionelle Ansichten |
 | [CONTENT.md](CONTENT.md) | Implementierte Seitenübersicht und sprachabhängige Metadaten-Entwürfe |
+| [ELEMENT-FORMS.md](ELEMENT-FORMS.md) | Rekursive, lokale Eingabemasken für die acht Abschnitts-Elementtypen |
 | [API.md](API.md) | Vorgeschlagener Vertrag zwischen Frontend und CMS |
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |

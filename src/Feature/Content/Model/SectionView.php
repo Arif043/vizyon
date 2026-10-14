@@ -18,6 +18,7 @@ final class SectionView
                 'elementCount' => is_array($element['elements'] ?? null) ? count($element['elements']) : 0,
                 'repeatable' => $element['repeatable'] ?? false];
         }
-        return ['key' => $key, 'label' => $section['label'], 'elementCount' => count($items), 'elements' => $items];
+        return ['key' => $key, 'label' => $section['label'], 'elementCount' => count($items), 'elements' => $items,
+            'definitions' => (object) $elements];
     }
 }

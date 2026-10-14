@@ -93,8 +93,12 @@
             <h2 id="content-section-title" tabindex="-1"></h2>
             <p id="content-section-context" class="general-hint"></p>
         </header>
-        <p class="general-hint">Konfigurierte Elemente dieses Abschnitts. Die Bearbeitung und die Navigation in Container folgen im nächsten Schritt.</p>
+        <p class="cms-notice">Formularvorschau: Eingaben und Dateien bleiben nur in diesem Browser-Tab. Noch keine Speicherung, kein Upload und keine Veröffentlichung.</p>
+        <p id="content-element-readonly" class="cms-notice" hidden>Deine Gruppe kann die Formulare ansehen, aber nicht bearbeiten.</p>
+        <p id="content-element-status" class="general-hint" role="status"></p>
         <p id="content-section-empty" class="cms-notice" hidden>Dieser Abschnitt enthält noch keine Elemente. Dein Website-Entwickler kann sie in der Config ergänzen. Über die Navigation gelangst du zurück zur Seite.</p>
-        <ul id="content-section-elements" class="content-list"></ul>
+        <form id="content-section-form" novalidate>
+            <fieldset id="content-element-fields"><legend class="sr-only">Lokale Eingaben für diesen Abschnitt</legend></fieldset>
+        </form>
     </article>
 </div>
