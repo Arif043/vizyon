@@ -31,10 +31,34 @@ export class ContentView {
         this.get('language').textContent = `Inhaltssprache: ${data.locale}`;
         this.get('sections').replaceChildren();
         for (const section of data.sections) {
-            const item = document.createElement('li'); item.className = 'content-section-row';
-            item.textContent = `${section.label} · ${section.elementCount} Elemente`; this.get('sections').append(item);
+            const item = document.createElement('li'); const link = document.createElement('a');
+            link.className = 'content-page-link'; link.href = `#content/${data.key}/sections/${section.key}`;
+            link.dataset.contentPage = data.key;
+            link.textContent = `${section.label} · ${section.elementCount} Elemente`;
+            item.append(link); this.get('sections').append(item);
         }
         this.get('sections-empty').hidden = data.sections.length !== 0;
         this.get('posts').hidden = !data.postsEnabled;
+    }
+    section(data, key) {
+        const section = data.sections.find(item => item.key === key);
+        if (!section) throw Object.assign(new Error('Dieser Abschnitt ist nicht mehr in der Config enthalten. Bitte zur Seite zurückkehren und einen verfügbaren Abschnitt wählen.'), { status: 404 });
+        this.get('page-back').textContent = data.label;
+        this.get('current').textContent = this.get('section-title').textContent = section.label;
+        this.get('section-context').textContent = `${data.label} · Inhaltssprache: ${data.locale}`;
+        this.get('section-elements').replaceChildren();
+        for (const element of section.elements) this.element(element);
+        this.get('section-empty').hidden = section.elements.length !== 0;
+        this.get('section').hidden = false;
+        this.get('section-title').focus();
+    }
+    element(element) {
+        const types = { text: 'Text', number: 'Zahl', date: 'Datum', image: 'Bild', video: 'Video', image_series: 'Bilderserie', link: 'Link', container: 'Container' };
+        const item = document.createElement('li'); item.className = 'content-section-row';
+        const label = document.createElement('span'); label.className = 'content-page-name'; label.textContent = element.label;
+        const info = document.createElement('span'); info.className = 'general-hint';
+        info.textContent = types[element.type] || 'Element';
+        if (element.type === 'container') info.textContent += ` · ${element.elementCount} Elemente${element.repeatable ? ' · Wiederholbar' : ''}`;
+        item.append(label, info); this.get('section-elements').append(item);
     }
 }

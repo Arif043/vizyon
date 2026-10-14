@@ -17,8 +17,11 @@ zeigen ausschließlich Funktionen und notwendige Statushinweise.
 „Inhalt“ verwendet eine schlichte, durchsuchbare Seitenliste und eine eigene
 Detailansicht mit Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
 verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfsstatus
-und Nur-Lesen-Zustand werden textlich erklärt. Abschnitte ohne implementierten
-Editor sind als Übersicht dargestellt, nicht als scheinbar bedienbare Aktionen.
+und Nur-Lesen-Zustand werden textlich erklärt. Abschnittszeilen sind als ganze
+Zeile per Link bedienbar und öffnen eine eigene Ansicht mit Elementübersicht.
+Breadcrumb und Zurücklinks erhalten den Seitenkontext; der Fokus folgt der
+Abschnittsüberschrift. Elementeditoren und Containeraktionen werden erst
+angeboten, wenn sie implementiert sind.
 Seitentitel und SEO erscheinen als einheitliche, vollbreite Einstellungszeilen:
 Überschrift und Zusammenfassung links, sekundärer Dialog-Button rechts, mobil
 mit Umbruch. Abstände und Trennlinien sind identisch. Die nativen Dialoge

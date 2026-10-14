@@ -15,13 +15,22 @@ Die Felder öffnen sich in responsiven Dialogen wie unter „Allgemein“;
 Schließen erhält Eingaben und ist während des Speicherns gesperrt. Titel und
 SEO werden weiterhin gemeinsam gespeichert. Fehler öffnen bei Bedarf den
 Dialog und verlinken das betroffene Feld; Meldungen bleiben im aktiven Editor.
-Abschnitte werden als Übersicht angezeigt. Element-/Containereditor,
+Abschnitte sind anklickbar und öffnen `#content/<pageKey>/sections/<sectionKey>`.
+Die Abschnittsansicht zeigt die direkten Elemente nach `order`, mit Label und
+Typ; Container zusätzlich mit Anzahl ihrer Unterelemente und Wiederholbarkeit.
+Breadcrumb, Browser-Zurück und direkte Links erhalten die Inhaltssprache.
+Leere oder entfernte Abschnitte zeigen Hinweise und einen Weg zurück zur Seite.
+Die Navigation lädt die bestehenden Seitendetails per Fetch; deren `sections`
+enthalten jetzt auch `elements`-Zusammenfassungen. Es gibt noch keinen eigenen
+Abschnitts-Schreibendpunkt und keine Eingaben mit scheinbarer Speicherfunktion.
+Element-/Containereditor,
 Beitragseditor, Kommentare und Veröffentlichung sind noch nicht implementiert.
 Gespeicherte Metadaten sind ausschließlich Entwürfe, keine öffentlichen Inhalte.
 
 ## Konfiguration
 
-Die mitgelieferte Datei enthält absichtlich keine Beispielseiten. Minimalbeispiel:
+Die lokale `config/cms.json` enthält derzeit eine Testkonfiguration; der
+Website-Starter beginnt weiterhin leer. Minimalbeispiel:
 
 ```json
 {
@@ -77,4 +86,5 @@ Leere Entwurfswerte sind auch bei später erforderlichen Feldern erlaubt.
 Vor dem Einsatz Datenbank sichern und `composer migrate -- --no-interaction`
 ausführen. Die additive Migration erstellt nur die neue Entwurfstabelle.
 `composer test:content` testet die API mit isolierter SQLite-Datenbank;
-`node --test tests/content-ui.mjs` prüft AJAX-Zustände und Entwurfsschutz.
+`node --test tests/content-ui.mjs tests/content-sections.mjs` prüft AJAX-Zustände,
+Abschnittsnavigation und Entwurfsschutz.

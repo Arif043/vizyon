@@ -25,7 +25,6 @@ final class PageView
             'defaultTitle' => $defaultTitle, 'values' => $draft?->values() ?? ['title' => '', 'seo' => [], 'version' => 0],
             'titleDefinition' => $page['title'] ?? null, 'seoFields' => $fields,
             'additionalSeoFields' => count($fields) !== count($page['seo']['elements'] ?? []),
-            'sections' => array_map(static fn (string $key, array $section): array => ['key' => $key,
-                'label' => $section['label'], 'elementCount' => count($section['elements'])], array_keys($page['sections']), array_values($page['sections']))];
+            'sections' => array_map(SectionView::summary(...), array_keys($page['sections']), array_values($page['sections']))];
     }
 }

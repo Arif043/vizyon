@@ -4,8 +4,13 @@ import { ContentSeoDialog } from './content-seo-dialog.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
-    const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79}))?$/.exec(hash);
-    return match?.[1] || '';
+    return contentRoute(hash).key;
+}
+
+/** Keeps page and section identities separate, including legacy page links. */
+export function contentRoute(hash) {
+    const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79})(?:\/sections\/([a-z][a-z0-9_]{0,79}))?)?$/.exec(hash);
+    return { key: match?.[1] || '', section: match?.[2] || '' };
 }
 
 /** Owns AJAX page navigation and protects metadata drafts against stale requests and accidental loss. */
@@ -33,7 +38,8 @@ export class ContentBrowser {
         this.dialog.close(true);
         ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
         this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('seo-fields').replaceChildren(); this.get('pages').replaceChildren();
-        this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+        this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+        this.get('section-elements').replaceChildren();
     }
     suspend() {
         this.dialog.close(true);
@@ -50,8 +56,8 @@ export class ContentBrowser {
     }
     async load(hash = location.hash, force = false) {
         if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
-        const key = contentKey(hash); const locale = this.api.contentLocale || '';
-        const identity = `${key}@${locale}`;
+        const { key, section } = contentRoute(hash); const locale = this.api.contentLocale || '';
+        const identity = `${key}/${section}@${locale}`;
         if (this.loaded && this.identity === identity && !force) return;
         if (this.dirty && !this.allowLeave()) {
             history.replaceState(null, '', this.hash);
@@ -60,13 +66,18 @@ export class ContentBrowser {
         }
         const generation = ++this.generation;
         this.begin(false); this.get('breadcrumb').hidden = !key;
+        this.get('page-back').hidden = this.get('current').hidden = !section;
+        this.get('current').textContent = section ? 'Abschnitt' : '';
+        this.get('page-back').href = `#content/${key}`; this.get('page-back').textContent = 'Zur Seite';
         this.retry = () => this.load(hash, true);
         try {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation !== this.generation) return;
-            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}` : '#content'; this.data = key ? data : null;
-            if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
+            if (section) this.view.section(data, section);
+            else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else this.view.overview(data);
+            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${section ? '/sections/' + section : ''}` : '#content';
+            this.data = section ? { locale: data.locale, canEdit: false } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }
     }
@@ -77,7 +88,10 @@ export class ContentBrowser {
         this.get('loading').textContent = saving ? 'Entwurf wird gespeichert …' : 'Inhalte werden geladen …';
         this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true');
         this.get('retry').hidden = false; this.get('reload').hidden = true;
-        if (!saving) this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+        if (!saving) {
+            this.loaded = false; this.data = null;
+            this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+        }
         this.form.access(this.data?.canEdit || false, true);
         this.form.errors();
     }

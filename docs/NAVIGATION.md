@@ -6,6 +6,9 @@ Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Inhalt, Statistik,
 Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
 `/admin#general`, `/admin#content`, `/admin#statistics`, `/admin#users`, `/admin#settings`.
 `#pages` bleibt ein kompatibler Alias. Seitendetails liegen unter `#content/<pageKey>`.
+Abschnitte öffnen `#content/<pageKey>/sections/<sectionKey>` mit Breadcrumb
+zur Seite und zur Übersicht. Die Ansicht zeigt zunächst die konfigurierten
+Elemente, noch keine Bearbeitungsmaske.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
 Standardtitel/Favicon, allgemeines SEO, Social-Media-Profile, Sprache/Darstellung
 und Benutzerverwaltung sind implementiert. „Inhalt“ bietet Seitenübersicht,
@@ -50,7 +53,8 @@ der feste Website-Standardtitel. Ein `seo`-Container definiert die SEO-Eingaben;
 ohne ihn gibt es keine zusätzliche Seitenseo-Maske.
 
 „Abschnitte“ zeigt `content.<pageKey>.sections`, ebenfalls nach `order`.
-Ein Abschnitt öffnet die aus `elements` generierte Maske. Es gibt keine globale
+Ein Abschnitt öffnet aktuell eine Elementübersicht; die aus `elements`
+generierte Bearbeitungsmaske bleibt Zielverhalten. Es gibt keine globale
 Section-Liste mit implizit geteilten Werten. Seiten-/Abschnittsdefinitionen
 werden nicht im CMS angelegt oder umgebaut, sondern in der Config.
 

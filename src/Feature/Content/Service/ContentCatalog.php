@@ -63,7 +63,13 @@ final class ContentCatalog
     {
         if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'sections'])) throw new \RuntimeException();
         $this->ordered($page['sections']);
-        foreach ($page['sections'] as $section) if (!is_array($section['elements'] ?? null)) throw new \RuntimeException();
+        foreach ($page['sections'] as $section) {
+            if (!is_array($section['elements'] ?? null)) throw new \RuntimeException();
+            $elements = $section['elements']; $this->ordered($elements);
+            foreach ($elements as $element) {
+                if (!in_array($element['type'] ?? null, ['text', 'number', 'date', 'image', 'video', 'image_series', 'link', 'container'], true)) throw new \RuntimeException();
+            }
+        }
         if (isset($page['title'])) ContentText::definition($page['title']);
         if (isset($page['seo'])) {
             if (($page['seo']['type'] ?? null) !== 'container' || ($page['seo']['repeatable'] ?? false)

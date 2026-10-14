@@ -2,7 +2,8 @@
 <div id="content-browser" class="content-browser">
     <nav id="content-breadcrumb" class="content-breadcrumb" aria-label="Inhaltsnavigation" hidden>
         <a href="#content" data-content-page="" class="button button-secondary">Zur Seitenübersicht</a>
-        <span id="content-current" class="sr-only"></span>
+        <a id="content-page-back" href="#content" data-content-page="" class="button button-secondary" hidden>Zur Seite</a>
+        <span id="content-current" class="general-hint" aria-current="page" hidden></span>
     </nav>
     <div id="content-status">
     <p id="content-loading" class="cms-notice" role="status" hidden>Inhalte werden geladen …</p>
@@ -78,7 +79,7 @@
         <p class="general-hint content-draft-hint">Entwürfe werden nicht auf der Website veröffentlicht.</p>
         <section class="content-sections" aria-labelledby="content-sections-title">
             <h3 id="content-sections-title">Abschnitte</h3>
-            <p class="general-hint">Die Abschnitte stammen aus der Config. Ihr Element- und Containereditor ist noch nicht implementiert.</p>
+            <p class="general-hint">Öffne einen Abschnitt, um seine konfigurierten Elemente anzusehen.</p>
             <p id="content-sections-empty" class="muted" hidden>Für diese Seite sind keine Abschnitte konfiguriert.</p>
             <ul id="content-sections" class="content-list"></ul>
         </section>
@@ -86,5 +87,14 @@
             <h3 id="content-posts-title">Beiträge</h3>
             <p class="muted">In der Config freigegeben. Beitragseditor und Kommentare sind noch nicht implementiert.</p>
         </section>
+    </article>
+    <article id="content-section" hidden aria-labelledby="content-section-title">
+        <header class="content-heading">
+            <h2 id="content-section-title" tabindex="-1"></h2>
+            <p id="content-section-context" class="general-hint"></p>
+        </header>
+        <p class="general-hint">Konfigurierte Elemente dieses Abschnitts. Die Bearbeitung und die Navigation in Container folgen im nächsten Schritt.</p>
+        <p id="content-section-empty" class="cms-notice" hidden>Dieser Abschnitt enthält noch keine Elemente. Dein Website-Entwickler kann sie in der Config ergänzen. Über die Navigation gelangst du zurück zur Seite.</p>
+        <ul id="content-section-elements" class="content-list"></ul>
     </article>
 </div>

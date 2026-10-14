@@ -54,6 +54,20 @@ try {
     [, $detail] = authRequest($app, 'GET', '/api/v1/admin/content/services?locale=de-DE');
     authCheck($detail['data']['values']['version'] === 0 && count($detail['data']['sections']) === 1 && $detail['data']['postsEnabled'], 'Details must expose real config and honest draft state.');
     authCheck($manager->getRepository(PageDraft::class)->count([]) === 0, 'Reads must not create drafts.');
+    $sectionConfig = $config;
+    $sectionConfig['content']['services']['sections']['offer']['elements'] = [
+        'cards' => ['type' => 'container', 'label' => 'Leistungen', 'order' => 1, 'repeatable' => true, 'elements' => ['title' => $title]],
+        'intro' => ['type' => 'text', 'label' => 'Einleitung', 'order' => 0],
+    ];
+    $write($sectionConfig);
+    [, $sectionPage] = authRequest($app, 'GET', '/api/v1/admin/content/services?locale=de-DE');
+    $elements = $sectionPage['data']['sections'][0]['elements'];
+    authCheck(array_column($elements, 'key') === ['intro', 'cards'] && $elements[1]['elementCount'] === 1 && $elements[1]['repeatable'], 'Section navigation must expose ordered, typed element summaries.');
+    $sectionConfig['content']['services']['sections']['offer']['elements']['intro']['order'] = 1;
+    $write($sectionConfig);
+    [$status] = authRequest($app, 'GET', '/api/v1/admin/content/services');
+    authCheck($status === 503, 'Ambiguous direct element order must fail explicitly.');
+    $write($config);
     $payload = ['title' => 'Leistungen DE', 'seo' => ['description' => 'Beschreibung DE'], 'version' => 0, 'schemaHash' => $detail['data']['schemaHash']];
     [$status] = authRequest($app, 'POST', '/api/v1/admin/content/services?locale=de-DE', $payload);
     authCheck($status === 403, 'Writes require CSRF.');
