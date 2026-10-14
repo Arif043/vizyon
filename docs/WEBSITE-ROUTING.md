@@ -1,5 +1,16 @@
 # Gemeinsamer Document Root für CMS und Website
 
+Eine lauffähige lokale Starter-Kopie liegt unter [`example/`](../example/README.md).
+Sie demonstriert die Anbindung gespeicherter CMS-Entwürfe, ohne diese im Core
+automatisch öffentlich zu machen.
+
+`WebsiteService` akzeptiert optional einen projektspezifischen Inhaltsprovider
+(`readContent`). Er erhält Seiten-Key und Locale erst nach erfolgreicher
+Routenauflösung. Seine `title`-/`seo`-Werte ergänzen die Head-Erzeugung; weitere
+Werte stehen dem Website-Template zur Verfügung. Ohne Provider bleiben
+CMS-Entwürfe unverändert privat. Ein produktiver Provider muss ausschließlich
+freigegebene Inhalte lesen; die lokale Demo ist ausdrücklich eine Vorschau.
+
 ## Installation und reservierte Pfade
 
 Apache verwendet `public/` als DocumentRoot, nicht den Projektordner. Die

@@ -76,6 +76,7 @@ try {
     authCheck($status === 422, 'Arbitrary existing media cannot be attached.');
     $input['elements']['image'] = ['upload' => 'f0', 'alt' => 'Neuer Garten'];
     [$status, $body] = $send($input, ['f0' => $upload('second.png')], $csrf); authCheck($status === 200, 'Image replacement failed.');
+    authCheck(array_is_list($body['data']['media']), 'Replacing media must return a JSON list, not an object with sparse collection keys.');
     authCheck(!is_file($storage->path($first, 'webp')) && $manager->find(Media::class, $first) === null, 'Replaced media must be removed after commit.');
     $input = $payload($body['data']); $image = $input['elements']['image'];
     $input['elements']['gallery'] = [['id' => 'gallery-one', ...$image]];

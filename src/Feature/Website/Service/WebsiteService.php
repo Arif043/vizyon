@@ -15,9 +15,10 @@ final class WebsiteService
 {
     private ?WebsiteRouter $router = null;
 
-    /** Lazy providers keep an unconfigured website independent of database availability. */
+    /** Lazy providers keep unconfigured sites DB-free; optional content reads follow route resolution. */
     public function __construct(private array $pages, private Closure $createRouter,
-        private Closure $readGeneral, private string $basePath, private string $origin = '')
+        private Closure $readGeneral, private string $basePath, private string $origin = '',
+        private ?Closure $readContent = null)
     {
         if ($origin !== '' && (!preg_match('~\Ahttps?://[^/?#]+\z~', $origin) || filter_var($origin, FILTER_VALIDATE_URL) === false
             || isset(parse_url($origin)['user']) || isset(parse_url($origin)['pass']))) throw new InvalidArgumentException('WEBSITE_ORIGIN must contain only the trusted HTTP(S) origin.');
@@ -58,6 +59,8 @@ final class WebsiteService
     {
         $general = ($this->readGeneral)();
         $page = $this->pages[$match['pageKey']];
+        $content = $this->readContent === null ? [] : ($this->readContent)($match['pageKey'], $match['locale']);
+        $page = array_replace($page, array_intersect_key($content, ['title' => true, 'seo' => true]));
         $alternates = [];
         foreach ($this->router->configuration()['routing']['languages'] as $language) {
             try { $alternates[$language['locale']] = $this->basePath . $this->router->url($match['pageKey'], $language['locale']); }
@@ -66,6 +69,7 @@ final class WebsiteService
         $page['home'] = ($page['paths'][$match['locale']] ?? $page['path'] ?? '') === '/';
         $head = SeoHead::build($general, $page, $match['locale'], $this->basePath . $match['canonicalPath'], $alternates, $this->origin);
         return ['template' => $this->pages[$match['pageKey']]['template'], 'data' => [
+            ...$content,
             'pageKey' => $match['pageKey'], 'locale' => $match['locale'],
             'basePath' => $this->basePath, 'general' => $general,
             ...$head, 'websiteRouter' => $this->router,

@@ -1,0 +1,86 @@
+# Einfache CMS-Beispielwebsite
+
+Kopie von `starter/`, ergänzt um eine schlichte, serverseitig gerenderte Website.
+Startseite, Leistungen, Journal, Kontakt und Impressum stammen aus der kopierten
+`config/cms.json`. Die Seite zeigt gespeicherte Werte, keine erfundenen Testinhalte.
+
+## Starten
+
+```sh
+composer install --working-dir=example
+composer start --working-dir=example
+```
+
+Website: <http://localhost:8889>, CMS: <http://localhost:8889/admin>.
+Der vorhandene MariaDB-Container muss laufen; die CMS-Migrationen müssen angewendet sein.
+`EXAMPLE_PORT=8890 composer start --working-dir=example` wählt einen anderen Port.
+
+Direkt aus `example/` funktioniert auch:
+
+```sh
+php -S localhost:8889 -t public public/router.php
+```
+
+Für diesen Entwicklungsserver lädt der Bootstrap fehlende Umgebungswerte aus
+`example/.env` oder – ohne eigene Datei und ohne gesetzte `DATABASE_URL` – aus
+`../.env`. Bereits exportierte Werte bleiben erhalten. Lokale HTTP-Cookies werden
+automatisch aktiviert; der Website-Origin verwendet den tatsächlichen Server-Port.
+PHP liest die Datei als einfache Schlüssel/Wert-Konfiguration ohne Shell-Ausführung
+oder Variablenexpansion. Bei einem anderen Webserver bleiben exportierte
+Umgebungsvariablen erforderlich. `public/` muss immer der Document Root sein.
+
+Ohne eigene `example/.env` lädt das Startskript die vorhandene `../.env`, sofern
+`DATABASE_URL` nicht bereits gesetzt ist, und verwendet dann auch `../var/media`.
+Damit werden **dieselbe Datenbank, Benutzer und Inhalte wie im bestehenden CMS**
+verwendet. Änderungen in beiden CMS-Oberflächen wirken auf dieselben Daten.
+Es werden weder Inhalte angelegt noch bestehende Werte überschrieben.
+
+Für eine getrennte Installation: `.env.example` nach `.env` kopieren,
+eigene Datenbank und absolutes `MEDIA_DIRECTORY` konfigurieren. Vor Migrationen
+die Werte ausdrücklich in die Shell laden (Composer lädt `.env` nicht automatisch):
+
+```sh
+cd example
+set -a
+. ./.env
+set +a
+composer migrate
+```
+
+Zugangsdaten nie committen. Eigene Medienpfade aus der Root-Konfiguration werden
+beim gemeinsamen Start beibehalten.
+
+## Ausprobieren
+
+1. Im CMS anmelden und unter „Inhalt“ eine Seite und einen Abschnitt öffnen.
+2. Felder ausfüllen und „Abschnitt speichern“ klicken.
+3. Beispielwebsite neu laden: Texte, Zahlen, Datum, Links, Bilder, Videos,
+   Bilderserien und verschachtelte Container erscheinen in gespeicherter Reihenfolge.
+4. Unter „Allgemein“ Standardtitel/Favicon bearbeiten oder weitere Sprachen aktivieren.
+   Einsprachige URLs haben keinen Präfix; mehrsprachige z. B. `/de/leistungen`.
+
+Leere Abschnitte zeigen einen Bearbeitungslink. Inhalte einer Sprache werden nicht
+heimlich in andere Sprachen übernommen. Beiträge/Kommentare sind hier nicht angebunden.
+
+## Bewusste lokale Entwurfsvorschau
+
+Es gibt noch keinen Veröffentlichungsworkflow. `PreviewService` liest daher
+ausdrücklich **Entwürfe** über Doctrine. Ein sichtbarer Hinweis, `no-store`,
+`X-Robots-Tag: noindex, nofollow` und eine Loopback-Zugriffssperre schützen diese
+lokale Demo. Nicht produktiv hinter einem Reverse-Proxy betreiben: Dieser kann
+externe Aufrufe als lokale Verbindungen weiterreichen.
+
+Die Core-Standardkonfiguration veröffentlicht weiterhin keine Entwürfe.
+`config/dependencies.php` registriert den optionalen Inhaltsprovider von
+`WebsiteService`; `src/Feature/Preview/Service/` liest und bereitet Daten vor,
+`templates/website/` rendert ausschließlich escaped HTML. Der Router liest
+seine Sprach-/Präfixregeln weiterhin aus `var/website/routing.json`.
+Der Start initialisiert diese Datei; spätere Sprachänderungen aktualisiert das CMS.
+Sprachen daher im Beispiel-CMS auf Port 8889 ändern; die bestehende Installation
+auf Port 8888 aktualisiert nur ihre eigene Routingdatei. Ein Neustart synchronisiert sie.
+
+## Tests
+
+Nach `composer install --working-dir=example` im Repository-Root
+`composer test:example-website` ausführen. Die Tests verwenden eine temporäre
+SQLite-Datenbank und verändern weder CMS-Inhalte noch die laufende Routingdatei.
