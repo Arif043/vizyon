@@ -149,6 +149,15 @@ den Fokus zum Auslöser zurück und erhalten Entwürfe. Während des Speicherns
 wird Schließen verhindert. SEO hat eigene Lade-/Fehler-/Leer-/Erfolgszustände
 und wird unabhängig vom Hauptformular gespeichert. Eine aufklappbare Vorschau
 zeigt die Head-Tags ausschließlich als Text.
+Die Vorschau umfasst Titel, Meta-Tags und JSON-LD als Startseiten-Beispiel;
+ein zugeordneter Hinweis erklärt Platzhalter, Feldabhängigkeiten und noch nicht
+gespeicherte Bilddateien. Sie führt keine Scripts aus und löst keine Speicherung aus.
+
+Der SEO-Dialog bietet einen Textsprachwähler mit allgemeiner Vorgabe und
+Sprachvarianten. Website-Identität, Titelvorlage und Bildfelder verwenden dieselben
+Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
+„Erweitert“ eingeklappt. Vorhandene Bilder werden über eindeutig beschriftete
+Links geöffnet, neue Dateien erst beim Speichern übernommen.
 
 „Social-Media-Profile“ und „Sprache und Darstellung“ erscheinen wie SEO als
 kompakte Zeilen mit Überschrift, kurzer Beschreibung und sekundärem Button.

@@ -21,6 +21,7 @@ final class DashboardPageController
     {
         return $this->view->render($response, 'dashboard/index', [
             'basePath' => $this->settings['base_path'],
+            'websiteOrigin' => $this->settings['website_origin'],
             'adminPath' => $this->settings['base_path'] . '/admin',
             'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
         ]);

@@ -10,6 +10,7 @@ use Vizyon\Feature\General\Model\SeoSettings;
 use Vizyon\Feature\General\Model\SocialProfiles;
 use Vizyon\Feature\General\Model\PresentationSettings;
 use Vizyon\Feature\General\Service\GeneralService;
+use Vizyon\Feature\General\Service\SeoMediaService;
 use Vizyon\Shared\Http\ApiException;
 use Vizyon\Shared\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -21,7 +22,7 @@ final class GeneralController
 {
     /** Receives application services and JSON rendering. */
     public function __construct(private GeneralService $general, private AuthService $auth,
-        private JsonResponder $json, private array $settings) {}
+        private JsonResponder $json, private array $settings, private SeoMediaService $seoMedia) {}
 
     /** Returns published website defaults for the connected frontend. */
     public function get(Request $request, Response $response): Response
@@ -33,7 +34,14 @@ final class GeneralController
     /** Accepts structured head metadata rather than arbitrary HTML tags. */
     public function saveSeo(Request $request, Response $response): Response
     {
-        $settings = $this->general->saveSeo($this->auth->requireUser(), SeoSettings::fromInput($request->getParsedBody()));
+        $actor = $this->auth->requireUser();
+        $body = $request->getParsedBody();
+        if (is_array($body) && isset($body['seo'])) {
+            try { $input = json_decode($body['seo'], true, 16, JSON_THROW_ON_ERROR); }
+            catch (\Throwable) { throw new ApiException(422, 'invalid_seo', 'Ungültige SEO-Einstellungen.'); }
+            $remove = ['preview' => ($body['removePreview'] ?? '0') === '1', 'logo' => ($body['removeLogo'] ?? '0') === '1'];
+            $settings = $this->seoMedia->save($actor, SeoSettings::fromInput($input), $request->getUploadedFiles(), $remove);
+        } else $settings = $this->general->saveSeo($actor, SeoSettings::fromInput($body));
         return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
     }
 

@@ -57,6 +57,7 @@ try {
     // The real DI/request stack must route even when ORM initialization is forbidden.
     $app = ApplicationFactory::create(dirname(__DIR__));
     $container = $app->getContainer();
+    $container->extend('settings')->setConcrete([...$container->get('settings'), 'website_origin' => 'https://example.com']);
     $container->extend('website.pages')->setConcrete($pages);
     $container->extend(RoutingSnapshotStore::class)->setConcrete($store);
     $databaseCalls = 0;
@@ -77,6 +78,9 @@ try {
         authCheck($response->getStatusCode() === 404, 'Unknown and invalid paths must not need the database.');
     }
     authCheck($databaseCalls === 0, 'Routing and redirects must make zero ORM calls.');
+    $response = $app->handle($requestFactory->createServerRequest('GET', $prefix . '/sitemap.xml'));
+    authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), 'https://example.com' . $prefix . '/en/services')
+        && $databaseCalls === 0, 'Sitemap must list canonical language routes without initializing Doctrine.');
     foreach (['{broken', json_encode([...$payload, 'version' => 2]), json_encode([...$payload, 'content' => 'forbidden'])] as $broken) {
         file_put_contents($store->file(), $broken);
         try { $store->read(); throw new RuntimeException('Corrupt routing accepted.'); }

@@ -18,7 +18,7 @@ return static function (Container $container): void {
         $basePath = $container->get('settings')['base_path'];
         return new WebsiteService($container->get('website.pages'),
             fn (array $pages) => $container->get(WebsiteRouterFactory::class)->create($pages),
-            fn () => $container->get(GeneralService::class)->get()->toArray($basePath), $basePath);
+            fn () => $container->get(GeneralService::class)->get()->toArray($basePath), $basePath, $container->get('settings')['website_origin']);
     });
     $container->addShared(WebsiteController::class)->addArguments([WebsiteService::class, PhpRenderer::class, 'settings']);
 };

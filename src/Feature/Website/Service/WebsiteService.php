@@ -6,6 +6,7 @@ namespace Vizyon\Feature\Website\Service;
 
 use Vizyon\Feature\Localization\Model\WebsitePath;
 use Vizyon\Feature\Localization\Service\WebsiteRouter;
+use Vizyon\Feature\General\Model\SeoHead;
 use Closure;
 use InvalidArgumentException;
 
@@ -16,8 +17,10 @@ final class WebsiteService
 
     /** Lazy providers keep an unconfigured website independent of database availability. */
     public function __construct(private array $pages, private Closure $createRouter,
-        private Closure $readGeneral, private string $basePath)
+        private Closure $readGeneral, private string $basePath, private string $origin = '')
     {
+        if ($origin !== '' && (!preg_match('~\Ahttps?://[^/?#]+\z~', $origin) || filter_var($origin, FILTER_VALIDATE_URL) === false
+            || isset(parse_url($origin)['user']) || isset(parse_url($origin)['pass']))) throw new InvalidArgumentException('WEBSITE_ORIGIN must contain only the trusted HTTP(S) origin.');
         foreach ($pages as $page) {
             if (!is_string($page['template'] ?? null)
                 || !preg_match('~\Awebsite/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\z~', $page['template'])) {
@@ -35,14 +38,37 @@ final class WebsiteService
         catch (InvalidArgumentException) { return null; }
     }
 
+    /** Lists only published canonical URLs from the local routing snapshot, without database reads. */
+    public function sitemap(): array
+    {
+        if ($this->pages === [] || $this->origin === '') return [];
+        $router = ($this->createRouter)($this->pages);
+        $urls = [];
+        foreach (array_keys($this->pages) as $pageKey) {
+            foreach ($router->configuration()['routing']['languages'] as $language) {
+                try { $urls[] = $this->origin . $this->basePath . $router->url($pageKey, $language['locale']); }
+                catch (InvalidArgumentException) { /* Unpublished language variants are omitted. */ }
+            }
+        }
+        return array_values(array_unique($urls));
+    }
+
     /** Supplies only the selected public page and general website settings to its template. */
     public function page(array $match): array
     {
         $general = ($this->readGeneral)();
+        $page = $this->pages[$match['pageKey']];
+        $alternates = [];
+        foreach ($this->router->configuration()['routing']['languages'] as $language) {
+            try { $alternates[$language['locale']] = $this->basePath . $this->router->url($match['pageKey'], $language['locale']); }
+            catch (InvalidArgumentException) { /* Missing translations never receive alternate links. */ }
+        }
+        $page['home'] = ($page['paths'][$match['locale']] ?? $page['path'] ?? '') === '/';
+        $head = SeoHead::build($general, $page, $match['locale'], $this->basePath . $match['canonicalPath'], $alternates, $this->origin);
         return ['template' => $this->pages[$match['pageKey']]['template'], 'data' => [
             'pageKey' => $match['pageKey'], 'locale' => $match['locale'],
             'basePath' => $this->basePath, 'general' => $general,
-            'headTags' => $general['headTags'], 'websiteRouter' => $this->router,
+            ...$head, 'websiteRouter' => $this->router,
             'routingSettings' => $this->router->configuration(),
         ]];
     }

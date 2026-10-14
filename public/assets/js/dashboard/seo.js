@@ -1,16 +1,11 @@
+import { headPreview, previewNotes } from './seo-preview.js';
+export { headPreview } from './seo-preview.js';
+
 const fields = { description: 'seo-description-field', author: 'seo-author', robots: 'seo-robots',
-    ogSiteName: 'seo-site-name', twitterCard: 'seo-twitter-card', twitterSite: 'seo-twitter-site' };
-const tags = { description: ['name', 'description'], author: ['name', 'author'], robots: ['name', 'robots'],
-    ogSiteName: ['property', 'og:site_name'], twitterCard: ['name', 'twitter:card'], twitterSite: ['name', 'twitter:site'] };
-
-/** A text-only preview: user content never enters innerHTML. */
-export function headPreview(values) {
-    const escape = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;',
-        '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
-    return Object.entries(tags).filter(([key]) => values[key]?.trim()).map(([key, [attribute, name]]) =>
-        `<meta ${attribute}="${name}" content="${escape(values[key].trim().replace(/[\r\n\t]+/g, ' '))}">`).join('\n');
-}
-
+    ogSiteName: 'seo-site-name', twitterCard: 'seo-twitter-card', twitterSite: 'seo-twitter-site',
+    titleTemplate: 'seo-title-template', websiteName: 'seo-website-name', websiteAlternateName: 'seo-website-alternate-name',
+    publisherName: 'seo-publisher-name', previewAlt: 'seo-preview-alt', googleVerification: 'seo-google-verification' };
+const localized = ['description', 'titleTemplate', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
 /** Independent AJAX editor; closing retains drafts until the dashboard is left. */
 export class SeoSettings {
     constructor(root, api) {
@@ -19,6 +14,10 @@ export class SeoSettings {
         this.admin = false;
         this.busy = false;
         this.loaded = false;
+        this.common = {};
+        this.translations = {};
+        this.locale = '';
+        this.context = {};
         this.saving = false;
         this.retry = () => this.load();
         this.get('seo-open').addEventListener('click', () => this.open());
@@ -28,6 +27,15 @@ export class SeoSettings {
         this.get('seo-form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('seo-form').addEventListener('input', () => this.preview());
         this.get('seo-retry').addEventListener('click', () => this.retry());
+        this.get('seo-locale').addEventListener('change', () => {
+            this.values();
+            this.locale = this.get('seo-locale').value;
+            this.renderFields();
+        });
+        for (const slot of ['preview', 'logo']) {
+            this.get(`seo-${slot}`).addEventListener('change', () => { this.get(`seo-remove-${slot}`).checked = false; this.preview(); });
+            this.get(`seo-remove-${slot}`).addEventListener('change', () => { this.get(`seo-${slot}`).value = ''; this.preview(); });
+        }
     }
 
     get(id) { return this.root.querySelector(`#${id}`); }
@@ -52,19 +60,67 @@ export class SeoSettings {
     }
 
     values() {
-        return Object.fromEntries(Object.entries(fields).map(([key, id]) => [key, this.get(id).value]));
+        for (const [key, id] of Object.entries(fields)) {
+            if (this.locale && localized.includes(key)) {
+                (this.translations[this.locale] ??= {})[key] = this.get(id).value;
+            } else this.common[key] = this.get(id).value;
+        }
+        return { ...this.common, translations: this.translations };
     }
 
     render(values = {}) {
-        Object.entries(fields).forEach(([key, id]) => { this.get(id).value = values[key] ?? ''; });
+        this.common = Object.fromEntries(Object.keys(fields).map(key => [key, values[key] ?? '']));
+        this.translations = structuredClone(Object.fromEntries(Object.entries(values.translations || {})));
+        this.renderFields();
         this.get('seo-form').hidden = false;
+    }
+
+    renderFields() {
+        Object.entries(fields).forEach(([key, id]) => {
+            this.get(id).value = this.locale && localized.includes(key) ? this.translations[this.locale]?.[key] ?? '' : this.common[key] ?? '';
+        });
         this.preview();
     }
 
+    configure(data) {
+        this.context = { ...data, origin: this.root.dataset?.websiteOrigin || '' };
+        const select = this.get('seo-locale');
+        const languages = [...new Set([...(data.presentation?.languages || []), ...Object.keys(data.seo?.translations || {})])];
+        select.replaceChildren(...['', ...languages].map(locale => {
+            const option = document.createElement('option');
+            option.value = locale;
+            option.textContent = locale || 'Allgemeine Vorgabe';
+            return option;
+        }));
+        select.value = this.locale;
+        for (const slot of ['preview', 'logo']) {
+            const url = data.seoMedia?.[slot]?.url;
+            this.get(`seo-${slot}-current`).hidden = !url;
+            this.get(`seo-${slot}-current`).href = url || '';
+            this.get(`seo-${slot}-empty`).hidden = Boolean(url);
+        }
+    }
+
     preview() {
-        const preview = headPreview(this.values());
-        this.get('seo-empty').hidden = Boolean(preview);
-        this.get('seo-tags').textContent = preview || 'Keine zusätzlichen Meta-Tags.';
+        const values = this.values();
+        const translated = Object.fromEntries(Object.entries(this.translations[this.locale] || {}).filter(([, value]) => value.trim()));
+        const effective = { ...values, ...translated };
+        const context = this.previewContext();
+        const preview = headPreview(effective, context);
+        this.get('seo-empty').hidden = Object.entries(values).some(([key, value]) => key !== 'translations' && Boolean(value?.trim()));
+        this.get('seo-tags').textContent = preview || 'Keine zusätzlichen Head-Tags.';
+        this.get('seo-preview-notes').textContent = previewNotes(effective, context);
+    }
+
+    previewContext() {
+        const context = { ...this.context, locale: this.locale || this.context.presentation?.language, seoMedia: { ...this.context.seoMedia } };
+        for (const slot of ['preview', 'logo']) {
+            if (this.get(`seo-${slot}`).files?.[0] || this.get(`seo-remove-${slot}`).checked) {
+                context.seoMedia[slot] = null;
+                context.pendingMedia = true;
+            }
+        }
+        return context;
     }
 
     async run(operation, retry, saving = false) {
@@ -99,7 +155,9 @@ export class SeoSettings {
 
     async load() {
         await this.run(async () => {
-            this.render((await this.api.request('/api/v1/general')).seo);
+            const data = await this.api.request('/api/v1/general');
+            this.configure(data);
+            this.render(data.seo);
             this.loaded = true;
         }, () => this.load());
     }
@@ -107,9 +165,29 @@ export class SeoSettings {
     async save() {
         if (!this.admin || this.busy || !this.get('seo-form').reportValidity()) return;
         await this.run(async () => {
-            const data = await this.api.request('/api/v1/admin/general/seo', this.values());
+            const data = await this.api.request('/api/v1/admin/general/seo', this.payload(), {}, 120000);
+            this.configure(data);
             this.render(data.seo);
+            for (const slot of ['preview', 'logo']) {
+                this.get(`seo-${slot}`).value = '';
+                this.get(`seo-remove-${slot}`).checked = false;
+            }
+            this.preview();
             this.get('seo-success').hidden = false;
         }, () => this.save(), true);
+    }
+
+    payload() {
+        const values = this.values();
+        const changed = ['preview', 'logo'].some(slot => this.get(`seo-${slot}`).files?.[0] || this.get(`seo-remove-${slot}`).checked);
+        if (!changed) return values;
+        const body = new FormData();
+        body.set('seo', JSON.stringify(values));
+        for (const slot of ['preview', 'logo']) {
+            const file = this.get(`seo-${slot}`).files?.[0];
+            if (file) body.set(slot, file);
+            body.set(slot === 'preview' ? 'removePreview' : 'removeLogo', this.get(`seo-remove-${slot}`).checked ? '1' : '0');
+        }
+        return body;
     }
 }

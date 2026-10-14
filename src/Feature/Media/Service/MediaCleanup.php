@@ -32,6 +32,9 @@ final class MediaCleanup
     private function referenced(Media $media): bool
     {
         // Extend this policy when pages/sections gain media associations.
-        return $this->manager->getRepository(WebsiteSettings::class)->count(['favicon' => $media]) > 0;
+        foreach (['favicon', 'seoPreview', 'publisherLogo'] as $field) {
+            if ($this->manager->getRepository(WebsiteSettings::class)->count([$field => $media]) > 0) return true;
+        }
+        return false;
     }
 }

@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-<div id="general-settings" class="general-settings">
+<div id="general-settings" class="general-settings" data-website-origin="<?= $escape($websiteOrigin ?? '') ?>">
     <p id="general-loading" class="cms-notice" role="status">Einstellungen werden geladen …</p>
     <div id="general-error" class="cms-notice cms-error" role="alert" hidden>
         <p id="general-error-message"></p>

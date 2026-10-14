@@ -34,6 +34,7 @@
         "test:users": "php tests/users.php",
         "test:general-media": "php tests/general-media.php",
         "test:seo": "php tests/seo.php",
+        "test:seo-extensions": "php tests/seo-extensions.php",
         "test:general-preferences": "php tests/general-preferences.php",
         "test:website-routing": "php tests/website-routing.php",
         "test:website-http": "php tests/website-http.php",

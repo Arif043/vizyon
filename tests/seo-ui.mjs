@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../public/assets/js/dashboard/seo.js', import.meta.url), 'utf8');
-const { SeoSettings, headPreview } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const previewSource = await readFile(new URL('../public/assets/js/dashboard/seo-preview.js', import.meta.url), 'utf8');
+const previewUrl = `data:text/javascript;base64,${Buffer.from(previewSource).toString('base64')}`;
+const { SeoSettings, headPreview } = await import(`data:text/javascript;base64,${Buffer.from(source.replaceAll("'./seo-preview.js'", JSON.stringify(previewUrl))).toString('base64')}`);
+const { previewNotes } = await import(previewUrl);
+globalThis.document = { createElement: () => ({ value: '', textContent: '' }) };
 
 function fixture(api) {
     const nodes = {};
@@ -11,6 +15,7 @@ function fixture(api) {
         return nodes[selector.slice(1)] ??= { hidden: true, value: '', open: false, events: {}, attributes: {},
             addEventListener(name, listener) { this.events[name] = listener; }, focus() { this.focused = true; },
             setAttribute(name, value) { this.attributes[name] = value; }, reportValidity() { return true; },
+            replaceChildren(...children) { this.children = children; },
             showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); } };
     } };
     return { seo: new SeoSettings(root, api), nodes };
@@ -91,6 +96,77 @@ test('head preview is escaped text with proper name/property attributes', () => 
     assert.match(output, /property="og:site_name"/);
     assert.equal(headPreview({}), '');
     assert.equal(source.includes('innerHTML ='), false);
+});
+
+test('preview includes title templates, website identity, publisher and saved image metadata', () => {
+    const output = headPreview({ titleTemplate: '{Seitentitel} – {Website-Name}', websiteName: 'Example',
+        websiteAlternateName: 'EX', publisherName: 'Example GmbH', previewAlt: 'Unser Team' },
+    { defaultTitle: 'Startseite', origin: 'https://example.com', seoMedia: { preview: { url: '/media/preview/file' }, logo: { url: '/media/logo/file' } } });
+    assert.match(output, /<title>Startseite – Example<\/title>/);
+    assert.match(output, /"@type": "WebSite"/);
+    assert.match(output, /"alternateName": "EX"/);
+    assert.match(output, /"@type": "Organization"/);
+    assert.match(output, /"logo": "https:\/\/example.com\/media\/logo\/file"/);
+    assert.match(output, /property="og:image" content="https:\/\/example.com\/media\/preview\/file"/);
+    assert.match(output, /property="og:image:alt" content="Unser Team"/);
+    assert.match(output, /name="twitter:image:alt"/);
+});
+
+test('JSON-LD preview escapes script closings and explains missing dependent values', () => {
+    const output = headPreview({ websiteName: '</script><script>alert(1)</script>' });
+    assert.equal(output.includes('</script><script>'), false);
+    assert.match(output, /\\u003C\/script\\u003E/);
+    assert.match(previewNotes({ websiteAlternateName: 'EX', previewAlt: 'Team' }, {}), /WEBSITE_ORIGIN/);
+    assert.match(previewNotes({ websiteAlternateName: 'EX', previewAlt: 'Team' }, {}), /Kurzname benötigt/);
+    assert.match(previewNotes({ websiteAlternateName: 'EX', previewAlt: 'Team' }, {}), /gespeicherten Vorschaubild/);
+});
+
+test('unsaved replacement and removal do not preview stale images; translated drafts update output', () => {
+    const { seo, nodes } = fixture({});
+    seo.configure({ seoMedia: { preview: { url: '/media/old/file' } } });
+    seo.render({ description: 'General', translations: { 'en-GB': { description: 'English' } } });
+    assert.match(nodes['seo-tags'].textContent, /og:image/);
+    nodes['seo-remove-preview'].checked = true;
+    nodes['seo-remove-preview'].events.change();
+    assert.equal(nodes['seo-tags'].textContent.includes('og:image'), false);
+    nodes['seo-locale'].value = 'en-GB';
+    nodes['seo-locale'].events.change();
+    assert.match(nodes['seo-tags'].textContent, /content="English"/);
+    assert.match(nodes['seo-preview-notes'].textContent, /Speichern eine URL/);
+});
+
+test('locale switching retains translated drafts, general fallbacks and global publisher fields', () => {
+    const { seo, nodes } = fixture({});
+    seo.render({ description: 'Deutsch', publisherName: 'Publisher', translations: { 'en-GB': { description: 'English' } } });
+    nodes['seo-locale'].value = 'en-GB';
+    nodes['seo-locale'].events.change();
+    assert.equal(nodes['seo-description-field'].value, 'English');
+    nodes['seo-description-field'].value = 'English draft';
+    nodes['seo-locale'].value = '';
+    nodes['seo-locale'].events.change();
+    assert.equal(nodes['seo-description-field'].value, 'Deutsch');
+    assert.equal(seo.values().translations['en-GB'].description, 'English draft');
+    assert.equal(nodes['seo-publisher-name'].value, 'Publisher');
+});
+
+test('media mutations use multipart with JSON metadata and independent removal flags', () => {
+    const { seo, nodes } = fixture({});
+    seo.render({ description: 'Draft' });
+    nodes['seo-remove-preview'].checked = true;
+    const body = seo.payload();
+    assert.ok(body instanceof FormData);
+    assert.equal(JSON.parse(body.get('seo')).description, 'Draft');
+    assert.equal(body.get('removePreview'), '1');
+    assert.equal(body.get('removeLogo'), '0');
+});
+
+test('empty PHP translation arrays become keyed objects before adding a locale', () => {
+    const { seo, nodes } = fixture({});
+    seo.render({ description: 'General', translations: [] });
+    nodes['seo-locale'].value = 'en-GB';
+    nodes['seo-locale'].events.change();
+    nodes['seo-description-field'].value = 'English';
+    assert.equal(JSON.parse(JSON.stringify(seo.payload())).translations['en-GB'].description, 'English');
 });
 
 test('dialog uses native semantics, visible labels and token-driven responsive styling', async () => {

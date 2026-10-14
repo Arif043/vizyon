@@ -25,6 +25,21 @@ final class WebsiteSettings
     private ?array $socialProfiles = null;
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $presentation = null;
+    #[ORM\ManyToOne(targetEntity: Media::class)]
+    #[ORM\JoinColumn(name: 'seo_preview_id', nullable: true)]
+    private ?Media $seoPreview = null;
+    #[ORM\ManyToOne(targetEntity: Media::class)]
+    #[ORM\JoinColumn(name: 'publisher_logo_id', nullable: true)]
+    private ?Media $publisherLogo = null;
+
+    /** Returns owned SEO images for safe replacement. */
+    public function seoMedia(string $slot): ?Media { return $slot === 'preview' ? $this->seoPreview : $this->publisherLogo; }
+    /** Assigns already optimized media; callers coordinate cleanup after commit. */
+    public function setSeoMedia(string $slot, ?Media $media): void
+    {
+        if ($slot === 'preview') $this->seoPreview = $media;
+        else $this->publisherLogo = $media;
+    }
 
     /** Replaces only ordered social profiles. */
     public function setSocialProfiles(SocialProfiles $profiles): void { $this->socialProfiles = $profiles->values; }
@@ -57,6 +72,7 @@ final class WebsiteSettings
     {
         return ['defaultTitle' => $this->defaultTitle, 'favicon' => $this->favicon?->toArray($basePath),
             'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags(),
+            'seoMedia' => ['preview' => $this->seoPreview?->toArray($basePath), 'logo' => $this->publisherLogo?->toArray($basePath)],
             'socialProfiles' => $this->socialProfiles(), 'presentation' => $this->presentation(),
             'routing' => WebsiteLanguages::policy($this->presentation())];
     }

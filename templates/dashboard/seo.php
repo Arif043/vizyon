@@ -16,6 +16,7 @@
         <p id="seo-empty" class="general-hint">Noch keine SEO-Tags festgelegt. Fülle die gewünschten Felder aus und speichere sie. Leere Felder erzeugen keinen Tag.</p>
         <fieldset id="seo-fields">
             <legend class="sr-only">Websiteweite Meta-Tags</legend>
+            <?php require __DIR__ . '/seo-identity.php'; ?>
             <div class="general-field">
                 <label for="seo-description-field">Meta-Beschreibung</label>
                 <textarea id="seo-description-field" name="description" rows="3" maxlength="500" aria-describedby="seo-description-hint"></textarea>
@@ -23,7 +24,7 @@
             </div>
             <div class="seo-grid">
                 <div class="general-field">
-                    <label for="seo-author">Autor / Organisation</label>
+                    <label for="seo-author">Autor</label>
                     <input id="seo-author" name="author" maxlength="200" pattern="[^&lt;&gt;]*" type="text">
                 </div>
                 <div class="general-field">
@@ -51,7 +52,7 @@
                         <option value="summary">Kompakte Vorschau</option>
                         <option value="summary_large_image">Vorschau mit großem Bild</option>
                     </select>
-                    <p id="seo-card-hint" class="general-hint">Das passende Vorschaubild liefert das Website-Frontend.</p>
+                    <p id="seo-card-hint" class="general-hint">Ein seitenbezogenes Vorschaubild hat Vorrang vor dem Standard-Vorschaubild.</p>
                 </div>
                 <div class="general-field">
                     <label for="seo-twitter-site">X / Twitter-Konto</label>
@@ -59,10 +60,19 @@
                     <p id="seo-twitter-hint" class="general-hint">Optional, @ gefolgt von bis zu 15 Buchstaben, Ziffern oder Unterstrichen.</p>
                 </div>
             </div>
+            <details class="seo-preview">
+                <summary>Erweitert</summary>
+                <div class="general-field">
+                    <label for="seo-google-verification">Google Search Console – Verifizierungscode</label>
+                    <input id="seo-google-verification" type="text" maxlength="256" pattern="[A-Za-z0-9_\-]*" aria-describedby="seo-verification-hint">
+                    <p id="seo-verification-hint" class="general-hint">Nur den content-Wert des google-site-verification-Tags einfügen, kein HTML.</p>
+                </div>
+            </details>
         </fieldset>
         <details class="seo-preview">
             <summary>Head-Tags ansehen</summary>
-            <pre><code id="seo-tags"></code></pre>
+            <p id="seo-preview-notes" class="general-hint"></p>
+            <pre><code id="seo-tags" aria-describedby="seo-preview-notes"></code></pre>
         </details>
         <div class="seo-actions"><button id="seo-save" type="submit" class="button button-primary">SEO speichern</button></div>
     </form>

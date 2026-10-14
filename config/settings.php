@@ -8,6 +8,7 @@ return [
     'project_directory' => $projectDirectory,
     'website_config' => $projectDirectory . '/config/website.php',
     'website_templates' => $projectDirectory . '/templates',
+    'website_origin' => rtrim(getenv('WEBSITE_ORIGIN') ?: '', '/'),
     'routing_directory' => $projectDirectory . '/var/website',
     'auth_limits_directory' => $projectDirectory . '/var/auth-limits',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',

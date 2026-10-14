@@ -22,6 +22,17 @@ SEO wird per nativem `fetch` unabhängig von Titel/Favicon gespeichert. Die
 Head-Vorschau ist escaped Text, kein ausgeführtes HTML. Leere Felder entfernen
 ihren Tag; eine leere Konfiguration erzeugt keine zusätzlichen Tags.
 
+„Head-Tags ansehen“ zeigt eine illustrative Startseiten-Ausgabe einschließlich
+Titelvorlage, Meta-Tags und WebSite-/Organization-JSON-LD. Es berücksichtigt die
+ausgewählte Textsprache, gespeicherte Bilder und Social-Profile. Eine neue
+Bildauswahl bzw. Entfernung blendet die bisherigen Bild-Tags in der Vorschau aus;
+die neue URL steht erst nach erfolgreichem Speichern bereit. Ohne konfigurierte
+Origin wird `https://example.invalid` ausdrücklich als Beispiel verwendet, nicht
+als tatsächliche Frontend-URL. Hinweise erklären Feldabhängigkeiten: Kurzname
+benötigt Website-Name, Logo einen Herausgeber und Bildalternativtext ein Bild.
+Canonical/hreflang benötigen eine konkrete veröffentlichte Seite und werden hier
+nicht erfunden. Der eigentliche Frontend-Vertrag bleibt unverändert.
+
 ## Unterstützte Tags
 
 | Feld | Head-Tag | Grenze |
@@ -32,12 +43,40 @@ ihren Tag; eine leere Konfiguration erzeugt keine zusätzlichen Tags.
 | `ogSiteName` | `meta property="og:site_name"` | 200 Zeichen |
 | `twitterCard` | `meta name="twitter:card"` | leer, summary, summary_large_image |
 | `twitterSite` | `meta name="twitter:site"` | @ + 1–15 Buchstaben/Ziffern/Unterstriche |
+| `googleVerification` | `meta name="google-site-verification"` | maximal 256 Zeichen, nur Buchstaben/Ziffern/Unterstrich/Bindestrich |
+
+## Website-Identität, Titel und Bilder
+
+`titleTemplate` (300 Zeichen) unterstützt `{Seitentitel}` und `{Website-Name}`;
+beispielsweise `{Seitentitel} – {Website-Name}`. Der Seitentitel-Platzhalter ist
+erforderlich. `websiteName` und `websiteAlternateName` (je 200 Zeichen) beschreiben
+die Website, `publisherName` (200 Zeichen) den Herausgeber. `previewAlt` (300 Zeichen)
+beschreibt das Standard-Vorschaubild. Verifizierung steht unter **Erweitert**;
+nur den content-Wert eintragen, kein HTML. Es erfolgt keine Verbindung zu Google.
+
+Der Textsprachwähler bietet aktive Sprachen und bereits gespeicherte Übersetzungen.
+`translations[locale]` kann Beschreibung, Titelvorlage, Open-Graph-Websitename,
+Website-Name/Kurzname und Bildalternativtext überschreiben. Leere Übersetzungswerte
+erben die allgemeine Vorgabe. Andere Felder und Bilddateien gelten für alle Sprachen.
+Es werden keine automatischen Übersetzungen erstellt.
+
+Vorschaubild und Herausgeberlogo werden unabhängig vom Favicon gepflegt. Für
+Uploads akzeptiert derselbe Endpoint multipart: `seo` als JSON-String, optional
+`preview` und `logo` als Bilddateien (PNG/JPEG/WebP, maximal 20 MB).
+`removePreview=1` bzw. `removeLogo=1` entfernt das jeweilige Bild. Gleichzeitiges
+Entfernen/Ersetzen ist unzulässig. `seoMedia.preview` und `seoMedia.logo` im
+General-API-Ergebnis liefern die optimierten Medienreferenzen.
+
+Optimierung erfolgt vor der gemeinsamen Transaktion; Originale werden nicht
+dauerhaft gespeichert. Fehler verwerfen neue Dateien, alte Bilder bleiben bis
+zum Commit erhalten. Danach werden unreferenzierte alte Bilder vollständig
+gelöscht; unterbrochene Bereinigungen übernimmt der Medienworker.
 
 Kein beliebiges HTML, Script, Refresh oder frei definierter Tag wird akzeptiert.
 Mehrzeilige Texte werden zu einzeiligem Content normalisiert. HTML-Klammern,
 ungültige Typen und unbekannte Felder werden abgewiesen. Der Standardtitel ist
-separat. Canonical-URL, og:url, Vorschaubilder und Seiten-Overrides gehören
-in das spätere Seiten-/Frontend-Modul, nicht in diese globalen Einstellungen.
+separat. Canonical-URL und og:url werden automatisch aus dem Website-Routing
+abgeleitet, nicht als globale URLs eingegeben.
 
 ## API und Frontend-Integration
 
@@ -55,11 +94,30 @@ fehlende Felder werden geleert. Titel-/Favicon-Updates erhalten SEO.
 Das angebundene Frontend muss `headTags` serverseitig in seinen `<head>` rendern.
 `templates/website/seo-head.php` ist eine wiederverwendbare PHP-Teilansicht mit
 HTML-escaping. Sie wird absichtlich **nicht** in den CMS-Head eingebunden:
-die Verwaltung behält `noindex, nofollow`. Eine Website-Frontend-Anwendung ist
-in diesem Repository noch nicht implementiert. Tags pro name/property nur einmal
-ausgeben; spätere Seiten-Overrides ersetzen den entsprechenden globalen Tag.
+die Verwaltung behält `noindex, nofollow`. Kundentemplates müssen diese Ausgabe
+einbinden. Tags pro name/property nur einmal ausgeben.
 Robots-Vorgaben ersetzen keinen Zugriffsschutz; `noindex` betrifft die ganze
 angebundene Website.
+
+Die Website-Integration erhält `$seoTitle`, `$headTags`, `$headLinks` und
+`$structuredData`. Die Teilansicht rendert auch Titel, Links und sicher kodiertes
+JSON-LD; bestehende Templates dürfen keinen zweiten `<title>` hinzufügen.
+Das veröffentlichte Seitenregister unterstützt optional `title` sowie
+`seo.title` (vollständiger Titel statt Vorlage), `seo.description`, `seo.image`
+und `seo.imageAlt`. Dies ist ein Integrationsvertrag, kein fertiger Seiteneditor.
+Die allgemeine öffentliche API liefert Rohwerte, keine seiten-/sprachaufgelöste Ausgabe.
+
+`WEBSITE_ORIGIN=https://example.com` ist eine vertrauenswürdige Laufzeitvariable
+(nur Schema/Host und optional Port; kein Pfad oder Zugangsdaten).
+`APP_BASE_PATH` wird separat berücksichtigt; der Host-Header wird nicht verwendet.
+Ohne Origin werden absolute URL-Tags und JSON-LD ausgelassen und `/sitemap.xml`
+liefert 404. Ohne angebundene Seiten ebenfalls.
+
+Canonical- und hreflang-Links verwenden veröffentlichte Routingpfade und erfinden
+keine Sprachfassungen. `/sitemap.xml` listet dieselben kanonischen Pfade ohne
+DB-Zugriff. Sie bildet das Pfadregister ab, nicht eine noch ausstehende redaktionelle
+Indexierungsverwaltung. `WebSite` und `Organization` werden auf Startseiten erzeugt;
+`sameAs` übernimmt vorhandene Social-Profile. Kontaktdaten werden nicht dupliziert.
 
 ## Speicherung und Prüfung
 
@@ -67,10 +125,14 @@ Doctrine speichert SEO in einer nullable JSON-Spalte des Website-Singletons;
 bestehende Installationen bleiben ohne SEO-Tags. Migration: `composer migrate`
 (`Version20261008220000`). Rollback entfernt nur SEO-Konfiguration. Updates
 verwenden denselben transaktionalen Schreib-Lock wie allgemeine Einstellungen.
+`Version20261014120000` ergänzt nullable Medienreferenzen für Vorschaubild/Logo;
+vor Migrationen ein Backup anlegen. Vorhandene SEO-Werte bleiben erhalten.
 
 `composer test:seo` prüft Persistenz, Validierung, Rechte, CSRF, Entfernen,
 unabhängige Updates und sicheres Head-Rendering.
 `node --test tests/seo-ui.mjs` prüft Dialogzustände, AJAX, Entwürfe und Vorschau.
+`composer test:seo-extensions` prüft Sprachvarianten, Titelvererbung, JSON-LD,
+optimierte Bilder und referenzsicheres Ersetzen/Entfernen.
 
 Referenzen: [Google: Meta-Tags](https://developers.google.com/search/docs/crawling-indexing/special-tags),
 [Google: Robots](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag)

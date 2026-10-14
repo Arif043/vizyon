@@ -50,6 +50,12 @@ final class GeneralService
         return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setSeo($seo));
     }
 
+    /** Coordinates validated SEO/media updates under the same installation lock as other settings. */
+    public function updateSeo(User $actor, callable $update): WebsiteSettings
+    {
+        return $this->saveSection($actor, $update);
+    }
+
     /** Preserves IDs and rejects attempts to attach unknown profile rows. */
     public function saveSocialProfiles(User $actor, SocialProfiles $profiles): WebsiteSettings
     {
