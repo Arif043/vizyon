@@ -10,10 +10,14 @@ export class UserCreation {
         root.querySelector('#add-user').addEventListener('click', () => this.open());
         this.get('close').addEventListener('click', () => this.close());
         this.get('dialog').addEventListener('cancel', event => { event.preventDefault(); this.close(); });
-        this.get('dialog').addEventListener('close', () => root.querySelector('#add-user').focus());
+        this.get('dialog').addEventListener('close', () => { this.passwordVisible(false); root.querySelector('#add-user').focus(); });
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('form').addEventListener('input', () => this.clearErrors());
         this.get('retry').addEventListener('click', () => this.save());
+        this.get('password-toggle').addEventListener('click', () => {
+            if (!this.busy) this.passwordVisible(this.get('password').type === 'password');
+        });
+        this.passwordVisible(false);
     }
 
     get(key) { return this.root.querySelector(`#create-user-${key}`); }
@@ -26,6 +30,7 @@ export class UserCreation {
         this.generation++;
         this.busy = false;
         this.get('form').reset();
+        this.passwordVisible(false);
         this.clearErrors();
         this.get('error').hidden = true;
         this.controls(false);
@@ -42,7 +47,14 @@ export class UserCreation {
 
     clearErrors() {
         this.fields().forEach(field => { field.setCustomValidity(''); field.removeAttribute('aria-invalid'); });
-        for (const key of ['fullName', 'email', 'password', 'confirmation', 'group']) this.get(`${key}-error`).hidden = true;
+        for (const key of ['fullName', 'email', 'password', 'group']) this.get(`${key}-error`).hidden = true;
+    }
+
+    passwordVisible(visible) {
+        this.get('password').type = visible ? 'text' : 'password';
+        this.get('password-toggle').textContent = visible ? 'Verbergen' : 'Anzeigen';
+        this.get('password-toggle').setAttribute('aria-label', visible ? 'Passwort verbergen' : 'Passwort anzeigen');
+        this.get('password-toggle').setAttribute('aria-pressed', String(visible));
     }
 
     validate() {
@@ -51,7 +63,6 @@ export class UserCreation {
         if (password.length < 12 || new TextEncoder().encode(password).length > 72 || password.includes('\0')) {
             this.get('password').setCustomValidity('Bitte mindestens 12 Zeichen und maximal 72 Bytes verwenden.');
         }
-        if (this.get('confirmation').value !== password) this.get('confirmation').setCustomValidity('Die Passwörter stimmen nicht überein.');
         return this.get('form').reportValidity();
     }
 

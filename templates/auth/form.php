@@ -14,13 +14,9 @@
             <label for="password">Passwort</label>
             <div class="password-field">
                 <input id="password" name="password" type="password" autocomplete="<?= $mode === 'login' ? 'current-password' : 'new-password' ?>" aria-describedby="password-hint" required>
-                <button class="password-toggle" type="button" aria-controls="password" aria-pressed="false">Anzeigen</button>
+                <button class="password-toggle" type="button" aria-controls="password" aria-label="Passwort anzeigen" aria-pressed="false">Anzeigen</button>
             </div>
             <p id="password-hint" class="field-hint"><?= $mode === 'login' ? 'Verwende das Passwort deines CMS-Kontos.' : 'Mindestens 12 Zeichen, maximal 72 Bytes.' ?></p>
-        </div>
-        <div id="confirmation-field" class="field" <?= $mode === 'login' ? 'hidden' : '' ?>>
-            <label for="password-confirmation">Passwort bestätigen</label>
-            <input id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" <?= $mode === 'login' ? 'disabled' : 'required' ?>>
         </div>
         <div id="group-field" class="field" hidden>
             <label for="user-group">Gruppe</label>

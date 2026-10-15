@@ -13,11 +13,16 @@
     <form id="create-user-form" method="post" action="<?= $escape($basePath) ?>/api/v1/admin/users">
         <fieldset id="create-user-fields" class="seo-grid">
             <legend class="sr-only">Neuer Benutzer</legend>
-            <?php foreach (['fullName' => ['Vollständiger Name', 'text', 'name', 200], 'email' => ['E-Mail-Adresse', 'email', 'off', 254], 'password' => ['Passwort', 'password', 'new-password', null], 'confirmation' => ['Passwort bestätigen', 'password', 'new-password', null]] as $key => [$label, $type, $autocomplete, $max]): ?>
+            <?php foreach (['fullName' => ['Vollständiger Name', 'text', 'name', 200], 'email' => ['E-Mail-Adresse', 'email', 'off', 254], 'password' => ['Passwort', 'password', 'new-password', null]] as $key => [$label, $type, $autocomplete, $max]): ?>
             <div class="general-field">
                 <label for="create-user-<?= $key ?>"><?= $label ?></label>
+                <?php if ($key === 'password'): ?><div class="user-password-control"><?php endif; ?>
                 <input id="create-user-<?= $key ?>" name="<?= $key ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" required <?= $max ? 'maxlength="' . $max . '"' : '' ?> aria-describedby="<?= $key === 'password' ? 'create-user-password-hint ' : '' ?>create-user-<?= $key ?>-error">
-                <?php if ($key === 'password'): ?><p id="create-user-password-hint" class="general-hint">Mindestens 12 Zeichen, maximal 72 Bytes.</p><?php endif; ?>
+                <?php if ($key === 'password'): ?>
+                    <button id="create-user-password-toggle" type="button" class="button button-secondary" aria-controls="create-user-password" aria-label="Passwort anzeigen" aria-pressed="false">Anzeigen</button>
+                </div>
+                <?php endif; ?>
+                <?php if ($key === 'password'): ?><p id="create-user-password-hint" class="general-hint">Mindestens 12 Zeichen</p><?php endif; ?>
                 <p id="create-user-<?= $key ?>-error" class="field-error" hidden></p>
             </div>
             <?php endforeach; ?>

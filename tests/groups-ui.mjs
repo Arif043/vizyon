@@ -132,7 +132,11 @@ test('full name is required only in registration mode, including AJAX navigation
     assert.equal(view.get('full-name-field').hidden, false);
     assert.equal(view.get('full-name').required, true);
     assert.equal(view.get('full-name').disabled, false);
+    view.get('password').type = 'text';
     view.configureForm(true, '');
+    assert.equal(view.get('password').type, 'password');
+    assert.equal(root.querySelector('.password-toggle')['aria-pressed'], 'false');
+    assert.equal(root.querySelector('.password-toggle')['aria-label'], 'Passwort anzeigen');
     assert.equal(view.get('full-name-field').hidden, true);
     assert.equal(view.get('full-name').required, false);
     assert.equal(view.get('full-name').disabled, true);

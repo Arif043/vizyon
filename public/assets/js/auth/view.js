@@ -26,11 +26,8 @@ export class AuthView {
         this.get('full-name-field').hidden = login;
         this.get('full-name').disabled = login;
         this.get('full-name').required = !login;
-        this.get('confirmation-field').hidden = login;
-        this.get('password-confirmation').disabled = login;
-        this.get('password-confirmation').required = !login;
         this.get('password').autocomplete = login ? 'current-password' : 'new-password';
-        this.get('password-hint').textContent = login ? 'Verwende das Passwort deines CMS-Kontos.' : 'Mindestens 12 Zeichen, maximal 72 Bytes.';
+        this.get('password-hint').textContent = login ? 'Verwende das Passwort deines CMS-Kontos.' : 'Mindestens 12 Zeichen';
         this.get('submit-button').firstChild.textContent = login ? 'Anmelden' : 'Zugang erstellen';
         this.get('form-caption').textContent = login ? 'Dein Zugang zur Website-Verwaltung.' : 'Der erste Zugang erhält Administratorrechte.';
         this.resetValidation();
@@ -39,6 +36,7 @@ export class AuthView {
     resetValidation() {
         this.get('password').type = 'password';
         this.root.querySelector('.password-toggle').setAttribute('aria-pressed', 'false');
+        this.root.querySelector('.password-toggle').setAttribute('aria-label', 'Passwort anzeigen');
         this.root.querySelector('.password-toggle').textContent = 'Anzeigen';
         this.form.querySelectorAll('input').forEach(input => {
             input.setCustomValidity('');
@@ -61,6 +59,7 @@ export class AuthView {
     }
 
     reset() {
+        this.resetValidation();
         ['error-state', 'empty-state', 'success-state', 'success-login', 'create-user-link', 'open-cms',
             'logout-button', 'another-user-button'].forEach(id => { this.get(id).hidden = true; });
         this.form.hidden = true;

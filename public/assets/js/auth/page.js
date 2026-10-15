@@ -53,9 +53,7 @@ function navigate(nextMode) {
 }
 
 function validate() {
-    const confirmation = view.get('password-confirmation');
     const password = view.get('password');
-    if (mode === 'register') confirmation.setCustomValidity(password.value === confirmation.value ? '' : 'Die Passwörter stimmen nicht überein.');
     password.setCustomValidity(mode === 'register' && (password.value.length < 12 || new TextEncoder().encode(password.value).length > 72)
         ? 'Bitte mindestens 12 Zeichen und maximal 72 Bytes verwenden.' : '');
     return view.form.reportValidity();
@@ -97,7 +95,6 @@ view.form.addEventListener('invalid', event => event.target.setAttribute('aria-i
 view.form.addEventListener('input', event => {
     event.target.removeAttribute('aria-invalid');
     view.get('password').setCustomValidity('');
-    view.get('password-confirmation')?.setCustomValidity('');
 });
 view.get('retry-button').addEventListener('click', () => retry());
 view.get('logout-button').addEventListener('click', logout);
@@ -106,6 +103,7 @@ root.querySelector('.password-toggle').addEventListener('click', event => {
     const visible = view.get('password').type === 'password';
     view.get('password').type = visible ? 'text' : 'password';
     event.currentTarget.setAttribute('aria-pressed', String(visible));
+    event.currentTarget.setAttribute('aria-label', visible ? 'Passwort verbergen' : 'Passwort anzeigen');
     event.currentTarget.textContent = visible ? 'Verbergen' : 'Anzeigen';
 });
 const dispose = installNavigation(api.basePath, navigate);

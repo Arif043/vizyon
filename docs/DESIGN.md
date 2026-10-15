@@ -336,8 +336,11 @@ einer Sprache ist er unsichtbar und besitzt eigene Lade-/Fehler-/Leer-/Erfolgszu
 Die Benutzerverwaltung verwendet einen kompakten Kopfbereich: Benutzeranzahl
 und Zugangsinformation links, „Benutzer anlegen“ rechts (mobil mit Umbruch).
 „Benutzer anlegen“ öffnet einen nativen Dialog im Dashboard, keine separate
-Registrierungsseite. Name, E-Mail, Passwortbestätigung und Gruppe haben sichtbare
+Registrierungsseite. Name, E-Mail, Passwort und Gruppe haben sichtbare
 Labels; Speichern erfolgt per AJAX und aktualisiert Benutzerliste und Anzahl.
+Dashboard und Registrierung verwenden nur ein Passwortfeld, ohne Wiederholung.
+Ein beschrifteter Anzeigen/Verbergen-Button mit `aria-pressed` schaltet die
+Klartextanzeige; beim Schließen oder Zurücksetzen wird das Passwort wieder verborgen.
 Fehler erhalten Eingaben und bieten Wiederholen; Schließen/Escape sind während
 des Speicherns gesperrt. Erfolg oder Abmeldung entfernen die Passwortwerte.
 Benutzerzeilen sind ein responsives Grid ohne dekorative Karten: ab Desktop
