@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../public/assets/js/dashboard/areas.js', import.meta.url), 'utf8');
 const { areas, areaFromHash, renderArea } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
-test('all five areas have stable deep links and unknown keys fall back safely', () => {
-    assert.equal(Object.keys(areas).length, 5);
+test('all six areas have stable deep links and unknown keys fall back safely', () => {
+    assert.equal(Object.keys(areas).length, 6);
     for (const key of Object.keys(areas)) assert.equal(areaFromHash(`#${key}`), key);
     assert.equal(areas.content, 'Inhalt');
     assert.equal(areaFromHash('#pages'), 'content');

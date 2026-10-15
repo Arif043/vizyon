@@ -29,8 +29,11 @@ prüft Definitionen, ersetzt aber keine Semantik- oder Wertvalidierung.
 | `revision` | Eindeutige Revisionskennung; Aktivierung erfasst außerdem einen Hash |
 | `general` | Map websiteweiter Elementdefinitionen, meist Container |
 | `content` | Map der konfigurierten Seiten |
+| `popups` | Optionale Map von Popup-Vorlagen (`label`, `order`, `elements`); Kampagnen werden im CMS verwaltet |
 
 Keine weiteren Root-Schlüssel; `pages`/`sections` sind keine Root-Bereiche.
+Popup-Vorlagen verwenden die vorhandenen Elementtypen; Zielseiten und
+Veröffentlichungszeiträume gehören zum eigenen Kampagnenmodell, siehe [POPUPS.md](POPUPS.md).
 Leere Maps sind erlaubt. Technische Schlüssel folgen
 `^[a-z][a-z0-9_]*$` und bleiben stabil; Labels dürfen sich ändern.
 Schlüssel sind höchstens 80 Zeichen, Labels 1–200 Zeichen und nicht nur Leerraum.

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'statistics' => 'Statistik', 'users' => 'Benutzer und Gruppen', 'settings' => 'Einstellungen'];
+$areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups', 'statistics' => 'Statistik', 'users' => 'Benutzer und Gruppen', 'settings' => 'Einstellungen'];
 ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -16,6 +16,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'statistics' => 'Stat
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/comments.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/statistics.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/image-editor.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/campaigns.css">
     <script type="module" src="<?= $escape($assetsPath) ?>/js/dashboard/bootstrap.js"></script>
 </head>
 <body>

@@ -8,6 +8,9 @@
 <section data-panel="statistics" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/statistics.php'; ?>
 </section>
+<section data-panel="popups" aria-labelledby="area-title" hidden>
+    <?php require __DIR__ . '/campaigns.php'; ?>
+</section>
 <section data-panel="users" aria-labelledby="area-title" hidden>
     <div class="users-toolbar">
         <div class="users-summary">

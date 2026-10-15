@@ -1,0 +1,12 @@
+.website-popup { width: calc(100% - var(--space-4)); max-width: var(--dialog-max); max-height: calc(100dvh - var(--space-4)); margin: auto; padding: var(--space-4); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); overflow-y: auto; }
+.website-popup::backdrop { background: var(--color-overlay); }
+.website-popup header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.website-popup [data-popup-content], .website-popup section { display: grid; gap: var(--space-4); min-width: 0; }
+.website-popup p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.website-popup img, .website-popup video { display: block; max-width: 100%; height: auto; border-radius: var(--radius-control); }
+.website-popup a, .website-popup button { min-width: var(--touch-target); min-height: var(--touch-target); }
+.website-popup button { max-width: 100%; padding-inline: var(--space-3); }
+.website-popup h2 { min-width: 0; overflow-wrap: anywhere; }
+.website-popup a { display: inline-flex; align-items: center; padding: var(--space-2); overflow-wrap: anywhere; }
+[data-popup-error] { padding: var(--space-4); color: var(--color-error); background: var(--color-error-surface); }
+@media (min-width: 48rem) { .website-popup { padding: var(--space-8); } }

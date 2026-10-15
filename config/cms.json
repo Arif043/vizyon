@@ -10,6 +10,17 @@
             }
         }
     },
+    "popups": {
+        "notice": {
+            "label": "Website-Hinweis", "order": 0,
+            "elements": {
+                "headline": { "type": "text", "label": "Überschrift", "order": 0, "required": true, "validation": { "maxLength": 160 } },
+                "text": { "type": "text", "label": "Text", "order": 1, "multiline": true },
+                "image": { "type": "image", "label": "Bild", "order": 2 },
+                "action": { "type": "link", "label": "Aktionslink", "order": 3 }
+            }
+        }
+    },
     "content": {
         "home": {
             "label": "Startseite", "order": 0, "path": "/",

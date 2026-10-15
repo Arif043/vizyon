@@ -10,9 +10,7 @@ use RuntimeException;
 final class NativeSession implements SessionStore
 {
     /** Receives cookie security and application base-path settings. */
-    public function __construct(private array $settings)
-    {
-    }
+    public function __construct(private array $settings) {}
 
     /** Opens a session with strict IDs and HTTP-only same-site cookies. */
     public function start(): void
@@ -22,9 +20,13 @@ final class NativeSession implements SessionStore
         }
         session_name('vizyon_session');
         if (!session_start([
-            'use_strict_mode' => 1, 'use_only_cookies' => 1, 'use_trans_sid' => 0,
-            'cookie_httponly' => true, 'cookie_secure' => $this->settings['cookie_secure'],
-            'cookie_samesite' => 'Lax', 'cookie_path' => $this->settings['base_path'] ?: '/',
+            'use_strict_mode' => 1,
+            'use_only_cookies' => 1,
+            'use_trans_sid' => 0,
+            'cookie_httponly' => true,
+            'cookie_secure' => $this->settings['cookie_secure'],
+            'cookie_samesite' => 'Lax',
+            'cookie_path' => $this->settings['base_path'] ?: '/',
         ])) {
             throw new RuntimeException('Could not start session.');
         }

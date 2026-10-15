@@ -12,6 +12,7 @@ return static function (App $app): void {
     (require dirname(__DIR__) . '/src/Feature/General/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Content/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Blog/routes.php')($app);
+    (require dirname(__DIR__) . '/src/Feature/Popup/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Statistics/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Website/routes.php')($app);
 };

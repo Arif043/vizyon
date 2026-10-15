@@ -8,7 +8,8 @@
     "schemaVersion": { "const": 1 },
     "revision": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
     "general": { "$ref": "#/$defs/elements", "propertyNames": { "not": { "enum": ["default_title", "favicon", "seo", "social_profiles", "presentation"] } } },
-    "content": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/page" } }
+    "content": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/page" } },
+    "popups": { "type": "object", "maxProperties": 50, "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } }
   },
   "$defs": {
     "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 80 },

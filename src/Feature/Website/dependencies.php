@@ -29,5 +29,10 @@ return static function (Container $container): void {
     $container->addShared(WebsiteController::class, fn () => new WebsiteController($container->get(WebsiteService::class),
         $container->get(PhpRenderer::class), $container->get('settings'), $container->get(\Vizyon\Feature\Statistics\Service\TrackingTokens::class),
         fn (string $locale) => $container->get(ContentCatalog::class)->read()['general'] === [] ? ['elements' => [], 'media' => []]
-            : $container->get(\Vizyon\Feature\General\Service\GeneralContentService::class)->publicValues($locale)));
+            : $container->get(\Vizyon\Feature\General\Service\GeneralContentService::class)->publicValues($locale),
+        fn (string $pageKey, string $locale) => $container->get(ContentCatalog::class)->read()['popups'] === [] ? null : [
+            'endpoint' => $container->get('settings')['base_path'] . '/api/v1/popups?' . http_build_query(['pageKey' => $pageKey, 'locale' => $locale]),
+            'basePath' => $container->get('settings')['base_path'],
+            'assetsPath' => $container->get('settings')['base_path'] . $container->get('settings')['assets_path'],
+        ]));
 };

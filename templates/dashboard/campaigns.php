@@ -1,0 +1,46 @@
+<?php declare(strict_types=1); ?>
+<div id="campaigns">
+    <p id="campaign-loading" class="cms-notice" role="status" hidden>Kampagnen werden geladen …</p>
+    <div id="campaign-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
+        <p id="campaign-error-message"></p><ul id="campaign-element-errors"></ul>
+        <button id="campaign-retry" type="button" class="button button-secondary">Erneut versuchen</button>
+        <button id="campaign-reload" type="button" class="button button-secondary" hidden>Neu laden</button>
+    </div>
+    <p id="campaign-success" role="status" hidden></p>
+    <div id="campaign-overview" hidden>
+        <div class="campaign-toolbar"><p id="campaign-count"></p><a id="campaign-new" class="button button-primary" href="#popups/new" data-campaign-link>Kampagne anlegen</a></div>
+        <p id="campaign-empty" class="cms-notice" hidden>Noch keine Kampagnen. Lege die erste Kampagne an.</p>
+        <p id="campaign-unconfigured" class="cms-notice" hidden>Noch keine Popup-Vorlagen konfiguriert. Ergänze „popups“ in config/cms.json; danach kannst du Kampagnen anlegen.</p>
+        <ul id="campaign-list" class="campaign-list"></ul>
+    </div>
+    <form id="campaign-form" class="campaign-form" hidden>
+        <a class="button button-secondary" href="#popups" data-campaign-link>Zur Kampagnenübersicht</a>
+        <h2 id="campaign-title" tabindex="-1">Neue Kampagne</h2>
+        <p id="campaign-context" class="general-hint"></p>
+        <p id="campaign-publication" role="status"></p>
+        <p id="campaign-element-readonly" class="cms-notice" hidden>Nur Administratoren und Redakteure können Kampagnen bearbeiten.</p>
+        <fieldset id="campaign-settings" class="campaign-settings">
+            <legend>Kampagneneinstellungen</legend>
+            <div><label for="campaign-name">Interner Kampagnenname</label><input id="campaign-name" name="name" type="text" maxlength="200" required aria-describedby="campaign-name-error"><p id="campaign-name-error" class="field-error" hidden></p></div>
+            <div><label for="campaign-template">Popup-Vorlage</label><select id="campaign-template" name="template" required aria-describedby="campaign-template-error"></select><p id="campaign-template-error" class="field-error" hidden></p></div>
+            <div><label for="campaign-pageKeys">Zielseiten</label><select id="campaign-pageKeys" name="pageKeys" multiple size="5" aria-describedby="campaign-pageKeys-help campaign-pageKeys-error"></select><p id="campaign-pageKeys-help" class="general-hint">Ohne Auswahl gilt die Kampagne auf allen konfigurierten Seiten. Ausgewählte Seiten umfassen auch ihre Blog-Beiträge.</p><p id="campaign-pageKeys-error" class="field-error" hidden></p></div>
+            <div class="campaign-window">
+                <div><label for="campaign-startsAt">Beginn (UTC)</label><input id="campaign-startsAt" name="startsAt" type="datetime-local" step="1" min="1970-01-01T00:00" max="9998-12-31T23:59:59" aria-describedby="campaign-time-help campaign-startsAt-error"><p id="campaign-startsAt-error" class="field-error" hidden></p></div>
+                <div><label for="campaign-endsAt">Ende (UTC)</label><input id="campaign-endsAt" name="endsAt" type="datetime-local" step="1" min="1970-01-01T00:00" max="9998-12-31T23:59:59" aria-describedby="campaign-time-help campaign-endsAt-error"><p id="campaign-endsAt-error" class="field-error" hidden></p></div>
+            </div>
+            <p id="campaign-time-help" class="general-hint">Alle Zeiten in UTC. Leer: sofortiger Beginn bzw. kein Ablaufdatum. Erst „Veröffentlichen“ gibt den gespeicherten Zeitraum frei.</p>
+            <div class="campaign-window">
+                <div><label for="campaign-priority">Priorität</label><input id="campaign-priority" name="priority" type="number" min="0" max="100" value="0" required aria-describedby="campaign-priority-help campaign-priority-error"><p id="campaign-priority-help" class="general-hint">Höhere Zahl gewinnt bei mehreren passenden Kampagnen. Gleichstand: stabile Kampagnen-ID.</p><p id="campaign-priority-error" class="field-error" hidden></p></div>
+                <div><label for="campaign-delay">Verzögerung (Sekunden)</label><input id="campaign-delay" name="delay" type="number" min="0" max="60" value="0" required aria-describedby="campaign-delay-error"><p id="campaign-delay-error" class="field-error" hidden></p></div>
+            </div>
+        </fieldset>
+        <section aria-label="Popup-Inhalte"><h3>Inhalt</h3><p id="campaign-element-status" role="status"></p><fieldset id="campaign-element-fields"></fieldset></section>
+        <p id="campaign-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen. Erst speichern, dann veröffentlichen.</p>
+        <div class="campaign-actions">
+            <button id="campaign-save" class="button button-primary" type="submit">Entwurf speichern</button>
+            <button id="campaign-publish" class="button button-secondary" type="button" hidden>Veröffentlichen</button>
+            <button id="campaign-unpublish" class="button button-secondary" type="button" hidden>Zurückziehen</button>
+            <button id="campaign-delete" class="button button-secondary" type="button" hidden>Kampagne löschen</button>
+        </div>
+    </form>
+</div>

@@ -1,6 +1,7 @@
 export const areas = {
     general: 'Allgemein',
     content: 'Inhalt',
+    popups: 'Popups',
     statistics: 'Statistik',
     users: 'Benutzer und Gruppen',
     settings: 'Einstellungen',

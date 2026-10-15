@@ -36,7 +36,7 @@ final class MediaCleanup
         foreach (['favicon', 'seoPreview', 'publisherLogo'] as $field) {
             if ($this->manager->getRepository(WebsiteSettings::class)->count([$field => $media]) > 0) return true;
         }
-        foreach ([PageDraft::class, BlogPost::class, \Vizyon\Feature\General\Model\GeneralContent::class] as $entity) {
+        foreach ([PageDraft::class, BlogPost::class, \Vizyon\Feature\General\Model\GeneralContent::class, \Vizyon\Feature\Popup\Model\PopupCampaign::class] as $entity) {
             if ((int) $this->manager->getRepository($entity)->createQueryBuilder('draft')
                 ->select('COUNT(draft.id)')->join('draft.media', 'media')->where('media.id = :id')
                 ->setParameter('id', $media->id())->getQuery()->getSingleScalarResult() > 0) return true;

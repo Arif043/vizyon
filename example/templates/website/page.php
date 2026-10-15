@@ -89,5 +89,6 @@
         <a href="<?= $escape($profile['url']) ?>"><?= $escape($profile['label'] ?? $profile['platform'] ?? 'Social Media') ?></a>
     <?php endforeach; ?>
 </footer>
+<?php require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/popups.php'; ?>
 </body>
 </html>

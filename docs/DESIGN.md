@@ -163,6 +163,22 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 
 ## Asynchrone Zustände
 
+„Popups“ zeigt eine schlichte Kampagnenliste mit Zustand und Zielseiten, eine
+Anlegen-Aktion und eigene Detailnavigation. Kein zusätzlicher Marketing-Dashboard.
+Kampagnenname, Vorlage, Zielseiten, UTC-Zeitraum, Priorität und Verzögerung sind
+sichtbar beschriftet; die konfigurierten Inhalte nutzen die vorhandenen Elementmasken.
+Beginn und Ende stehen ab Tablet nebeneinander, mobil untereinander. Entwurf,
+geplante/aktive/abgelaufene Freigabe und neuere Entwurfsänderungen werden textlich
+getrennt. Veröffentlichung, Zurückziehen und Löschen verlangen Bestätigung.
+Laden, Fehler mit Wiederholung/gezieltem Neuladen, leere Listen und Erfolg sind
+eigene DOM-Zustände. Feldfehler stehen am Feld und in einer verlinkten Übersicht.
+Navigation, Sprachwechsel und Abmeldung schützen ungespeicherte Änderungen.
+Der optionale Website-Baustein verwendet einen nativen Dialog mit sichtbarem
+Schließen-Button, Escape und Fokusrückgabe. Er unterbricht keinen anderen Dialog;
+Fehler beim Laden sind nichtmodal und lassen sich wiederholen oder ausblenden.
+Keine Cookies oder externe Abfragen für Anzeigehäufigkeit; alle Flächen und
+Bedienziele verwenden die bestehenden Theme-Tokens.
+
 „Statistik“ verwendet sechs schlichte Kennzahlen als Definitionsliste statt
 dekorativer Karten, einen beschrifteten Von-/Bis-Datumsfilter und eine
 Seitenübersicht. Tagesverlauf und Messdefinitionen sind aufklappbar. Tabellen
