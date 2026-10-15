@@ -62,8 +62,9 @@ Dies ist keine vollständige Config-Aktivierung oder Inhaltsmigration.
 `ElementDefinitions` prüft Definitionen im Model-Layer; `SectionView` liefert
 sie über die vorhandenen authentifizierten Seitendetails. JavaScript trennt
 Zustand/Validierung, native Felder, Medienauswahl und rekursive Gruppierung.
-Administratoren und Redakteure dürfen speichern; Moderatoren sehen deaktivierte
-Masken und werden serverseitig abgewiesen. Schreibzugriffe benötigen CSRF.
+Seitenabschnitte und allgemeine Elemente sind ausschließlich Administratoren
+zugänglich. Redakteure verwenden dieselben Masken nur für Beitragsfelder;
+Moderatoren haben keinen Elementeditor. Schreibzugriffe benötigen CSRF.
 
 `POST /api/v1/admin/content/{page}/sections/{section}?locale=de-DE` akzeptiert
 Multipart mit `payload` (JSON: `version`, `schemaHash`, `elements`) und bis zu

@@ -67,7 +67,11 @@ Templates. Änderungen an `cms.json` veröffentlichen keine Website-Routen.
 Eine aktive Website-Sprache unter „Allgemein“ ist vor der Bearbeitung nötig.
 Die Sprachauswahl im Header bestimmt den Bearbeitungskontext; Entwürfe werden
 je Seite und Sprache getrennt in `cms_page_drafts` gespeichert.
-Administratoren und Redakteure dürfen speichern, Moderatoren nur lesen.
+Nur Administratoren dürfen Seitentitel, Seiten-SEO und Abschnitte bearbeiten.
+Redakteure und Moderatoren sehen ausschließlich Blog-Themen in der Übersicht,
+ohne Abschnittswerte, Seitenentwürfe oder zugehörige Medien. Beiträge haben
+unabhängige Rechte: Administratoren und Redakteure bearbeiten sie; Moderatoren
+erhalten lediglich den Kontext für die Kommentarmoderation.
 Die Rechteprüfung erfolgt serverseitig, Schreibzugriffe benötigen CSRF.
 
 ## API und Konflikte

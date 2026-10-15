@@ -41,6 +41,7 @@ export class CommentModeration {
         } finally { if (sequence === this.sequence && generation === this.browser.generation) this.finish(); }
     }
     render(data) {
+        this.get('settings').hidden = data.canConfigure === false;
         if (!this.policyDirty) this.get('mode').value = data.commentMode || 'moderated';
         this.get('disabled').hidden = data.enabled;
         this.get('disabled').textContent = 'Die Kommentarfunktion ist für diesen Beitrag deaktiviert. Vorhandene Kommentare bleiben verwaltbar.';
@@ -61,7 +62,7 @@ export class CommentModeration {
     }
     async saveSettings() {
         const browser = this.browser;
-        if (this.loading || this.busy || browser.saving || !this.data) return;
+        if (this.loading || this.busy || browser.saving || !this.data || this.data.canConfigure === false) return;
         const generation = browser.generation;
         const payload = { commentMode: this.get('mode').value, version: this.data.postVersion, schemaHash: this.data.schemaHash };
         this.busy = browser.saving = true; this.begin('Kommentarfunktion wird gespeichert …'); this.retry = () => this.saveSettings();
@@ -110,7 +111,7 @@ export class CommentModeration {
     }
     access() {
         for (const control of this.get('panel').querySelectorAll('button, select')) control.disabled = !!(this.loading || this.busy || this.browser.saving);
-        this.get('mode').disabled = this.get('settings-save').disabled = !!(this.loading || this.busy || this.browser.saving || !this.data);
+        this.get('mode').disabled = this.get('settings-save').disabled = !!(this.loading || this.busy || this.browser.saving || !this.data || this.data.canConfigure === false);
     }
     error(error) {
         this.get('error-message').textContent = error.message; this.get('error').hidden = false;

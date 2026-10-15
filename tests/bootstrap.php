@@ -38,7 +38,7 @@ check($home->getStatusCode() === 200, 'CMS shell must render independently of da
 $html = (string) $home->getBody();
 check(str_contains($html, 'data-dashboard'), '/admin must serve the CMS homepage.');
 check(str_contains($html, 'href="' . $prefix . '/admin/login"'), 'CMS links must point to admin routes.');
-check(str_contains($html, 'href="' . $prefix . '/admin/register"'), 'User creation must use admin registration.');
+check(str_contains($html, 'aria-controls="create-user-dialog"'), 'User creation must remain inside the dashboard dialog.');
 check(str_contains($html, $prefix . '/assets/js/dashboard/bootstrap.js'), 'CMS assets must respect the base path.');
 check(!str_contains($html, 'style="'), 'CMS must use centralized styles.');
 check(str_contains($html, 'class="cms-appbar"'), 'CMS navigation must use the app bar.');

@@ -89,6 +89,8 @@ Beitragsliste ist auf Seite, Thema und Inhaltssprache begrenzt. Der Beitragstite
 unter `#content/<pageKey>/blog/posts/<postId>/comments`. Beide verwenden Ajax und
 eigene Zurücklinks. Im Editor werden keine Kommentare geladen. Alle CMS-Gruppen
 dürfen moderieren; deaktivierte Kommentare bleiben dort mit Hinweis verwaltbar.
+Für Moderatoren führt auch der Beitragstitel direkt zur Kommentarmoderation;
+Beitragseditor und Einstellungen zur Kommentarannahme sind nicht verfügbar.
 Siehe [BLOG.md](BLOG.md) und [COMMENTS.md](COMMENTS.md).
 
 ## Orientierung und Zustände

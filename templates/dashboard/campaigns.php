@@ -18,7 +18,7 @@
         <h2 id="campaign-title" tabindex="-1">Neue Kampagne</h2>
         <p id="campaign-context" class="general-hint"></p>
         <p id="campaign-publication" role="status"></p>
-        <p id="campaign-element-readonly" class="cms-notice" hidden>Nur Administratoren und Redakteure können Kampagnen bearbeiten.</p>
+        <p id="campaign-element-readonly" class="cms-notice" hidden>Nur Administratoren können Kampagnen bearbeiten.</p>
         <fieldset id="campaign-settings" class="campaign-settings">
             <legend>Kampagneneinstellungen</legend>
             <div><label for="campaign-name">Interner Kampagnenname</label><input id="campaign-name" name="name" type="text" maxlength="200" required aria-describedby="campaign-name-error"><p id="campaign-name-error" class="field-error" hidden></p></div>

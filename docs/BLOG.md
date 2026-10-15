@@ -36,7 +36,8 @@ existiert. Der Blog zählt nicht zur Anzahl der Seitenabschnitte.
 ## Bearbeitung und Sicherheit
 
 Administratoren und Redakteure können anlegen, bearbeiten und nach Bestätigung
-löschen. Moderatoren sehen Beiträge nur lesend. **Nur der Quill-Inhalt ist fest**.
+löschen und veröffentlichen. Moderatoren erhalten lediglich Beitragskontext für
+die Kommentarmoderation, keinen Editorinhalt. **Nur der Quill-Inhalt ist fest**.
 `blog.elements` definiert sämtliche zusätzlichen Eingaben pro Beitrag mit denselben
 acht Elementtypen, Labels, Reihenfolgen, Validierungen und Container-Regeln wie
 Abschnitte. Ohne `elements` gibt es nur den Editor. Titel und Kurzbeschreibung

@@ -20,12 +20,17 @@ erfordert weiterhin nur E-Mail und Passwort. Passwort-Reset ist noch nicht imple
 
 Jeder Benutzer gehört genau einer festen Gruppe an:
 
-- **Administrator** (`administrator`): Benutzer auflisten, anlegen, Namen und Gruppen ändern sowie löschen.
-- **Redakteur** (`editor`): CMS-Zugang ohne Benutzeradministration; Standardgruppe neuer Benutzer.
-- **Moderator** (`moderator`): CMS-Zugang ohne Benutzeradministration.
+- **Administrator** (`administrator`): voller Zugriff auf alle CMS-Funktionen.
+- **Redakteur** (`editor`): Beiträge erstellen, bearbeiten, veröffentlichen, zurückziehen und löschen; Kommentare moderieren und die Kommentarfunktion pro Beitrag einstellen. Standardgruppe neuer Benutzer.
+- **Moderator** (`moderator`): ausschließlich Kommentare freigeben, ausblenden und löschen.
 
-Inhaltsbearbeitung für Redakteure und Kommentarmoderation für Moderatoren sind
-vorgesehen, aber die entsprechenden Module sind noch nicht implementiert.
+`UserGroup::permissions()` definiert zentral `manageWebsite`, `managePosts` und
+`moderateComments`; `User::can()` verweigert unbekannte Rechte und inaktive Konten.
+Die Session-API liefert die Rechte für die Oberfläche, die API prüft unabhängig
+davon die aktuelle Datenbankgruppe. Änderungen wirken ohne erneute Anmeldung.
+Nur Administratoren verwalten Seiten, Abschnitte, allgemeine Inhalte, Kampagnen,
+Statistik, Benutzer und Einstellungen. Andere Gruppen sehen unter „Inhalt“ nur
+Blog-Themen; Moderatoren erhalten Beitragskontext ohne Editorinhalt oder Medien.
 Unter „Benutzer und Gruppen“ sehen Administratoren eine paginierte Benutzerliste
 mit Namensfeld, Gruppenauswahl und AJAX-Speichern. Namen und Gruppen werden
 atomar gespeichert. Löschen erfordert eine ausdrückliche Bestätigung und ist

@@ -68,7 +68,7 @@ export class ContentBrowser {
     }
     async load(hash = location.hash, force = false) {
         if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
-        const { key, section, blog = false, post = '', comments = false } = contentRoute(hash); const locale = this.api.contentLocale || '';
+        let { key, section, blog = false, post = '', comments = false } = contentRoute(hash); const locale = this.api.contentLocale || '';
         const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}@${locale}`;
         if (this.loaded && this.identity === identity && !force) return;
         if (this.dirty && !this.allowLeave()) {
@@ -86,6 +86,7 @@ export class ContentBrowser {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation !== this.generation) return;
             const blogView = blog || (section === 'blog' && data.blog && !data.sections.some(item => item.key === 'blog'));
+            if (blogView && post && post !== 'new' && data.canEditPosts === false) comments = true;
             if (blogView) {
                 await this.blog.load(data, post, () => generation === this.generation, comments);
                 if (generation !== this.generation) return;

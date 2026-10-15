@@ -43,7 +43,7 @@ final class CommentService
     public function overview(User $actor, string $key, ?string $locale, string $id, int $offset, ?string $status): array
     {
         $this->scope->authorize($actor); $scope = $this->scope->read($key, $locale, $id, false);
-        return ['enabled' => $scope['enabled'], 'commentMode' => $scope['post']->commentMode(),
+        return ['enabled' => $scope['enabled'], 'canConfigure' => $actor->can('managePosts'), 'commentMode' => $scope['post']->commentMode(),
             'postVersion' => $scope['post']->version(), 'schemaHash' => $scope['schemaHash'],
             ...$this->manager->getRepository(BlogComment::class)->listing($scope['post'], $offset, true, $status)];
     }
@@ -51,6 +51,7 @@ final class CommentService
     public function settings(User $actor, string $key, ?string $locale, string $id, mixed $input): array
     {
         $this->scope->authorize($actor);
+        $this->requireSettingsPermission($actor);
         if (!is_array($input) || !in_array($input['commentMode'] ?? null, ['disabled', 'moderated', 'direct'], true)) throw new ApiException(422, 'invalid_comment_mode', 'Bitte einen gültigen Kommentarmodus auswählen.');
         $mode = $input['commentMode']; unset($input['commentMode']);
         $initial = $this->scope->read($key, $locale, $id, false); $this->tokens($input, $initial['schemaHash']);
@@ -58,6 +59,7 @@ final class CommentService
         try {
             $this->manager->wrapInTransaction(function () use ($actor, $key, $locale, $id, $input, $mode): void {
                 $this->lock(); $this->manager->refresh($actor); $this->scope->authorize($actor);
+                $this->requireSettingsPermission($actor);
                 $scope = $this->scope->read($key, $locale, $id, false); $this->tokens($input, $scope['schemaHash']);
                 $this->manager->refresh($scope['post']);
                 if ($scope['post']->version() !== $input['version']) throw $this->conflict();
@@ -65,6 +67,10 @@ final class CommentService
             });
         } catch (OptimisticLockException) { throw $this->conflict(); }
         return $this->overview($actor, $key, $locale, $id, 0, null);
+    }
+    private function requireSettingsPermission(User $actor): void
+    {
+        if (!$actor->can('managePosts')) throw new ApiException(403, 'comments_settings_forbidden', 'Nur Administratoren und Redakteure können die Kommentarfunktion einstellen.');
     }
     /** Rechecks permissions and comment versions under the same lock as publication/removal. */
     public function moderate(User $actor, string $key, ?string $locale, string $id, string $commentId, string $action, mixed $input): array

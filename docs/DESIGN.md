@@ -14,6 +14,13 @@ rote Unterlinie; Seitentitel sind kompakt. Keine Seitenleiste, Werbetexte,
 Hero-Banner, dekorativen Karten, Symbole oder Slogan-Footer. Inhaltsbereiche
 zeigen ausschließlich Funktionen und notwendige Statushinweise.
 
+Die AppBar zeigt nur erlaubte Bereiche: Administratoren sehen alle Tabs,
+Redakteure und Moderatoren nur „Inhalt“ mit Blog-Themen. Ungültige Verwaltungs-
+Deep-Links führen für diese Gruppen zu „Inhalt“. Redakteure sehen den Beitragseditor;
+Moderatoren öffnen aus der Beitragsliste direkt die Kommentarmoderation, ohne
+Editor oder Einstellungen zur Kommentarannahme. Seitenfelder und Abschnitte
+bleiben außerhalb der Administratorgruppe verborgen; APIs prüfen Rechte separat.
+
 „Inhalt“ verwendet eine schlichte, durchsuchbare Seitenliste und eine eigene
 Detailansicht mit Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
 verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfsstatus

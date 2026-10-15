@@ -23,6 +23,8 @@ export class BlogEditor {
     path(page, suffix = '') { return `/api/v1/admin/content/${page.key}/blog${suffix}?locale=${encodeURIComponent(page.locale)}`; }
     hash(page, post = '') { return `#content/${page.key}/blog${post ? '/posts/' + post : ''}`; }
     async load(page, id, current, comments = false) {
+        page = { ...page, canEdit: page.canEditPosts ?? page.canEdit };
+        if (id === 'new' && page.canEditPosts === false) throw Object.assign(new Error('Deine Gruppe darf keine Beiträge erstellen.'), { status: 403 });
         if (!page.blog) throw Object.assign(new Error('Für diese Seite ist kein Blog konfiguriert.'), { status: 404 });
         const scope = `${page.key}@${page.locale}`;
         if (this.scope !== scope) this.offset = 0;
@@ -64,6 +66,7 @@ export class BlogEditor {
             const comments = document.createElement('a');
             comments.className = 'blog-comments-link'; comments.href = `${link.href}/comments`; comments.dataset.contentPage = this.page.key;
             comments.textContent = 'Kommentare'; comments.setAttribute('aria-label', `Kommentare zu ${post.title}`);
+            if (!this.page.canEdit) link.href = comments.href;
             item.append(link, comments); this.get('posts').append(item);
         }
         this.get('empty').hidden = data.posts.length !== 0;

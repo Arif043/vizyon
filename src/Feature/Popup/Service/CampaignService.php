@@ -6,7 +6,7 @@ namespace Vizyon\Feature\Popup\Service;
 
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
-use Vizyon\Feature\Auth\Model\{SetupClaim, User, UserGroup};
+use Vizyon\Feature\Auth\Model\{SetupClaim, User};
 use Vizyon\Feature\Content\Model\{SectionDefaults, SectionInput, ElementCompleteness};
 use Vizyon\Feature\Content\Service\{ContentCatalog, SectionMedia};
 use Vizyon\Feature\General\Service\GeneralService;
@@ -35,7 +35,7 @@ final class CampaignService
     /** Validates and optimizes before making any accepted database changes. */
     public function save(User $actor, ?string $locale, ?string $id, mixed $input, array $uploads): array
     {
-        $data = $this->context($actor, $locale, true); $item = $id === null ? null : $this->item($id, $data['locale']);
+        $data = $this->context($actor, $locale); $item = $id === null ? null : $this->item($id, $data['locale']);
         CampaignInput::token($input, $data['schemaHash'], $item?->version() ?? 0);
         $settings = CampaignInput::read($input, $data['pages']);
         $template = $data['templates'][$input['template']] ?? throw new ApiException(422, 'invalid_campaign', 'Bitte eine konfigurierte Popup-Vorlage auswählen.', ['template' => 'Vorlage nicht verfügbar.']);
@@ -64,7 +64,7 @@ final class CampaignService
     /** Approves/withdraws a saved snapshot or deletes a campaign with explicit version protection. */
     public function transition(User $actor, ?string $locale, string $id, mixed $input, string $action): array
     {
-        $data = $this->context($actor, $locale, true); $item = $this->item($id, $data['locale']);
+        $data = $this->context($actor, $locale); $item = $this->item($id, $data['locale']);
         CampaignInput::token($input, $data['schemaHash'], $item->version());
         if (!in_array($action, ['publish', 'unpublish', 'delete'], true) || array_diff(array_keys($input), ['version', 'schemaHash'])) throw new ApiException(422, 'invalid_campaign', 'Bitte nur gespeicherte Änderungen veröffentlichen.');
         $template = $data['templates'][$item->template()] ?? null;
@@ -95,17 +95,16 @@ final class CampaignService
     private function guard(User $actor, array $data, ?PopupCampaign $item, array $input): void
     {
         if (!$this->manager->find(SetupClaim::class, 1, LockMode::PESSIMISTIC_WRITE)) throw CampaignInput::conflict();
-        $this->manager->refresh($actor); $current = $this->context($actor, $data['locale'], true);
+        $this->manager->refresh($actor); $current = $this->context($actor, $data['locale']);
         if ($item !== null) $this->manager->refresh($item);
         CampaignInput::token($input, $current['schemaHash'], $item?->version() ?? 0);
     }
-    private function context(User $actor, ?string $locale, bool $write = false): array
+    private function context(User $actor, ?string $locale): array
     {
-        if (!$actor->isActive()) throw new ApiException(403, 'campaign_forbidden', 'Dieser Zugang ist nicht aktiv.');
+        if (!$actor->can('manageWebsite')) throw new ApiException(403, 'campaign_forbidden', 'Nur Administratoren können Kampagnen verwalten.');
         $catalog = $this->catalog->read(); $policy = $this->general->get()->presentation(); $locale ??= $policy['language'];
         if ($locale === null || !in_array($locale, $policy['languages'], true)) throw new ApiException(422, 'invalid_locale', 'Bitte zuerst eine aktive Website-Sprache festlegen und auswählen.');
-        $canEdit = $actor->getGroup() !== UserGroup::Moderator;
-        if ($write && !$canEdit) throw new ApiException(403, 'campaign_forbidden', 'Nur Administratoren und Redakteure können Kampagnen ändern.');
+        $canEdit = true;
         $templates = []; foreach ($catalog['popups'] as $key => $template) $templates[$key] = [...$template, 'defaults' => (object) SectionDefaults::values($template['elements'], 'popup@' . $locale . '.' . $key)];
         return ['locale' => $locale, 'canEdit' => $canEdit, 'schemaHash' => $catalog['hash'], 'templates' => $templates,
             'pages' => array_map(static fn ($page) => ['label' => $page['label']], $catalog['pages'])];

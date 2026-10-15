@@ -84,7 +84,8 @@ Moderation verwendet `/api/v1/admin/content/{key}/blog/{postId}/comments`:
 den Versionsstand des Beitragsentwurfs.
 `POST /settings` speichert `commentMode=disabled|moderated|direct`, den
 Beitrags-Versionsstand `version` und `schemaHash`, ebenfalls mit Sitzung und CSRF.
-Alle drei CMS-Gruppen dürfen diese Kommentar-Einstellung ändern. Der Beitrags-
+Nur Administratoren und Redakteure dürfen diese Kommentar-Einstellung ändern.
+Moderatoren können ausschließlich vorhandene Kommentare moderieren. Der Beitrags-
 Versionsstand wird dabei aktualisiert, ohne Text oder Veröffentlichung zu ändern.
 Veraltete Einstellungen werden mit HTTP 409 abgewiesen.
 

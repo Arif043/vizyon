@@ -32,7 +32,9 @@ final class BlogService
     public function detail(User $actor, string $key, ?string $locale, string $id): array
     {
         $page = $this->context($actor, $key, $locale);
-        return [...$this->metadata($page), 'post' => PostFields::view($this->post($page, $id), $page['blog']['elements'])];
+        $post = $this->post($page, $id);
+        return [...$this->metadata($page), 'post' => $page['canEdit'] ? PostFields::view($post, $page['blog']['elements'])
+            : array_intersect_key($post->toArray(), array_flip(['id', 'title', 'version', 'status']))];
     }
     /** Applies create/update/delete atomically after refreshing actor permissions. */
     public function save(User $actor, string $key, ?string $locale, ?string $id, mixed $body, bool $delete = false, array $files = []): array
@@ -118,6 +120,7 @@ final class BlogService
     private function context(User $actor, string $key, ?string $locale, bool $write = false): array
     {
         $page = $this->content->detail($actor, $key, $locale);
+        $page['canEdit'] = $page['canEditPosts'];
         if (!$page['blog'] || !$page['languageAvailable']) throw new ApiException(404, 'blog_not_found', 'Für diese Seite und Sprache ist kein Blog konfiguriert.');
         if ($write && !$page['canEdit']) throw new ApiException(403, 'blog_forbidden', 'Nur Administratoren und Redakteure können Beiträge bearbeiten.');
         return $page;

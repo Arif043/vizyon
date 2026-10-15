@@ -21,6 +21,13 @@ enum UserGroup: string
         };
     }
 
+    /** Defines the shared, deny-by-default capability matrix for all features. */
+    public function permissions(): array
+    {
+        return ['manageWebsite' => $this === self::Administrator,
+            'managePosts' => $this !== self::Moderator, 'moderateComments' => true];
+    }
+
     /** Validates explicit assignments; absent groups default only during creation. */
     public static function fromInput(mixed $input, bool $creating = false): self
     {

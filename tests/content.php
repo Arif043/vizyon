@@ -97,7 +97,7 @@ try {
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     [$status, $edited] = authRequest($app, 'POST', '/api/v1/admin/content/services?locale=de-DE', [...$payload, 'title' => 'Redaktioneller Titel', 'version' => 1], $csrf);
-    authCheck($status === 200 && $edited['data']['values']['version'] === 2, 'Editors must be able to save metadata with current versions.');
+    authCheck($status === 403, 'Editors cannot change page metadata.');
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     $moderator = ['email' => 'moderator-content@example.com', 'password' => 'content-password-123', 'fullName' => 'Content Moderator', 'group' => 'moderator'];

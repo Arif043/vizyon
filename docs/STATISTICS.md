@@ -4,7 +4,7 @@
 
 „Statistik“ lädt websiteweite Aggregate per Fetch, mit einem UTC-Zeitraum von
 maximal 366 Tagen (Standard: letzte 30 Tage), Seitenübersicht und Tagesverlauf.
-Alle aktiven CMS-Gruppen dürfen die Auswertung lesen. Die Inhaltssprache im
+Nur Administratoren dürfen die Auswertung lesen. Die Inhaltssprache im
 Header filtert diese bewusst nicht; Sprachvarianten sind getrennte Seitenpfade.
 
 | Kennzahl | Berechnung |

@@ -4,6 +4,7 @@ export class ContentView {
     get(id) { return this.root.querySelector(`#content-${id}`); }
     overview(data) {
         this.pages = data.pages;
+        this.restricted = data.canEdit === false;
         this.get('overview').hidden = data.pages.length === 0;
         this.get('empty').hidden = data.pages.length !== 0;
         this.get('empty-message').textContent = data.configured ? 'Noch keine Seiten in der Inhaltskonfiguration definiert.' : 'Noch keine Inhaltskonfiguration vorhanden. Dein Website-Entwickler kann config/cms.json bereitstellen.';
@@ -15,10 +16,11 @@ export class ContentView {
         this.get('pages').replaceChildren();
         for (const page of pages) {
             const item = document.createElement('li'); const link = document.createElement('a');
-            link.href = `#content/${page.key}`; link.dataset.contentPage = page.key; link.className = 'content-page-link';
+            link.href = `#content/${page.key}${this.restricted ? '/blog' : ''}`; link.dataset.contentPage = page.key; link.className = 'content-page-link';
             const name = document.createElement('span'); name.className = 'content-page-name'; name.textContent = page.label;
             const info = document.createElement('span'); info.className = 'general-hint';
-            info.textContent = `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte · ${page.hasDraft ? 'Metadaten-Entwurf vorhanden' : 'Noch kein Metadaten-Entwurf'}`;
+            info.textContent = this.restricted ? `${page.path || 'Kein Pfad in dieser Sprache'} · Blog`
+                : `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte · ${page.hasDraft ? 'Metadaten-Entwurf vorhanden' : 'Noch kein Metadaten-Entwurf'}`;
             link.append(name, info); item.append(link); this.get('pages').append(item);
         }
         this.get('count').textContent = `${pages.length} von ${this.pages.length} Seiten`;

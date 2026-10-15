@@ -31,7 +31,7 @@ final class CommentScope
     /** All three CMS groups may moderate, but suspended identities cannot. */
     public function authorize(User $actor): void
     {
-        if (!$actor->isActive()) throw new ApiException(403, 'comments_forbidden', 'Dein Zugang darf keine Kommentare moderieren.');
+        if (!$actor->can('moderateComments')) throw new ApiException(403, 'comments_forbidden', 'Dein Zugang darf keine Kommentare moderieren.');
     }
     /** Disabled features reject direct requests as well as hidden frontend forms. */
     public function enabled(array $scope): void

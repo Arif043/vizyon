@@ -4,6 +4,8 @@ export class ContentForm {
     get(id) { return this.root.querySelector(`#content-${id}`); }
 
     render(data) {
+        this.get('form').hidden = data.restricted === true;
+        this.get('section-list').hidden = this.get('draft-hint').hidden = data.restricted === true;
         this.controls.clear();
         this.clearFields('fields', 'Seitentitel'); this.clearFields('seo-fields', 'SEO-Einstellungen');
         if (data.titleDefinition) this.field('title', data.titleDefinition, data.values.title || '');
@@ -12,7 +14,7 @@ export class ContentForm {
             for (const [key, definition] of Object.entries(data.seoFields)) this.field(`seo.${key}`, definition, data.values.seo[key] || '');
         } else this.notice('Keine editierbaren SEO-Textfelder konfiguriert.', 'seo-fields');
         if (data.additionalSeoFields) this.notice('Weitere SEO-Elementtypen benötigen den zukünftigen Elementeditor.', 'seo-fields');
-        this.get('readonly').hidden = data.canEdit && data.languageAvailable !== false;
+        this.get('readonly').hidden = data.restricted === true || data.canEdit && data.languageAvailable !== false;
         this.get('readonly').textContent = data.languageAvailable === false
             ? 'Für diese Sprache ist die Seite nicht konfiguriert. Bitte eine andere Inhaltssprache auswählen.'
             : 'Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.';

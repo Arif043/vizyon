@@ -14,6 +14,7 @@ export function areaFromHash(hash) {
 }
 
 export function renderArea(root, key, focus = false) {
+    if (root.dataset?.adminAccess === 'false' && key !== 'content') key = 'content';
     const title = areas[key];
     root.querySelector('#area-title').textContent = title;
     document.title = `${title} · Vizyon CMS`;
@@ -23,4 +24,12 @@ export function renderArea(root, key, focus = false) {
         else link.removeAttribute('aria-current');
     });
     if (focus) root.querySelector('#area-title').focus();
+}
+
+/** Reflects server-confirmed permissions and safely resolves obsolete deep links. */
+export function applyAccess(root, user) {
+    const admin = user?.permissions?.manageWebsite ?? !!user?.admin;
+    root.dataset.adminAccess = String(admin);
+    root.querySelectorAll('.cms-nav a').forEach(link => { link.hidden = !user || !admin && link.dataset.area !== 'content'; });
+    if (user && !admin && areaFromHash(location.hash) !== 'content') history.replaceState(null, '', '#content');
 }

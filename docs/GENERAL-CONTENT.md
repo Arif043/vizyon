@@ -18,7 +18,7 @@ Social-Profile und Darstellung) bleibt unabhängig davon bestehen.
 Die Header-Inhaltssprache wählt einen eigenen Wertesatz. Es gibt keinen
 automatischen Sprach-Fallback; noch nicht bearbeitete Sprachen zeigen leere
 Werte. Ohne aktive Website-Sprache bleibt die Maske schreibgeschützt.
-Alle CMS-Gruppen dürfen lesen; nur aktive Administratoren dürfen speichern.
+Nur aktive Administratoren dürfen diesen Verwaltungsbereich lesen und speichern.
 
 ## Speicherung und Schutz
 

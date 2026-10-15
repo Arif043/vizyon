@@ -82,6 +82,8 @@ try {
     [$status] = authRequest($app, 'POST', $url, $input, $csrf); authCheck($status === 403, 'Moderators cannot write campaigns.');
     $config['popups'] = []; file_put_contents($directory . '/cms.json', json_encode($config));
     authCheck($feed->forPage('other', 'de-DE') === null, 'Removing a template stops public delivery without deleting saved drafts.');
+    [$status] = authRequest($app, 'GET', $url); authCheck($status === 403, 'Moderators cannot read campaign drafts.');
+    [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [, $overview] = authRequest($app, 'GET', $url); authCheck($overview['data']['campaigns'][0]['templateChanged'], 'Management explains delivery suppression after a template change.');
     authCheck(CampaignWindow::status(['startsAt' => null, 'endsAt' => '2090-01-01T00:00:00Z'], new DateTimeImmutable('2091-01-01')) === 'expired', 'Expired management status is computed without a cron job.');
     echo "Popup campaigns: auth/CSRF, drafts, nested defaults, UTC validation, schedule boundaries, priority, locales, targeting, withdrawal and deletion passed.\n";

@@ -106,8 +106,10 @@ try {
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $moderator, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     [$status] = $send($input, [], $csrf); authCheck($status === 403, 'Moderators must never mutate sections.');
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
+    [$status] = $send($input, [], $csrf); authCheck($status === 403, 'Editors cannot change page sections.');
+    [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     $input['elements']['text'] = 'Redaktion';
-    [$status, $body] = $send($input, [], $csrf); authCheck($status === 200, 'Editors must be able to save sections.');
+    [$status, $body] = $send($input, [], $csrf); authCheck($status === 200, 'Administrators retain access to section editing.');
     $input = $payload($body['data']); $beforeFiles = glob($directory . '/media/*') ?: [];
     $manager->getEventManager()->addEventListener(['onFlush'], new class {
         public function onFlush(): void { throw new RuntimeException('Injected section rollback.'); }

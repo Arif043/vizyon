@@ -3,8 +3,8 @@
 ## Inhalt und Verwaltung
 
 „Popups“ ist ein eigener CMS-Bereich. Eine Kampagne enthält genau ein Popup in
-einer Inhaltssprache. Administratoren und Redakteure können Kampagnen anlegen,
-bearbeiten, veröffentlichen, zurückziehen und löschen; Moderatoren lesen nur.
+einer Inhaltssprache. Ausschließlich Administratoren können Kampagnen lesen,
+anlegen, bearbeiten, veröffentlichen, zurückziehen und löschen.
 Sprachwechsel verwendet eigenständige Kampagnen, keinen automatischen Fallback.
 Maximal 100 Kampagnen je Sprache und 50 Vorlagen verhindern unbeschränkte Listen.
 

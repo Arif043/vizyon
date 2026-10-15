@@ -29,7 +29,7 @@ final class StatisticsController
         $this->statistics->record($request->getParsedBody());
         return $response->withStatus(204)->withHeader('Cache-Control', 'no-store');
     }
-    /** All active CMS groups may inspect aggregate statistics, never visitor identities. */
+    /** Only administrators may inspect installation-wide aggregate statistics. */
     public function report(Request $request, Response $response): Response
     {
         $this->auth->requireUser(); $query = $request->getQueryParams();

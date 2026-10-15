@@ -50,6 +50,7 @@
         "test:auth": "php tests/auth.php",
         "test:groups": "php tests/groups.php",
         "test:users": "php tests/users.php",
+        "test:permissions": "php tests/permissions.php",
         "test:general-media": "php tests/general-media.php",
         "test:general-content": "php tests/general-content.php",
         "test:general-content-migration": "php tests/general-content-migration.php",

@@ -72,12 +72,15 @@ try {
     [, $queue] = $send('GET', $moderation);
     authCheck($queue['data']['commentMode'] === 'moderated', 'Existing posts default to explicit moderation.');
     $settings = ['version' => $queue['data']['postVersion'], 'schemaHash' => $hash, 'commentMode' => 'direct'];
+    [$status] = $send('POST', $moderation . '/settings', $settings, $csrf);
+    authCheck($status === 403 && !$queue['data']['canConfigure'], 'Moderators moderate existing comments, not comment acceptance settings.');
+    [, $login] = $send('POST', '/api/v1/auth/login', $admin, $csrf); $csrf = $login['data']['csrfToken'];
     [$status] = $send('POST', $moderation . '/settings', $settings);
     authCheck($status === 403, 'Changing comment acceptance requires CSRF.');
     [$status] = $send('POST', $moderation . '/settings', [...$settings, 'commentMode' => 'invalid'], $csrf);
     authCheck($status === 422, 'Unknown comment modes must be rejected.');
     [$status, $queue] = $send('POST', $moderation . '/settings', $settings, $csrf);
-    authCheck($status === 200 && $queue['data']['commentMode'] === 'direct', 'Authorized moderators may change comment acceptance independently of editor permissions.');
+    authCheck($status === 200 && $queue['data']['commentMode'] === 'direct', 'Administrators may change comment acceptance.');
     [$status] = $send('POST', $moderation . '/settings', $settings, $csrf);
     authCheck($status === 409, 'Stale post versions must not overwrite comment policies.');
     $direct = [...$input, 'body' => 'Direkter Kommentar', 'requestId' => str_repeat('d', 32)];

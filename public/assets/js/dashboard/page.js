@@ -1,5 +1,5 @@
 import { AuthApi } from '../auth/api.js';
-import { areaFromHash, renderArea } from './areas.js';
+import { areaFromHash as requestedArea, renderArea, applyAccess } from './areas.js';
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js';
 import { UserCreation } from './user-creation.js';
@@ -15,6 +15,7 @@ import { Campaigns } from './campaigns.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
+    const areaFromHash = hash => root.dataset.adminAccess === 'false' ? 'content' : requestedArea(hash);
     const api = new AuthApi(root.dataset.basePath);
     const get = id => root.querySelector(`#${id}`);
     const controller = new AbortController();
@@ -35,6 +36,7 @@ export function startDashboard(root) {
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
     function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }
     function guest() {
+        applyAccess(root, null);
         userCreation.setAccess(false);
         state('dashboard-guest');
         contentLanguage.reset();
@@ -75,6 +77,8 @@ export function startDashboard(root) {
         }
     }
     function showAccount(data) {
+        applyAccess(root, data.user);
+        renderArea(root, areaFromHash(location.hash));
         get('account-email').textContent = data.user.fullName || data.user.email;
         get('user-email').textContent = data.user.email;
         get('account-role').textContent = data.user.groupLabel;
@@ -117,6 +121,7 @@ export function startDashboard(root) {
         const link = event.target.closest('a[data-area]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        if (root.dataset.adminAccess === 'false' && link.dataset.area !== 'content') return;
         if (!customGeneral.allowLeave() || !campaigns.allowLeave()) return;
         if (link.dataset.area !== 'content' && !content.allowLeave()) return;
         if (link.dataset.area !== 'content') content.suspend();
@@ -130,6 +135,7 @@ export function startDashboard(root) {
         if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
     }, { signal: controller.signal });
     const restoreArea = () => {
+        if (root.dataset.adminAccess === 'false' && requestedArea(location.hash) !== 'content') history.replaceState(null, '', '#content');
         if (areaFromHash(location.hash) !== 'popups' && !campaigns.allowLeave()) {
             history.replaceState(null, '', campaigns.hash || '#popups'); renderArea(root, 'popups', true); return;
         }

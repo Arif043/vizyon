@@ -82,8 +82,8 @@ try {
     [, $loggedOut] = authRequest($app, 'POST', '/api/v1/auth/logout', [], $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, ['X-CSRF-Token' => $loggedOut['data']['csrfToken']]);
     authCheck(isset($session['data']), 'Editor fixture login failed: ' . json_encode($session)); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    [, $body] = authRequest($app, 'GET', $url); authCheck(!$body['data']['canEdit'], 'Non-admins must receive read-only controls.');
-    [$status] = $send($payload($body['data']), [], $csrf); authCheck($status === 403, 'Backend permissions must also reject forged non-admin writes.');
+    [$status] = authRequest($app, 'GET', $url); authCheck($status === 403, 'Non-admins cannot read general content administration.');
+    [$status] = $send(['version' => 0], [], $csrf); authCheck($status === 403, 'Backend permissions must also reject forged non-admin writes.');
     echo "General content: configured types, localized values, atomic optimized media, cleanup, versions, config conflicts, CSRF and roles passed.\n";
 } finally {
     $manager->getConnection()->close();

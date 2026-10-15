@@ -76,8 +76,8 @@
                 <button id="content-seo-save" class="button button-primary" type="submit">Entwurf speichern</button>
             </dialog>
         </form>
-        <p class="general-hint content-draft-hint">Entwürfe werden nicht auf der Website veröffentlicht.</p>
-        <section class="content-sections" aria-labelledby="content-sections-title">
+        <p id="content-draft-hint" class="general-hint content-draft-hint">Entwürfe werden nicht auf der Website veröffentlicht.</p>
+        <section id="content-section-list" class="content-sections" aria-labelledby="content-sections-title">
             <h3 id="content-sections-title">Abschnitte</h3>
             <p class="general-hint">Öffne einen Abschnitt, um seine konfigurierten Elemente anzusehen.</p>
             <p id="content-sections-empty" class="muted" hidden>Für diese Seite sind keine Abschnitte konfiguriert.</p>

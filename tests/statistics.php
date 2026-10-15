@@ -72,10 +72,10 @@ try {
         try { $tokens->issue($path); throw new RuntimeException('Unsafe path accepted.'); }
         catch (\Vizyon\Shared\Http\ApiException) {}
     }
-    $user = new \Vizyon\Feature\Auth\Model\User('statistics@example.test', 'unused'); $manager->persist($user); $manager->flush();
+    $user = new \Vizyon\Feature\Auth\Model\User('statistics@example.test', 'unused', \Vizyon\Feature\Auth\Model\UserGroup::Administrator); $manager->persist($user); $manager->flush();
     $container->get(SessionStore::class)->set('user_id', $user->getId()); $container->get(SessionStore::class)->set('last_activity', time());
     [$status, $json] = $send('GET', '/api/v1/admin/statistics');
-    authCheck($status === 200 && $json['data']['summary']['pageViews'] === 4 && !str_contains(json_encode($json), 'visitKey'), 'Active non-admin CMS users see aggregates, never visitor keys.');
+    authCheck($status === 200 && $json['data']['summary']['pageViews'] === 4 && !str_contains(json_encode($json), 'visitKey'), 'Administrators see aggregates, never visitor keys.');
     [$status] = $send('GET', '/api/v1/admin/statistics?from[]=2026-01-01'); authCheck($status === 422, 'Array query parameters cannot bypass date validation.');
     $limited = false;
     for ($attempt = 0; $attempt < 125; $attempt++) {

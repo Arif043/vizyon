@@ -76,6 +76,12 @@ final class User
         return $this->group;
     }
 
+    /** Uses current persisted membership, never client-supplied permission claims. */
+    public function can(string $permission): bool
+    {
+        return $this->active && ($this->group->permissions()[$permission] ?? false);
+    }
+
     /** Changes membership after authorization and consistency checks by the service. */
     public function changeGroup(UserGroup $group): void
     {
@@ -92,6 +98,6 @@ final class User
     public function toArray(): array
     {
         return ['id' => $this->id, 'email' => $this->email, 'fullName' => $this->fullName, 'admin' => $this->isAdmin(),
-            'group' => $this->group->value, 'groupLabel' => $this->group->label()];
+            'group' => $this->group->value, 'groupLabel' => $this->group->label(), 'permissions' => $this->group->permissions()];
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Content\Service;
 
-use Vizyon\Feature\Auth\Model\{SetupClaim, User, UserGroup};
+use Vizyon\Feature\Auth\Model\{SetupClaim, User};
 use Vizyon\Feature\Content\Model\{PageDraft, PageInput, PageView};
 use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Shared\Http\ApiException;
@@ -23,9 +23,12 @@ final class ContentService
         $catalog = $this->catalog->read();
         $settings = $this->general->get();
         $locale = $this->locale($requestedLocale, false);
-        $drafts = $locale === null || $catalog['pages'] === [] ? [] : $this->manager->getRepository(PageDraft::class)->forLocale($locale);
+        $drafts = !$this->canEdit($actor) || $locale === null || $catalog['pages'] === [] ? [] : $this->manager->getRepository(PageDraft::class)->forLocale($locale);
         $pages = [];
-        foreach ($catalog['pages'] as $key => $page) $pages[] = PageView::summary($key, $page, $drafts[$key] ?? null, $locale, $settings->titleFor(null));
+        foreach ($catalog['pages'] as $key => $page) {
+            $summary = PageView::summary($key, $page, $drafts[$key] ?? null, $locale, $settings->titleFor(null));
+            if ($this->canEdit($actor) || $summary['postsEnabled']) $pages[] = $summary;
+        }
         return ['configured' => $catalog['configured'], 'schemaHash' => $catalog['hash'], 'revision' => $catalog['revision'],
             'locale' => $locale, 'canEdit' => $this->canEdit($actor), 'pages' => $pages];
     }
@@ -36,15 +39,21 @@ final class ContentService
         $catalog = $this->catalog->read();
         $page = $this->definition($catalog, $key);
         $locale = $this->locale($requestedLocale, true);
-        $draft = $this->manager->find(PageDraft::class, PageDraft::identity($key, $locale));
-        return ['schemaHash' => $catalog['hash'], 'revision' => $catalog['revision'], 'canEdit' => $this->canEdit($actor) && (!isset($page['paths']) || isset($page['paths'][$locale])),
+        $draft = $this->canEdit($actor) ? $this->manager->find(PageDraft::class, PageDraft::identity($key, $locale)) : null;
+        $data = ['schemaHash' => $catalog['hash'], 'revision' => $catalog['revision'], 'canEdit' => $this->canEdit($actor) && (!isset($page['paths']) || isset($page['paths'][$locale])),
             ...PageView::detail($key, $page, $draft, $locale, $this->general->get()->titleFor(null))];
+        $data['canEditPosts'] = $actor->can('managePosts') && $data['languageAvailable'];
+        $data['restricted'] = !$this->canEdit($actor);
+        if ($data['restricted'] && !$data['blog']) throw new ApiException(403, 'content_forbidden', 'Deine Gruppe hat nur Zugriff auf Blog-Themen und Kommentare.');
+        if ($data['restricted']) $data = [...$data, 'sections' => [], 'media' => [], 'titleDefinition' => null, 'seoFields' => [],
+            'additionalSeoFields' => false, 'values' => ['title' => '', 'seo' => [], 'version' => 0]];
+        return $data;
     }
 
     /** Saves a metadata draft, never publishes routes, pages or body content implicitly. */
     public function save(User $actor, string $key, ?string $requestedLocale, mixed $body): array
     {
-        if (!$this->canEdit($actor)) throw new ApiException(403, 'content_forbidden', 'Nur Administratoren und Redakteure können Inhalte bearbeiten.');
+        if (!$this->canEdit($actor)) throw new ApiException(403, 'content_forbidden', 'Nur Administratoren können Seiten und Abschnitte bearbeiten.');
         $catalog = $this->catalog->read();
         $page = $this->definition($catalog, $key);
         $locale = $this->locale($requestedLocale, true);
@@ -82,6 +91,6 @@ final class ContentService
         return $catalog['pages'][$key] ?? throw new ApiException(404, 'content_page_not_found', 'Diese Seite ist nicht in der aktuellen Inhaltskonfiguration enthalten.');
     }
 
-    private function canEdit(User $actor): bool { return $actor->isActive() && in_array($actor->getGroup(), [UserGroup::Administrator, UserGroup::Editor], true); }
+    private function canEdit(User $actor): bool { return $actor->can('manageWebsite'); }
     private function conflict(): ApiException { return new ApiException(409, 'content_conflict', 'Die Seite wurde zwischenzeitlich gespeichert. Bitte neu laden und Änderungen abgleichen; dein Entwurf wurde nicht überschrieben.'); }
 }
