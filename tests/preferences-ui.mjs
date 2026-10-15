@@ -1,16 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { Presentation } from '../public/assets/js/dashboard/presentation.js';
+import { SocialProfiles } from '../public/assets/js/dashboard/social-profiles.js';
 
-const baseSource = await readFile(new URL('../public/assets/js/dashboard/settings-section.js', import.meta.url), 'utf8');
-const baseUrl = `data:text/javascript;base64,${Buffer.from(baseSource).toString('base64')}`;
-const { SettingsSection } = await import(baseUrl);
-async function module(name) {
-    const source = await readFile(new URL(`../public/assets/js/dashboard/${name}.js`, import.meta.url), 'utf8');
-    return import(`data:text/javascript;base64,${Buffer.from(source.replace("'./settings-section.js'", JSON.stringify(baseUrl))).toString('base64')}`);
-}
-const { Presentation } = await module('presentation');
-const { SocialProfiles } = await module('social-profiles');
+import { SettingsSection } from '../public/assets/js/dashboard/settings-section.js';
 
 function node(id = '') {
     return { id, hidden: true, value: '', open: false, dataset: {}, attributes: {}, events: {}, children: [],

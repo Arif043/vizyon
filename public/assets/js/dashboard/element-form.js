@@ -2,6 +2,7 @@ import { elementNode, elementState, stateSize } from './element-core.js';
 import { ElementFields } from './element-fields.js';
 import { ElementMedia } from './element-media.js';
 import { ElementSorting } from './element-sorting.js';
+import { dialogs } from './action-dialog.js';
 import { hydrateElements, sectionPayload } from './element-values.js';
 
 /** Renders config-defined local form drafts without conflating them with persisted section content. */
@@ -93,9 +94,11 @@ export class ElementForm {
             if (row) host.append(this.sorting.handle(row, list, item, label));
             for (const offset of [-1, 1]) host.append(this.sorting.arrow(list, item, offset, label));
         }
-        if (definition.allowDelete) host.append(this.button('Entfernen', () => {
-            if (!window.confirm('Diesen Eintrag mit allen Eingaben entfernen? Die Änderung wird beim Speichern übernommen.')) return;
-            list.splice(index, 1); this.changed(); this.redraw(`${this.prefix}-fields`);
+        if (definition.allowDelete) host.append(this.button('Entfernen', async () => {
+            const state = this.state;
+            if (!await dialogs.confirm('Diesen Eintrag mit allen Eingaben entfernen? Die Änderung wird beim Speichern übernommen.') || !this.canEdit || this.busy || state !== this.state) return;
+            const current = list.indexOf(item); if (current < 0) return;
+            list.splice(current, 1); this.changed(); this.redraw(`${this.prefix}-fields`);
         }));
         return host;
     }

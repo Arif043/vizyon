@@ -1,3 +1,5 @@
+import { dialogs } from './action-dialog.js';
+
 /** Administrator token lifecycle with one-time secret display and no credential persistence. */
 export class ApiTokens {
     constructor(root, api) {
@@ -100,7 +102,8 @@ export class ApiTokens {
         }, true);
     }
     async revoke(token) {
-        if (!this.admin || this.busy || !window.confirm(`API-Zugang „${token.name}“ sofort widerrufen? Das Fremdsystem verliert damit seinen Zugriff.`)) return;
+        const generation = this.generation;
+        if (!this.admin || this.busy || !await dialogs.confirm(`API-Zugang „${token.name}“ sofort widerrufen? Das Fremdsystem verliert damit seinen Zugriff.`) || !this.admin || this.busy || generation !== this.generation) return;
         await this.run(async current => {
             const data = await this.api.request(`${this.path()}/${token.id}/revoke`, {});
             if (!current()) return;

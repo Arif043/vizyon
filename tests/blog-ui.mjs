@@ -1,3 +1,4 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, detail, contentRoute } from './Feature/Content/ui-fixture.mjs';
@@ -67,7 +68,7 @@ test('new posts save with AJAX, receive a stable deep link and block duplicate s
         return new Promise(resolve => { finish = resolve; });
     };
     const pending = browser.blog.save(); await browser.blog.save();
-    assert.equal(calls, 1); assert.equal(browser.allowLeave(), false); assert.equal(nodes['content-blog-fields'].disabled, true);
+    assert.equal(calls, 1); assert.equal(await browser.allowLeave(), false); assert.equal(nodes['content-blog-fields'].disabled, true);
     finish({ ...page(), post: { ...post(), title: 'Neuer Titel' } }); await pending;
     assert.equal(browser.dirty, false); assert.equal(nodes['content-success'].hidden, false);
     assert.equal(location.hash, hash + '/posts/' + id); assert.equal(nodes['content-blog-delete'].hidden, false);
@@ -93,8 +94,8 @@ test('deletion requires confirmation, carries version tokens and returns to the 
         if (payload) { deletes++; assert.match(url, /\/delete\?locale=/); assert.equal(payload.version, 1); return { ...page(), post: null }; }
         return url.includes('/blog?') ? listing([]) : page();
     };
-    window.confirm = () => false; await browser.blog.save(true); assert.equal(deletes, 0);
-    window.confirm = () => true; await browser.blog.save(true);
+    dialogs.confirm = () => false; await browser.blog.save(true); assert.equal(deletes, 0);
+    dialogs.confirm = () => true; await browser.blog.save(true);
     assert.equal(deletes, 1); assert.equal(location.hash, hash); assert.equal(nodes['content-blog-empty'].hidden, false);
 });
 

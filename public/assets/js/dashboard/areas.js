@@ -16,6 +16,7 @@ export function areaFromHash(hash) {
 export function renderArea(root, key, focus = false) {
     if (root.dataset?.adminAccess === 'false' && key !== 'content') key = 'content';
     const title = areas[key];
+    if (root.dataset) root.dataset.area = key;
     root.querySelector('#area-title').textContent = title;
     document.title = `${title} · Vizyon CMS`;
     root.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== key; });

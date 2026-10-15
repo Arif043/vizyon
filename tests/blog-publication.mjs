@@ -1,3 +1,4 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, detail } from './Feature/Content/ui-fixture.mjs';
@@ -17,8 +18,8 @@ test('publication is confirmed, CSRF API uses versioned AJAX and prevents duplic
         assert.deepEqual(payload, { version: 1, schemaHash: 'hash' });
         return new Promise(resolve => { finish = resolve; });
     };
-    window.confirm = () => false; await browser.blog.publication(true); assert.equal(calls, 0);
-    window.confirm = () => true;
+    dialogs.confirm = () => false; await browser.blog.publication(true); assert.equal(calls, 0);
+    dialogs.confirm = () => true;
     const pending = browser.blog.publication(true); await browser.blog.publication(true);
     assert.equal(calls, 1); assert.equal(nodes['content-blog-publish'].disabled, true);
     assert.match(nodes['content-loading'].textContent, /veröffentlicht/);

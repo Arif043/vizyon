@@ -3,6 +3,7 @@ import { ContentView } from './content-view.js';
 import { ContentSeoDialog } from './content-seo-dialog.js';
 import { ElementForm } from './element-form.js';
 import { BlogEditor } from './blog.js';
+import { dialogs } from './action-dialog.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -33,16 +34,17 @@ export class ContentBrowser {
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());
         this.get('refresh').addEventListener('click', () => this.load(location.hash, true));
-        this.get('reload').addEventListener('click', () => { if (this.allowLeave()) this.load(location.hash, true); });
+        this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(location.hash, true); });
         this.get('search').addEventListener('input', () => this.view.filter());
         this.get('form').addEventListener('input', () => { this.dirty = true; this.get('success').hidden = true; });
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         root.addEventListener('click', event => this.navigate(event));
     }
     get(id) { return this.root.querySelector(`#content-${id}`); }
-    allowLeave() {
+    async allowLeave() {
         if (this.saving) return false;
-        if (this.dirty && !window.confirm('Ungespeicherte Änderungen verwerfen?')) return false;
+        if (this.dirty && !await dialogs.confirm('Ungespeicherte Änderungen verwerfen?')) return false;
+        if (this.saving) return false;
         if (this.dirty) this.elements.clear();
         this.dirty = false; return true;
     }
@@ -58,11 +60,11 @@ export class ContentBrowser {
         ++this.generation; this.loaded = false;
         this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
     }
-    navigate(event) {
+    async navigate(event) {
         const link = event.target.closest('a[data-content-page]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (!this.allowLeave()) return;
+        if (!await this.allowLeave()) return;
         history.pushState(null, '', link.getAttribute('href'));
         this.load(location.hash);
     }
@@ -71,7 +73,7 @@ export class ContentBrowser {
         let { key, section, blog = false, post = '', comments = false } = contentRoute(hash); const locale = this.api.contentLocale || '';
         const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}@${locale}`;
         if (this.loaded && this.identity === identity && !force) return;
-        if (this.dirty && !this.allowLeave()) {
+        if (this.dirty && !await this.allowLeave()) {
             history.replaceState(null, '', this.hash);
             if (this.data?.locale) this.restoreLocale(this.data.locale);
             return;

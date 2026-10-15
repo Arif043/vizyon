@@ -1,3 +1,4 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -52,7 +53,7 @@ test('errors retain drafts and field links; conflicts offer explicit reload inst
     assert.equal(nodes['content-error-fields'].children.length, 1);
     api.request = async () => { throw Object.assign(new Error('Changed elsewhere'), { status: 409 }); };
     await browser.save(); assert.equal(nodes['content-reload'].hidden, false); assert.equal(nodes['content-retry'].hidden, true);
-    window.confirm = () => false; await browser.load('#content', true);
+    dialogs.confirm = () => false; await browser.load('#content', true);
     assert.equal(nodes['content-field-title'].value, 'Draft'); assert.equal(location.hash, '#content/home');
 });
 

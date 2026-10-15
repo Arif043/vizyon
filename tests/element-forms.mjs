@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, ElementForm, elementError, linkError, elementState } from './Feature/Content/ui-fixture.mjs';
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 
 const definitions = () => ({
     title: { type: 'text', label: 'Überschrift', order: 0, required: true, validation: { maxLength: 10 } },
@@ -85,6 +86,17 @@ test('container actions preserve stable IDs and values and obey configured permi
     editor.definitions.cards.allowDelete = false; editor.definitions.cards.sortable = false; editor.redraw();
     const buttons = descendants(nodes['content-element-fields']).filter(node => node.tagName === 'BUTTON');
     assert.equal(buttons.some(button => button.textContent === 'Entfernen' || button.textContent === 'Nach oben'), false);
+});
+
+test('removing an instance waits for the custom dialog and cancellation preserves its inputs', async () => {
+    const { editor, nodes, changes } = setup(); const cards = editor.state.cards;
+    const item = cards.instances[0]; item.fields.text.value = 'Nicht verlieren';
+    const remove = descendants(nodes['content-element-fields']).find(node => node.tagName === 'BUTTON' && node.textContent === 'Entfernen');
+    let answer; dialogs.confirm = () => new Promise(resolve => { answer = resolve; });
+    remove.events.click(); assert.equal(cards.instances.length, 1);
+    answer(false); await Promise.resolve(); assert.equal(cards.instances[0], item); assert.equal(changes(), 0);
+    remove.events.click(); answer(true); await Promise.resolve();
+    assert.equal(cards.instances.length, 0); assert.equal(changes(), 1);
 });
 
 test('media selection stays local, retains files through redraw and enforces limits', () => {

@@ -1,6 +1,7 @@
 import { ElementForm } from './element-form.js';
 import { elementNode } from './element-core.js';
 import { CampaignForm, campaignStates } from './campaign-form.js';
+import { dialogs } from './action-dialog.js';
 
 /** Versioned AJAX navigation, four states and protected local drafts for popup campaigns. */
 export class Campaigns {
@@ -13,14 +14,14 @@ export class Campaigns {
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('template').addEventListener('change', () => this.form.content());
         this.get('retry').addEventListener('click', () => this.retry?.());
-        this.get('reload').addEventListener('click', () => { if (this.allowLeave()) this.load(this.hash, true); });
+        this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash, true); });
         for (const action of ['publish', 'unpublish', 'delete']) this.get(action).addEventListener('click', () => this.transition(action));
         root.addEventListener('click', event => this.navigate(event));
     }
     changed() { this.dirty = true; this.get('success').hidden = true; this.form.access(); }
     path(id = '', action = '') { return `/api/v1/admin/popups${id ? '/' + id : ''}${action ? '/' + action : ''}${this.api.contentLocale ? '?locale=' + encodeURIComponent(this.api.contentLocale) : ''}`; }
-    allowLeave() {
-        if (this.saving || (this.dirty && !window.confirm('Ungespeicherte Kampagnenänderungen verwerfen?'))) return false;
+    async allowLeave() {
+        if (this.saving || (this.dirty && !await dialogs.confirm('Ungespeicherte Kampagnenänderungen verwerfen?')) || this.saving) return false;
         this.dirty = false; return true;
     }
     reset() {
@@ -30,15 +31,15 @@ export class Campaigns {
         this.root.setAttribute('aria-busy', 'false');
     }
     suspend() { ++this.generation; this.data = null; this.get('loading').hidden = true; }
-    navigate(event) {
+    async navigate(event) {
         const link = event.target.closest('a[data-campaign-link]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault(); if (!this.allowLeave()) return;
+        event.preventDefault(); if (!await this.allowLeave()) return;
         history.pushState(null, '', link.getAttribute('href')); this.load(location.hash);
     }
     async load(hash = location.hash, force = false) {
         const route = /^#popups(?:\/(new|[a-f0-9]{32}))?$/.exec(hash); const id = route?.[1] || '';
-        if (this.saving || (this.dirty && !this.allowLeave())) {
+        if (this.saving || (this.dirty && !await this.allowLeave())) {
             history.replaceState(null, '', this.hash || '#popups');
             if (this.data?.locale) this.restoreLocale(this.data.locale); return;
         }
@@ -75,7 +76,8 @@ export class Campaigns {
         if (this.saving || !this.data?.canEdit || !this.campaign) return;
         if (this.dirty) return this.error(Object.assign(new Error('Bitte Änderungen zuerst speichern oder verwerfen.'), { status: 422 }));
         const labels = { publish: 'Diese gespeicherte Kampagne für ihren Zeitraum freigeben?', unpublish: 'Diese Kampagne sofort zurückziehen?', delete: 'Diese Kampagne samt Entwurf und Veröffentlichung endgültig löschen?' };
-        if (!window.confirm(labels[action])) return;
+        const generation = this.generation;
+        if (!await dialogs.confirm(labels[action]) || this.saving || generation !== this.generation) return;
         await this.write(this.path(this.campaign.id, action), { version: this.campaign.version, schemaHash: this.data.schemaHash }, action === 'publish' ? 'Kampagne für den gespeicherten Zeitraum freigegeben.' : action === 'delete' ? 'Kampagne gelöscht.' : 'Kampagne zurückgezogen.', () => this.transition(action));
     }
     async write(path, payload, message, retry) {

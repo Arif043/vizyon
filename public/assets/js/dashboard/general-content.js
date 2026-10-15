@@ -1,4 +1,5 @@
 import { ElementForm } from './element-form.js';
+import { dialogs } from './action-dialog.js';
 
 /** Uses the same typed controls and multipart staging as page sections. */
 export class GeneralContent {
@@ -10,12 +11,13 @@ export class GeneralContent {
         this.elements.live = true;
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('retry').addEventListener('click', () => this.retry?.());
-        this.get('reload').addEventListener('click', () => { if (this.allowLeave()) this.load(true); });
+        this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(true); });
     }
     path() { return '/api/v1/admin/general/content' + (this.api.contentLocale ? '?locale=' + encodeURIComponent(this.api.contentLocale) : ''); }
-    allowLeave() {
+    async allowLeave() {
         if (this.saving) return false;
-        if (this.dirty && !window.confirm('Ungespeicherte allgemeine Inhalte verwerfen?')) return false;
+        if (this.dirty && !await dialogs.confirm('Ungespeicherte allgemeine Inhalte verwerfen?')) return false;
+        if (this.saving) return false;
         this.dirty = false; return true;
     }
     reset() {
@@ -27,7 +29,7 @@ export class GeneralContent {
         const locale = this.api.contentLocale || '';
         if (this.saving) { if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
         if (this.dirty && this.data?.locale === locale && !force) return;
-        if (this.dirty && !this.allowLeave()) { if (this.data?.locale) this.restoreLocale(this.data.locale); return; }
+        if (this.dirty && !await this.allowLeave()) { if (this.data?.locale) this.restoreLocale(this.data.locale); return; }
         const generation = ++this.generation; this.begin(false); this.retry = () => this.load(true);
         try {
             const data = await this.api.request(this.path());

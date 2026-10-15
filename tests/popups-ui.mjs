@@ -1,3 +1,4 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './Feature/Content/ui-fixture.mjs';
@@ -29,7 +30,7 @@ test('campaign writes use versioned multipart AJAX, block duplicates and retain 
     const { ui, api } = setup(async () => detail()); await ui.load('#popups/' + id); ui.changed();
     ui.get('name').value = 'Updated'; let complete; let calls = 0;
     api.request = async (url, form) => { calls++; const input = JSON.parse(form.get('payload')); assert.equal(input.version, 2); assert.equal(input.name, 'Updated'); assert.equal(input.elements.heading, 'Saved heading'); return new Promise(resolve => { complete = resolve; }); };
-    const saving = ui.save(); await ui.save(); assert.equal(calls, 1); assert.equal(ui.allowLeave(), false); assert.equal(ui.get('settings').disabled, true);
+    const saving = ui.save(); await ui.save(); assert.equal(calls, 1); assert.equal(await ui.allowLeave(), false); assert.equal(ui.get('settings').disabled, true);
     complete(detail()); await saving; assert.equal(ui.dirty, false); assert.equal(ui.get('success').hidden, false);
     ui.get('name').value = 'Retained'; ui.changed(); api.request = async () => { throw Object.assign(new Error('Conflict'), { status: 409 }); };
     await ui.save(); assert.equal(ui.get('name').value, 'Retained'); assert.equal(ui.dirty, true); assert.equal(ui.get('reload').hidden, false);
@@ -38,8 +39,8 @@ test('publication only sends saved tokens and requires explicit confirmation', a
     const { ui, api } = setup(async () => detail()); await ui.load('#popups/' + id); let calls = 0;
     api.request = async (url, input) => { calls++; assert.match(url, /\/publish\?locale=de-DE$/); assert.deepEqual(input, { version: 2, schemaHash: 'hash' }); return detail(); };
     ui.dirty = true; await ui.transition('publish'); assert.equal(calls, 0);
-    ui.dirty = false; window.confirm = () => false; await ui.transition('publish'); assert.equal(calls, 0);
-    window.confirm = () => true; await ui.transition('publish'); assert.equal(calls, 1);
+    ui.dirty = false; dialogs.confirm = () => false; await ui.transition('publish'); assert.equal(calls, 0);
+    dialogs.confirm = () => true; await ui.transition('publish'); assert.equal(calls, 1);
 });
 test('retry saves the latest corrected inputs and UTC seconds survive a round trip', async () => {
     const { ui, api } = setup(async () => detail()); await ui.load('#popups/' + id);
@@ -51,7 +52,7 @@ test('retry saves the latest corrected inputs and UTC seconds survive a round tr
 test('readonly, language guards, navigation and stale responses preserve campaign isolation', async () => {
     const { ui, api } = setup(async () => ({ ...detail(), canEdit: false })); await ui.load('#popups/' + id);
     assert.equal(ui.get('settings').disabled, true); let calls = 0; api.request = async () => { calls++; }; await ui.save(); assert.equal(calls, 0);
-    ui.dirty = true; window.confirm = () => false; api.contentLocale = 'en-GB'; await ui.load('#popups'); assert.equal(api.contentLocale, 'de-DE'); assert.equal(location.hash, '#popups/' + id);
+    ui.dirty = true; dialogs.confirm = () => false; api.contentLocale = 'en-GB'; await ui.load('#popups'); assert.equal(api.contentLocale, 'de-DE'); assert.equal(location.hash, '#popups/' + id);
     ui.dirty = false; let complete; api.request = () => new Promise(resolve => { complete = resolve; }); const pending = ui.load('#popups'); ui.reset(); complete(overview()); await pending;
     assert.equal(ui.data, null); assert.equal(ui.get('overview').hidden, true);
 });

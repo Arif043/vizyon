@@ -1,5 +1,6 @@
 import { loadQuill } from './quill-loader.js';
 import { linkError } from './element-core.js';
+import { dialogs } from './action-dialog.js';
 
 /** Owns Quill lifetime, accessible controls and typed document exchange. */
 export class BlogRichText {
@@ -70,13 +71,15 @@ export class BlogRichText {
             }
         }
     }
-    link(value) {
+    async link(value) {
         if (!this.editable) return;
         if (!value) { this.quill.format('link', false, 'user'); return; }
-        const url = window.prompt('Link-Adresse (https://…, mailto:…, tel:… oder /pfad):', 'https://');
-        if (url === null) return;
+        const quill = this.quill; const range = quill.getSelection(); const generation = this.browser.generation;
+        const url = await dialogs.prompt('Link-Adresse eingeben:', 'https://');
+        if (url === null || !this.editable || quill !== this.quill || generation !== this.browser.generation) return;
         const message = linkError({}, url.trim());
         if (message) { this.browser.error(Object.assign(new Error(message), { status: 422, fields: { body: message } })); return; }
-        this.quill.format('link', url.trim() || false, 'user');
+        if (range) quill.setSelection(range.index, range.length, 'silent');
+        quill.format('link', url.trim() || false, 'user');
     }
 }

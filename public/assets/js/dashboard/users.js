@@ -1,4 +1,5 @@
 import { userRow } from './user-row.js';
+import { dialogs } from './action-dialog.js';
 
 /** Handles paginated membership management with explicit asynchronous states. */
 export class UserManagement {
@@ -81,7 +82,7 @@ export class UserManagement {
     }
 
     async delete(form) {
-        if (this.busy || !confirm(`Benutzer ${form.dataset.username} endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
+        if (this.busy || !await dialogs.confirm(`Benutzer ${form.dataset.username} endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`) || this.busy) return;
         this.get('users-success').hidden = true;
         await this.run(async () => {
             await this.api.request(`/api/v1/admin/users/${form.dataset.userId}/delete`, {});

@@ -42,6 +42,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
         </main>
     <?php require __DIR__ . '/image-editor.php'; ?>
     <?php require __DIR__ . '/api-tokens.php'; ?>
+    <?php require __DIR__ . '/action-dialog.php'; ?>
 </div>
 </body>
 </html>

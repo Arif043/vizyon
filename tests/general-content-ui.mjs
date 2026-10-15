@@ -1,15 +1,9 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fixture } from './Feature/Content/ui-fixture.mjs';
-
-const base = new URL('../public/assets/js/dashboard/', import.meta.url);
-async function inline(file) {
-    const url = new URL(file, base); let source = await readFile(url, 'utf8');
-    for (const match of [...source.matchAll(/from '(\.{1,2}\/[^']+)'/g)]) source = source.replace(`'${match[1]}'`, JSON.stringify(await inline(new URL(match[1], url))));
-    return `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
-}
-const { GeneralContent } = await import(await inline('general-content.js'));
+import { GeneralContent } from '../public/assets/js/dashboard/general-content.js';
 const data = () => ({ schemaHash: 'hash', locale: 'de-DE', canEdit: true, values: { version: 0 }, media: [],
     definitions: { contact: { type: 'container', label: 'Kontaktdaten', order: 0,
         elements: { email: { type: 'text', label: 'Kontakt-E-Mail', order: 0, validation: { format: 'email' } } } } },
@@ -46,7 +40,7 @@ test('general element saves validate before AJAX and preserve errors and drafts 
         return new Promise(resolve => { finish = resolve; });
     };
     const saving = ui.save(); await ui.save();
-    assert.equal(calls, 1); assert.equal(ui.allowLeave(), false); assert.equal(nodes['general-content-element-fields'].disabled, true);
+    assert.equal(calls, 1); assert.equal(await ui.allowLeave(), false); assert.equal(nodes['general-content-element-fields'].disabled, true);
     finish({ ...data(), values: { version: 1 }, elements: { contact: { id: 'contact1', elements: { email: 'neu@example.test' } } } }); await saving;
     assert.equal(ui.dirty, false); assert.equal(nodes['general-content-success'].hidden, false);
     ui.dirty = true;
@@ -57,9 +51,9 @@ test('general element saves validate before AJAX and preserve errors and drafts 
 
 test('general locale changes protect unsaved values and restore the old language during saves', async () => {
     const { ui, api } = setup(async () => data()); await ui.load(); ui.dirty = true;
-    window.confirm = () => false; api.contentLocale = 'en-GB'; await ui.load();
+    dialogs.confirm = () => false; api.contentLocale = 'en-GB'; await ui.load();
     assert.equal(api.contentLocale, 'de-DE'); assert.equal(ui.dirty, true);
-    window.confirm = () => true; let finish;
+    dialogs.confirm = () => true; let finish;
     api.request = () => new Promise(resolve => { finish = resolve; }); const saving = ui.save();
     api.contentLocale = 'en-GB'; await ui.load(); assert.equal(api.contentLocale, 'de-DE');
     finish({ ...data(), values: { version: 1 } }); await saving;

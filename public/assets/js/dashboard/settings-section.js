@@ -1,3 +1,5 @@
+import { dialogs } from './action-dialog.js';
+
 /** Independent async form lifecycle, retaining drafts and accessible validation errors. */
 export class SettingsSection {
     constructor(root, api, key, route) {
@@ -15,8 +17,8 @@ export class SettingsSection {
         this.get('dialog').addEventListener('cancel', event => { event.preventDefault(); this.close(); });
         this.get('dialog').addEventListener('close', () => this.get('open').focus());
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
-        this.get('retry').addEventListener('click', () => {
-            if (!this.reloadConflict || window.confirm('Liste neu laden und ungespeicherte Änderungen verwerfen?')) this.retry();
+        this.get('retry').addEventListener('click', async () => {
+            if (!this.reloadConflict || await dialogs.confirm('Liste neu laden und ungespeicherte Änderungen verwerfen?')) this.retry();
         });
     }
 

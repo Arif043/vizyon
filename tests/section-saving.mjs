@@ -38,7 +38,7 @@ test('section saves use AJAX multipart, block duplicate submits and navigation, 
     };
     const pending = browser.saveSection(); await browser.saveSection();
     assert.equal(calls, 1); assert.equal(nodes['content-loading'].hidden, false);
-    assert.equal(nodes['content-element-fields'].disabled, true); assert.equal(browser.allowLeave(), false);
+    assert.equal(nodes['content-element-fields'].disabled, true); assert.equal(await browser.allowLeave(), false);
     const saved = page(); saved.values.version = 1; saved.sections[0].values.text = 'Neuer Inhalt'; finish(saved); await pending;
     assert.equal(browser.dirty, false); assert.equal(browser.data.values.version, 1);
     assert.equal(nodes['content-success'].hidden, false); assert.equal(nodes['content-element-fields'].disabled, false);

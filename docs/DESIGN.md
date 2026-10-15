@@ -7,6 +7,19 @@ Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
 Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit;
 Komponenten verwenden einheitliche Formen und zurückhaltende Dekoration.
 
+Schmale Formulare werden als gesamter Inhaltsbereich inklusive Überschrift und
+Navigation zentriert, nicht links in einem breiteren Hauptcontainer platziert.
+„Inhalt“ und „Popups“ verwenden `--dialog-max`, „Allgemein“ `--text-max`;
+Benutzerlisten und Statistik behalten den breiteren Container.
+Bestätigungen und Link-Eingaben verwenden einen gemeinsamen gestalteten HTML-
+Dialog statt `window.alert`, `window.confirm` oder `window.prompt`. Abbrechen
+und Escape erhalten Eingaben; bei Bestätigungen liegt der Anfangsfokus auf
+Abbrechen. Der Dialog hält den Fokus und gibt ihn anschließend zurück.
+Parallel angeforderte Entscheidungen werden abgewiesen. Die Navigation wartet
+auf die Entscheidung, bevor sie lokale Entwürfe verwirft. Nur der Schutz beim
+Schließen/Neuladen des Browser-Tabs nutzt weiterhin den vom Browser vorgegebenen
+`beforeunload`-Hinweis; dort sind eigene Dialoge technisch nicht möglich.
+
 Die CMS-Oberfläche ist minimalistisch: oben Benutzeranzeige, Abmeldung und bei
 mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar. Auf kleinen
 Bildschirmen dürfen die Tabs mittig umbrechen. Der aktive Bereich erhält eine

@@ -1,4 +1,5 @@
 import { commentItem, actionButton } from '../comments/view.js';
+import { dialogs } from './action-dialog.js';
 
 /** Keeps moderation feedback and pending requests separate from unsaved editor content. */
 export class CommentModeration {
@@ -80,8 +81,8 @@ export class CommentModeration {
     async act(comment, action) {
         const browser = this.browser;
         if (this.busy || browser.saving || !this.data) return;
-        if (action === 'delete' && !window.confirm('Diesen Kommentar endgültig löschen?')) return;
         const generation = browser.generation;
+        if (action === 'delete' && (!await dialogs.confirm('Diesen Kommentar endgültig löschen?') || this.busy || browser.saving || generation !== browser.generation)) return;
         this.busy = browser.saving = true; this.editor.access(true);
         this.begin('Kommentar wird aktualisiert …'); this.retry = () => this.act(comment, action);
         try {

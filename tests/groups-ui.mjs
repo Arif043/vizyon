@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
+import { UserManagement } from '../public/assets/js/dashboard/users.js';
 
 const rowSource = await readFile(new URL('../public/assets/js/dashboard/user-row.js', import.meta.url), 'utf8');
 const rowUrl = `data:text/javascript;base64,${Buffer.from(rowSource).toString('base64')}`;
 const { userRow } = await import(rowUrl);
-const managerSource = (await readFile(new URL('../public/assets/js/dashboard/users.js', import.meta.url), 'utf8'))
-    .replace("'./user-row.js'", JSON.stringify(rowUrl));
-const { UserManagement } = await import(`data:text/javascript;base64,${Buffer.from(managerSource).toString('base64')}`);
 const authViewSource = await readFile(new URL('../public/assets/js/auth/view.js', import.meta.url), 'utf8');
 const { AuthView } = await import(`data:text/javascript;base64,${Buffer.from(authViewSource).toString('base64')}`);
 const groups = [{ value: 'administrator', label: 'Administrator' }, { value: 'editor', label: 'Redakteur' }, { value: 'moderator', label: 'Moderator' }];
@@ -93,15 +92,15 @@ test('delete requires confirmation and preserves the row when the request fails'
     let calls = 0;
     const app = fixture({ request: async () => { calls++; throw new Error('Löschen fehlgeschlagen'); } });
     const row = userRow({ id: 3, username: 'user', group: 'editor' }, groups);
-    globalThis.confirm = () => false;
+    dialogs.confirm = () => false;
     await app.manager.delete(row);
     assert.equal(calls, 0);
-    globalThis.confirm = () => true;
+    dialogs.confirm = () => true;
     await app.manager.delete(row);
     assert.equal(calls, 1);
     assert.equal(row.removed, undefined);
     assert.equal(app.nodes['users-error'].hidden, false);
-    globalThis.confirm = () => false;
+    dialogs.confirm = () => false;
     await app.manager.retry();
     assert.equal(calls, 1);
 });
@@ -113,7 +112,7 @@ test('confirmed deletion refreshes accounts and announces success', async () => 
         calls.push(args);
         return { users: [], groups, page: 1, pages: 1 };
     } });
-    globalThis.confirm = () => true;
+    dialogs.confirm = () => true;
     const row = userRow({ id: 3, username: 'user', group: 'editor' }, groups);
     await app.manager.delete(row);
     assert.deepEqual(calls[0], ['/api/v1/admin/users/3/delete', {}]);

@@ -1,16 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import { FakeQuill } from './FakeQuill.mjs';
-
-const base = new URL('../../../public/assets/js/dashboard/', import.meta.url);
-const encode = text => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
-async function inline(file) {
-    const url = new URL(file, base); let source = await readFile(url, 'utf8');
-    for (const match of [...source.matchAll(/from '(\.{1,2}\/[^']+)'/g)]) source = source.replace(`'${match[1]}'`, JSON.stringify(await inline(new URL(match[1], url))));
-    return encode(source);
-}
-export const { ContentBrowser, contentKey, contentRoute } = await import(await inline('content.js'));
-export const { ElementForm } = await import(await inline('element-form.js'));
-export const { elementError, linkError, elementState } = await import(await inline('element-core.js'));
+import { dialogs } from '../../../public/assets/js/dashboard/action-dialog.js';
+export { ContentBrowser, contentKey, contentRoute } from '../../../public/assets/js/dashboard/content.js';
+import { ContentBrowser } from '../../../public/assets/js/dashboard/content.js';
+export { ElementForm } from '../../../public/assets/js/dashboard/element-form.js';
+export { elementError, linkError, elementState } from '../../../public/assets/js/dashboard/element-core.js';
 
 export function fixture(request) {
     const nodes = {};
@@ -30,7 +23,8 @@ export function fixture(request) {
     globalThis.document = { createElement: tag => { const item = node(); item.tagName = tag.toUpperCase(); return item; } };
     globalThis.document.createElementNS = (namespace, tag) => globalThis.document.createElement(tag);
     globalThis.location = { hash: '#content' };
-    globalThis.window = { confirm: () => true };
+    globalThis.window = {};
+    dialogs.confirm = () => true;
     globalThis.Quill = FakeQuill;
     globalThis.history = { pushState(a, b, hash) { location.hash = hash; }, replaceState(a, b, hash) { location.hash = hash; } };
     const api = { contentLocale: 'de-DE', request };

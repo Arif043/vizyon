@@ -1,4 +1,5 @@
 import { SettingsSection } from './settings-section.js';
+import { dialogs } from './action-dialog.js';
 
 /** Edits an ordered profile list without navigating or touching SEO values. */
 export class SocialProfiles extends SettingsSection {
@@ -39,7 +40,7 @@ export class SocialProfiles extends SettingsSection {
         row.querySelector('input').focus();
     }
 
-    action(event) {
+    async action(event) {
         const button = event.target.closest('[data-action]');
         if (!button || !this.admin || this.busy) return;
         const row = button.closest('.social-row');
@@ -47,7 +48,7 @@ export class SocialProfiles extends SettingsSection {
         if (button.dataset.action === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
         if (button.dataset.action === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
         if (button.dataset.action === 'remove') {
-            if (!window.confirm('Dieses Profil aus dem Entwurf entfernen? Erst Speichern übernimmt die Änderung.')) return;
+            if (!await dialogs.confirm('Dieses Profil aus dem Entwurf entfernen? Erst Speichern übernimmt die Änderung.') || !this.admin || this.busy) return;
             const next = row.nextElementSibling || row.previousElementSibling;
             row.remove();
             (next?.querySelector('input') || this.get('add')).focus();

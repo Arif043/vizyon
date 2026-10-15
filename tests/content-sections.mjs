@@ -1,3 +1,4 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, detail, contentRoute } from './Feature/Content/ui-fixture.mjs';
@@ -26,7 +27,7 @@ test('clicking a section navigates via AJAX and back restores page details', asy
     const link = nodes['content-sections'].children[0].children[0];
     assert.equal(link.href, '#content/home/sections/hero');
     let prevented = false;
-    browser.navigate({ target: { closest: () => link }, button: 0, preventDefault() { prevented = true; } });
+    await browser.navigate({ target: { closest: () => link }, button: 0, preventDefault() { prevented = true; } });
     await Promise.resolve();
     assert.equal(prevented, true); assert.equal(location.hash, link.href);
     assert.equal(nodes['content-section'].hidden, false); assert.equal(nodes['content-detail'].hidden, true);
@@ -61,9 +62,9 @@ test('section navigation protects unsaved metadata, rejects writes and ignores s
     let finish;
     const { browser, nodes, api } = fixture(async () => data());
     await browser.load('#content/home'); browser.dirty = true;
-    window.confirm = () => false; await browser.load('#content/home/sections/hero');
+    dialogs.confirm = () => false; await browser.load('#content/home/sections/hero');
     assert.equal(location.hash, '#content/home'); assert.equal(browser.dirty, true);
-    window.confirm = () => true; await browser.load('#content/home/sections/hero');
+    dialogs.confirm = () => true; await browser.load('#content/home/sections/hero');
     let writes = 0; api.request = async () => { writes++; }; await browser.save(); assert.equal(writes, 0);
     api.request = () => new Promise(resolve => { finish = resolve; });
     const old = browser.load('#content/home/sections/empty');

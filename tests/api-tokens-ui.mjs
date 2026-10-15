@@ -1,3 +1,4 @@
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -18,7 +19,7 @@ function fixture(request = async () => ({ user, tokens: [] })) {
     const get = key => { if (!nodes.has(key)) nodes.set(key, element()); return nodes.get(key); };
     const root = { querySelector: selector => get(selector.slice(1)), addEventListener() {} };
     globalThis.document = { createElement: element };
-    globalThis.window = { confirm: () => true };
+    globalThis.window = {}; dialogs.confirm = () => true;
     const api = { request, session: async () => {} };
     const view = new ApiTokens(root, api); view.setAccess(true);
     return { view, get: key => get(`api-tokens-${key}`), api, trigger: element() };
@@ -83,8 +84,8 @@ test('failed creation keeps corrected inputs; retry reloads instead of duplicati
 test('revocation requires confirmation and posts only to the selected token', async () => {
     const calls = []; const app = fixture(); await app.view.open('7', app.trigger);
     app.api.request = async (...args) => { calls.push(args); return { user, tokens: [{ ...token, status: 'revoked' }] }; };
-    window.confirm = () => false; await app.view.revoke(token); assert.equal(calls.length, 0);
-    window.confirm = () => true; await app.view.revoke(token);
+    dialogs.confirm = () => false; await app.view.revoke(token); assert.equal(calls.length, 0);
+    dialogs.confirm = () => true; await app.view.revoke(token);
     assert.deepEqual(calls[0], [`/api/v1/admin/users/7/tokens/${token.id}/revoke`, {}]);
     assert.equal(app.get('success').hidden, false);
     assert.equal(app.get('list').children[0].children.length, 2);

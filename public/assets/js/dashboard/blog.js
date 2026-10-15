@@ -1,4 +1,5 @@
 import { BlogRichText } from './blog-richtext.js';
+import { dialogs } from './action-dialog.js';
 import { ElementForm } from './element-form.js';
 import { CommentModeration } from './comment-moderation.js';
 
@@ -97,8 +98,8 @@ export class BlogEditor {
         if (browser.dirty && publish) {
             browser.error(new Error('Bitte deine Änderungen zuerst als Entwurf speichern. Danach kannst du diesen Stand veröffentlichen.')); return;
         }
-        if (!window.confirm(publish ? 'Den gespeicherten Stand in dieser Sprache auf der Website veröffentlichen?' : 'Diesen Beitrag von der Website zurückziehen? Der Entwurf bleibt erhalten.')) return;
         const generation = browser.generation;
+        if (!await dialogs.confirm(publish ? 'Den gespeicherten Stand in dieser Sprache auf der Website veröffentlichen?' : 'Diesen Beitrag von der Website zurückziehen? Der Entwurf bleibt erhalten.') || browser.saving || generation !== browser.generation) return;
         browser.saving = true; browser.begin(true); this.access(true);
         browser.get('loading').textContent = publish ? 'Beitrag wird veröffentlicht …' : 'Veröffentlichung wird zurückgezogen …';
         browser.retry = () => this.publication(publish);
@@ -130,7 +131,8 @@ export class BlogEditor {
     async save(remove = false) {
         const browser = this.browser;
         if (browser.saving || !this.page?.canEdit || !this.post || (remove && !this.post.id)) return;
-        if (remove && !window.confirm('Diesen Beitrag endgültig löschen?')) return;
+        const generation = browser.generation;
+        if (remove && (!await dialogs.confirm('Diesen Beitrag endgültig löschen?') || browser.saving || generation !== browser.generation)) return;
         const payload = { version: this.post.version, schemaHash: this.page.schemaHash };
         let request = payload;
         if (!remove) {
@@ -142,7 +144,6 @@ export class BlogEditor {
                 request.set('payload', JSON.stringify({ ...JSON.parse(request.get('payload')), ...payload }));
             } catch (error) { browser.error(error); return; }
         }
-        const generation = browser.generation;
         this.errors();
         browser.saving = true; browser.begin(true); this.access(true); browser.retry = () => this.save(remove);
         let deleted = false;

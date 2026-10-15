@@ -78,7 +78,7 @@ test('moderators manage comments in a dedicated view without loading the editor'
     };
     browser.dirty = true;
     const pending = browser.blog.comments.act(comment(), 'approve'); await browser.blog.comments.act(comment(), 'approve');
-    assert.equal(writes, 1); assert.equal(browser.allowLeave(), false);
+    assert.equal(writes, 1); assert.equal(await browser.allowLeave(), false);
     finish({ comment: { ...comment(), version: 2, status: 'approved' } }); await pending;
     assert.equal(browser.dirty, true); assert.equal(nodes['content-comments-success'].hidden, false);
 });
@@ -161,7 +161,7 @@ test('per-post comment policy saves by AJAX, protects navigation and preserves c
         return new Promise(resolve => { finish = resolve; });
     };
     const saving = browser.blog.comments.saveSettings(); await browser.blog.comments.saveSettings();
-    assert.equal(calls, 1); assert.equal(browser.allowLeave(), false); assert.equal(nodes['content-comments-mode'].disabled, true);
+    assert.equal(calls, 1); assert.equal(await browser.allowLeave(), false); assert.equal(nodes['content-comments-mode'].disabled, true);
     finish({ ...response, commentMode: 'direct', postVersion: 8 }); await saving;
     assert.equal(browser.dirty, false); assert.equal(nodes['content-comments-success'].hidden, false);
     nodes['content-comments-mode'].value = 'disabled'; nodes['content-comments-mode'].events.change();
