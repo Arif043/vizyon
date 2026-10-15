@@ -105,6 +105,12 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
 .content-sections { margin-top: var(--space-8); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
 .content-section-row { display: grid; gap: var(--space-2); padding-block: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
 #content-section-form { max-width: var(--dialog-max); margin-top: var(--space-6); }
+#content-blog-form { display: grid; gap: var(--space-6); max-width: var(--dialog-max); margin-top: var(--space-6); }
+#content-blog-form > a { justify-self: start; }
+#content-blog-fields { display: grid; gap: var(--space-6); min-width: 0; border: none; margin: var(--space-0); padding: var(--space-0); }
+#content-blog-fields textarea { width: 100%; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); resize: vertical; }
+#content-blog-fields [aria-invalid="true"] { border-color: var(--color-error); }
+#content-blog-fields :disabled { color: var(--color-text-muted); background: var(--color-surface-muted); opacity: 1; }
 #content-element-fields { display: grid; gap: var(--space-6); min-width: 0; border: none; margin: var(--space-0); padding: var(--space-0); }
 #content-element-fields input, #content-element-fields textarea, #content-element-fields select { font: inherit; max-width: 100%; }
 #content-element-fields textarea, #content-element-fields select { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }

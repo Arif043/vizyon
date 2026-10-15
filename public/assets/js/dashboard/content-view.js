@@ -37,8 +37,12 @@ export class ContentView {
             link.textContent = `${section.label} · ${section.elementCount} Elemente`;
             item.append(link); this.get('sections').append(item);
         }
+        if (data.blog) {
+            const link = this.get('blog-open'); link.href = `#content/${data.key}/blog`;
+            link.dataset.contentPage = data.key; link.textContent = `${data.blog.label} · Beiträge zum Thema ${data.blog.topic}`;
+        }
         this.get('sections-empty').hidden = data.sections.length !== 0;
-        this.get('posts').hidden = !data.postsEnabled;
+        this.get('posts').hidden = !data.blog;
     }
     section(data, key) {
         const section = data.sections.find(item => item.key === key);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Content\Model;
 
+use Vizyon\Feature\Blog\Model\BlogDefinition;
+
 /** Shapes authenticated metadata without exposing executable templates or unpublished body content. */
 final class PageView
 {
@@ -13,7 +15,8 @@ final class PageView
         $values = $draft?->values() ?? ['title' => '', 'seo' => [], 'version' => 0];
         return ['key' => $key, 'label' => $page['label'], 'path' => isset($page['paths']) ? ($page['paths'][$locale ?? ''] ?? null) : $page['path'],
             'title' => $values['title'] !== '' ? $values['title'] : $defaultTitle, 'hasDraft' => $draft !== null, 'version' => $values['version'],
-            'sectionCount' => count($page['sections']), 'postsEnabled' => $page['posts']['enabled'] ?? false];
+            'sectionCount' => count($page['sections']),
+            'postsEnabled' => BlogDefinition::forPage($key, $page) !== null];
     }
 
     /** Exposes only supported editable fields plus an explicit section inventory. */
@@ -22,7 +25,7 @@ final class PageView
         $fields = array_filter($page['seo']['elements'] ?? [], fn (array $field): bool => $field['type'] === 'text');
         return [...self::summary($key, $page, $draft, $locale, $defaultTitle), 'locale' => $locale,
             'languageAvailable' => !isset($page['paths']) || isset($page['paths'][$locale]),
-            'defaultTitle' => $defaultTitle, 'values' => $draft?->values() ?? ['title' => '', 'seo' => [], 'version' => 0],
+            'defaultTitle' => $defaultTitle, 'blog' => BlogDefinition::forPage($key, $page), 'values' => $draft?->values() ?? ['title' => '', 'seo' => [], 'version' => 0],
             'titleDefinition' => $page['title'] ?? null, 'seoFields' => $fields,
             'additionalSeoFields' => count($fields) !== count($page['seo']['elements'] ?? []),
             'media' => array_values(array_map(static fn ($media): array => $media->toArray(), $draft?->media() ?? [])),

@@ -159,6 +159,17 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 
 ## Asynchrone Zustände
 
+„Abschnitte“ und „Blog“ sind eigenständige Bereiche der Seitendetailansicht.
+Der konfigurierte Blog steht als eigene Section direkt unterhalb von „Abschnitte“,
+niemals als Eintrag in der Abschnittsliste. Der Einstieg öffnet eine kompakte
+Beitragsliste mit Anlegen-Aktion und Pagination. Leere
+Listen erklären den nächsten Schritt; schreibgeschützte Zugänge erhalten einen
+passenden Hinweis. Der Beitragseditor verwendet native Textfelder mit sichtbaren
+Labels, verknüpften Fehlern und dieselben Lade-/Erfolgs-/Fehlerzustände wie andere
+Inhalte. Speichern ist eine Entwurfsaktion, Löschen verlangt Bestätigung.
+Navigation und Sprachwechsel schützen ungespeicherte Texte; Versionskonflikte
+bieten bewusstes Neuladen statt automatischem Überschreiben an.
+
 „Allgemein“ zeigt ein schmales, einspaltiges Formular mit Standardtitel und
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
 ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben

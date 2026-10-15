@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Vizyon\Feature\Content\Model\PageDraft;
+use Vizyon\Feature\Blog\Model\BlogPost;
 use Vizyon\Feature\General\Model\{PresentationSettings, WebsiteSettings};
 use Vizyon\Feature\Localization\Service\{RoutingPublicationService, RoutingSnapshotStore};
 use Vizyon\Feature\Media\Model\Media;
@@ -37,6 +38,9 @@ $draft->section('hero', ['headline' => '<script>alert(1)</script>', 'intro' => '
     'action' => ['url' => 'javascript:alert(1)', 'label' => 'Unsafe link']], [$image->id() => $image]);
 $draft->section('obsolete', ['text' => 'DO NOT SHOW'], [$image->id() => $image]);
 $manager->persist($draft);
+$post = new BlogPost('journal', 'gartenjournal', 'de-DE');
+$post->replace('Aus dem Garten', 'Blog-Vorschau', "Erster Absatz\n\nZweiter Absatz");
+$manager->persist($post);
 $manager->flush();
 $container->get(RoutingPublicationService::class)->rebuild(fn () => $settings->presentation());
 $factory = new ServerRequestFactory();
@@ -58,6 +62,8 @@ try {
     foreach (['/leistungen', '/journal', '/kontakt', '/impressum', '/admin/login', '/health'] as $path) {
         authCheck($app->handle($request($path))->getStatusCode() === 200, 'Copied starter routes work: ' . $path);
     }
+    $html = (string) $app->handle($request('/journal'))->getBody();
+    authCheck(str_contains($html, 'Aus dem Garten') && str_contains($html, 'Zweiter Absatz'), 'Local preview must render the configured topic drafts.');
     foreach (['192.0.2.1', ''] as $address) {
         authCheck($app->handle($request('/', $address))->getStatusCode() === 403, 'Draft preview rejects non-local/unknown clients.');
     }
@@ -70,6 +76,8 @@ try {
     authCheck(str_contains($html, 'href="/en/"') && str_contains($html, 'Saved introduction'), 'Language links preserve page identity.');
     $html = (string) $app->handle($request('/en/'))->getBody();
     authCheck(!str_contains($html, 'Saved introduction'), 'Never leak one locale into another.');
+    $html = (string) $app->handle($request('/en/journal'))->getBody();
+    authCheck(!str_contains($html, 'Aus dem Garten'), 'Preview posts must remain language-specific.');
 
     $view = new ElementView();
     $items = $view->build(['services' => ['type' => 'container', 'label' => 'Services', 'repeatable' => true,

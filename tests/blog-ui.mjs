@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, detail, contentRoute } from './Feature/Content/ui-fixture.mjs';
+
+const hash = '#content/journal/blog';
+const id = 'a'.repeat(32);
+const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Gartenblog' } });
+const post = () => ({ id, version: 1, title: 'Gartenpflege', excerpt: 'Einleitung', body: 'Text' });
+const listing = posts => ({ ...page(), posts, total: posts.length, offset: 0, limit: 50 });
+
+test('blog has independent deep links and its own area below sections', async () => {
+    assert.deepEqual(contentRoute(hash + '/posts/' + id), { key: 'journal', section: '', blog: true, post: id });
+    assert.deepEqual(contentRoute(hash + '/posts/new'), { key: 'journal', section: '', blog: true, post: 'new' });
+    assert.deepEqual(contentRoute('#content/journal/sections/hero/posts/new'), { key: '', section: '' });
+    assert.deepEqual(contentRoute(hash + '/posts/../evil'), { key: '', section: '' });
+    const { browser, nodes } = fixture(async () => page());
+    await browser.load('#content/journal');
+    const link = nodes['content-blog-open'];
+    assert.equal(link.href, hash); assert.match(link.textContent, /Gartenblog/);
+    assert.equal(nodes['content-sections'].children.length, 0);
+    assert.equal(nodes['content-posts'].hidden, false); assert.equal(nodes['content-sections-empty'].hidden, false);
+});
+
+test('blog list exposes loading, empty CTA, success and retry without page reloads', async () => {
+    let finish;
+    const { browser, nodes, api } = fixture(async url => url.endsWith('/journal?locale=de-DE') ? page() : new Promise(resolve => { finish = resolve; }));
+    const pending = browser.load(hash); await Promise.resolve(); await Promise.resolve();
+    assert.equal(nodes['content-loading'].hidden, false);
+    finish(listing([])); await pending;
+    assert.equal(nodes['content-blog'].hidden, false); assert.equal(nodes['content-blog-empty'].hidden, false);
+    assert.equal(nodes['content-blog-create'].href, hash + '/posts/new');
+    api.request = async url => url.includes('/blog?') ? listing([{ ...post(), title: '<literal>' }]) : page();
+    await browser.load(hash, true);
+    assert.equal(nodes['content-blog-posts'].children[0].children[0].textContent, '<literal>');
+    api.request = async () => { throw new Error('Verbindung fehlt'); }; await browser.load(hash, true);
+    assert.equal(nodes['content-error'].hidden, false); assert.equal(nodes['content-retry'].hidden, false);
+});
+
+test('blog navigation retains legacy links without hijacking an actual section named blog', async () => {
+    const { browser, nodes, api } = fixture(async url => url.includes('/blog?') ? listing([]) : page());
+    await browser.load('#content/journal/sections/blog');
+    assert.equal(browser.hash, hash); assert.equal(location.hash, hash);
+    assert.equal(browser.data.blogView, true); assert.equal(browser.data.sectionKey, undefined);
+    const both = { ...page(), sections: [{ key: 'blog', label: 'Normaler Abschnitt', elements: [], definitions: {}, values: {} }] };
+    api.request = async () => both;
+    await browser.load('#content/journal/sections/blog', true);
+    assert.equal(nodes['content-section'].hidden, false); assert.equal(nodes['content-blog'].hidden, true);
+    assert.equal(browser.data.sectionKey, 'blog'); assert.equal(browser.data.blogView, undefined);
+    await browser.load('#content/journal', true);
+    assert.equal(nodes['content-sections'].children.length, 1); assert.equal(nodes['content-posts'].hidden, false);
+    api.request = async () => ({ ...detail('home') }); await browser.load('#content/home', true);
+    assert.equal(nodes['content-posts'].hidden, true);
+});
+
+test('new posts save with AJAX, receive a stable deep link and block duplicate submits', async () => {
+    const { browser, nodes, api } = fixture(async () => page());
+    await browser.load(hash + '/posts/new');
+    nodes['content-blog-title'].value = 'Neuer Titel'; nodes['content-blog-body'].value = 'Text';
+    browser.dirty = true;
+    let finish; let calls = 0;
+    api.request = (url, payload) => {
+        calls++; assert.match(url, /journal\/blog\?locale=de-DE$/); assert.equal(payload.title, 'Neuer Titel'); assert.equal(payload.version, 0);
+        return new Promise(resolve => { finish = resolve; });
+    };
+    const pending = browser.blog.save(); await browser.blog.save();
+    assert.equal(calls, 1); assert.equal(browser.allowLeave(), false); assert.equal(nodes['content-blog-fields'].disabled, true);
+    finish({ ...page(), post: { ...post(), title: 'Neuer Titel' } }); await pending;
+    assert.equal(browser.dirty, false); assert.equal(nodes['content-success'].hidden, false);
+    assert.equal(location.hash, hash + '/posts/' + id); assert.equal(nodes['content-blog-delete'].hidden, false);
+});
+
+test('post field errors and stale versions preserve text, show linked errors and require deliberate reload', async () => {
+    const { browser, nodes, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: post() } : page());
+    await browser.load(hash + '/posts/' + id); nodes['content-blog-title'].value = 'Mein Entwurf'; browser.dirty = true;
+    api.request = async () => { throw Object.assign(new Error('Titel prüfen'), { status: 422, fields: { title: 'Ungültiger Titel' } }); };
+    await browser.blog.save();
+    assert.equal(nodes['content-blog-title'].value, 'Mein Entwurf'); assert.equal(browser.dirty, true);
+    assert.equal(nodes['content-blog-title'].attributes['aria-invalid'], 'true');
+    assert.equal(nodes['content-element-errors'].children.length, 1); assert.equal(nodes['content-title-dialog'].open, undefined);
+    api.request = async () => { throw Object.assign(new Error('Veraltete Version'), { status: 409 }); }; await browser.blog.save();
+    assert.equal(nodes['content-reload'].hidden, false); assert.equal(nodes['content-retry'].hidden, true);
+});
+
+test('deletion requires confirmation, carries version tokens and returns to the blog list', async () => {
+    const { browser, nodes, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: post() } : page());
+    await browser.load(hash + '/posts/' + id);
+    let deletes = 0;
+    api.request = async (url, payload) => {
+        if (payload) { deletes++; assert.match(url, /\/delete\?locale=/); assert.equal(payload.version, 1); return { ...page(), post: null }; }
+        return url.includes('/blog?') ? listing([]) : page();
+    };
+    window.confirm = () => false; await browser.blog.save(true); assert.equal(deletes, 0);
+    window.confirm = () => true; await browser.blog.save(true);
+    assert.equal(deletes, 1); assert.equal(location.hash, hash); assert.equal(nodes['content-blog-empty'].hidden, false);
+});
+
+test('readonly editors cannot write and late blog responses cannot replace a suspended panel', async () => {
+    const readonly = { ...page(), canEdit: false };
+    const { browser, nodes } = fixture(async () => readonly);
+    await browser.load(hash + '/posts/new');
+    assert.equal(nodes['content-blog-fields'].disabled, true); assert.equal(nodes['content-blog-save'].hidden, true);
+    await browser.blog.save(); assert.equal(browser.saving, false);
+    let finish;
+    browser.api.request = async url => url.includes('/blog?') ? new Promise(resolve => { finish = resolve; }) : page();
+    const pending = browser.load(hash); await Promise.resolve(); await Promise.resolve();
+    browser.suspend(); finish(listing([post()])); await pending;
+    assert.equal(nodes['content-blog'].hidden, true);
+});

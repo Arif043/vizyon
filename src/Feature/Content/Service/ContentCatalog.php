@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Content\Service;
 
 use Vizyon\Feature\Content\Model\{ContentText, ElementDefinitions};
+use Vizyon\Feature\Blog\Model\BlogDefinition;
 use Vizyon\Feature\General\Model\PresentationSettings;
 use Vizyon\Feature\Localization\Service\WebsiteRouter;
 use Vizyon\Feature\Localization\Model\WebsitePagePaths;
@@ -28,7 +29,7 @@ final class ContentCatalog
             $this->root($root);
             $pages = $root['content'];
             $this->ordered($pages);
-            foreach ($pages as &$page) $this->page($page);
+            foreach ($pages as $key => &$page) { $this->page($page); BlogDefinition::forPage($key, $page); }
             unset($page);
             WebsitePagePaths::fromDefinitions($pages);
             new WebsiteRouter(['language' => 'de-DE', 'languages' => array_keys(PresentationSettings::options()['language'])], $pages);
@@ -61,7 +62,7 @@ final class ContentCatalog
 
     private function page(array &$page): void
     {
-        if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'sections'])) throw new \RuntimeException();
+        if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'blog', 'sections'])) throw new \RuntimeException();
         $this->ordered($page['sections']);
         foreach ($page['sections'] as &$section) {
             if (!is_array($section['elements'] ?? null)) throw new \RuntimeException();

@@ -105,7 +105,7 @@
                     "description": { "type": "text", "label": "Meta-Beschreibung", "order": 0, "multiline": true, "validation": { "maxLength": 500 } }
                 }
             },
-            "posts": { "enabled": true, "commentsEnabled": true },
+            "blog": { "topic": "gartenjournal", "label": "Gartenjournal", "commentsEnabled": true },
             "sections": {
                 "intro": {
                     "label": "Journal-Einleitung", "order": 0,

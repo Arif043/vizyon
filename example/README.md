@@ -60,7 +60,8 @@ beim gemeinsamen Start beibehalten.
    Einsprachige URLs haben keinen Präfix; mehrsprachige z. B. `/de/leistungen`.
 
 Leere Abschnitte zeigen einen Bearbeitungslink. Inhalte einer Sprache werden nicht
-heimlich in andere Sprachen übernommen. Beiträge/Kommentare sind hier nicht angebunden.
+heimlich in andere Sprachen übernommen. Der konfigurierte Blog zeigt bis zu 50
+gespeicherte Beitragsentwürfe in der lokalen Vorschau. Kommentare sind noch nicht angebunden.
 
 ## Bewusste lokale Entwurfsvorschau
 

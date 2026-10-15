@@ -48,8 +48,24 @@
         <?php else: $renderElements($section['elements']); endif; ?>
     </section>
     <?php endforeach; ?>
-    <?php if ($sections === []): ?>
+    <?php if ($sections === [] && !$blog): ?>
         <p>Für diese Seite sind noch keine Abschnitte konfiguriert.</p>
+    <?php endif; ?>
+    <?php if ($blog): ?>
+    <section aria-labelledby="blog-title">
+        <h2 id="blog-title"><?= $escape($blog['label']) ?></h2>
+        <?php if ($posts === []): ?>
+            <p>Noch keine Blog-Beiträge gespeichert.</p>
+            <a href="<?= $escape($basePath) ?>/admin#content/<?= $escape($pageKey) ?>/blog">Blog bearbeiten</a>
+        <?php endif; ?>
+        <?php foreach ($posts as $post): ?>
+        <article>
+            <h3><?= $escape($post['title']) ?></h3>
+            <p class="text"><?= $escape($post['excerpt']) ?></p>
+            <p class="text"><?= $escape($post['body']) ?></p>
+        </article>
+        <?php endforeach; ?>
+    </section>
     <?php endif; ?>
 </main>
 <footer>

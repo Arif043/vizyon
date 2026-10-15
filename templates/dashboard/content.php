@@ -84,8 +84,8 @@
             <ul id="content-sections" class="content-list"></ul>
         </section>
         <section id="content-posts" class="content-sections" aria-labelledby="content-posts-title" hidden>
-            <h3 id="content-posts-title">Beiträge</h3>
-            <p class="muted">In der Config freigegeben. Beitragseditor und Kommentare sind noch nicht implementiert.</p>
+            <h3 id="content-posts-title">Blog</h3>
+            <a id="content-blog-open" class="content-page-link" href="#content" data-content-page=""></a>
         </section>
     </article>
     <article id="content-section" hidden aria-labelledby="content-section-title">
@@ -102,4 +102,5 @@
             <button id="content-element-save" type="submit" class="button button-primary">Abschnitt speichern</button>
         </form>
     </article>
+    <?php require __DIR__ . '/blog.php'; ?>
 </div>

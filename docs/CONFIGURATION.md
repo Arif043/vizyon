@@ -42,7 +42,7 @@ content.<pageKey>
 ├── label, order, path oder paths
 ├── title                  optionale Textdefinition für einen Seitentitel
 ├── seo                    optionaler Einzelcontainer
-├── posts                  optionale Freigabe des Beitragsmoduls
+├── blog                   optionales Blog-Thema für diese Seite
 └── sections.<sectionKey>
     ├── label, order
     └── elements.<elementKey>
@@ -58,9 +58,16 @@ Seiten/Abschnitte werden nur über Config-Änderungen angelegt; reservierte Pfad
 `title` verwendet `text`; ohne Definition ist kein Seitentitel editierbar. Ohne nichtleeren Wert gilt der feste Standardtitel.
 `seo` verwendet `container` ohne Wiederholung. Felder legt die Config fest;
 die Zuordnung zu erlaubten Head-Tags übernimmt der Frontend-Adapter.
-`posts` enthält `enabled` und optional `commentsEnabled` (Standard `false`).
-Ohne `posts` ist das Modul deaktiviert. Beiträge gehören zu genau einer Seite;
-Editorformat und Veröffentlichung bleiben separate Entscheidungen.
+`blog` enthält `topic` (stabiler Schlüssel), optional `label` (Standard „Blog“)
+und `commentsEnabled` (Standard `false`, aktuell nur reservierte Konfiguration).
+Der Blog erscheint als eigener Bereich unterhalb von „Abschnitte“, nicht in der
+Abschnittsliste. Ohne `blog` ist er deaktiviert.
+Das ältere `posts: {"enabled": true}` bleibt als Kurzform mit Seiten-Key als Thema
+unterstützt. Beiträge gehören eindeutig zu Seite, Thema und Sprache; dasselbe
+Thema auf zwei Seiten teilt keine Beiträge. Auch Unterseiten wie `/wissen/pflege`
+können einen Blog definieren. Sie sind normale Seiten mit eigenem Config-Key.
+Blog und normale Abschnitte besitzen unabhängige Navigation und Zählung.
+Details: [BLOG.md](BLOG.md).
 
 ## Elemente und Werttypen
 

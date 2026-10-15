@@ -2,6 +2,7 @@ import { ContentForm } from './content-form.js';
 import { ContentView } from './content-view.js';
 import { ContentSeoDialog } from './content-seo-dialog.js';
 import { ElementForm } from './element-form.js';
+import { BlogEditor } from './blog.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -10,8 +11,11 @@ export function contentKey(hash) {
 
 /** Keeps page and section identities separate, including legacy page links. */
 export function contentRoute(hash) {
-    const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79})(?:\/sections\/([a-z][a-z0-9_]{0,79}))?)?$/.exec(hash);
-    return { key: match?.[1] || '', section: match?.[2] || '' };
+    const blog = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog(?:\/posts\/(new|[a-f0-9]{32}))?$/.exec(hash);
+    if (blog) return { key: blog[1], section: '', blog: true, ...(blog[2] ? { post: blog[2] } : {}) };
+    const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79})(?:\/sections\/([a-z][a-z0-9_]{0,79})(?:\/posts\/(new|[a-f0-9]{32}))?)?)?$/.exec(hash);
+    if (match?.[3] && match[2] !== 'blog') return { key: '', section: '' };
+    return { key: match?.[1] || '', section: match?.[2] || '', ...(match?.[3] ? { post: match[3] } : {}) };
 }
 
 /** Owns AJAX page navigation and protects metadata drafts against stale requests and accidental loss. */
@@ -22,6 +26,7 @@ export class ContentBrowser {
         this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
         this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Ungespeicherte Änderungen.'; });
         this.elements.basePath = api.basePath;
+        this.blog = new BlogEditor(this);
         this.get('section-form').addEventListener('submit', event => { event.preventDefault(); this.saveSection(); });
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());
@@ -44,7 +49,7 @@ export class ContentBrowser {
         ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
         this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('seo-fields').replaceChildren(); this.get('pages').replaceChildren();
         this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
-        this.elements.clear();
+        this.elements.clear(); this.get('blog').hidden = true;
     }
     suspend() {
         this.dialog.close(true);
@@ -61,8 +66,8 @@ export class ContentBrowser {
     }
     async load(hash = location.hash, force = false) {
         if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
-        const { key, section } = contentRoute(hash); const locale = this.api.contentLocale || '';
-        const identity = `${key}/${section}@${locale}`;
+        const { key, section, blog = false, post = '' } = contentRoute(hash); const locale = this.api.contentLocale || '';
+        const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}@${locale}`;
         if (this.loaded && this.identity === identity && !force) return;
         if (this.dirty && !this.allowLeave()) {
             history.replaceState(null, '', this.hash);
@@ -71,22 +76,27 @@ export class ContentBrowser {
         }
         const generation = ++this.generation;
         this.begin(false); this.get('breadcrumb').hidden = !key;
-        this.get('page-back').hidden = this.get('current').hidden = !section;
-        this.get('current').textContent = section ? 'Abschnitt' : '';
+        this.get('page-back').hidden = this.get('current').hidden = !section && !blog;
+        this.get('current').textContent = blog ? 'Blog' : section ? 'Abschnitt' : '';
         this.get('page-back').href = `#content/${key}`; this.get('page-back').textContent = 'Zur Seite';
         this.retry = () => this.load(hash, true);
         try {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation !== this.generation) return;
-            if (section) {
+            const blogView = blog || (section === 'blog' && data.blog && !data.sections.some(item => item.key === 'blog'));
+            if (blogView) {
+                await this.blog.load(data, post, () => generation === this.generation);
+                if (generation !== this.generation) return;
+            } else if (section) {
                 this.view.section(data, section);
                 const selected = data.sections.find(item => item.key === section);
                 this.elements.render(selected.definitions || {}, data.canEdit, selected.values, data.media || []);
             }
             else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else this.view.overview(data);
-            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${section ? '/sections/' + section : ''}` : '#content';
-            this.data = section ? { ...data, sectionKey: section } : key ? data : null;
+            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}` : '#content';
+            if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
+            this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }
     }
@@ -99,6 +109,7 @@ export class ContentBrowser {
         this.get('retry').hidden = false; this.get('reload').hidden = true;
         if (!saving) {
             this.loaded = false; this.data = null;
+            this.get('blog').hidden = true;
             this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
         }
         this.form.access(this.data?.canEdit || false, true);
@@ -115,16 +126,17 @@ export class ContentBrowser {
         this.get('error-message').textContent = error.code === 'content_config_invalid'
             ? 'Die Inhaltskonfiguration ist ungültig oder nicht lesbar. Bitte config/cms.json durch den Website-Entwickler prüfen lassen und erneut versuchen.'
             : error.message;
-        if (this.data?.sectionKey) this.elements.errors(error.fields); else this.form.errors(error.fields);
+        if (this.data?.blogView) this.blog.errors(error.fields);
+        else if (this.data?.sectionKey) this.elements.errors(error.fields); else this.form.errors(error.fields);
         this.get('error').hidden = false;
         this.get('retry').hidden = error.status === 422 || error.status === 409 || error.status === 403;
         this.get('reload').hidden = error.status !== 409;
         const paths = Object.keys(error.fields || {});
-        if (paths.length && !this.data?.sectionKey) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
+        if (paths.length && !this.data?.sectionKey && !this.data?.blogView) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
         this.get('error').focus();
     }
     async save() {
-        if (this.saving || !this.data?.canEdit || this.data.sectionKey) return;
+        if (this.saving || !this.data?.canEdit || this.data.sectionKey || this.data.blogView) return;
         const payload = this.form.payload(this.data); const generation = this.generation;
         this.saving = true; this.begin(true); this.retry = () => this.save();
         try {
