@@ -16,6 +16,7 @@ return static function (App $app): void {
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->group('/api/v1/admin' . $scope, function (RouteCollectorProxy $routes): void {
         $routes->get('', [CommentController::class, 'overview']);
+        $routes->post('/settings', [CommentController::class, 'settings'])->add(CsrfMiddleware::class);
         $routes->post('/{commentId:[a-f0-9]{32}}/{action:approve|hide|delete}', [CommentController::class, 'moderate'])->add(CsrfMiddleware::class);
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 };

@@ -40,6 +40,12 @@ final class CommentController
         return $this->json->respond($response, ['data' => $this->comments->moderate($this->auth->requireUser(), $args['key'],
             $this->locale($request), $args['id'], $args['commentId'], $args['action'], $this->body($request))]);
     }
+    /** Saves the immediate, versioned comment policy separately from the post editor. */
+    public function settings(Request $request, Response $response, array $args): Response
+    {
+        return $this->json->respond($response, ['data' => $this->comments->settings($this->auth->requireUser(), $args['key'],
+            $this->locale($request), $args['id'], $this->body($request))]);
+    }
     private function body(Request $request): mixed
     {
         if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_comment', 'Kommentare unterstützen keine Dateianhänge.');

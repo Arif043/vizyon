@@ -4,7 +4,7 @@
         <h2 id="content-blog-heading" tabindex="-1">Blog</h2>
         <p id="content-blog-context" class="general-hint"></p>
     </header>
-    <p class="general-hint">Speichern sichert einen Entwurf. Erst „Veröffentlichen“ übernimmt ihn auf die Website – nur für die ausgewählte Inhaltssprache.</p>
+    <p id="content-blog-draft-hint" class="general-hint">Speichern sichert einen Entwurf. Erst „Veröffentlichen“ übernimmt ihn auf die Website – nur für die ausgewählte Inhaltssprache.</p>
     <p id="content-blog-readonly" class="cms-notice" hidden>Deine Gruppe darf Beiträge ansehen, aber nicht bearbeiten.</p>
     <div id="content-blog-list" hidden>
         <a id="content-blog-create" class="button button-primary" href="#content" data-content-page="">Beitrag anlegen</a>

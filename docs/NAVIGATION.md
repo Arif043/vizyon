@@ -29,8 +29,10 @@ Inhalt
     │   └── Abschnitt [PageNavigation]
     │       └── Elemente und Container
     │           └── Instanz → Untercontainer → weitere Elemente
-    └── Beiträge [Tab, nur bei Freigabe]
-        └── Texteditor und gegebenenfalls zugehörige Kommentare
+    └── Blog [eigener Bereich, wenn konfiguriert]
+        └── Beitragsliste
+            ├── Beitrag → Texteditor
+            └── Kommentare [Link rechts] → Kommentarverwaltung
 ```
 
 ## Allgemein
@@ -81,10 +83,13 @@ Eintrags-IDs, ohne dafür einen neunten Elementtyp einzuführen.
 
 ## Beiträge und Kommentare
 
-Nur `posts.enabled: true` zeigt den Beiträge-Tab der Seite. Die Liste ist auf
-diese Seite begrenzt. Der Editor ist eine eigene Feature-Ansicht, kein allgemeiner
-Elementtyp. Kommentarbereich nur bei `commentsEnabled: true`; Moderation prüft
-zusätzlich Gruppenrechte. Editorformat und Veröffentlichungsablauf sind offen.
+Eine `blog`-Definition zeigt den Blog-Bereich unterhalb von „Abschnitte“. Die
+Beitragsliste ist auf Seite, Thema und Inhaltssprache begrenzt. Der Beitragstitel
+öffnet den Quill-Editor; „Kommentare“ rechts öffnet eine separate Moderationsansicht
+unter `#content/<pageKey>/blog/posts/<postId>/comments`. Beide verwenden Ajax und
+eigene Zurücklinks. Im Editor werden keine Kommentare geladen. Alle CMS-Gruppen
+dürfen moderieren; deaktivierte Kommentare bleiben dort mit Hinweis verwaltbar.
+Siehe [BLOG.md](BLOG.md) und [COMMENTS.md](COMMENTS.md).
 
 ## Orientierung und Zustände
 

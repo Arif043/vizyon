@@ -43,6 +43,8 @@ final class BlogPost
     private ?DateTimeImmutable $publishedAt = null;
     #[ORM\Column(length: 160, nullable: true)]
     private ?string $publishedSlug = null;
+    #[ORM\Column(length: 16, options: ['default' => 'moderated'])]
+    private string $commentMode = 'moderated';
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_blog_post_media')]
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
@@ -80,6 +82,14 @@ final class BlogPost
     public function removeComment(BlogComment $comment): void { $this->comments->removeElement($comment); }
     /** Counts retained comments without loading their text into the editor response. */
     public function commentCount(): int { return $this->comments->count(); }
+    /** Returns the immediately effective comment policy, independently of draft publication. */
+    public function commentMode(): string { return $this->commentMode; }
+    /** Changes acceptance of future comments without altering existing moderation decisions. */
+    public function changeCommentMode(string $mode): void
+    {
+        if (!in_array($mode, ['disabled', 'moderated', 'direct'], true)) throw new \InvalidArgumentException('Invalid comment mode.');
+        $this->commentMode = $mode;
+    }
     /** Stores configured values and synchronizes reference-safe media ownership. */
     public function content(string $label, string $body, ?array $delta, array $elements, array $media): void
     {

@@ -22,7 +22,7 @@ export class BlogEditor {
     get(name) { return this.browser.get(`blog-${name}`); }
     path(page, suffix = '') { return `/api/v1/admin/content/${page.key}/blog${suffix}?locale=${encodeURIComponent(page.locale)}`; }
     hash(page, post = '') { return `#content/${page.key}/blog${post ? '/posts/' + post : ''}`; }
-    async load(page, id, current) {
+    async load(page, id, current, comments = false) {
         if (!page.blog) throw Object.assign(new Error('Für diese Seite ist kein Blog konfiguriert.'), { status: 404 });
         const scope = `${page.key}@${page.locale}`;
         if (this.scope !== scope) this.offset = 0;
@@ -31,15 +31,20 @@ export class BlogEditor {
             : await this.browser.api.request(this.path(page, id ? '/' + id : '') + (!id ? '&offset=' + this.offset : ''));
         if (!current()) return;
         this.page = page; this.post = data.post || null;
-        this.comments.open(page, this.post);
         this.browser.get('blog').hidden = false;
-        this.get('heading').textContent = id ? id === 'new' ? 'Neuer Beitrag' : 'Beitrag bearbeiten' : page.blog.label;
+        this.get('heading').textContent = comments ? `Kommentare zu „${this.post.title}“` : id ? id === 'new' ? 'Neuer Beitrag' : 'Beitrag bearbeiten' : page.blog.label;
         this.get('context').textContent = `${page.label} · Thema: ${page.blog.topic} · Inhaltssprache: ${page.locale}`;
         this.browser.get('page-back').textContent = page.label;
         this.browser.get('current').textContent = page.blog.label;
-        this.get('readonly').hidden = page.canEdit;
-        this.get('list').hidden = !!id; this.get('form').hidden = !id;
+        this.get('readonly').hidden = comments || page.canEdit;
+        this.get('draft-hint').hidden = comments;
+        this.get('list').hidden = !!id; this.get('form').hidden = comments || !id;
         this.get('back').href = this.hash(page); this.get('create').href = this.hash(page, 'new'); this.get('create').hidden = !page.canEdit;
+        if (comments) {
+            this.get('heading').focus();
+            await this.comments.open(page, this.post);
+            return;
+        }
         if (id) {
             this.get('custom').hidden = Object.keys(page.blog.elements || {}).length === 0;
             this.elements.render(page.blog.elements || {}, page.canEdit, this.post.elements, this.post.media || []);
@@ -53,8 +58,13 @@ export class BlogEditor {
         this.get('posts').replaceChildren();
         for (const post of data.posts) {
             const item = document.createElement('li'); const link = document.createElement('a');
+            item.className = 'blog-post-row';
             link.className = 'content-page-link'; link.href = this.hash(this.page, post.id); link.dataset.contentPage = this.page.key;
-            link.textContent = `${post.title} · ${post.status === 'published' ? 'Veröffentlicht' : 'Entwurf'}`; item.append(link); this.get('posts').append(item);
+            link.textContent = `${post.title} · ${post.status === 'published' ? 'Veröffentlicht' : 'Entwurf'}`;
+            const comments = document.createElement('a');
+            comments.className = 'blog-comments-link'; comments.href = `${link.href}/comments`; comments.dataset.contentPage = this.page.key;
+            comments.textContent = 'Kommentare'; comments.setAttribute('aria-label', `Kommentare zu ${post.title}`);
+            item.append(link, comments); this.get('posts').append(item);
         }
         this.get('empty').hidden = data.posts.length !== 0;
         this.get('empty').textContent = this.page.canEdit ? 'Noch keine Beiträge auf dieser Listenseite. Lege einen Beitrag an oder gehe zurück.' : 'Noch keine Beiträge auf dieser Listenseite. Ein Administrator oder Redakteur kann Beiträge anlegen.';
@@ -145,7 +155,6 @@ export class BlogEditor {
                 browser.get('success').hidden = false;
                 browser.get('success').textContent = 'Entwurf gespeichert. Die veröffentlichte Fassung wurde nicht verändert.';
                 this.status();
-                this.comments.open(this.page, this.post);
             }
         } catch (error) {
             if (generation === browser.generation) {

@@ -43,6 +43,6 @@ final class PublishedBlog
         $blog = $page === null ? null : BlogDefinition::forPage($pageKey, $page);
         if ($blog === null) return null;
         $row = $this->manager->getRepository(BlogPost::class)->publishedPost($pageKey, $blog['topic'], $locale, $slug);
-        return $row === null ? null : [...$this->document($row), 'commentsEnabled' => $blog['commentsEnabled']];
+        return $row === null ? null : [...$this->document($row), 'commentsEnabled' => $blog['commentsEnabled'] && $row['commentMode'] !== 'disabled'];
     }
 }

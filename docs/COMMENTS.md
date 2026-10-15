@@ -22,11 +22,22 @@ werden abgewiesen. Im CMS bleiben vorhandene Kommentare verwaltbar.
 Besucher können veröffentlichte Beiträge ohne CMS-Konto kommentieren. Erfasst
 werden ein frei gewählter Anzeigename (2–100 Zeichen) und Klartext (1–5.000 Zeichen).
 Namen sind nicht verifiziert. Keine E-Mail-Adresse, kein HTML und keine Anhänge.
-Neue Kommentare haben immer den Status `pending`; erst die redaktionelle
-Freigabe macht sie sichtbar. Erfolgreiches Senden bestätigt nur die Einreichung,
-nicht die Veröffentlichung.
+In der Kommentarverwaltung jedes Beitrags steht eine feste Auswahl:
 
-Unter dem Beitragseditor stehen Kommentare mit Statusfilter und Pagination.
+- **Deaktiviert:** Keine öffentlichen Kommentare und kein Formular; gespeicherte Kommentare bleiben verwaltbar.
+- **Mit Freigabe veröffentlichen:** Standard für neue und bestehende Beiträge; neue Kommentare bleiben `pending`, bis sie freigegeben werden.
+- **Direkt veröffentlichen:** Neue Kommentare sind sofort `approved` und öffentlich sichtbar.
+
+„Einstellung speichern“ wirkt per Ajax sofort, ohne den Beitrag erneut zu
+veröffentlichen. Die Config-Freigabe bleibt übergeordnet. Die Einstellung gilt
+pro Beitrag und Inhaltssprache. Bestehende Kommentare behalten bei einem
+Moduswechsel ihren Status; ausstehende Kommentare werden nicht rückwirkend
+freigegeben. Besucherhinweis und Erfolgsnachricht erklären den gewählten Ablauf.
+
+Rechts in jeder Zeile der Beitragsliste öffnet „Kommentare“ eine eigene Ansicht
+unter `#content/<pageKey>/blog/posts/<postId>/comments`, mit Statusfilter,
+Pagination und Zurücklink zur Beitragsübersicht. Der Beitragseditor zeigt und
+lädt keine Kommentare.
 Administratoren, Redakteure und Moderatoren können freigeben, ausblenden und nach
 Bestätigung löschen. Moderatoren erhalten dadurch keine Schreibrechte für den
 Beitrag selbst. Die Aktionen erfolgen per Fetch, ohne Seitenreload und ohne
@@ -51,9 +62,10 @@ Die Beispielwebsite enthält diese bedingte Anbindung bereits.
 Öffentliche API unter `/api/v1/content/{key}/blog/{postId}/comments?locale=de-DE`:
 
 - `GET`: aktivierter Zustand, ausschließlich freigegebene Kommentare, `total`,
-  `offset`, `limit` (50) und ein sitzungsgebundenes `csrfToken`; immer `no-store`.
+  `offset`, `limit` (50), `moderationRequired` und ein sitzungsgebundenes `csrfToken`; immer `no-store`.
 - `POST`: JSON mit `authorName`, `body`, zufälligem 32-stelligem Hex-`requestId`
-  sowie `X-CSRF-Token` und demselben Sitzungscookie. Antwort: `submitted: true`.
+  sowie `X-CSRF-Token` und demselben Sitzungscookie. Antwort: `submitted: true`
+  und `published` für den tatsächlichen Sichtbarkeitsstatus dieser Einreichung.
 
 Bei Netzwerkfehlern dieselbe Anfragekennung wiederverwenden: Erfolgreiche
 Einreichungen werden dadurch nicht doppelt gespeichert. Eine bewusste neue
@@ -75,12 +87,19 @@ Moderation verwendet `/api/v1/admin/content/{key}/blog/{postId}/comments`:
 `POST /{commentId}/approve|hide|delete` verlangt CMS-Sitzung, CSRF-Token sowie
 `version` des Kommentars und den geladenen `schemaHash`. Kommentare ändern nicht
 den Versionsstand des Beitragsentwurfs.
+`POST /settings` speichert `commentMode=disabled|moderated|direct`, den
+Beitrags-Versionsstand `version` und `schemaHash`, ebenfalls mit Sitzung und CSRF.
+Alle drei CMS-Gruppen dürfen diese Kommentar-Einstellung ändern. Der Beitrags-
+Versionsstand wird dabei aktualisiert, ohne Text oder Veröffentlichung zu ändern.
+Veraltete Einstellungen werden mit HTTP 409 abgewiesen.
 
 ## Installation und Tests
 
 Migration `Version20261022090000` ergänzt `cms_blog_comments`, einen anfänglichen
 Versionsstandardwert, einen Sichtbarkeitsindex, eindeutige Anfragekennungen und
 eine kaskadierende Beitragsreferenz. Vorhandene Inhalte werden nicht verändert.
+Migration `Version20261023090000` ergänzt den Beitragsmodus mit sicherem
+Standard `moderated`. Beide Migrationen müssen vor Auslieferung ausgeführt werden.
 
 Tests: `composer test:blog-comments`, `composer test:blog-comment-migration` und
 `node --test tests/comments-ui.mjs`. Sie verwenden temporäre Daten und testen

@@ -39,6 +39,7 @@ final class BlogComment
     {
         $this->id = bin2hex(random_bytes(16)); $this->post = $post;
         $this->authorName = $input->authorName; $this->body = $input->body; $this->requestId = $input->requestId;
+        $this->status = $post->commentMode() === 'direct' ? 'approved' : 'pending';
         $this->createdAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $post->addComment($this);
     }

@@ -50,7 +50,7 @@ Beitragsfreigabe und Abschnitten. Abschnitte enthalten typisierte Elemente;
 Container enthalten Elemente, Untercontainer und optional mehrere Instanzen.
 Redakteure bearbeiten deren Werte in der CMS-Oberfläche. Seiten führen über
 PageNavigation zu Sections und deren Elementen beziehungsweise zu Beiträgen
-mit Texteditor und Kommentaren. Standardtitel, Favicon, allgemeines SEO,
+mit Texteditor und separat verlinkter Kommentarverwaltung. Standardtitel, Favicon, allgemeines SEO,
 Social-Media-Profile und Sprache/Darstellung
 bleiben feste Ausnahmen außerhalb der Config. Diese Dokumentationsänderung
 verändert keine bestehenden Inhalte.

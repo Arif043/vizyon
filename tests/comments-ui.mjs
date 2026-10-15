@@ -11,6 +11,7 @@ async function inline(file) {
 }
 const { PublicComments } = await import(await inline('comments/public.js'));
 const id = 'a'.repeat(32); const hash = '#content/journal/blog/posts/' + id;
+const commentsHash = hash + '/comments';
 const comment = () => ({ id: 'b'.repeat(32), authorName: 'Besucher', body: '<literal>', createdAt: '2026-10-15T12:00:00Z', version: 1, status: 'pending' });
 const page = canEdit => ({ ...detail('journal'), canEdit, blog: { topic: 'garden', commentsEnabled: true, elements: {} } });
 const post = () => ({ id, version: 1, body: 'Entwurf', elements: {}, commentCount: 1 });
@@ -62,10 +63,13 @@ test('server field errors retain visitor input and CSRF failures offer a token-r
     await ui.retry(); assert.equal(get('body').value, 'Text');
 });
 
-test('moderators can manage comments despite read-only posts; moderation does not discard editor drafts', async () => {
+test('moderators manage comments in a dedicated view without loading the editor', async () => {
     const { browser, nodes, api } = fixture(async url => url.includes('/comments') ? queue([comment()]) : url.includes('/blog/') ? { ...page(false), post: post() } : page(false));
-    await browser.load(hash); await browser.blog.comments.load();
-    assert.equal(nodes['content-blog-fields'].disabled, true); assert.equal(nodes['content-comments-panel'].hidden, false);
+    await browser.load(commentsHash);
+    assert.equal(nodes['content-blog-form'].hidden, true); assert.equal(nodes['content-comments-panel'].hidden, false);
+    assert.equal(nodes['content-blog-list'].hidden, true); assert.equal(nodes['content-blog-draft-hint'].hidden, true);
+    assert.equal(nodes['content-comments-back'].href, '#content/journal/blog');
+    assert.equal(browser.hash, commentsHash);
     let finish; let writes = 0;
     api.request = (url, payload) => {
         if (!payload) return Promise.resolve(queue([{ ...comment(), version: 2, status: 'approved' }]));
@@ -79,16 +83,59 @@ test('moderators can manage comments despite read-only posts; moderation does no
     assert.equal(browser.dirty, true); assert.equal(nodes['content-comments-success'].hidden, false);
 });
 
-test('moderation conflicts reload only comments and disabled unused blogs do not load the feature', async () => {
+test('moderation conflicts retry only comments and disabled blogs retain their moderation view', async () => {
     const { browser, nodes, api } = fixture(async url => url.includes('/comments') ? queue([comment()]) : url.includes('/blog/') ? { ...page(true), post: post() } : page(true));
-    await browser.load(hash); await browser.blog.comments.load();
+    await browser.load(commentsHash);
     api.request = async () => { throw Object.assign(new Error('Konflikt'), { status: 409 }); };
     await browser.blog.comments.act(comment(), 'approve'); assert.equal(nodes['content-comments-error'].hidden, false);
     api.request = async (url, payload) => { assert.equal(payload, undefined); return queue([]); };
     await browser.blog.comments.retry(); assert.equal(nodes['content-comments-empty'].hidden, false);
-    let called = false; api.request = async () => { called = true; };
-    browser.blog.comments.open({ ...page(true), blog: { commentsEnabled: false } }, { ...post(), commentCount: 0 });
-    assert.equal(nodes['content-comments-panel'].hidden, true); assert.equal(called, false);
+    api.request = async () => ({ ...queue([]), enabled: false });
+    await browser.blog.comments.open({ ...page(true), blog: { commentsEnabled: false } }, { ...post(), commentCount: 0 });
+    assert.equal(nodes['content-comments-panel'].hidden, false); assert.equal(nodes['content-comments-disabled'].hidden, false);
+});
+
+test('post rows expose separate comment links and editors never request or show comments', async () => {
+    const calls = [];
+    const { browser, nodes } = fixture(async url => {
+        calls.push(url);
+        if (url.includes('/comments')) return queue([]);
+        if (url.includes('/blog/')) return { ...page(true), post: post() };
+        if (url.includes('/blog?')) return { posts: [{ ...post(), title: '<Test>', status: 'published' }], total: 1, limit: 50 };
+        return page(true);
+    });
+    await browser.load('#content/journal/blog');
+    const row = nodes['content-blog-posts'].children[0];
+    assert.equal(row.children.length, 2); assert.equal(row.children[1].href, commentsHash);
+    assert.equal(row.children[1].textContent, 'Kommentare');
+    await browser.load(commentsHash);
+    assert.equal(nodes['content-comments-panel'].hidden, false);
+    const commentCalls = calls.filter(url => url.includes('/comments')).length;
+    await browser.load(hash);
+    assert.equal(nodes['content-comments-panel'].hidden, true); assert.equal(nodes['content-blog-form'].hidden, false);
+    assert.equal(calls.filter(url => url.includes('/comments')).length, commentCalls);
+});
+
+test('comment navigation exposes loading, error, retry and empty states and ignores late responses', async () => {
+    let finish;
+    const { browser, nodes, api } = fixture(async url => url.includes('/comments')
+        ? new Promise(resolve => { finish = resolve; }) : url.includes('/blog/') ? { ...page(false), post: post() } : page(false));
+    const loading = browser.load(commentsHash);
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    assert.equal(nodes['content-comments-loading'].hidden, false);
+    finish(queue([])); await loading;
+    assert.equal(nodes['content-comments-empty'].hidden, false);
+    api.request = async () => { throw new Error('Verbindung fehlt'); };
+    await browser.blog.comments.load();
+    assert.equal(nodes['content-comments-error'].hidden, false);
+    api.request = async () => queue([]); await browser.blog.comments.retry();
+    assert.equal(nodes['content-comments-error'].hidden, true);
+    api.request = () => new Promise(resolve => { finish = resolve; });
+    const pending = browser.blog.comments.load();
+    api.request = async () => page(false); await browser.load('#content/journal');
+    finish(queue([comment()])); await pending;
+    assert.equal(nodes['content-comments-panel'].hidden, true);
+    assert.equal(nodes['content-comments-list'].children.length, 0);
 });
 
 test('comment templates separate moderation from editor forms and keep visible labels and retry controls', async () => {
@@ -96,5 +143,43 @@ test('comment templates separate moderation from editor forms and keep visible l
     const adminTemplate = await readFile(new URL('../templates/dashboard/comments.php', import.meta.url), 'utf8');
     assert.match(publicTemplate, /label for="comment-authorName"/); assert.match(publicTemplate, /data-comment="retry"/);
     assert.match(adminTemplate, /content-comments-empty/); assert.match(adminTemplate, /content-comments-filter/);
-    assert.doesNotMatch(publicTemplate + adminTemplate, /style=|innerHTML|<form[^>]*>.*<form/s);
+    for (const template of [publicTemplate, adminTemplate]) {
+        assert.doesNotMatch(template, /style=|innerHTML|<form\b[^>]*>(?:(?!<\/form>)[\s\S])*<form\b/);
+    }
+});
+
+test('per-post comment policy saves by AJAX, protects navigation and preserves choices on errors', async () => {
+    const response = { ...queue([]), configured: true, commentMode: 'moderated', postVersion: 7 };
+    const { browser, nodes, api } = fixture(async url => url.includes('/comments') ? response : url.includes('/blog/') ? { ...page(false), post: post() } : page(false));
+    await browser.load(commentsHash);
+    assert.equal(nodes['content-comments-mode'].value, 'moderated'); assert.equal(nodes['content-comments-mode'].disabled, false);
+    nodes['content-comments-mode'].value = 'direct'; nodes['content-comments-mode'].events.change();
+    let finish; let calls = 0;
+    api.request = (url, payload) => {
+        calls++; assert.match(url, /\/comments\/settings\?locale=de-DE/);
+        assert.deepEqual(payload, { commentMode: 'direct', version: 7, schemaHash: 'hash' });
+        return new Promise(resolve => { finish = resolve; });
+    };
+    const saving = browser.blog.comments.saveSettings(); await browser.blog.comments.saveSettings();
+    assert.equal(calls, 1); assert.equal(browser.allowLeave(), false); assert.equal(nodes['content-comments-mode'].disabled, true);
+    finish({ ...response, commentMode: 'direct', postVersion: 8 }); await saving;
+    assert.equal(browser.dirty, false); assert.equal(nodes['content-comments-success'].hidden, false);
+    nodes['content-comments-mode'].value = 'disabled'; nodes['content-comments-mode'].events.change();
+    api.request = async () => { throw Object.assign(new Error('Konflikt'), { status: 409 }); };
+    await browser.blog.comments.saveSettings();
+    assert.equal(nodes['content-comments-error'].hidden, false); assert.equal(nodes['content-comments-mode'].value, 'disabled');
+    assert.equal(browser.dirty, true);
+    api.request = async () => ({ ...response, configured: false, enabled: false, postVersion: 9 });
+    await browser.blog.comments.retry();
+    assert.equal(nodes['content-comments-mode'].value, 'disabled'); assert.match(nodes['content-comments-disabled'].textContent, /Config/);
+});
+
+test('direct visitor comments explain immediate publication, refresh the list and confirm success', async () => {
+    const { ui, get } = publicFixture(async () => ({ ...queue([]), moderationRequired: false })); await ui.load();
+    assert.match(get('help').textContent, /direkt öffentlich/);
+    get('authorName').value = 'Besucher'; get('body').value = 'Direkt sichtbar';
+    ui.api.request = async (url, payload) => payload ? { submitted: true, published: true } : { ...queue([comment()]), moderationRequired: false };
+    await ui.submit();
+    assert.match(get('success').textContent, /wurde veröffentlicht/); assert.equal(get('success').hidden, false);
+    assert.equal(get('list').children.length, 1); assert.equal(get('body').value, '');
 });

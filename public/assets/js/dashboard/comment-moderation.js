@@ -5,17 +5,25 @@ export class CommentModeration {
     constructor(editor) {
         this.editor = editor; this.browser = editor.browser; this.offset = 0; this.sequence = 0;
         this.get('retry').addEventListener('click', () => this.retry?.());
+        this.get('settings').addEventListener('submit', event => { event.preventDefault(); this.saveSettings(); });
+        this.get('mode').addEventListener('change', () => { this.policyDirty = this.browser.dirty = true; this.get('success').hidden = true; });
         this.get('filter').addEventListener('change', () => { this.offset = 0; this.load(); });
         for (const [name, delta] of [['previous', -50], ['next', 50]]) this.get(name).addEventListener('click', () => {
             this.offset = Math.max(0, this.offset + delta); this.load();
         });
     }
     get(name) { return this.browser.get(`comments-${name}`); }
+    close() {
+        ++this.sequence; this.data = null; this.policyDirty = false;
+        this.get('panel').hidden = true;
+    }
     open(page, post) {
         ++this.sequence; this.page = page; this.post = post; this.offset = 0;
-        this.get('panel').hidden = !post?.id || (!page.blog.commentsEnabled && !post.commentCount);
+        this.data = null; this.get('filter').value = '';
+        this.get('panel').hidden = false;
+        this.get('back').href = this.editor.hash(page);
         this.get('list').replaceChildren(); this.get('success').hidden = true;
-        if (!this.get('panel').hidden) this.load();
+        return this.load();
     }
     path(suffix = '') { return this.editor.path(this.page, `/${this.post.id}/comments${suffix}`); }
     async load() {
@@ -33,7 +41,11 @@ export class CommentModeration {
         } finally { if (sequence === this.sequence && generation === this.browser.generation) this.finish(); }
     }
     render(data) {
+        if (!this.policyDirty) this.get('mode').value = data.commentMode || 'moderated';
         this.get('disabled').hidden = data.enabled;
+        this.get('disabled').textContent = data.configured === false
+            ? 'Die Config deaktiviert Kommentare für dieses Blog-Thema. Die Beitragseinstellung kann dies nicht überschreiben. Vorhandene Kommentare bleiben verwaltbar.'
+            : 'Die Kommentarfunktion ist für diesen Beitrag deaktiviert. Vorhandene Kommentare bleiben verwaltbar.';
         this.get('empty').hidden = data.comments.length !== 0;
         this.get('count').textContent = `${data.total} Kommentare in dieser Auswahl`;
         this.get('previous').hidden = this.offset === 0;
@@ -48,6 +60,23 @@ export class CommentModeration {
             actions.append(actionButton('Löschen', () => this.act(comment, 'delete')));
             article.append(status, actions); this.get('list').append(item);
         }
+    }
+    async saveSettings() {
+        const browser = this.browser;
+        if (this.loading || this.busy || browser.saving || !this.data) return;
+        const generation = browser.generation;
+        const payload = { commentMode: this.get('mode').value, version: this.data.postVersion, schemaHash: this.data.schemaHash };
+        this.busy = browser.saving = true; this.begin('Kommentarfunktion wird gespeichert …'); this.retry = () => this.saveSettings();
+        try {
+            const data = await browser.api.request(this.path('/settings'), payload);
+            if (generation !== browser.generation) return;
+            this.policyDirty = browser.dirty = false; this.data = data; this.offset = 0; this.get('filter').value = '';
+            this.render(data); this.get('success').textContent = 'Kommentarfunktion gespeichert. Die Einstellung gilt ab sofort.';
+            this.get('success').hidden = false;
+        } catch (error) {
+            if (error.code === 'invalid_csrf_token') await browser.api.session().catch(() => {});
+            if (generation === browser.generation) this.error(error);
+        } finally { this.busy = browser.saving = false; if (generation === browser.generation) this.finish(); }
     }
     async act(comment, action) {
         const browser = this.browser;
@@ -74,7 +103,7 @@ export class CommentModeration {
         this.get('loading').textContent = message; this.get('loading').hidden = false;
         this.get('error').hidden = true; this.get('success').hidden = true;
         this.get('panel').setAttribute('aria-busy', 'true');
-        for (const control of this.get('panel').querySelectorAll('button, select')) control.disabled = true;
+        this.access();
     }
     finish() {
         this.loading = false;
@@ -83,6 +112,7 @@ export class CommentModeration {
     }
     access() {
         for (const control of this.get('panel').querySelectorAll('button, select')) control.disabled = !!(this.loading || this.busy || this.browser.saving);
+        this.get('mode').disabled = this.get('settings-save').disabled = !!(this.loading || this.busy || this.browser.saving || !this.data);
     }
     error(error) {
         this.get('error-message').textContent = error.message; this.get('error').hidden = false;

@@ -25,7 +25,8 @@ final class CommentScope
         if ($blog === null || !in_array($locale, $presentation['languages'], true) || (isset($page['paths']) && !isset($page['paths'][$locale]))) throw $this->missing();
         $post = $this->manager->getRepository(BlogPost::class)->findOneBy(['id' => $id, 'pageKey' => $key, 'topic' => $blog['topic'], 'locale' => $locale]);
         if ($post === null || ($public && $post->publication() === null)) throw $this->missing();
-        return ['key' => $key, 'locale' => $locale, 'schemaHash' => $catalog['hash'], 'enabled' => $blog['commentsEnabled'], 'post' => $post];
+        return ['key' => $key, 'locale' => $locale, 'schemaHash' => $catalog['hash'], 'configured' => $blog['commentsEnabled'],
+            'enabled' => $blog['commentsEnabled'] && $post->commentMode() !== 'disabled', 'post' => $post];
     }
     /** All three CMS groups may moderate, but suspended identities cannot. */
     public function authorize(User $actor): void
@@ -35,7 +36,7 @@ final class CommentScope
     /** Disabled features reject direct requests as well as hidden frontend forms. */
     public function enabled(array $scope): void
     {
-        if (!$scope['enabled']) throw new ApiException(403, 'comments_disabled', 'Die Kommentarfunktion ist für dieses Blog-Thema deaktiviert.');
+        if (!$scope['enabled']) throw new ApiException(403, 'comments_disabled', 'Die Kommentarfunktion ist für diesen Beitrag deaktiviert.');
     }
     private function missing(): ApiException { return new ApiException(404, 'comment_post_not_found', 'Dieser Beitrag ist hier nicht verfügbar.'); }
 }

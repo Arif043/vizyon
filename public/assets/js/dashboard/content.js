@@ -11,6 +11,8 @@ export function contentKey(hash) {
 
 /** Keeps page and section identities separate, including legacy page links. */
 export function contentRoute(hash) {
+    const comments = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog\/posts\/([a-f0-9]{32})\/comments$/.exec(hash);
+    if (comments) return { key: comments[1], section: '', blog: true, post: comments[2], comments: true };
     const blog = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog(?:\/posts\/(new|[a-f0-9]{32}))?$/.exec(hash);
     if (blog) return { key: blog[1], section: '', blog: true, ...(blog[2] ? { post: blog[2] } : {}) };
     const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79})(?:\/sections\/([a-z][a-z0-9_]{0,79})(?:\/posts\/(new|[a-f0-9]{32}))?)?)?$/.exec(hash);
@@ -66,8 +68,8 @@ export class ContentBrowser {
     }
     async load(hash = location.hash, force = false) {
         if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
-        const { key, section, blog = false, post = '' } = contentRoute(hash); const locale = this.api.contentLocale || '';
-        const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}@${locale}`;
+        const { key, section, blog = false, post = '', comments = false } = contentRoute(hash); const locale = this.api.contentLocale || '';
+        const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}@${locale}`;
         if (this.loaded && this.identity === identity && !force) return;
         if (this.dirty && !this.allowLeave()) {
             history.replaceState(null, '', this.hash);
@@ -85,7 +87,7 @@ export class ContentBrowser {
             if (generation !== this.generation) return;
             const blogView = blog || (section === 'blog' && data.blog && !data.sections.some(item => item.key === 'blog'));
             if (blogView) {
-                await this.blog.load(data, post, () => generation === this.generation);
+                await this.blog.load(data, post, () => generation === this.generation, comments);
                 if (generation !== this.generation) return;
             } else if (section) {
                 this.view.section(data, section);
@@ -94,7 +96,7 @@ export class ContentBrowser {
             }
             else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else this.view.overview(data);
-            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}` : '#content';
+            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
             this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
@@ -110,6 +112,7 @@ export class ContentBrowser {
         this.get('retry').hidden = false; this.get('reload').hidden = true;
         if (!saving) {
             this.loaded = false; this.data = null;
+            this.blog.comments.close();
             this.get('blog').hidden = true;
             this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
         }

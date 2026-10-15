@@ -68,32 +68,41 @@ try {
         const { ContentBrowser } = await import('/assets/vizyon/js/dashboard/content.js');
         const id = 'a'.repeat(32); const page = { key: 'journal', label: 'Blog', locale: 'de-DE', canEdit: false,
             schemaHash: 'test', sections: [], blog: { topic: 'garden', commentsEnabled: true, elements: {} } };
-        const post = { id, version: 1, body: 'Unveränderter Beitrag', elements: {}, commentCount: 1 };
+        const post = { id, title: 'Testbeitrag', version: 1, body: 'Unveränderter Beitrag', elements: {}, commentCount: 1 };
         let comment = { id: 'b'.repeat(32), authorName: '<literal>', body: '<literal>', createdAt: new Date().toISOString(), status: 'pending', version: 1 };
-        let writes = 0;
+        let writes = 0; let settingsWrites = 0; let mode = 'moderated'; let postVersion = 1;
+        const listing = () => ({ enabled: mode !== 'disabled', configured: true, commentMode: mode, postVersion,
+            schemaHash: 'test', comments: [comment], total: 1, offset: 0, limit: 50 });
         const api = { contentLocale: 'de-DE', basePath: '', request: async (url, payload) => {
             if (!url.includes('/comments')) return url.includes('/blog/') ? { ...page, post } : page;
+            if (url.includes('/settings?')) {
+                if (payload.version !== postVersion || payload.schemaHash !== 'test') throw new Error('Wrong policy version');
+                mode = payload.commentMode; postVersion++; settingsWrites++; return listing();
+            }
             if (payload) {
                 writes++; if (payload.version !== comment.version) throw new Error('Wrong moderation version');
                 comment = { ...comment, status: url.includes('/approve?') ? 'approved' : 'hidden', version: comment.version + 1 };
                 return { comment };
             }
-            return { enabled: true, schemaHash: 'test', comments: [comment], total: 1, offset: 0, limit: 50 };
+            return listing();
         } };
-        const browser = new ContentBrowser(root, api); await browser.load('#content/journal/blog/posts/' + id);
-        await browser.blog.comments.load();
+        const browser = new ContentBrowser(root, api); await browser.load('#content/journal/blog/posts/' + id + '/comments');
+        window.commentTestBrowser = browser;
+        browser.get('comments-mode').value = 'direct'; browser.get('comments-mode').dispatchEvent(new Event('change'));
+        browser.get('comments-settings').requestSubmit(); while (browser.saving) await new Promise(resolve => setTimeout(resolve, 0));
+        if (browser.get('comments-mode').value !== 'direct' || browser.dirty || settingsWrites !== 1) throw new Error('Policy form must save with AJAX and clear dirty state.');
         const button = [...root.querySelectorAll('#content-comments-list button')].find(item => item.textContent === 'Freigeben');
         button.click(); while (browser.saving) await new Promise(resolve => setTimeout(resolve, 0));
-        return { writes, readonly: browser.get('blog-fields').disabled,
+        return { writes, editorHidden: browser.get('blog-form').hidden,
             status: browser.get('comments-list').textContent.includes('Freigegeben'),
             literal: browser.get('comments-list').querySelector('.comment-text').textContent };
     })()`);
-    assert.equal(moderated.writes, 1); assert.equal(moderated.readonly, true);
+    assert.equal(moderated.writes, 1); assert.equal(moderated.editorHidden, true);
     assert.equal(moderated.status, true); assert.equal(moderated.literal, '<literal>');
     for (const width of [320, 375, 768, 1440]) {
         await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
         const layout = await evaluate(`({ viewport: innerWidth, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-            targets: [...document.querySelectorAll('#content-comments-list button')].map(button => ({ width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height })) })`);
+            targets: [...document.querySelectorAll('#content-comments-list button, #content-comments-settings-save, #content-comments-mode')].map(button => ({ width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height })) })`);
         assert.equal(layout.viewport, width); assert.ok(layout.scroll <= layout.width);
         assert.ok(layout.targets.every(target => target.width >= 48 && target.height >= 48));
     }
@@ -103,5 +112,32 @@ try {
         const screenshot = await call('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true });
         await writeFile(process.env.COMMENTS_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
     }
+    await evaluate(`(async () => {
+        const browser = window.commentTestBrowser;
+        const original = browser.api.request;
+        browser.api.request = async (url, payload) => url.includes('/blog?')
+            ? { posts: [{ id: 'a'.repeat(32), title: 'Ein sehr langer Testbeitrag '.repeat(12), status: 'published' }], total: 1, limit: 50 }
+            : original(url, payload);
+        await browser.load('#content/journal/blog');
+    })()`);
+    for (const width of [320, 375, 768, 1440]) {
+        await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        const layout = await evaluate(`(() => {
+            const row = document.querySelector('.blog-post-row');
+            const title = row.querySelector('.content-page-link').getBoundingClientRect();
+            const link = row.querySelector('.blog-comments-link').getBoundingClientRect();
+            return { scroll: document.documentElement.scrollWidth, width: innerWidth, titleRight: title.right,
+                linkLeft: link.left, targetWidth: link.width, targetHeight: link.height };
+        })()`);
+        assert.ok(layout.scroll <= layout.width); assert.ok(layout.targetWidth >= 48 && layout.targetHeight >= 48);
+        assert.ok(layout.linkLeft >= layout.titleRight);
+    }
+    const navigated = await evaluate(`(async () => {
+        document.querySelector('.blog-comments-link').click();
+        const browser = window.commentTestBrowser;
+        while (!browser.loaded) await new Promise(resolve => setTimeout(resolve, 0));
+        return { hash: location.hash, visible: !browser.get('comments-panel').hidden, editorHidden: browser.get('blog-form').hidden };
+    })()`);
+    assert.match(navigated.hash, /\/comments$/); assert.equal(navigated.visible, true); assert.equal(navigated.editorHidden, true);
     console.log('Real DOM: optional visitor form, preserved field errors, idempotent retry, pending privacy, responsive layout and moderator approval passed (mock writes only).');
 } finally { socket.close(); }

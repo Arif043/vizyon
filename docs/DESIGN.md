@@ -200,11 +200,19 @@ ein Formular mit sichtbaren Labels für Name und Kommentar. Der Hinweis erklärt
 öffentliche Anzeige und redaktionelle Freigabe. Lade-, Fehler-/Wiederholen-,
 Leer- und Erfolgszustände sind eigene DOM-Bereiche; Fehler sind an Felder und
 eine fokussierbare Übersicht gebunden. Ausstehende Kommentare erscheinen nicht
-öffentlich. Im CMS steht die Moderation außerhalb des Editorformulars: kompakter
+öffentlich. Im CMS führt rechts in jeder Beitragszeile „Kommentare“ zur eigenen
+Kommentaransicht mit Zurücklink zur Beitragsübersicht. Der Beitragseditor zeigt
+keine Kommentare und lädt keine Moderationsdaten. Eine beschriftete native Auswahl
+„Kommentarfunktion für diesen Beitrag“ bietet Deaktiviert, Mit Freigabe und Direkt
+veröffentlichen, mit eigenem Speicherbutton. Änderungen gelten sofort für neue
+Kommentare; die Config bleibt übergeordnet. Ungespeicherte Auswahl wird geschützt,
+Laden und Speichern deaktivieren die Auswahl, Fehler erhalten sie. Besucherhinweis
+und Erfolgsnachricht unterscheiden direkte Veröffentlichung und Freigabe.
+Die Kommentaransicht enthält einen kompakten
 Statusfilter, lineare Kommentarzeilen und Freigeben/Ausblenden/Löschen-Buttons.
 Moderatorzugänge dürfen diese Aktionen trotz schreibgeschütztem Beitrag nutzen.
-Ungenutzte deaktivierte Blogs zeigen keinen Kommentarteil; vorhandene Kommentare
-bleiben nach Deaktivieren mit entsprechendem Hinweis verwaltbar. Keine Inline-Styles,
+Deaktivierte Blogs zeigen in der Kommentaransicht einen entsprechenden Hinweis;
+vorhandene Kommentare bleiben verwaltbar. Keine Inline-Styles,
 keine Kommentare als HTML; alle Flächen, Abstände und 48-Pixel-Bedienziele verwenden
 das bestehende Theme.
 

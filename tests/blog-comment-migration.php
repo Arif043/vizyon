@@ -20,4 +20,9 @@ authCheck(current($table->getForeignKeys())->getOption('onDelete') === 'CASCADE'
 $previous = clone $schema; $migration->up($schema);
 authCheck($connection->createSchemaManager()->createComparator()->compareSchemas($previous, $schema)->isEmpty(), 'Comment migration must support partial-DDL restarts.');
 $migration->down($schema); authCheck($schema->hasTable('cms_blog_posts') && !$schema->hasTable('cms_blog_comments'), 'Rollback must not delete blog posts.');
+$policy = new \App\Migrations\Version20261023090000($connection, new NullLogger()); $policy->up($schema);
+authCheck($schema->getTable('cms_blog_posts')->getColumn('commentMode')->getDefault() === 'moderated', 'Existing posts must retain moderated comments after migration.');
+$previous = clone $schema; $policy->up($schema);
+authCheck($connection->createSchemaManager()->createComparator()->compareSchemas($previous, $schema)->isEmpty(), 'Policy migration must support restarting partial DDL.');
+$policy->down($schema); authCheck(!$schema->getTable('cms_blog_posts')->hasColumn('commentMode'), 'Policy rollback must not remove posts.');
 $connection->close(); echo "Comment migration: version default, FK collation, indexes, deletion and restarts passed.\n";

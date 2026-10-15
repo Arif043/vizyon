@@ -1,8 +1,20 @@
 <?php declare(strict_types=1); ?>
-<section id="content-comments-panel" class="comment-section" aria-labelledby="content-comments-heading" hidden>
-    <h3 id="content-comments-heading">Kommentare</h3>
-    <p class="general-hint">Neue Kommentare warten auf Freigabe. Alle CMS-Gruppen dürfen Kommentare moderieren; Beitragstexte bleiben unverändert.</p>
-    <p id="content-comments-disabled" class="cms-notice" hidden>Die Kommentarfunktion ist auf der Website deaktiviert. Vorhandene Kommentare bleiben hier verwaltbar.</p>
+<section id="content-comments-panel" class="comment-section comment-moderation-page" aria-labelledby="content-blog-heading" hidden>
+    <a id="content-comments-back" href="#content" data-content-page="" class="button button-secondary">Zur Beitragsübersicht</a>
+    <p class="general-hint">Alle CMS-Gruppen dürfen Kommentare verwalten; Beitragstexte bleiben unverändert.</p>
+    <form id="content-comments-settings" class="comment-settings">
+        <div class="general-field">
+            <label for="content-comments-mode">Kommentarfunktion für diesen Beitrag</label>
+            <select id="content-comments-mode" aria-describedby="content-comments-mode-help" disabled>
+                <option value="disabled">Deaktiviert</option>
+                <option value="moderated">Mit Freigabe veröffentlichen</option>
+                <option value="direct">Direkt veröffentlichen</option>
+            </select>
+            <p id="content-comments-mode-help" class="general-hint">Gilt sofort für neue Kommentare. Vorhandene Kommentare behalten ihren Status. Die Config muss Kommentare für das Blog-Thema erlauben.</p>
+        </div>
+        <button id="content-comments-settings-save" class="button button-secondary" type="submit" disabled>Einstellung speichern</button>
+    </form>
+    <p id="content-comments-disabled" class="cms-notice" hidden>Die Kommentarfunktion ist für diesen Beitrag deaktiviert. Vorhandene Kommentare bleiben hier verwaltbar.</p>
     <div class="general-field">
         <label for="content-comments-filter">Kommentarstatus</label>
         <select id="content-comments-filter"><option value="">Alle</option><option value="pending">Wartet auf Freigabe</option><option value="approved">Freigegeben</option><option value="hidden">Ausgeblendet</option></select>

@@ -12,6 +12,8 @@ const listing = posts => ({ ...page(), posts, total: posts.length, offset: 0, li
 test('blog has independent deep links and its own area below sections', async () => {
     assert.deepEqual(contentRoute(hash + '/posts/' + id), { key: 'journal', section: '', blog: true, post: id });
     assert.deepEqual(contentRoute(hash + '/posts/new'), { key: 'journal', section: '', blog: true, post: 'new' });
+    assert.deepEqual(contentRoute(hash + '/posts/' + id + '/comments'), { key: 'journal', section: '', blog: true, post: id, comments: true });
+    assert.deepEqual(contentRoute(hash + '/posts/new/comments'), { key: '', section: '' });
     assert.deepEqual(contentRoute('#content/journal/sections/hero/posts/new'), { key: '', section: '' });
     assert.deepEqual(contentRoute(hash + '/posts/../evil'), { key: '', section: '' });
     const { browser, nodes } = fixture(async () => page());

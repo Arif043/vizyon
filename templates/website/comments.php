@@ -17,7 +17,7 @@
         <button data-comment="next" class="button button-secondary" type="button" hidden>Weitere Kommentare</button>
     </div>
     <form data-comment="form" novalidate>
-        <p id="comment-help">Dein Name und Kommentar werden nach redaktioneller Freigabe öffentlich angezeigt. Bitte keine vertraulichen Angaben eintragen.</p>
+        <p id="comment-help" data-comment="help">Dein Name und Kommentar werden nach redaktioneller Freigabe öffentlich angezeigt. Bitte keine vertraulichen Angaben eintragen.</p>
         <fieldset data-comment="fields" class="comment-fields" disabled>
             <legend class="sr-only">Kommentar schreiben</legend>
             <div>

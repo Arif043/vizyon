@@ -19,6 +19,9 @@ export class PublicComments {
         try {
             const data = await this.api.request(this.root.dataset.url + `&offset=${this.offset}`);
             this.enabled = data.enabled;
+            this.get('help').textContent = data.moderationRequired === false
+                ? 'Dein Name und Kommentar werden direkt öffentlich angezeigt. Bitte keine vertraulichen Angaben eintragen.'
+                : 'Dein Name und Kommentar werden nach redaktioneller Freigabe öffentlich angezeigt. Bitte keine vertraulichen Angaben eintragen.';
             this.get('disabled').hidden = data.enabled; this.get('form').hidden = !data.enabled;
             this.get('empty').hidden = !data.enabled || data.comments.length !== 0;
             this.get('count').textContent = data.enabled ? `${data.total} freigegebene Kommentare` : '';
@@ -37,8 +40,10 @@ export class PublicComments {
         if (Object.keys(fields).length) { this.error(Object.assign(new Error('Bitte die markierten Felder korrigieren.'), { fields })); return; }
         this.begin('Kommentar wird gesendet …'); this.retry = () => this.submit();
         try {
-            await this.api.request(this.root.dataset.url, payload);
+            const receipt = await this.api.request(this.root.dataset.url, payload);
             this.get('body').value = ''; this.requestId = this.identity(); this.fields();
+            if (receipt.published) { this.busy = false; this.offset = 0; await this.load(); }
+            this.get('success').textContent = receipt.published ? 'Danke! Dein Kommentar wurde veröffentlicht.' : 'Danke! Dein Kommentar wartet auf Freigabe.';
             this.get('success').hidden = false;
         } catch (error) {
             if (error.code === 'invalid_csrf_token') this.retry = () => this.load();

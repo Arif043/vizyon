@@ -21,28 +21,50 @@ final class CommentService
         $scope = $this->scope->read($key, $locale, $id, true);
         $list = $scope['enabled'] ? $this->manager->getRepository(BlogComment::class)->listing($scope['post'], $offset, false)
             : ['comments' => [], 'total' => 0, 'offset' => $offset, 'limit' => 50];
-        return ['enabled' => $scope['enabled'], ...$list];
+        return ['enabled' => $scope['enabled'], 'moderationRequired' => $scope['post']->commentMode() !== 'direct', ...$list];
     }
-    /** Creates pending comments without requiring or granting a CMS account. */
+    /** Applies the current per-post policy under the shared lock, including idempotent retries. */
     public function submit(string $key, ?string $locale, string $id, mixed $body, string $address): array
     {
         $scope = $this->scope->read($key, $locale, $id, true); $this->scope->enabled($scope);
         $input = CommentInput::fromInput($body);
-        if ($this->duplicate($scope['post'], $input)) return ['submitted' => true];
+        if ($existing = $this->duplicate($scope['post'], $input)) return $this->receipt($existing);
         $this->limiter->consume($address);
-        $this->manager->wrapInTransaction(function () use ($key, $locale, $id, $input, $scope): void {
+        $comment = $this->manager->wrapInTransaction(function () use ($key, $locale, $id, $input, $scope): BlogComment {
             $this->lock(); $this->manager->refresh($scope['post']);
             $current = $this->scope->read($key, $locale, $id, true); $this->scope->enabled($current);
-            if (!$this->duplicate($current['post'], $input)) $this->manager->persist(new BlogComment($current['post'], $input));
+            $comment = $this->duplicate($current['post'], $input);
+            if ($comment === null) { $comment = new BlogComment($current['post'], $input); $this->manager->persist($comment); }
+            return $comment;
         });
-        return ['submitted' => true];
+        return $this->receipt($comment);
     }
     /** Moderation stays available for retained comments even after the frontend is disabled. */
     public function overview(User $actor, string $key, ?string $locale, string $id, int $offset, ?string $status): array
     {
         $this->scope->authorize($actor); $scope = $this->scope->read($key, $locale, $id, false);
-        return ['enabled' => $scope['enabled'], 'schemaHash' => $scope['schemaHash'],
+        return ['enabled' => $scope['enabled'], 'configured' => $scope['configured'], 'commentMode' => $scope['post']->commentMode(),
+            'postVersion' => $scope['post']->version(), 'schemaHash' => $scope['schemaHash'],
             ...$this->manager->getRepository(BlogComment::class)->listing($scope['post'], $offset, true, $status)];
+    }
+    /** Changes only comment acceptance; existing comments and published content remain untouched. */
+    public function settings(User $actor, string $key, ?string $locale, string $id, mixed $input): array
+    {
+        $this->scope->authorize($actor);
+        if (!is_array($input) || !in_array($input['commentMode'] ?? null, ['disabled', 'moderated', 'direct'], true)) throw new ApiException(422, 'invalid_comment_mode', 'Bitte einen gültigen Kommentarmodus auswählen.');
+        $mode = $input['commentMode']; unset($input['commentMode']);
+        $initial = $this->scope->read($key, $locale, $id, false); $this->tokens($input, $initial['schemaHash']);
+        if ($initial['post']->version() !== $input['version']) throw $this->conflict();
+        try {
+            $this->manager->wrapInTransaction(function () use ($actor, $key, $locale, $id, $input, $mode): void {
+                $this->lock(); $this->manager->refresh($actor); $this->scope->authorize($actor);
+                $scope = $this->scope->read($key, $locale, $id, false); $this->tokens($input, $scope['schemaHash']);
+                $this->manager->refresh($scope['post']);
+                if ($scope['post']->version() !== $input['version']) throw $this->conflict();
+                $scope['post']->changeCommentMode($mode);
+            });
+        } catch (OptimisticLockException) { throw $this->conflict(); }
+        return $this->overview($actor, $key, $locale, $id, 0, null);
     }
     /** Rechecks permissions and comment versions under the same lock as publication/removal. */
     public function moderate(User $actor, string $key, ?string $locale, string $id, string $commentId, string $action, mixed $input): array
@@ -66,11 +88,12 @@ final class CommentService
         if ($action === 'delete') { $current['post']->removeComment($comment); $this->manager->remove($comment); }
         else $comment->moderate($action === 'approve');
     }
-    private function duplicate(\Vizyon\Feature\Blog\Model\BlogPost $post, CommentInput $input): bool
+    private function receipt(BlogComment $comment): array { return ['submitted' => true, 'published' => $comment->toArray(true)['status'] === 'approved']; }
+    private function duplicate(\Vizyon\Feature\Blog\Model\BlogPost $post, CommentInput $input): ?BlogComment
     {
         $existing = $this->manager->getRepository(BlogComment::class)->findOneBy(['post' => $post, 'requestId' => $input->requestId]);
         if ($existing !== null && !$existing->matches($input)) throw new ApiException(409, 'comment_request_conflict', 'Diese Anfrage wurde bereits mit einem anderen Text verwendet. Bitte prüfe deinen Text und sende ihn bei Bedarf erneut.');
-        return $existing !== null;
+        return $existing;
     }
     private function tokens(mixed $input, string $hash): void
     {

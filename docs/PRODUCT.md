@@ -26,7 +26,7 @@ Die folgenden Funktionen sind vorgesehen. Detailregeln sind zunächst Vorschläg
 | Benutzer/Gruppen | Identität und Zugriff | Benutzer verwalten, deaktivieren und Gruppen zuordnen; Rechte über Gruppen vergeben |
 | Allgemein | Websiteweite Werte | Feste Website-Basis, SEO, Social-Profile und Sprache/Darstellung plus konfigurierte zusätzliche Elemente |
 | Seiten | Dauerhafte Website-Inhalte | Konfigurierte Seiten, Titel, SEO und zugeordnete Sections bearbeiten |
-| Beiträge mit Kommentaren | Inhalte innerhalb eines Seitenthemas | Beiträge einer Seite im Texteditor bearbeiten; zugehörige Kommentare darunter anzeigen und moderieren |
+| Beiträge mit Kommentaren | Inhalte innerhalb eines Seitenthemas | Beiträge im Texteditor bearbeiten; Kommentare über den rechten Link der Beitragsliste separat moderieren |
 | Statistik | Nutzung und redaktionelle Übersicht | Kennzahlen mit Zeitraum, Definition und Datenquelle anzeigen |
 | Glossar | Begriffe erklären | Begriffe mit Definition und optionalen Querverweisen pflegen |
 | FAQ | Wiederkehrende Fragen beantworten | Fragen und Antworten pflegen und geordnet ausliefern |
@@ -47,7 +47,8 @@ Die Startseite bietet die Tabs **Allgemein**, **Seiten**, **Statistik**,
 einer Seite in ihre Detailansicht: Titel und SEO erscheinen, wenn konfiguriert,
 neben **Sections** und dem optional freigegebenen Tab **Beiträge**.
 Sections führen zu den konfigurierten editierbaren Elementen; Beiträge führen
-zum Texteditor. Kommentare erscheinen nur bei entsprechender Freigabe.
+zum Texteditor. Der Link „Kommentare“ rechts in der Beitragsliste führt zur
+eigenen Kommentarverwaltung; öffentliche Kommentare benötigen eine Freigabe.
 Der vollständige Ablauf steht in [NAVIGATION.md](NAVIGATION.md).
 
 ## Redaktioneller Ablauf
@@ -74,8 +75,8 @@ Auslieferung. Kommentare werden unabhängig vom Beitragsstatus moderiert.
 - Die Seitendetails zeigen konfigurierte Titel-/SEO-Felder, Sections und bei
   Freigabe Beiträge als Tab.
 - Eine Section zeigt nur ihre konfigurierten editierbaren Elemente.
-- Die Beitragsliste ist auf die ausgewählte Seite begrenzt; der Beitragseditor
-  zeigt bei Kommentarfreigabe darunter ausschließlich Kommentare dieses Beitrags.
+- Die Beitragsliste ist auf die ausgewählte Seite begrenzt; „Kommentare“ rechts
+  öffnet ausschließlich Kommentare dieses Beitrags. Der Editor bleibt separat.
 - Nicht definierte Felder und Elemente werden bei Schreibzugriffen abgewiesen.
 - Labels stammen aus der Config; Typen und Zusatzregeln validieren Werte.
 - Containerinstanzen/Untercontainer besitzen stabile IDs; Umsortieren verändert
