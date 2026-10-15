@@ -18,6 +18,7 @@ export class BlogRichText {
     }
     create(Quill) {
         const editor = this;
+        this.icons(Quill);
         this.quill = new Quill(this.host, {
             formats: ['bold', 'italic', 'underline', 'strike', 'header', 'list', 'blockquote', 'link'],
             placeholder: 'Schreibe deinen Beitrag …', readOnly: true,
@@ -42,7 +43,7 @@ export class BlogRichText {
         this.editable = editable;
         this.quill?.enable(editable);
         this.quill?.root.setAttribute('aria-readonly', String(!editable));
-        for (const button of this.toolbar.querySelectorAll('button')) button.disabled = !editable;
+        for (const control of this.toolbar.querySelectorAll('button, select')) control.disabled = !editable;
     }
     feedback() {
         this.get('body-empty').hidden = this.quill.getText().trim() !== '';
@@ -55,6 +56,20 @@ export class BlogRichText {
         }
     }
     field() { return this.quill?.root || this.host; }
+    icons(Quill) {
+        const icons = Quill.import('ui/icons');
+        for (const button of this.toolbar.querySelectorAll('button')) {
+            const name = [...button.classList].find(value => value.startsWith('ql-'))?.slice(3);
+            const icon = typeof icons[name] === 'string' ? icons[name] : icons[name]?.[button.value];
+            if (!icon) continue;
+            const label = button.getAttribute('aria-label') || button.textContent;
+            button.setAttribute('aria-label', label); button.setAttribute('title', label);
+            button.innerHTML = icon;
+            for (const svg of button.querySelectorAll('svg')) {
+                svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+            }
+        }
+    }
     link(value) {
         if (!this.editable) return;
         if (!value) { this.quill.format('link', false, 'user'); return; }

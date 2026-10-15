@@ -6,7 +6,9 @@ Unmodified `quill.js`, `quill.core.css`, bundled dependency notices
 Source and documentation: https://quilljs.com/ and https://github.com/slab/quill.
 
 Only the core stylesheet is used. The CMS supplies its own native, labelled
-toolbar and token-based styling; embeds and arbitrary HTML are not enabled.
+toolbar and token-based styling. Icon buttons reuse the original bundled
+`ui/icons` assets; the paragraph selector remains native. Embeds and arbitrary
+HTML are not enabled.
 Update the pinned version deliberately and rerun the rich-text/security tests.
 
 SHA-256:

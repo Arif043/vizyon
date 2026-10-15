@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
 
 // Optional real-browser test. Use an isolated Chrome profile, never the user's browser session.
 const endpoint = process.env.QUILL_CDP_URL;
@@ -44,6 +45,14 @@ try {
         if (fields.controls.get('elements.own').input.value !== 'Eigener Wert' || document.getElementById('content-blog-title')) throw new Error('Blog custom fields must come exclusively from the config.');
         let changes = 0; const rich = new BlogRichText(browser, () => changes++);
         await rich.render({ body: 'Hallo Welt' }, () => true); rich.access(true);
+        const toolbar = root.querySelector('#content-blog-toolbar');
+        if (![...toolbar.querySelectorAll('button')].every(button => button.querySelector('svg') && button.getAttribute('aria-label'))) throw new Error('Toolbar needs labelled Quill icons.');
+        const header = toolbar.querySelector('select.ql-header');
+        rich.quill.setSelection(0, 0, 'silent'); header.value = '2';
+        header.dispatchEvent(new Event('change', { bubbles: true }));
+        if (!rich.payload().bodyDelta.ops.some(op => op.attributes?.header === 2)) throw new Error('Paragraph selector must format text.');
+        header.value = ''; header.dispatchEvent(new Event('change', { bubbles: true }));
+        if (rich.payload().bodyDelta.ops.some(op => op.attributes?.header)) throw new Error('Normal must clear the heading.');
         rich.quill.setSelection(0, 5, 'silent');
         root.querySelector('.ql-bold').click();
         const bold = rich.payload();
@@ -53,7 +62,7 @@ try {
         const list = rich.payload();
         rich.access(false); const before = JSON.stringify(rich.payload());
         rich.quill.insertText(0, 'Forbidden', 'user');
-        const readonly = before === JSON.stringify(rich.payload()) && [...root.querySelectorAll('#content-blog-toolbar button')].every(button => button.disabled);
+        const readonly = before === JSON.stringify(rich.payload()) && [...root.querySelectorAll('#content-blog-toolbar button, #content-blog-toolbar select')].every(button => button.disabled);
         await rich.render({ bodyDelta: bold.bodyDelta }, () => true);
         const restored = rich.payload();
         await rich.render({ body: 'Neuer Beitrag' }, () => true);
@@ -69,12 +78,30 @@ try {
     assert.deepEqual(report.restored, report.bold);
     assert.equal(report.undoText, 'Neuer Beitrag');
     assert.ok(report.changes > 0);
-    for (const width of [375, 1440]) {
+    for (const width of [320, 375, 768, 1440]) {
         await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
         const layout = await evaluate(`({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
             targets: [...document.querySelectorAll('#content-blog-toolbar button')].map(button => ({ width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height })) })`);
         assert.ok(layout.scroll <= layout.width, 'Editor must not introduce horizontal overflow.');
         assert.ok(layout.targets.every(target => target.width >= 48 && target.height >= 48), 'Toolbar touch targets must be at least 48 CSS pixels.');
+    }
+    if (process.env.QUILL_SCREENSHOT) {
+        await call('Emulation.setDeviceMetricsOverride', { width: 793, height: 440, deviceScaleFactor: 1, mobile: false });
+        const clip = await evaluate(`(() => {
+            const rich = window.quillTestRich; rich.access(true);
+            rich.quill.setContents({ ops: [
+                { insert: 'Quill Rich Text Editor' }, { insert: '\\n', attributes: { header: 2 } },
+                { insert: 'Schreibe deine Beiträge mit einer klaren, übersichtlichen Werkzeugleiste. ' },
+                { insert: 'Formatiere deinen Text', attributes: { bold: true } },
+                { insert: ', füge Links hinzu und strukturiere deine Inhalte mit Überschriften und Listen.\\n' }
+            ] }, 'silent');
+            const shell = document.querySelector('.blog-editor-shell');
+            document.body.replaceChildren(shell); window.scrollTo(0, 0);
+            const rect = shell.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, scale: 1 };
+        })()`);
+        const screenshot = await call('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true });
+        await writeFile(process.env.QUILL_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
     }
     console.log('Real Quill 2.0.3: toolbar formatting, Delta round-trip, readonly, undo isolation and responsive layout passed.');
 } finally { socket.close(); }

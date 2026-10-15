@@ -29,17 +29,26 @@
                 <span id="content-blog-body-label">Beitragstext</span>
                 <div class="blog-editor-shell">
                     <div id="content-blog-toolbar" class="blog-toolbar" role="group" aria-label="Textformatierung">
-                        <button type="button" class="ql-bold" aria-pressed="false">Fett</button>
-                        <button type="button" class="ql-italic" aria-pressed="false">Kursiv</button>
-                        <button type="button" class="ql-underline" aria-pressed="false">Unterstrichen</button>
-                        <button type="button" class="ql-strike" aria-pressed="false">Durchgestrichen</button>
-                        <button type="button" class="ql-header" value="2" aria-label="Überschrift Ebene 2" aria-pressed="false">H2</button>
-                        <button type="button" class="ql-header" value="3" aria-label="Überschrift Ebene 3" aria-pressed="false">H3</button>
+                        <select class="ql-header" aria-label="Absatzformat" title="Absatzformat">
+                            <option value="" selected>Normal</option>
+                            <option value="2">Überschrift 2</option>
+                            <option value="3">Überschrift 3</option>
+                        </select>
+                        <span class="blog-toolbar-group" role="group" aria-label="Zeichenformatierung">
+                        <button type="button" class="ql-bold" aria-label="Fett" title="Fett" aria-pressed="false">Fett</button>
+                        <button type="button" class="ql-italic" aria-label="Kursiv" title="Kursiv" aria-pressed="false">Kursiv</button>
+                        <button type="button" class="ql-underline" aria-label="Unterstrichen" title="Unterstrichen" aria-pressed="false">Unterstrichen</button>
+                        <button type="button" class="ql-strike" aria-label="Durchgestrichen" title="Durchgestrichen" aria-pressed="false">Durchgestrichen</button>
+                        </span>
+                        <span class="blog-toolbar-group" role="group" aria-label="Listen und Zitate">
                         <button type="button" class="ql-list" value="ordered" aria-pressed="false">Nummeriert</button>
                         <button type="button" class="ql-list" value="bullet" aria-pressed="false">Aufzählung</button>
                         <button type="button" class="ql-blockquote" aria-pressed="false">Zitat</button>
+                        </span>
+                        <span class="blog-toolbar-group" role="group" aria-label="Links und Formatierung">
                         <button type="button" class="ql-link" aria-pressed="false">Link</button>
                         <button type="button" class="ql-clean">Formatierung entfernen</button>
+                        </span>
                     </div>
                     <div id="content-blog-editor"></div>
                 </div>

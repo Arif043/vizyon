@@ -168,9 +168,13 @@ passenden Hinweis. Ausschließlich Quill ist ein fest eingebauter Bestandteil de
 Beitragseditors. Zusätzliche Felder kommen aus `blog.elements` und verwenden die
 gleichen rekursiven Eingabemasken wie Abschnitte; ohne Definitionen bleibt der
 Zusatzbereich unsichtbar. Titel und Kurzbeschreibung sind niemals fest eingebaut.
-Die Toolbar besteht aus beschrifteten,
-mindestens 48 × 48 CSS-Pixel großen Buttons mit sichtbarem Fokus und
-`aria-pressed`-Zustand. Editor und Toolbar verwenden ausschließlich die zentralen
+Die Toolbar folgt der schlichten Quill-Vorlage: weiße Fläche ohne einzelne
+Buttonkonturen, originale Quill-Symbole und ein natives Absatzformat-Auswahlfeld.
+Symbolbuttons haben zugängliche Namen, Tooltips, mindestens 48 × 48 CSS-Pixel,
+sichtbaren Fokus und `aria-pressed`-Zustand. Gruppen umbrechen auf kleinen Displays.
+Keine funktionslosen Demo-Buttons: Medien bleiben konfigurierte Elemente.
+Die Schreibfläche hat großzügige Innenabstände und gut lesbaren Fließtext.
+Editor und Toolbar verwenden ausschließlich die zentralen
 Rot-Weiß-Tokens. Die Textfläche hat einen zugänglichen Namen, Mehrzeilen-
 Semantik, verknüpfte Feldfehler sowie einen Leerhinweis und Zeichenzähler.
 Bibliotheksfehler erhalten eine Wiederholen-Aktion. Speichern und Nur-Lesen-Modus
