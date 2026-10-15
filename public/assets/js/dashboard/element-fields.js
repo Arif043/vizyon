@@ -46,12 +46,12 @@ export class ElementFields {
     }
     scalar(host, definition, entry) {
         const rules = definition.validation || {};
-        const help = [definition.help, definition.required ? 'Pflichtfeld bei Veröffentlichung; lokale Entwürfe dürfen leer bleiben.' : ''].filter(Boolean).join(' ');
+        const help = [definition.help, definition.required ? this.editor.live ? 'Pflichtfeld beim Speichern.' : 'Pflichtfeld bei Veröffentlichung; lokale Entwürfe dürfen leer bleiben.' : ''].filter(Boolean).join(' ');
         const type = definition.type === 'text' ? { email: 'email', phone: 'tel' }[rules.format] || 'text' : definition.type;
         this.field(host, entry, 'value', definition.label, { type, help, multiline: definition.multiline, values: rules.allowedValues,
             min: rules.minimum, max: rules.maximum, step: definition.type === 'number' ? rules.integer ? '1' : 'any' : undefined,
             maxLength: definition.type === 'text' ? rules.maxLength ?? 10000 : undefined, rows: 4,
-            validate: value => elementError(definition, value) });
+            validate: value => this.editor.live && definition.required && !value.trim() ? 'Dieses Feld ist erforderlich.' : elementError(definition, value) });
     }
     link(host, definition, entry) {
         this.field(host, entry, 'value', 'Link-Adresse', { help: definition.help || 'Vollständige URL oder interner Pfad ab /.', maxLength: 2048, validate: value => linkError(definition, value) });

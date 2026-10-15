@@ -49,7 +49,7 @@ export class ElementForm {
     }
     container(host, definition, entry) {
         if (definition.help) host.append(elementNode('p', definition.help, 'general-hint'));
-        if (definition.repeatable) host.append(elementNode('p', `${entry.instances.length} Instanzen · maximal ${definition.maxInstances ?? 100} · mindestens ${Math.max(definition.minInstances || 0, definition.required ? 1 : 0)} bei Veröffentlichung`, 'general-hint'));
+        if (definition.repeatable) host.append(elementNode('p', `${entry.instances.length} Instanzen · maximal ${definition.maxInstances ?? 100} · mindestens ${Math.max(definition.minInstances || 0, definition.required ? 1 : 0)} ${this.live ? 'beim Speichern' : 'bei Veröffentlichung'}`, 'general-hint'));
         if (!entry.instances.length) host.append(elementNode('p', definition.allowAdd ? 'Noch keine Instanzen. Füge den ersten Eintrag hinzu.' : 'Keine Instanzen konfiguriert. Weitere Einträge sind nicht freigegeben.', 'general-hint'));
         entry.instances.forEach((instance, index) => this.instance(host, definition, entry.instances, instance, index, entry.path));
         if (definition.repeatable && definition.allowAdd) {

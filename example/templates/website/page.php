@@ -80,6 +80,9 @@
     <?php endif; ?>
 </main>
 <footer>
+    <?php $contact = $generalContent['elements']['contact']['elements'] ?? []; ?>
+    <?php if ($contact['email'] ?? null): ?><a href="<?= $escape('mailto:' . $contact['email']) ?>"><?= $escape($contact['email']) ?></a><?php endif; ?>
+    <?php if ($contact['phone'] ?? null): ?><a href="<?= $escape('tel:' . preg_replace('/[^+0-9]/', '', $contact['phone'])) ?>"><?= $escape($contact['phone']) ?></a><?php endif; ?>
     <?php require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/statistics.php'; ?>
     <a href="<?= $escape($basePath) ?>/admin">CMS öffnen</a>
     <?php foreach ($general['socialProfiles'] ?? [] as $profile): ?>

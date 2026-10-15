@@ -21,7 +21,7 @@ final class ContentCatalog
     /** Exposes a content hash for optimistic configuration-change checks. */
     public function read(): array
     {
-        if (!file_exists($this->file)) return ['configured' => false, 'hash' => null, 'revision' => null, 'pages' => []];
+        if (!file_exists($this->file)) return ['configured' => false, 'hash' => null, 'revision' => null, 'general' => [], 'pages' => []];
         try {
             $raw = @file_get_contents($this->file, false, null, 0, 1048577);
             if ($raw === false || strlen($raw) > 1048576) throw new \RuntimeException();
@@ -33,9 +33,9 @@ final class ContentCatalog
             unset($page);
             WebsitePagePaths::fromDefinitions($pages);
             new WebsiteRouter(['language' => 'de-DE', 'languages' => array_keys(PresentationSettings::options()['language'])], $pages);
-            return ['configured' => true, 'hash' => hash('sha256', $raw), 'revision' => $root['revision'], 'pages' => $pages];
+            return ['configured' => true, 'hash' => hash('sha256', $raw), 'revision' => $root['revision'], 'general' => ElementDefinitions::map($root['general']), 'pages' => $pages];
         } catch (Throwable) {
-            throw new ApiException(503, 'content_config_invalid', 'config/cms.json konnte nicht gelesen werden oder enthält ungültige Seitendefinitionen. Bitte die Konfiguration prüfen und erneut versuchen.');
+            throw new ApiException(503, 'content_config_invalid', 'config/cms.json konnte nicht gelesen werden oder enthält ungültige Inhaltsdefinitionen. Bitte die Konfiguration prüfen und erneut versuchen.');
         }
     }
 

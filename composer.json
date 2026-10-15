@@ -48,6 +48,8 @@
         "test:groups": "php tests/groups.php",
         "test:users": "php tests/users.php",
         "test:general-media": "php tests/general-media.php",
+        "test:general-content": "php tests/general-content.php",
+        "test:general-content-migration": "php tests/general-content-migration.php",
         "test:seo": "php tests/seo.php",
         "test:seo-extensions": "php tests/seo-extensions.php",
         "test:seo-validation": "php tests/seo-validation.php",

@@ -44,6 +44,9 @@ $post->replace('Aus dem Garten', 'Blog-Vorschau', "Erster Absatz\nZweiter Absatz
 ]]);
 $post->publish(['title' => 'Aus dem Garten', 'excerpt' => 'Blog-Vorschau', 'cover' => null]);
 $manager->persist($post);
+$contact = new \Vizyon\Feature\General\Model\GeneralContent('de-DE');
+$contact->replace(['contact' => ['id' => 'contact-test', 'elements' => ['email' => 'kontakt@example.test', 'phone' => '+49 123 456']]], []);
+$manager->persist($contact);
 $manager->flush();
 $container->get(RoutingPublicationService::class)->rebuild(fn () => $settings->presentation());
 $factory = new ServerRequestFactory();
@@ -54,7 +57,8 @@ try {
     $html = (string) $response->getBody();
     foreach (['<title>CMS title</title>', 'Specific description', 'Example website', 'Saved introduction',
         '&lt;script&gt;alert(1)&lt;/script&gt;', 'alt="Garden"', '/media/' . $image->id() . '/file',
-        '/media/' . $image->id() . '/icon', 'href="/leistungen"', 'Noch keine Inhalte gespeichert'] as $expected) {
+        '/media/' . $image->id() . '/icon', 'href="/leistungen"', 'Noch keine Inhalte gespeichert',
+        'href="mailto:kontakt@example.test"', 'href="tel:+49123456"'] as $expected) {
         authCheck(str_contains($html, $expected), 'Expected CMS-backed output: ' . $expected);
     }
     authCheck(!str_contains($html, '<script>alert(1)</script>') && !str_contains($html, 'javascript:')

@@ -231,6 +231,13 @@ das bestehende Theme.
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
 ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben
 unsichtbar. Upload und Speichern verwenden denselben normalen Lade-/Fehlerstatus.
+Konfigurierte `general`-Felder erscheinen darunter als eigener einspaltiger
+Bereich „Weitere Website-Inhalte“, getrennt von festen Einstellungen. Er nutzt
+die identischen Element-/Container-Masken wie Abschnitte, jedoch mit sofortiger
+Übernahme und Pflichtprüfung beim Speichern. Sprachkontext, Nur-Lesen-Hinweis,
+Leerzustand und verlinkte Feldfehler bleiben sichtbar. Medien werden erst beim
+gemeinsamen Speichern verarbeitet. Navigations- und Sprachwechsel schützen
+ungespeicherte Eingaben; Versionskonflikte bieten bewusstes Neuladen an.
 
 „Allgemeines SEO“ hat einen sekundären Button und einen nativen `dialog`:
 mobil ein vollflächiger, scrollbarer Editor, ab Tablet zentriert bis

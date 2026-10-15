@@ -9,6 +9,7 @@ import { Presentation } from './presentation.js';
 import { ContentLanguage } from './content-language.js';
 import { ContentBrowser } from './content.js';
 import { Statistics } from './statistics.js';
+import { GeneralContent } from './general-content.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -20,10 +21,11 @@ export function startDashboard(root) {
     const seo = new SeoSettings(get('general-settings'), api);
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
     const contentLanguage = new ContentLanguage(get('content-language'), api);
+    const customGeneral = new GeneralContent(get('general-content'), api, locale => contentLanguage.select(locale));
     const content = new ContentBrowser(get('content-browser'), api, locale => contentLanguage.select(locale));
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
     const statistics = new Statistics(get('statistics-panel'), api);
-    const loadGeneral = () => general.load();
+    const loadGeneral = () => { general.load(); customGeneral.load(); };
     let busy = false;
     let retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
@@ -32,6 +34,7 @@ export function startDashboard(root) {
         state('dashboard-guest');
         contentLanguage.reset();
         content.reset();
+        customGeneral.reset();
         statistics.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
@@ -93,7 +96,7 @@ export function startDashboard(root) {
         }, load);
     }
     async function logout() {
-        if (!content.allowLeave()) return;
+        if (!customGeneral.allowLeave() || !content.allowLeave()) return;
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
@@ -106,6 +109,7 @@ export function startDashboard(root) {
         const link = event.target.closest('a[data-area]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        if (!customGeneral.allowLeave()) return;
         if (link.dataset.area !== 'content' && !content.allowLeave()) return;
         if (link.dataset.area !== 'content') content.suspend();
         const hash = `#${link.dataset.area}`;
@@ -117,6 +121,9 @@ export function startDashboard(root) {
         if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
     }, { signal: controller.signal });
     const restoreArea = () => {
+        if (areaFromHash(location.hash) !== 'general' && !customGeneral.allowLeave()) {
+            history.replaceState(null, '', '#general'); renderArea(root, 'general', true); return;
+        }
         if (areaFromHash(location.hash) !== 'content' && !content.allowLeave()) {
             history.replaceState(null, '', content.hash || '#content');
             renderArea(root, 'content', true); return;
@@ -128,11 +135,14 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
         if (areaFromHash(location.hash) === 'statistics') statistics.load(); else statistics.reset();
     };
-    root.addEventListener('contentlanguagechange', () => { if (areaFromHash(location.hash) === 'content') content.load(location.hash); }, { signal: controller.signal });
-    window.addEventListener('beforeunload', event => { if (content.dirty || content.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
+    root.addEventListener('contentlanguagechange', () => {
+        if (areaFromHash(location.hash) === 'content') content.load(location.hash);
+        if (areaFromHash(location.hash) === 'general') customGeneral.load();
+    }, { signal: controller.signal });
+    window.addEventListener('beforeunload', event => { if (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => controller.abort(), { once: true });
+    root.addEventListener('pageleave', () => { controller.abort(); customGeneral.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash));

@@ -26,5 +26,8 @@ return static function (Container $container): void {
             fn () => $container->get(GeneralService::class)->get()->toArray($basePath), $basePath, $container->get('settings')['website_origin'],
             null, $container->get(WebsiteBlogRouter::class));
     });
-    $container->addShared(WebsiteController::class)->addArguments([WebsiteService::class, PhpRenderer::class, 'settings', \Vizyon\Feature\Statistics\Service\TrackingTokens::class]);
+    $container->addShared(WebsiteController::class, fn () => new WebsiteController($container->get(WebsiteService::class),
+        $container->get(PhpRenderer::class), $container->get('settings'), $container->get(\Vizyon\Feature\Statistics\Service\TrackingTokens::class),
+        fn (string $locale) => $container->get(ContentCatalog::class)->read()['general'] === [] ? ['elements' => [], 'media' => []]
+            : $container->get(\Vizyon\Feature\General\Service\GeneralContentService::class)->publicValues($locale)));
 };

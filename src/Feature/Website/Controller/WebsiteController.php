@@ -15,7 +15,8 @@ use Slim\Exception\HttpNotFoundException;
 final class WebsiteController
 {
     /** Receives public page resolution, trusted views and deployment paths. */
-    public function __construct(private WebsiteService $website, private PhpRenderer $view, private array $settings, private ?TrackingTokens $tracking = null) {}
+    public function __construct(private WebsiteService $website, private PhpRenderer $view, private array $settings, private ?TrackingTokens $tracking = null,
+        private ?\Closure $readCustomGeneral = null) {}
 
     /** Exposes canonical URLs without loading website content or guessing a public hostname. */
     public function sitemap(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -39,6 +40,7 @@ final class WebsiteController
             return $response->withStatus(301)->withHeader('Location', $target);
         }
         $page = $this->website->page($match);
+        if ($this->readCustomGeneral !== null) $page['data']['generalContent'] = ($this->readCustomGeneral)($match['locale']);
         if ($this->tracking !== null) $page['data']['analytics'] = [
             'token' => $this->tracking->issue($match['canonicalPath']),
             'endpoint' => $this->settings['base_path'] . '/api/v1/statistics/collect',

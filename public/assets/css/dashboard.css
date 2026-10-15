@@ -142,3 +142,7 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
     .user-row-email { grid-column: auto; padding-block: var(--space-3); }
     .user-actions { grid-column: auto; }
 }
+.general-content { display: grid; min-width: 0; gap: var(--space-4); margin-top: var(--space-6); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
+.general-content form { display: grid; min-width: 0; gap: var(--space-4); }
+.general-content form > button { justify-self: start; }
+.general-content > *, .general-content fieldset { min-width: 0; }
