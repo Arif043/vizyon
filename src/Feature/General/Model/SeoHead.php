@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\General\Model;
 
+use Vizyon\Feature\Media\Model\FaviconSet;
+
 /** Resolves page overrides and locale fallbacks into escaped-at-render-time head descriptors. */
 final class SeoHead
 {
@@ -20,7 +22,7 @@ final class SeoHead
         $tags = self::tags($general, $values, $overrides, $title, $origin);
         if ($locale !== null) $tags[] = ['property' => 'og:locale', 'content' => str_replace('-', '_', $locale)];
         if ($origin !== '') $tags[] = ['property' => 'og:url', 'content' => self::absolute($canonical, $origin)];
-        return ['seoTitle' => $title, 'headTags' => $tags, 'headLinks' => self::links($canonical, $alternates, $origin),
+        return ['seoTitle' => $title, 'headTags' => $tags, 'headLinks' => [...self::links($canonical, $alternates, $origin), ...FaviconSet::links($general['favicon'] ?? null)],
             'structuredData' => self::structured($general, $values, $origin, $page['home'] ?? false)];
     }
 

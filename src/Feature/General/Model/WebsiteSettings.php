@@ -72,6 +72,7 @@ final class WebsiteSettings
     {
         return ['defaultTitle' => $this->defaultTitle, 'favicon' => $this->favicon?->toArray($basePath),
             'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags(),
+            'headLinks' => \Vizyon\Feature\Media\Model\FaviconSet::links($this->favicon?->toArray($basePath)),
             'seoMedia' => ['preview' => $this->seoPreview?->toArray($basePath), 'logo' => $this->publisherLogo?->toArray($basePath)],
             'socialProfiles' => $this->socialProfiles(), 'presentation' => $this->presentation(),
             'routing' => WebsiteLanguages::policy($this->presentation())];

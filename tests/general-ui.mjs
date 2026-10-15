@@ -95,3 +95,23 @@ test('favicon preview has its own loading, failure/retry and success states', ()
     assert.equal(nodes['favicon-image'].hidden, false);
     assert.equal(nodes['favicon-preview-error'].hidden, true);
 });
+
+test('favicon edits use the full-size generated PNG, not the small browser preview', () => {
+    const { general } = fixture({});
+    general.render({ defaultTitle: 'Website', favicon: { faviconUrl: '/media/id/icon', url: '/media/id/file', faviconSet: true } });
+    assert.equal(general.imageUpload.source(), '/media/id/file');
+});
+
+test('favicon validation names and focuses the upload field while preserving inputs', async () => {
+    const { general, nodes } = fixture({});
+    general.get('default-title').value = 'Nicht verlieren';
+    await general.error({ code: 'invalid_favicon', message: 'Quadratisches Bild erforderlich.', fields: { favicon: 'Mindestens 512 × 512 Pixel.' } });
+    assert.equal(nodes['favicon-error'].hidden, false);
+    assert.equal(nodes['favicon-error'].textContent, 'Mindestens 512 × 512 Pixel.');
+    assert.equal(nodes['website-favicon']['aria-invalid'], 'true');
+    assert.equal(nodes['website-favicon'].focused, true);
+    assert.equal(nodes['default-title'].value, 'Nicht verlieren');
+    general.faviconError('');
+    assert.equal(nodes['favicon-error'].hidden, true);
+    assert.equal(nodes['website-favicon']['aria-invalid'], undefined);
+});

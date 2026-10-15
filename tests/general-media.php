@@ -36,7 +36,7 @@ function mediaRequest($app, string $path, array $data, array $files, array $head
 /** Generates an actual transparent PNG, rather than mocking image conversion. */
 function fixtureImage(string $path): UploadedFile
 {
-    $image = imagecreatetruecolor(128, 64);
+    $image = imagecreatetruecolor(512, 512);
     imagealphablending($image, false);
     imagesavealpha($image, true);
     imagefill($image, 0, 0, imagecolorallocatealpha($image, 255, 0, 0, 80));
@@ -68,9 +68,10 @@ try {
     $media = $body['data']['favicon'];
     $storage = $container->get(MediaStorage::class);
     authCheck(!is_file($storage->path($media['id'], 'source')), 'Image originals must be deleted before settings are published.');
-    authCheck((new finfo(FILEINFO_MIME_TYPE))->file($storage->path($media['id'], 'webp')) === 'image/webp', 'Image must be re-encoded as WebP regardless of the client filename.');
+    authCheck(!is_file($storage->path($media['id'], 'webp')) && $media['faviconSet'], 'Favicons must use a complete PNG/ICO set, not WebP.');
     $icon = getimagesize($storage->path($media['id'], 'png'));
     authCheck($icon[0] === 32 && $icon[1] === 32, 'Favicon must be a square compatibility PNG.');
+    require __DIR__ . '/Feature/Media/favicon-scenarios.php';
     $settings = $manager->find(WebsiteSettings::class, 1);
     authCheck($settings->titleFor(null) === 'Website Titel' && $settings->titleFor('Eigene Seite') === 'Eigene Seite', 'Page titles must override defaults.');
     $response = $app->handle((new ServerRequestFactory())->createServerRequest('GET', $media['faviconUrl']));
@@ -87,6 +88,7 @@ try {
     authCheck($manager->find(\Vizyon\Feature\Media\Model\Media::class, $media['id']) === null
         && !is_file($storage->path($media['id'], 'webp')) && !is_file($storage->path($media['id'], 'png')),
         'Removing an icon must delete metadata and every derivative.');
+    foreach ($storage::extensions() as $extension) authCheck(!file_exists($storage->path($media['id'], $extension)), 'Removal must clean the entire icon family.');
     require __DIR__ . '/Feature/Media/video-scenarios.php';
     $editor = ['username' => 'editor', 'password' => 'media-password-123', 'fullName' => 'Test Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);

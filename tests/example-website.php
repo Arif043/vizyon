@@ -28,6 +28,7 @@ $settings->setPresentation(PresentationSettings::fromInput(['language' => 'de-DE
     'timezone' => 'Europe/Berlin', 'dateFormat' => 'iso', 'timeFormat' => '24h']));
 $manager->persist($settings);
 $image = new Media('image', true);
+$image->markFaviconSet();
 $image->complete();
 $settings->favicon($image);
 $manager->persist($image);
@@ -61,6 +62,9 @@ try {
         'href="mailto:kontakt@example.test"', 'href="tel:+49123456"'] as $expected) {
         authCheck(str_contains($html, $expected), 'Expected CMS-backed output: ' . $expected);
     }
+    authCheck(str_contains($html, 'rel="apple-touch-icon"') && str_contains($html, 'rel="manifest"')
+        && str_contains($html, '/media/' . $image->id() . '/ico') && substr_count($html, 'rel="icon"') === 2,
+        'Connected websites must render the generated icon set once through the shared head partial.');
     authCheck(!str_contains($html, '<script>alert(1)</script>') && !str_contains($html, 'javascript:')
         && !str_contains($html, 'DO NOT SHOW'), 'Escape values, reject unsafe links and hide removed sections.');
     authCheck($response->getHeaderLine('X-Robots-Tag') === 'noindex, nofollow'

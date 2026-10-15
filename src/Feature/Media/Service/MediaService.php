@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Media\Service;
 
 use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Model\FaviconSet;
 use Vizyon\Shared\Http\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -80,12 +81,22 @@ final class MediaService
     public function file(string $id, string $variant): array
     {
         $media = $this->find($id);
-        if (!$media->ready() || ($variant === 'icon' && !$media->isFavicon())) {
+        if (!$media->ready() || (!in_array($variant, ['file', 'icon'], true) && !$media->hasFaviconSet())
+            || ($variant !== 'file' && !$media->isFavicon())) {
             throw new ApiException(404, 'media_not_found', 'Die Datei wurde nicht gefunden.');
         }
-        $extension = $variant === 'icon' ? 'png' : ($media->kind() === 'video' ? 'mp4' : 'webp');
-        $path = $this->storage->path($id, $extension);
+        $file = $this->variant($media, $variant);
+        if ($file === null) throw new ApiException(404, 'media_not_found', 'Die Datei wurde nicht gefunden.');
+        $path = $this->storage->path($id, $file['extension']);
         if (!is_file($path)) throw new ApiException(404, 'media_not_found', 'Die Datei wurde nicht gefunden.');
-        return ['path' => $path, 'mime' => $extension === 'mp4' ? 'video/mp4' : 'image/' . $extension];
+        return ['path' => $path, 'mime' => $file['mime']];
+    }
+
+    private function variant(Media $media, string $variant): ?array
+    {
+        if ($variant !== 'file') return FaviconSet::file($variant);
+        if ($media->hasFaviconSet()) return FaviconSet::file('icon512');
+        return $media->kind() === 'video' ? ['extension' => 'mp4', 'mime' => 'video/mp4']
+            : ['extension' => 'webp', 'mime' => 'image/webp'];
     }
 }

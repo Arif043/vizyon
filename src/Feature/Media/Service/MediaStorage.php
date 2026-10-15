@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Media\Service;
 
 use RuntimeException;
+use Vizyon\Feature\Media\Model\FaviconSet;
 
 /** Stores temporary processing inputs and optimized files outside the document root. */
 final class MediaStorage
@@ -17,7 +18,7 @@ final class MediaStorage
     /** Returns a validated internal path and ensures private storage exists. */
     public function path(string $id, string $extension): string
     {
-        if (!preg_match('/\A[a-f0-9]{32}\z/', $id) || !in_array($extension, ['source', 'webp', 'png', 'mp4'], true)) {
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $id) || !in_array($extension, self::extensions(), true)) {
             throw new RuntimeException('Invalid internal media path.');
         }
         $this->ensureDirectory();
@@ -33,9 +34,12 @@ final class MediaStorage
     /** Removes every file owned by one validated ID, including interrupted encoder outputs. */
     public function remove(string $id): void
     {
-        foreach (['source', 'webp', 'png', 'mp4'] as $extension) $this->unlink($this->path($id, $extension));
+        foreach (self::extensions() as $extension) $this->unlink($this->path($id, $extension));
         $this->removeParts($id);
     }
+
+    /** Lists the explicit ownership allowlist used for delivery and complete deletion. */
+    public static function extensions(): array { return array_unique(['source', 'webp', 'png', 'mp4', ...FaviconSet::extensions()]); }
 
     /** Clears encoder staging after a crashed worker, never an unrelated file. */
     public function removeParts(string $id): void

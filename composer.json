@@ -56,6 +56,7 @@
         "test:usernames": "php tests/usernames.php",
         "test:username-migration": "php tests/username-migration.php",
         "test:general-media": "php tests/general-media.php",
+        "test:favicon-migration": "php tests/favicon-migration.php",
         "test:general-content": "php tests/general-content.php",
         "test:general-content-migration": "php tests/general-content-migration.php",
         "test:seo": "php tests/seo.php",

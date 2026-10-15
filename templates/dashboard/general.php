@@ -25,10 +25,11 @@
                     <button id="favicon-preview-retry" type="button" class="button button-secondary" hidden>Vorschau erneut laden</button>
                 </div>
                 <p id="general-empty" class="general-hint">Noch kein Favicon festgelegt. Wähle ein Bild aus.</p>
-                <input id="website-favicon" name="favicon" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="favicon-hint">
+                <input id="website-favicon" name="favicon" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="favicon-hint favicon-error">
                 <button id="favicon-edit" class="button button-secondary image-editor-trigger" type="button" hidden>Favicon bearbeiten</button>
                 <p id="favicon-selected" class="general-hint" role="status"></p>
-                <p id="favicon-hint" class="general-hint">PNG, JPEG oder WebP, maximal 20 MB. Quadratische Bilder eignen sich am besten.</p>
+                <p id="favicon-hint" class="general-hint">Ein quadratisches Bild mit mindestens 512 × 512 Pixeln. PNG empfohlen; auch JPEG oder WebP, maximal 20 MB. Bei Bedarf über „Favicon bearbeiten“ quadratisch zuschneiden. Alle Icon-Varianten werden automatisch erstellt.</p>
+                <p id="favicon-error" class="general-hint" role="alert" hidden></p>
                 <label class="general-checkbox" for="remove-favicon" id="remove-favicon-field" hidden>
                     <input id="remove-favicon" name="removeFavicon" type="checkbox"> Favicon entfernen
                 </label>

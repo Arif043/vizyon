@@ -5,9 +5,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?php require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/seo-head.php'; ?>
-    <?php if ($icon = $general['favicon']['faviconUrl'] ?? null): ?>
-        <link rel="icon" href="<?= $escape($icon) ?>">
-    <?php endif; ?>
     <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/vizyon/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/website.css">
     <?php if ($blogPost['commentsEnabled'] ?? false): ?>

@@ -258,6 +258,11 @@ das bestehende Theme.
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
 ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben
 unsichtbar. Upload und Speichern verwenden denselben normalen Lade-/Fehlerstatus.
+Beim Favicon genügt ein quadratisches Bild ab 512 × 512 Pixeln. Die kurze Hilfe
+verweist auf den vorhandenen Zuschnitt; ICO-, PNG-, Apple- und Manifest-Varianten
+entstehen automatisch ohne technische Auswahlfelder. Uploadfehler stehen direkt
+am verknüpften Dateifeld und erhalten Titel und Dateiauswahl. Vorschau und Bearbeitung
+verwenden getrennte Größen, damit erneutes Bearbeiten die Auflösung nicht reduziert.
 Bildfelder bieten eine optionale Bearbeitung im gemeinsamen nativen Dialog:
 AppBar mit Abbrechen/Fertig, große Bildfläche und Werkzeugnavigation unten
 („Filter“, „Anpassen“, „Format“), wie eine mobile Foto-App. Keine Desktop-Seitenleiste

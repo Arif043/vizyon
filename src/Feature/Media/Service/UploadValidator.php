@@ -32,6 +32,10 @@ final class UploadValidator
             if ($size === false || $size[0] * $size[1] > 16000000 || filesize($path) > 20 * 1024 * 1024) {
                 throw new ApiException(422, 'invalid_image', 'Bitte ein Bild mit maximal 16 Megapixeln und 20 MB auswählen.');
             }
+            if ($favicon && ($size[0] !== $size[1] || $size[0] < 512)) {
+                throw new ApiException(422, 'invalid_favicon', 'Bitte ein quadratisches Bild mit mindestens 512 × 512 Pixeln auswählen oder zuschneiden.',
+                    ['favicon' => 'Quadratisches Bild mit mindestens 512 × 512 Pixeln erforderlich.']);
+            }
             return 'image';
         }
         if (!$favicon && in_array($mime, ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-matroska'], true)) return 'video';

@@ -20,6 +20,8 @@ final class Media
     private string $status = 'queued';
     #[ORM\Column(type: 'boolean')]
     private bool $favicon;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $faviconSet = false;
     #[ORM\Column(type: 'integer')]
     private int $attempts = 0;
 
@@ -39,6 +41,10 @@ final class Media
     public function ready(): bool { return $this->status === 'ready'; }
     /** Reports whether a compatibility icon is present. */
     public function isFavicon(): bool { return $this->favicon; }
+    /** Distinguishes complete icon sets from older single-PNG favicons. */
+    public function hasFaviconSet(): bool { return $this->faviconSet; }
+    /** Records a successfully generated family before the ready state is committed. */
+    public function markFaviconSet(): void { $this->faviconSet = true; }
     /** Exposes the internal lifecycle to processing services. */
     public function status(): string { return $this->status; }
     /** Records an attempt before starting an encoder. */
@@ -59,6 +65,7 @@ final class Media
     {
         return ['id' => $this->id, 'kind' => $this->kind, 'status' => $this->status === 'optimized' ? 'processing' : $this->status,
             'url' => $this->ready() ? "$basePath/media/{$this->id}/file" : null,
-            'faviconUrl' => $this->ready() && $this->favicon ? "$basePath/media/{$this->id}/icon" : null];
+            'faviconUrl' => $this->ready() && $this->favicon ? "$basePath/media/{$this->id}/icon" : null,
+            'faviconSet' => $this->ready() && $this->faviconSet];
     }
 }

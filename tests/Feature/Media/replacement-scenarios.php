@@ -10,7 +10,7 @@ $cleanup = $container->get(MediaCleanup::class);
 $current = $manager->find(Media::class, $media['id']);
 $cleanup->schedule($current);
 $cleanup->purge($current);
-authCheck($current->ready() && is_file($storage->path($current->id(), 'webp')), 'Still referenced media must never be deleted.');
+authCheck($current->ready() && is_file($storage->path($current->id(), 'png')), 'Still referenced media must never be deleted.');
 $before = glob($directory . '/storage/*');
 $invalidPath = $directory . '/truncated.png';
 fixtureImage($invalidPath);
@@ -31,7 +31,7 @@ $oldId = $media['id'];
 $media = $body['data']['favicon'];
 authCheck($status === 200 && $media['id'] !== $oldId, 'Replacing the icon must publish a new optimized media ID.');
 authCheck($manager->find(Media::class, $oldId) === null, 'Replaced icon metadata must be deleted.');
-foreach (['source', 'webp', 'png', 'mp4'] as $extension) {
+foreach ($storage::extensions() as $extension) {
     authCheck(!file_exists($storage->path($oldId, $extension)), 'Replaced icon files must all be deleted.');
 }
 $response = $app->handle((new ServerRequestFactory())->createServerRequest('GET', '/media/' . $oldId . '/icon'));

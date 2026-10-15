@@ -11,8 +11,8 @@ export class GeneralSettings {
         this.retry = () => this.load(true);
         this.get('general-form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('general-retry').addEventListener('click', () => this.retry());
-        this.get('website-favicon').addEventListener('change', () => { this.get('remove-favicon').checked = false; });
-        this.get('remove-favicon').addEventListener('change', () => { this.get('website-favicon').value = ''; });
+        this.get('website-favicon').addEventListener('change', () => { this.get('remove-favicon').checked = false; this.faviconError(''); });
+        this.get('remove-favicon').addEventListener('change', () => { this.get('website-favicon').value = ''; this.faviconError(''); });
         this.get('favicon-image').addEventListener('load', () => this.previewState('ready'));
         this.get('favicon-image').addEventListener('error', () => this.previewState('error'));
         this.get('favicon-preview-retry').addEventListener('click', () => {
@@ -20,7 +20,7 @@ export class GeneralSettings {
             this.get('favicon-image').src = `${this.faviconUrl}?preview=${Date.now()}`;
         });
         this.imageUpload = new ImageUpload(this.get('website-favicon'), this.get('favicon-edit'), this.get('favicon-selected'),
-            () => this.get('remove-favicon').checked ? null : this.faviconUrl, () => this.admin && !this.busy);
+            () => this.get('remove-favicon').checked ? null : this.faviconEditUrl, () => this.admin && !this.busy);
         this.get('remove-favicon').addEventListener('change', () => this.imageUpload.refresh());
     }
 
@@ -58,7 +58,16 @@ export class GeneralSettings {
         if (error.status === 401 || error.status === 403 && error.code !== 'invalid_csrf_token') this.admin = false;
         this.get('general-error-message').textContent = error.message;
         this.get('general-error').hidden = false;
-        this.get('general-retry').focus();
+        const fileError = error.fields?.favicon || (['invalid_favicon', 'invalid_image', 'invalid_upload', 'unsupported_media', 'upload_too_large'].includes(error.code) ? error.message : '');
+        this.faviconError(fileError);
+        (fileError ? this.get('website-favicon') : this.get('general-retry')).focus();
+    }
+
+    faviconError(message) {
+        this.get('favicon-error').textContent = message;
+        this.get('favicon-error').hidden = !message;
+        if (message) this.get('website-favicon').setAttribute('aria-invalid', 'true');
+        else this.get('website-favicon').removeAttribute('aria-invalid');
     }
 
     async load(force = false) {
@@ -71,9 +80,11 @@ export class GeneralSettings {
     }
 
     render(data) {
+        this.faviconError('');
         this.get('default-title').value = data.defaultTitle;
         const favicon = data.favicon?.faviconUrl;
         this.faviconUrl = favicon || null;
+        this.faviconEditUrl = data.favicon?.url || favicon || null;
         this.get('general-empty').hidden = Boolean(favicon);
         this.get('favicon-preview').hidden = !favicon;
         this.get('remove-favicon-field').hidden = !favicon;

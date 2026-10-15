@@ -19,8 +19,10 @@ enthält dafür zusätzlich `seo` und `headTags`.
 
 Ein nichtleerer Seitentitel überschreibt den Standardtitel; ein fehlender oder
 leerer Seitentitel verwendet ihn als Fallback (`WebsiteSettings::titleFor`).
-Das Seitenmodul ist noch nicht implementiert. Das Frontend muss den Titel und
-`favicon.faviconUrl` übernehmen; die CMS-AppBar und deren Seitentitel bleiben separat.
+Die verbundene Website erhält Titel und Favicon-Links über `SeoHead` und den
+gemeinsamen Head-Baustein `templates/website/seo-head.php`; keine zusätzlichen
+manuellen Icon-Tags setzen. API-Frontends übernehmen `headLinks` als escaped
+`<link>`-Attribute. Die CMS-AppBar und deren Seitentitel bleiben separat.
 
 `POST /api/v1/admin/general` akzeptiert JSON oder Multipart mit `defaultTitle`
 (1–200 Unicode-Zeichen), optional `favicon` und `removeFavicon` (`true`/`false`
@@ -33,7 +35,8 @@ Favicon-Referenz und Medienmetadaten gemeinsam in einer Doctrine-Transaktion
 übernommen. Bei Optimierungs- oder Datenbankfehlern bleiben die bisherigen Werte
 und Dateien erhalten; neue temporäre Dateien und Derivate werden verworfen.
 Ein ersetztes oder entferntes Favicon wird anschließend vollständig gelöscht:
-WebP, PNG, etwaige Arbeitsdateien und Datenbankeintrag. Reines Speichern des
+alle PNG-Größen, ICO, Manifest, gegebenenfalls alte WebP-Dateien,
+Arbeitsdateien und Datenbankeintrag. Reines Speichern des
 Titels löscht keine Medien. Noch referenzierte Medien werden nicht entfernt.
 
 ## Gemeinsame Medienverarbeitung
@@ -43,8 +46,11 @@ Jeder unterstützte Upload läuft durch `MediaService`, auch das Favicon:
 - JPEG, PNG und WebP: maximale Eingabe 20 MB / 16 Megapixel; Neukodierung als
   WebP, Qualität 82, maximale Kantenlänge 2560, ohne Hochskalieren. Transparenz
   bleibt erhalten, EXIF-Ausrichtung wird berücksichtigt, Metadaten entfernt.
-- Favicon: WebP bis 256 Pixel plus transparentes, zentriertes 32×32-PNG für
-  Browserkompatibilität. Das PNG ist eine gezielte Icon-Ausnahme, kein Original.
+- Favicon: quadratisches Bild ab 512×512 Pixeln, maximal 20 MB / 16 Megapixel.
+  Verlustfrei neu kodierte PNGs mit 16, 32, 48, 180, 192 und 512 Pixeln,
+  ICO mit eingebetteten 16/32/48-PNGs sowie ein Icon-Manifest. Kein WebP.
+  Transparenz bleibt erhalten; das Apple-Touch-Icon erhält einen weißen Hintergrund.
+  Nichtquadratische Bilder lassen sich vor dem Speichern im Bilddialog zuschneiden.
 - MP4, MOV und WebM: maximale Eingabe 100 MB; persistente Hintergrundaufgabe,
   Ausgabe MP4 mit H.264, CRF 28, AAC 128 kbit/s, höchstens 1920×1080 und Faststart.
   Die gesamte Datei wird verarbeitet, nicht abgeschnitten; Zeitlimit 180 Sekunden.
@@ -63,8 +69,26 @@ Zukünftige Section-/Beitrags-Uploads müssen dieselbe Pipeline verwenden.
 | --- | --- |
 | `POST /api/v1/admin/media` | Multipart `file`: Bild sofort bereit (`201`), Video eingereiht (`202`) |
 | `GET /api/v1/admin/media/{id}` | Geschützter Status `queued`, `processing`, `ready` oder `failed` |
-| `GET /media/{id}/file` | Nur fertiges WebP oder MP4; Byte-Ranges für Videowiedergabe |
-| `GET /media/{id}/icon` | Fertiges Favicon-PNG |
+| `GET /media/{id}/file` | Fertiges WebP, MP4 oder bei neuen Favicons 512er-PNG; Byte-Ranges |
+| `GET /media/{id}/icon` | Favicon-PNG mit 32×32 Pixeln, auch bei alten Favicons |
+| `GET /media/{id}/{icon16,icon48,apple,icon192,icon512}` | PNG-Größen eines neuen Favicon-Sets |
+| `GET /media/{id}/ico` | Multi-Resolution-ICO mit `image/vnd.microsoft.icon` |
+| `GET /media/{id}/manifest` | `application/manifest+json` mit relativen 192/512-Icon-URLs |
+
+Neue Sets liefern `favicon.faviconSet: true`; `faviconUrl` bleibt die 32er-Vorschau,
+`url` liefert die volle 512er-Auflösung zum erneuten Bearbeiten. `headLinks`
+enthält ICO, PNG, Apple-Touch-Icon und Manifest. Die ID-basierten URLs wechseln
+bei Ersatz und dürfen langfristig unveränderlich gecacht werden; ein Browsercache
+kann alte Kopien trotz serverseitiger Löschung noch besitzen.
+Das Manifest enthält nur Icons, keine erzwungene App-Installation, Start-URL,
+Standalone-Darstellung oder Service-Worker-Konfiguration. Für eine vollständige
+PWA verwaltet das Website-Frontend ein eigenes Manifest und ersetzt diesen Link.
+
+Migration `Version20261029090000` ergänzt den Marker mit Standardwert `false`.
+Alte Favicons bleiben unverändert erreichbar und erzeugen nur ihren PNG-Link;
+ihre Originale sind nicht mehr vorhanden. Ein neuer Upload erzeugt das komplette Set.
+Vor Deployment `composer migrate` ausführen; eine Rückmigration entfernt nur den
+Marker und stellt keine ursprünglichen Uploads wieder her.
 
 Video-Clients warten auf `ready` und zeigen bis dahin den normalen Uploadstatus.
 Bei `failed` bieten sie erneutes Hochladen an; sie veröffentlichen nie das Original.
@@ -129,6 +153,9 @@ und Medienmetadaten, löscht aber keine gespeicherten Dateien.
 Favicon, Rechte, CSRF, MIME-Spoofing und Byte-Ranges in isolierter Speicherung.
 Zusätzlich werden Original-Löschung, Ersatz/Entfernung samt Metadaten,
 Referenzschutz, Optimierungsfehler, Transaktions-Rollback und Worker-Recovery geprüft.
+Die Favicon-Prüfungen dekodieren alle Größen und ICO-Einträge, prüfen Alpha,
+Apple-Hintergrund, Manifest-URLs, Head-Links, Größenvalidierung und alte Icons.
+`composer test:favicon-migration` prüft Altbestand, Wiederholung und Rollback.
 `node --test tests/general-ui.mjs` prüft AJAX-Zustände, Multipart und Eingabeerhalt.
 
 Implementierungsreferenzen: [Slim-Uploads](https://www.slimframework.com/docs/v4/cookbook/uploading-files.html),
