@@ -44,6 +44,22 @@ test('all element types generate native labeled controls and nested containers',
     assert.ok(descendants(nodes['content-element-fields']).some(node => node.tagName === 'LABEL' && node.htmlFor === control(nodes, state.title).id));
 });
 
+test('single containers render one labeled group while preserving nested values and field paths', () => {
+    const { editor, nodes } = setup();
+    const details = editor.state.cards.instances[0].fields.details;
+    const instance = details.instances[0]; const input = control(nodes, instance.fields.text);
+    input.value = 'Hinweis bleibt erhalten'; input.events.input();
+    editor.redraw();
+    const groups = descendants(nodes['content-element-fields']).filter(node => node.tagName === 'LEGEND' && node.textContent === 'Details');
+    assert.equal(groups.length, 1, 'A non-repeatable container must have only one heading.');
+    const group = descendants(nodes['content-element-fields']).find(node => node.children.includes(groups[0]));
+    assert.equal(group.children.some(node => node.className === 'element-instance'), false);
+    assert.equal(control(nodes, instance.fields.text).value, 'Hinweis bleibt erhalten');
+    assert.equal(instance.fields.text.path, `${details.path}.${instance.id}.elements.text`);
+    assert.ok(descendants(nodes['content-element-fields']).some(node => node.tagName === 'LEGEND' && node.textContent === 'Leistung 1'),
+        'Repeatable containers must retain their named instance groups.');
+});
+
 test('blur validation retains local drafts, reports exact errors and clears after correction', () => {
     const { editor, nodes, changes } = setup(); const input = control(nodes, editor.state.title);
     input.value = 'Viel zu langer Text'; input.events.input(); input.events.blur();

@@ -30,6 +30,8 @@ Breadcrumb und Zurücklinks erhalten den Seitenkontext; der Fokus folgt der
 Abschnittsüberschrift. Abschnittselemente erzeugen native Eingabemasken mit
 sichtbaren Labels, Hilfen und Feldfehlern. Rekursive Container verwenden
 beschriftete Feldgruppen; erlaubte Instanzaktionen haben Tastaturbuttons.
+Nicht wiederholbare Container haben genau einen Rahmen mit einer Überschrift;
+ihre Felder erscheinen direkt darin, ohne zusätzlichen Instanzrahmen.
 Sortierbare Container und Bilderserien verwenden kompakte Auf-/Ab-Pfeile mit
 kontextbezogenen zugänglichen Namen, Tooltips und mindestens 48-Pixel-Klickflächen.
 Auf Geräten mit Maus ergänzt ein eigener Ziehgriff Drag-and-drop; Eingabefelder

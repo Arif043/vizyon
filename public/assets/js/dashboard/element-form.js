@@ -63,6 +63,10 @@ export class ElementForm {
         }
     }
     instance(host, definition, instances, instance, index, path) {
+        if (!definition.repeatable) {
+            this.map(host, definition.elements, instance.fields, `${path}.${instance.id}.elements`);
+            return;
+        }
         const row = elementNode('fieldset', '', 'element-instance');
         row.append(elementNode('legend', `${definition.instanceLabel || definition.label}${definition.repeatable ? ' ' + (index + 1) : ''}`));
         this.map(row, definition.elements, instance.fields, `${path}.${instance.id}.elements`);
