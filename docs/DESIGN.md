@@ -164,8 +164,19 @@ Der konfigurierte Blog steht als eigene Section direkt unterhalb von „Abschnit
 niemals als Eintrag in der Abschnittsliste. Der Einstieg öffnet eine kompakte
 Beitragsliste mit Anlegen-Aktion und Pagination. Leere
 Listen erklären den nächsten Schritt; schreibgeschützte Zugänge erhalten einen
-passenden Hinweis. Der Beitragseditor verwendet native Textfelder mit sichtbaren
-Labels, verknüpften Fehlern und dieselben Lade-/Erfolgs-/Fehlerzustände wie andere
+passenden Hinweis. Ausschließlich Quill ist ein fest eingebauter Bestandteil des
+Beitragseditors. Zusätzliche Felder kommen aus `blog.elements` und verwenden die
+gleichen rekursiven Eingabemasken wie Abschnitte; ohne Definitionen bleibt der
+Zusatzbereich unsichtbar. Titel und Kurzbeschreibung sind niemals fest eingebaut.
+Die Toolbar besteht aus beschrifteten,
+mindestens 48 × 48 CSS-Pixel großen Buttons mit sichtbarem Fokus und
+`aria-pressed`-Zustand. Editor und Toolbar verwenden ausschließlich die zentralen
+Rot-Weiß-Tokens. Die Textfläche hat einen zugänglichen Namen, Mehrzeilen-
+Semantik, verknüpfte Feldfehler sowie einen Leerhinweis und Zeichenzähler.
+Bibliotheksfehler erhalten eine Wiederholen-Aktion. Speichern und Nur-Lesen-Modus
+deaktivieren auch die Contenteditable-Fläche und Toolbar. Ein Beitragswechsel
+setzt die Undo-Historie zurück, ohne Benutzeränderungen als Ladeänderung zu markieren.
+Der Editor nutzt dieselben Lade-/Erfolgs-/Fehlerzustände wie andere
 Inhalte. Speichern ist eine Entwurfsaktion, Löschen verlangt Bestätigung.
 Navigation und Sprachwechsel schützen ungespeicherte Texte; Versionskonflikte
 bieten bewusstes Neuladen statt automatischem Überschreiben an.

@@ -60,6 +60,9 @@ Seiten/Abschnitte werden nur über Config-Änderungen angelegt; reservierte Pfad
 die Zuordnung zu erlaubten Head-Tags übernimmt der Frontend-Adapter.
 `blog` enthält `topic` (stabiler Schlüssel), optional `label` (Standard „Blog“)
 und `commentsEnabled` (Standard `false`, aktuell nur reservierte Konfiguration).
+Optional definiert `blog.elements` zusätzliche Eingaben pro Beitrag mit denselben
+Elementdefinitionen wie ein Abschnitt. Ausschließlich der Quill-Inhalt ist fest
+eingebaut; Titel, Kurzbeschreibung, Bild usw. entstehen nur durch die Config.
 Der Blog erscheint als eigener Bereich unterhalb von „Abschnitte“, nicht in der
 Abschnittsliste. Ohne `blog` ist er deaktiviert.
 Das ältere `posts: {"enabled": true}` bleibt als Kurzform mit Seiten-Key als Thema

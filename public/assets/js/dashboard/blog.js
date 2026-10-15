@@ -1,7 +1,13 @@
+import { BlogRichText } from './blog-richtext.js';
+import { ElementForm } from './element-form.js';
+
 /** Uses the shared AJAX navigation, status region and unsaved-change protection. */
 export class BlogEditor {
     constructor(browser) {
         this.browser = browser; this.offset = 0;
+        this.richText = new BlogRichText(browser, () => { browser.dirty = true; browser.get('success').hidden = true; });
+        this.elements = new ElementForm(browser.root, () => { browser.dirty = true; browser.get('success').hidden = true; }, 'content-blog-element');
+        this.elements.basePath = browser.api.basePath;
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('form').addEventListener('input', () => { browser.dirty = true; browser.get('success').hidden = true; });
         this.get('delete').addEventListener('click', () => this.save(true));
@@ -17,7 +23,7 @@ export class BlogEditor {
         const scope = `${page.key}@${page.locale}`;
         if (this.scope !== scope) this.offset = 0;
         this.scope = scope;
-        const data = id === 'new' ? { post: { id: null, version: 0, title: '', excerpt: '', body: '' } }
+        const data = id === 'new' ? { post: { id: null, version: 0, body: '' } }
             : await this.browser.api.request(this.path(page, id ? '/' + id : '') + (!id ? '&offset=' + this.offset : ''));
         if (!current()) return;
         this.page = page; this.post = data.post || null;
@@ -29,7 +35,12 @@ export class BlogEditor {
         this.get('readonly').hidden = page.canEdit;
         this.get('list').hidden = !!id; this.get('form').hidden = !id;
         this.get('back').href = this.hash(page); this.get('create').href = this.hash(page, 'new'); this.get('create').hidden = !page.canEdit;
-        if (id) for (const field of ['title', 'excerpt', 'body']) this.get(field).value = this.post[field];
+        if (id) {
+            this.get('custom').hidden = Object.keys(page.blog.elements || {}).length === 0;
+            this.elements.render(page.blog.elements || {}, page.canEdit, this.post.elements, this.post.media || []);
+            this.access(true); await this.richText.render(this.post, current);
+            if (!current()) return;
+        }
         else this.list(data);
         this.errors(); this.access(false); this.get('heading').focus();
     }
@@ -50,11 +61,14 @@ export class BlogEditor {
         this.get('fields').disabled = busy || !this.page?.canEdit;
         this.get('save').hidden = !this.page?.canEdit; this.get('save').disabled = busy;
         this.get('delete').hidden = !this.page?.canEdit || !this.post?.id; this.get('delete').disabled = busy;
+        this.richText.access(!busy && !!this.page?.canEdit);
+        this.elements.access(busy);
     }
     errors(fields = {}) {
         const summary = this.browser.get('element-errors'); summary.replaceChildren();
-        for (const field of ['title', 'excerpt', 'body']) {
-            const input = this.get(field); const error = this.get(`${field}-error`); const message = fields[field];
+        this.elements.errors(Object.fromEntries(Object.entries(fields).filter(([path]) => path.startsWith('elements'))));
+        for (const field of ['body']) {
+            const input = field === 'body' ? this.richText.field() : this.get(field); const error = this.get(`${field}-error`); const message = fields[field];
             error.hidden = !message; error.textContent = message || '';
             if (message) {
                 input.setAttribute('aria-invalid', 'true');
@@ -69,20 +83,28 @@ export class BlogEditor {
         if (browser.saving || !this.page?.canEdit || !this.post || (remove && !this.post.id)) return;
         if (remove && !window.confirm('Diesen Beitrag endgültig löschen?')) return;
         const payload = { version: this.post.version, schemaHash: this.page.schemaHash };
-        if (!remove) for (const field of ['title', 'excerpt', 'body']) payload[field] = this.get(field).value;
-        if (!remove && !payload.title.trim()) { browser.error(Object.assign(new Error('Bitte einen Beitragstitel eingeben.'), { status: 422, fields: { title: 'Bitte einen Beitragstitel eingeben.' } })); return; }
+        let request = payload;
+        if (!remove) {
+            const fields = this.elements.validate();
+            if (Object.keys(fields).length) { browser.error(Object.assign(new Error('Bitte die markierten Felder korrigieren.'), { status: 422, fields })); return; }
+            try {
+                Object.assign(payload, this.richText.payload());
+                request = this.elements.payload({ values: { version: this.post.version }, schemaHash: this.page.schemaHash });
+                request.set('payload', JSON.stringify({ ...JSON.parse(request.get('payload')), ...payload }));
+            } catch (error) { browser.error(error); return; }
+        }
         const generation = browser.generation;
         this.errors();
         browser.saving = true; browser.begin(true); this.access(true); browser.retry = () => this.save(remove);
         let deleted = false;
         try {
-            const data = await browser.api.request(this.path(this.page, this.post.id ? '/' + this.post.id + (remove ? '/delete' : '') : ''), payload);
+            const data = await browser.api.request(this.path(this.page, this.post.id ? '/' + this.post.id + (remove ? '/delete' : '') : ''), request, {}, 300000);
             if (generation !== browser.generation) return;
             browser.dirty = false; browser.loaded = false;
             if (remove) deleted = true;
             else {
                 this.post = data.post; this.page = { ...this.page, ...data }; browser.data = { ...browser.data, ...data };
-                for (const field of ['title', 'excerpt', 'body']) this.get(field).value = this.post[field];
+                this.elements.render(this.page.blog.elements || {}, this.page.canEdit, this.post.elements, this.post.media || []);
                 browser.hash = this.hash(this.page, this.post.id); history.replaceState(null, '', browser.hash);
                 browser.get('success').hidden = false;
             }

@@ -4,8 +4,9 @@ import { fixture, detail, contentRoute } from './Feature/Content/ui-fixture.mjs'
 
 const hash = '#content/journal/blog';
 const id = 'a'.repeat(32);
-const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Gartenblog' } });
-const post = () => ({ id, version: 1, title: 'Gartenpflege', excerpt: 'Einleitung', body: 'Text' });
+const definitions = { title: { type: 'text', label: 'Titel', order: 0 }, excerpt: { type: 'text', label: 'Teaser', order: 1 } };
+const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Gartenblog', elements: definitions } });
+const post = () => ({ id, version: 1, title: 'Gartenpflege', elements: { title: 'Gartenpflege', excerpt: 'Einleitung' }, body: 'Text' });
 const listing = posts => ({ ...page(), posts, total: posts.length, offset: 0, limit: 50 });
 
 test('blog has independent deep links and its own area below sections', async () => {
@@ -55,11 +56,12 @@ test('blog navigation retains legacy links without hijacking an actual section n
 test('new posts save with AJAX, receive a stable deep link and block duplicate submits', async () => {
     const { browser, nodes, api } = fixture(async () => page());
     await browser.load(hash + '/posts/new');
-    nodes['content-blog-title'].value = 'Neuer Titel'; nodes['content-blog-body'].value = 'Text';
+    browser.blog.elements.state.title.value = 'Neuer Titel'; browser.blog.richText.quill.userContents({ ops: [{ insert: 'Text\n' }] });
     browser.dirty = true;
     let finish; let calls = 0;
-    api.request = (url, payload) => {
-        calls++; assert.match(url, /journal\/blog\?locale=de-DE$/); assert.equal(payload.title, 'Neuer Titel'); assert.equal(payload.version, 0);
+    api.request = (url, form) => {
+        const payload = JSON.parse(form.get('payload'));
+        calls++; assert.match(url, /journal\/blog\?locale=de-DE$/); assert.equal(payload.elements.title, 'Neuer Titel'); assert.equal(payload.version, 0);
         return new Promise(resolve => { finish = resolve; });
     };
     const pending = browser.blog.save(); await browser.blog.save();
@@ -71,12 +73,12 @@ test('new posts save with AJAX, receive a stable deep link and block duplicate s
 
 test('post field errors and stale versions preserve text, show linked errors and require deliberate reload', async () => {
     const { browser, nodes, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: post() } : page());
-    await browser.load(hash + '/posts/' + id); nodes['content-blog-title'].value = 'Mein Entwurf'; browser.dirty = true;
-    api.request = async () => { throw Object.assign(new Error('Titel prüfen'), { status: 422, fields: { title: 'Ungültiger Titel' } }); };
+    await browser.load(hash + '/posts/' + id); browser.blog.elements.state.title.value = 'Mein Entwurf'; browser.dirty = true;
+    api.request = async () => { throw Object.assign(new Error('Titel prüfen'), { status: 422, fields: { 'elements.title': 'Ungültiger Titel' } }); };
     await browser.blog.save();
-    assert.equal(nodes['content-blog-title'].value, 'Mein Entwurf'); assert.equal(browser.dirty, true);
-    assert.equal(nodes['content-blog-title'].attributes['aria-invalid'], 'true');
-    assert.equal(nodes['content-element-errors'].children.length, 1); assert.equal(nodes['content-title-dialog'].open, undefined);
+    assert.equal(browser.blog.elements.state.title.value, 'Mein Entwurf'); assert.equal(browser.dirty, true);
+    assert.equal(browser.blog.elements.controls.get('elements.title').input.attributes['aria-invalid'], 'true');
+    assert.equal(nodes['content-blog-element-errors'].children.length, 1); assert.equal(nodes['content-title-dialog'].open, undefined);
     api.request = async () => { throw Object.assign(new Error('Veraltete Version'), { status: 409 }); }; await browser.blog.save();
     assert.equal(nodes['content-reload'].hidden, false); assert.equal(nodes['content-retry'].hidden, true);
 });

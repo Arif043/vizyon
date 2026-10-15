@@ -9,7 +9,14 @@ Jede Seite und Unterseite kann ein Blog-Thema definieren:
     "label": "Gartenjournal",
     "order": 2,
     "path": "/wissen/garten",
-    "blog": { "topic": "gartenjournal", "label": "Gartenjournal" },
+    "blog": {
+        "topic": "gartenjournal", "label": "Gartenjournal",
+        "elements": {
+            "title": { "type": "text", "label": "Beitragstitel", "order": 0 },
+            "excerpt": { "type": "text", "label": "Kurzbeschreibung", "order": 1, "multiline": true },
+            "cover": { "type": "image", "label": "Titelbild", "order": 2 }
+        }
+    },
     "sections": {}
 }
 ```
@@ -29,9 +36,39 @@ existiert. Der Blog zählt nicht zur Anzahl der Seitenabschnitte.
 ## Bearbeitung und Sicherheit
 
 Administratoren und Redakteure können anlegen, bearbeiten und nach Bestätigung
-löschen. Moderatoren sehen Beiträge nur lesend. Titel (1–200 Zeichen), optionale
-Kurzbeschreibung (500 Zeichen) und Klartext mit Absätzen (100.000 Zeichen) bilden
-den ersten Editor. HTML und Uploads im Beitragstext werden nicht unterstützt.
+löschen. Moderatoren sehen Beiträge nur lesend. **Nur der Quill-Inhalt ist fest**.
+`blog.elements` definiert sämtliche zusätzlichen Eingaben pro Beitrag mit denselben
+acht Elementtypen, Labels, Reihenfolgen, Validierungen und Container-Regeln wie
+Abschnitte. Ohne `elements` gibt es nur den Editor. Titel und Kurzbeschreibung
+sind keine Pflichtbestandteile; die Beispiel-Config definiert sie ausdrücklich.
+Die Beitragsliste verwendet als reine Anzeigebezeichnung das erste nichtleere
+konfigurierte Textfeld, sonst den Anfang des Editorinhalts oder „Leerer Beitrag“.
+Quill 2.0.3 (100.000 Textzeichen) wird lokal ausgeliefert und erst beim Öffnen eines
+Beitrags geladen; kein Laufzeit-CDN. Die native, beschriftete Toolbar unterstützt
+Fett/Kursiv/Unterstrichen/Durchgestrichen, H2/H3, Listen, Zitate und Links.
+Beliebiges HTML sowie Bild-/Video-Embeds sind nicht erlaubt. Medien bleiben im
+vorhandenen, optimierten Medien-Workflow.
+
+Feldwerte und Editorinhalt werden gemeinsam gespeichert. Neue Bilder/Videos
+werden vor dem Datenbank-Commit optimiert, ohne Originalarchiv. Ersetzte oder
+beim Löschen des Beitrags unreferenzierte Medien werden vollständig entfernt;
+geteilte Referenzen schützen Dateien. Bei Fehlern bleiben alte Daten/Medien erhalten.
+Entwürfe dürfen unvollständig sein; Konfigurationsänderungen dürfen keine noch
+gespeicherten Felder stillschweigend entfernen.
+
+Alte Titel-/Kurzbeschreibungswerte bleiben erhalten und werden in entsprechende
+`title`-/`excerpt`-Textfelder übernommen, wenn diese explizit konfiguriert sind.
+Die bisherigen DB-Spalten bleiben für diese verlustfreie Übernahme bestehen,
+sind aber keine fest eingebauten Eingabefelder mehr.
+
+`bodyDelta` speichert ein vollständiges Quill-Dokument als JSON. Der Server
+akzeptiert nur Text-Inserts und erlaubte Formatierungen; keine retain/delete-
+Operationen, unsicheren URLs oder Embeds. Maximal 10.000 Operationen und 2 MiB
+serialisiertes JSON. `body` wird daraus als Klartext abgeleitet. Alte Beiträge
+mit `bodyDelta: null` werden unverändert als Klartext in Quill geladen. Speichern
+über einen alten Klartext-Client ersetzt die Formatierung bewusst durch Klartext.
+`RichTextRenderer` erzeugt ausschließlich escaped Text und erlaubte HTML-Tags;
+Frontend-Adapter dürfen gespeicherte Strings niemals als ungeprüftes HTML ausgeben.
 
 Alle Aktionen erfolgen mit nativer Fetch-API ohne Seitenreload. Lade-, Leer-,
 Fehler-/Wiederholen- und Erfolgszustände sind vorhanden. Ungespeicherte Änderungen
@@ -50,15 +87,31 @@ erfolgt per `offset`. Schreibzugriffe benötigen Sitzung und CSRF-Token.
 Unter `/api/v1/admin/content/{key}/blog`:
 
 - `GET ?locale=de-DE&offset=0`: Beitragsliste.
-- `POST`: Beitrag anlegen (`version: 0`, `schemaHash`, `title`, `excerpt`, `body`).
+- `POST`: Beitrag anlegen (`version: 0`, `schemaHash`, `elements`, `bodyDelta`).
 - `GET /{id}?locale=de-DE`: Beitrag laden.
 - `POST /{id}?locale=de-DE`: aktualisieren mit der geladenen Version.
 - `POST /{id}/delete?locale=de-DE`: löschen mit `version` und `schemaHash`.
 
-Die additive Migration `Version20261016090000` zuerst mit exportierter
+Dateien werden als Multipart-Felder `f0` bis `f19` übertragen; `payload` enthält
+die JSON-Metadaten samt Editorinhalt und Elementwerten. Datei-Platzhalter nutzen
+`{"upload":"f0"}`. Ohne Dateien akzeptiert die API weiterhin JSON. Top-Level-
+`title` und `excerpt` entfallen; sie gehören ausschließlich in `elements`, sofern
+die Config solche Felder definiert. Antworten enthalten `post.elements` und
+eine stets listenförmige `post.media`-Liste.
+
+Die additiven Migrationen bis `Version20261018090000` zuerst mit exportierter
 `DATABASE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach
-`composer assets` im Website-Projekt ausführen. Tests: `composer test:blog` und
-`node --test tests/blog-ui.mjs`.
+`composer assets` im Website-Projekt ausführen. Die neue nullable JSON-Spalte
+verändert keine bestehenden Texte. Die zusätzliche nullable `elements`-JSON-Spalte
+und `cms_blog_post_media` verwalten die konfigurierten Werte. Tests: `composer test:blog`,
+`composer test:blog-richtext`, `composer test:blog-migration` und
+`composer test:blog-elements` und `node --test tests/blog*.mjs`.
+
+Ein zusätzlicher Browser-Test verwendet eine isolierte Chrome-Instanz mit
+Remote-Debugging (nicht das persönliche Browserprofil):
+`QUILL_CDP_URL=http://127.0.0.1:<debug-port> node tests/browser/quill.mjs`.
+Er prüft das echte Quill, Formatierungs-Rundreise, Nur-Lesen-Modus, getrennte
+Undo-Historie und Layout/Touch-Ziele bei 375 und 1440 CSS-Pixeln.
 
 Beiträge bleiben Entwürfe; kein öffentlicher Endpunkt gibt sie automatisch frei.
 Nur die ausdrücklich lokale Beispielwebsite rendert bis zu 50 Beitragsentwürfe.

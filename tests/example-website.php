@@ -39,7 +39,9 @@ $draft->section('hero', ['headline' => '<script>alert(1)</script>', 'intro' => '
 $draft->section('obsolete', ['text' => 'DO NOT SHOW'], [$image->id() => $image]);
 $manager->persist($draft);
 $post = new BlogPost('journal', 'gartenjournal', 'de-DE');
-$post->replace('Aus dem Garten', 'Blog-Vorschau', "Erster Absatz\n\nZweiter Absatz");
+$post->replace('Aus dem Garten', 'Blog-Vorschau', "Erster Absatz\nZweiter Absatz", ['ops' => [
+    ['insert' => 'Erster Absatz', 'attributes' => ['bold' => true]], ['insert' => "\nZweiter Absatz\n"],
+]]);
 $manager->persist($post);
 $manager->flush();
 $container->get(RoutingPublicationService::class)->rebuild(fn () => $settings->presentation());
@@ -63,7 +65,7 @@ try {
         authCheck($app->handle($request($path))->getStatusCode() === 200, 'Copied starter routes work: ' . $path);
     }
     $html = (string) $app->handle($request('/journal'))->getBody();
-    authCheck(str_contains($html, 'Aus dem Garten') && str_contains($html, 'Zweiter Absatz'), 'Local preview must render the configured topic drafts.');
+    authCheck(str_contains($html, 'Aus dem Garten') && str_contains($html, '<strong>Erster Absatz</strong>') && str_contains($html, 'Zweiter Absatz'), 'Local preview must render configured rich-text topic drafts.');
     foreach (['192.0.2.1', ''] as $address) {
         authCheck($app->handle($request('/', $address))->getStatusCode() === 403, 'Draft preview rejects non-local/unknown clients.');
     }

@@ -1,0 +1,22 @@
+.blog-editor-shell { min-width: 0; border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); overflow: hidden; }
+.blog-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); border-bottom: var(--border-width) solid var(--color-border); background: var(--color-surface-muted); }
+.blog-toolbar button { min-width: var(--touch-target); min-height: var(--touch-target); padding: var(--space-2); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
+.blog-toolbar button:hover { background: var(--color-primary-soft); }
+.blog-toolbar button.ql-active { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.blog-toolbar button:disabled { cursor: default; color: var(--color-disabled-text); background: var(--color-disabled-surface); }
+.blog-editor-shell:focus-within { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.blog-editor-shell .ql-container { font: inherit; height: auto; min-width: 0; }
+.blog-editor-shell .ql-editor { min-height: calc(var(--space-16) * 3); height: auto; padding: var(--space-4); overflow-wrap: anywhere; color: var(--color-text); background: var(--color-surface); }
+.blog-editor-shell .ql-editor[aria-readonly="true"] { background: var(--color-surface-muted); }
+.blog-editor-shell .ql-editor.ql-blank::before { left: var(--space-4); right: var(--space-4); color: var(--color-text-muted); font-style: normal; }
+.blog-editor-shell .ql-editor p, .blog-editor-shell .ql-editor blockquote, .blog-editor-shell .ql-editor ol { margin-bottom: var(--space-4); }
+.blog-editor-shell .ql-editor h2 { font-size: var(--font-size-h2); }
+.blog-editor-shell .ql-editor h3 { font-size: var(--font-size-h3); }
+.blog-editor-shell .ql-editor blockquote { padding-left: var(--space-4); border-left: var(--focus-width) solid var(--color-border); }
+.blog-editor-shell .ql-editor a { color: var(--color-primary); text-decoration: underline; }
+.blog-editor-shell .ql-editor[aria-invalid="true"] { box-shadow: inset 0 0 0 var(--border-width) var(--color-error); }
+#content-blog-element-fields { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+#content-blog-element-fields textarea, #content-blog-element-fields select { width: 100%; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
+#content-blog-element-fields textarea { resize: vertical; }
+#content-blog-element-fields [aria-invalid="true"] { border-color: var(--color-error); }
+#content-blog-element-errors a { display: inline-flex; align-items: center; min-height: var(--touch-target); }

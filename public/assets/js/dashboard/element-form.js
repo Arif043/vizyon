@@ -5,20 +5,22 @@ import { hydrateElements, sectionPayload } from './element-values.js';
 
 /** Renders config-defined local form drafts without conflating them with persisted section content. */
 export class ElementForm {
-    constructor(root, changed) {
+    constructor(root, changed, prefix = 'content-element') {
         this.root = root; this.changed = changed; this.fields = new ElementFields(this); this.media = new ElementMedia(this);
         this.controls = new Map();
+        this.prefix = prefix;
     }
+    get(name) { return this.root.querySelector(`#${this.prefix}-${name}`); }
     render(definitions, canEdit, values, media = []) {
         this.definitions = definitions; this.canEdit = canEdit; this.state = values ? hydrateElements(definitions, values, media) : elementState(definitions);
-        this.root.querySelector('#content-element-status').textContent = '';
+        this.get('status').textContent = '';
         this.redraw();
-        this.root.querySelector('#content-element-readonly').hidden = canEdit;
+        this.get('readonly').hidden = canEdit;
     }
     redraw(focusId) {
         this.controls.clear();
-        const host = this.root.querySelector('#content-element-fields'); host.replaceChildren(); host.disabled = !this.canEdit;
-        host.append(elementNode('legend', 'Lokale Eingaben für diesen Abschnitt', 'sr-only'));
+        const host = this.get('fields'); host.replaceChildren(); host.disabled = !this.canEdit;
+        host.append(elementNode('legend', 'Konfigurierte Elemente', 'sr-only'));
         this.map(host, this.definitions, this.state);
         if (focusId) {
             const target = this.root.querySelector(`#${focusId}`);
@@ -28,7 +30,7 @@ export class ElementForm {
     clear() {
         this.controls.clear();
         this.state = null; this.definitions = null;
-        this.root.querySelector('#content-element-fields').replaceChildren();
+        this.get('fields').replaceChildren();
     }
     map(host, definitions, state, path = 'elements') {
         for (const [key, definition] of Object.entries(definitions)) {
@@ -68,7 +70,7 @@ export class ElementForm {
             const fields = elementState(definition.elements, { count: stateSize(this.state) + 1 });
             entry.instances.push({ id: crypto.randomUUID(), fields }); this.changed(); this.redraw(`element-${entry.id}-add`);
         } catch (error) {
-            const status = this.root.querySelector('#content-element-status'); status.textContent = error.message;
+            const status = this.get('status'); status.textContent = error.message;
         }
     }
     button(label, action, disabled = false) {
@@ -89,14 +91,14 @@ export class ElementForm {
         }
         if (definition.allowDelete) host.append(this.button('Entfernen', () => {
             if (!window.confirm('Diesen Eintrag mit allen Eingaben entfernen? Die Änderung wird beim Speichern übernommen.')) return;
-            list.splice(index, 1); this.changed(); this.redraw('content-element-fields');
+            list.splice(index, 1); this.changed(); this.redraw(`${this.prefix}-fields`);
         }));
         return host;
     }
     payload(page) { return sectionPayload(this.definitions, this.state, page); }
     access(busy) {
-        this.root.querySelector('#content-element-fields').disabled = busy || !this.canEdit;
-        const save = this.root.querySelector('#content-element-save'); save.hidden = !this.canEdit; save.disabled = busy;
+        this.get('fields').disabled = busy || !this.canEdit;
+        const save = this.get('save'); if (save) { save.hidden = !this.canEdit; save.disabled = busy; }
     }
     validate() {
         const errors = {};
@@ -104,7 +106,7 @@ export class ElementForm {
         return errors;
     }
     errors(fields = {}) {
-        const list = this.root.querySelector('#content-element-errors'); list.replaceChildren();
+        const list = this.get('errors'); list.replaceChildren();
         for (const control of this.controls.values()) this.fields.error(control.input, control.error, '');
         for (const [path, message] of Object.entries(fields)) {
             const control = this.controls.get(path) || this.controls.get(path + '.url');

@@ -11,6 +11,8 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'statistics' => 'Stat
     <title>Startseite · Vizyon CMS</title>
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/dashboard.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/vendor/quill/quill.core.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/blog-editor.css">
     <script type="module" src="<?= $escape($assetsPath) ?>/js/dashboard/bootstrap.js"></script>
 </head>
 <body>

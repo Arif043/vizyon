@@ -60,9 +60,8 @@
         <?php endif; ?>
         <?php foreach ($posts as $post): ?>
         <article>
-            <h3><?= $escape($post['title']) ?></h3>
-            <p class="text"><?= $escape($post['excerpt']) ?></p>
-            <p class="text"><?= $escape($post['body']) ?></p>
+            <?php $renderElements($post['fields']); ?>
+            <div class="blog-text"><?= $post['bodyHtml'] ?></div>
         </article>
         <?php endforeach; ?>
     </section>

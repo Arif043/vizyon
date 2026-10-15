@@ -21,7 +21,10 @@ $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($direc
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $config = ['schemaVersion' => 1, 'revision' => 'blog-test', 'general' => [], 'content' => [
-    'journal' => ['label' => 'Journal', 'order' => 0, 'path' => '/journal', 'sections' => [], 'blog' => ['topic' => 'garden', 'label' => 'Gartenblog']],
+    'journal' => ['label' => 'Journal', 'order' => 0, 'path' => '/journal', 'sections' => [], 'blog' => ['topic' => 'garden', 'label' => 'Gartenblog', 'elements' => [
+        'title' => ['type' => 'text', 'label' => 'Titel', 'order' => 0, 'validation' => ['maxLength' => 200]],
+        'excerpt' => ['type' => 'text', 'label' => 'Teaser', 'order' => 1, 'validation' => ['maxLength' => 500]],
+    ]]],
     'child' => ['label' => 'Unterseite', 'order' => 1, 'path' => '/leistungen/pflege', 'sections' => [], 'blog' => ['topic' => 'garden']],
     'home' => ['label' => 'Startseite', 'order' => 2, 'path' => '/', 'sections' => []],
 ]];
@@ -39,11 +42,12 @@ try {
     authCheck($status === 200 && $body['data']['posts'] === [] && $body['data']['total'] === 0, 'Empty blogs expose no invented posts.');
     [, $page] = authRequest($app, 'GET', '/api/v1/admin/content/journal');
     authCheck($page['data']['blog']['topic'] === 'garden' && $page['data']['sectionCount'] === 0, 'Blog is independent and must not count as a page section.');
-    $input = ['schemaHash' => $body['data']['schemaHash'], 'version' => 0, 'title' => 'Gartenpflege', 'excerpt' => 'Einleitung', 'body' => "Erster Absatz\n\nZweiter Absatz"];
+    $input = ['schemaHash' => $body['data']['schemaHash'], 'version' => 0, 'elements' => ['title' => 'Gartenpflege', 'excerpt' => 'Einleitung'], 'body' => "Erster Absatz\n\nZweiter Absatz"];
     [$status] = authRequest($app, 'POST', $url, $input); authCheck($status === 403, 'All post writes need CSRF.');
-    foreach (['title' => '', 'body' => '<script>alert(1)</script>', 'excerpt' => str_repeat('a', 501)] as $field => $value) {
-        [$status, $error] = authRequest($app, 'POST', $url, [...$input, $field => $value], $csrf);
-        authCheck($status === 422 && isset($error['error']['fields'][$field]), 'Invalid post fields need linked errors.');
+    foreach (['title' => str_repeat('a', 201), 'body' => '<script>alert(1)</script>', 'excerpt' => str_repeat('a', 501)] as $field => $value) {
+        $bad = $field === 'body' ? [...$input, 'body' => $value] : [...$input, 'elements' => [...$input['elements'], $field => $value]];
+        [$status, $error] = authRequest($app, 'POST', $url, $bad, $csrf);
+        authCheck($status === 422 && isset($error['error']['fields'][$field === 'body' ? $field : 'elements.' . $field]), 'Invalid post fields need linked errors.');
     }
     [$status] = authRequest($app, 'POST', $url, [...$input, 'schemaHash' => 'outdated'], $csrf); authCheck($status === 409, 'Outdated config must fail before writing.');
     [$status, $saved] = authRequest($app, 'POST', $url, $input, $csrf);
@@ -69,8 +73,12 @@ try {
     [$status] = authRequest($app, 'POST', $url . '/' . $id, [...$input, 'version' => 1], $csrf); authCheck($status === 403, 'Moderators cannot update posts.');
     [$status] = authRequest($app, 'POST', $url . '/' . $id . '/delete', ['schemaHash' => $input['schemaHash'], 'version' => 1], $csrf); authCheck($status === 403, 'Moderators cannot delete posts.');
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    [$status, $saved] = authRequest($app, 'POST', $url . '/' . $id, [...$input, 'version' => 1, 'title' => 'Aktualisiert'], $csrf);
+    $delta = ['ops' => [['insert' => 'Formatiert', 'attributes' => ['bold' => true]], ['insert' => "\n"]]];
+    [$status, $saved] = authRequest($app, 'POST', $url . '/' . $id, [...$input, 'version' => 1, 'elements' => [...$input['elements'], 'title' => 'Aktualisiert'], 'bodyDelta' => $delta], $csrf);
     authCheck($status === 200 && $saved['data']['post']['version'] === 2, 'Editors update drafts with optimistic versions.');
+    $manager->clear();
+    [, $formatted] = authRequest($app, 'GET', $url . '/' . $id);
+    authCheck($formatted['data']['post']['bodyDelta'] === $delta && $formatted['data']['post']['body'] === 'Formatiert', 'Rich formatting and derived plain text must survive a real ORM reload.');
     $config['content']['journal']['blog']['topic'] = 'renamed'; $write = fn () => file_put_contents($directory . '/cms.json', json_encode($config)); $write();
     [$status] = authRequest($app, 'GET', $url . '/' . $id); authCheck($status === 404, 'Renaming topics never reassigns old posts.');
     $config['content']['journal']['blog']['topic'] = 'garden'; file_put_contents($directory . '/cms.json', json_encode($config));

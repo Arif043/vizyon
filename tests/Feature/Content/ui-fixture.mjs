@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { FakeQuill } from './FakeQuill.mjs';
 
 const base = new URL('../../../public/assets/js/dashboard/', import.meta.url);
 const encode = text => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
@@ -19,6 +20,7 @@ export function fixture(request) {
             addEventListener(key, callback) { this.events[key] = callback; },
             setAttribute(key, value) { this.attributes[key] = value; }, removeAttribute(key) { delete this.attributes[key]; },
             getAttribute(key) { return this[key] ?? this.attributes[key]; },
+            querySelectorAll() { return []; },
             showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); },
             focus() { this.focused = true; } };
         Object.defineProperty(item, 'id', { get() { return this._id; }, set(value) { this._id = value; nodes[value] = this; } });
@@ -28,6 +30,7 @@ export function fixture(request) {
     globalThis.document = { createElement: tag => { const item = node(); item.tagName = tag.toUpperCase(); return item; } };
     globalThis.location = { hash: '#content' };
     globalThis.window = { confirm: () => true };
+    globalThis.Quill = FakeQuill;
     globalThis.history = { pushState(a, b, hash) { location.hash = hash; }, replaceState(a, b, hash) { location.hash = hash; } };
     const api = { contentLocale: 'de-DE', request };
     return { browser: new ContentBrowser(root, api), nodes, api, root };

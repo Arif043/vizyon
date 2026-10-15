@@ -7,15 +7,20 @@ namespace Vizyon\Feature\Blog\Service;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Vizyon\Feature\Auth\Model\{SetupClaim, User};
-use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost};
-use Vizyon\Feature\Content\Service\ContentService;
+use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost, PostFields};
+use Vizyon\Feature\Content\Service\{ContentService, SectionMedia};
+use Vizyon\Feature\Content\Model\{SectionDefaults, SectionInput};
+use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Feature\Media\Service\MediaCleanup;
 use Vizyon\Shared\Http\ApiException;
+use Throwable;
 
 /** Coordinates private blog drafts using the existing page access and locale policy. */
 final class BlogService
 {
     /** Receives persistence and configured page authorization through DI. */
-    public function __construct(private EntityManagerInterface $manager, private ContentService $content) {}
+    public function __construct(private EntityManagerInterface $manager, private ContentService $content,
+        private SectionMedia $media, private MediaCleanup $cleanup) {}
     /** Lists summaries with stable pagination, without manufacturing posts. */
     public function overview(User $actor, string $key, ?string $locale, int $offset): array
     {
@@ -27,31 +32,53 @@ final class BlogService
     public function detail(User $actor, string $key, ?string $locale, string $id): array
     {
         $page = $this->context($actor, $key, $locale);
-        return [...$this->metadata($page), 'post' => $this->post($page, $id)->toArray()];
+        return [...$this->metadata($page), 'post' => PostFields::view($this->post($page, $id), $page['blog']['elements'])];
     }
     /** Applies create/update/delete atomically after refreshing actor permissions. */
-    public function save(User $actor, string $key, ?string $locale, ?string $id, mixed $body, bool $delete = false): array
+    public function save(User $actor, string $key, ?string $locale, ?string $id, mixed $body, bool $delete = false, array $files = []): array
     {
         $page = $this->context($actor, $key, $locale, true);
         $input = BlogInput::fromInput($body, $page['schemaHash'], $delete);
+        $post = $id === null ? null : $this->post($page, $id);
+        if (($post?->version() ?? 0) !== $input->version) throw $this->conflict();
+        $definitions = $page['blog']['elements'];
+        $old = $post === null ? [] : PostFields::values($post, $definitions, $id);
+        $batch = $this->media->batch($files, SectionDefaults::mediaIds($old));
         try {
-            $post = $this->manager->wrapInTransaction(fn () => $this->write($actor, $key, $locale, $id, $input, $page['schemaHash'], $delete));
-        } catch (OptimisticLockException) { throw $this->conflict(); }
-        return [...$this->metadata($page), 'post' => $delete ? null : $post->toArray()];
+            $values = $delete ? [] : (new SectionInput($batch->accept(...)))->values($definitions, $input->elements, $old);
+            $values = $batch->prepare($values, $delete ? [] : $definitions);
+            [$post, $previous] = $this->manager->wrapInTransaction(fn () => $this->write($actor, $page, $post, $input, $values, $batch->items(), $delete));
+        } catch (Throwable $error) { $batch->discard(); if ($error instanceof OptimisticLockException) throw $this->conflict(); throw $error; }
+        foreach ($previous as $item) { try { $this->cleanup->purge($item); } catch (Throwable $error) { error_log('Blog cleanup: ' . $error->getMessage()); } }
+        return [...$this->metadata($page), 'post' => $delete ? null : PostFields::view($post, $definitions)];
     }
-    private function write(User $actor, string $key, ?string $locale, ?string $id, BlogInput $input, string $hash, bool $delete): BlogPost
+    private function write(User $actor, array $page, ?BlogPost $post, BlogInput $input, array $values, array $prepared, bool $delete): array
     {
         if (!$this->manager->find(SetupClaim::class, 1, LockMode::PESSIMISTIC_WRITE)) throw new ApiException(409, 'setup_required', 'Bitte die Einrichtung abschließen.');
         $this->manager->refresh($actor);
-        $page = $this->context($actor, $key, $locale, true);
-        if ($page['schemaHash'] !== $hash) throw new ApiException(409, 'blog_config_changed', 'Die Config wurde geändert. Bitte neu laden.');
-        $post = $id === null ? null : $this->post($page, $id);
+        $current = $this->context($actor, $page['key'], $page['locale'], true);
+        if ($current['schemaHash'] !== $page['schemaHash']) throw new ApiException(409, 'blog_config_changed', 'Die Config wurde geändert. Bitte neu laden.');
         if ($post !== null) $this->manager->refresh($post);
         if (($post?->version() ?? 0) !== $input->version) throw $this->conflict();
-        $post ??= new BlogPost($key, $page['blog']['topic'], $page['locale']);
+        $post ??= new BlogPost($page['key'], $page['blog']['topic'], $page['locale']);
+        $previous = $post->media(); $refs = $this->references($values, $prepared);
+        $post->content(PostFields::label($page['blog']['elements'], $values, $input->body), $input->body, $input->bodyDelta, $values, $refs);
         if ($delete) $this->manager->remove($post);
-        else { $post->replace($input->title, $input->excerpt, $input->body); $this->manager->persist($post); }
-        return $post;
+        else $this->manager->persist($post);
+        $this->manager->flush();
+        foreach ($previous as $item) if (!isset($refs[$item->id()])) $this->cleanup->schedule($item);
+        return [$post, $previous];
+    }
+    private function references(array $values, array $prepared): array
+    {
+        $refs = []; $staged = [];
+        foreach ($prepared as $item) { $this->manager->persist($item); $staged[$item->id()] = $item; }
+        foreach (SectionDefaults::mediaIds($values) as $id) {
+            $item = $staged[$id] ?? $this->manager->find(Media::class, $id);
+            if (!$item?->ready()) throw $this->conflict();
+            $refs[$id] = $item;
+        }
+        return $refs;
     }
     private function context(User $actor, string $key, ?string $locale, bool $write = false): array
     {

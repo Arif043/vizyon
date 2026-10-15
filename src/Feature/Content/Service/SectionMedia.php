@@ -37,7 +37,7 @@ final class SectionMedia
             return [...$result, 'upload' => $token];
         }
         $id = $value['mediaId'];
-        if (!is_string($id) || !isset($this->allowed[$id])) ElementValue::fail($path, 'Dieses Medium gehört nicht zum geladenen Abschnitt.');
+        if (!is_string($id) || !isset($this->allowed[$id])) ElementValue::fail($path, 'Dieses Medium gehört nicht zu den geladenen Inhalten.');
         $this->rules->check($this->media->find($id), $definition, $path);
         return [...$result, 'mediaId' => $id];
     }

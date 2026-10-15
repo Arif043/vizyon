@@ -13,7 +13,7 @@ final class BlogPostRepository extends EntityRepository
     public function listing(string $pageKey, string $topic, string $locale, int $offset): array
     {
         $scope = ['pageKey' => $pageKey, 'topic' => $topic, 'locale' => $locale];
-        $posts = $this->createQueryBuilder('p')->select('p.id, p.title, p.excerpt, p.version, p.updatedAt')
+        $posts = $this->createQueryBuilder('p')->select('p.id, p.title, p.version, p.updatedAt')
             ->where('p.pageKey = :pageKey AND p.topic = :topic AND p.locale = :locale')
             ->setParameter('pageKey', $pageKey)->setParameter('topic', $topic)->setParameter('locale', $locale)
             ->orderBy('p.updatedAt', 'DESC')->addOrderBy('p.id', 'ASC')->setFirstResult($offset)->setMaxResults(50)->getQuery()->getArrayResult();

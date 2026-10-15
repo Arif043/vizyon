@@ -30,13 +30,21 @@ final class BlogController
     public function save(Request $request, Response $response, array $args): Response
     {
         return $this->json->respond($response, ['data' => $this->blog->save($this->auth->requireUser(), $args['key'],
-            $this->locale($request), $args['id'] ?? null, $request->getParsedBody(), $request->getMethod() === 'DELETE')]);
+            $this->locale($request), $args['id'] ?? null, $this->body($request), $request->getMethod() === 'DELETE', $request->getUploadedFiles())]);
     }
     /** Supports the CMS's existing POST-based delete convention. */
     public function delete(Request $request, Response $response, array $args): Response
     {
         return $this->json->respond($response, ['data' => $this->blog->save($this->auth->requireUser(), $args['key'],
-            $this->locale($request), $args['id'], $request->getParsedBody(), true)]);
+            $this->locale($request), $args['id'], $this->body($request), true, $request->getUploadedFiles())]);
+    }
+    private function body(Request $request): mixed
+    {
+        $body = $request->getParsedBody();
+        if (!is_array($body) || !isset($body['payload'])) return $body;
+        if (count($body) !== 1 || !is_string($body['payload']) || strlen($body['payload']) > 4194304) throw new ApiException(422, 'invalid_blog', 'Ungültige Beitragsdaten.');
+        try { return json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
+        catch (\JsonException) { throw new ApiException(422, 'invalid_blog', 'Die Beitragsdaten konnten nicht gelesen werden.'); }
     }
     private function locale(Request $request): ?string
     {

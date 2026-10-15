@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-<div id="content-browser" class="content-browser">
+<div id="content-browser" class="content-browser" data-assets-path="<?= $escape($assetsPath) ?>">
     <nav id="content-breadcrumb" class="content-breadcrumb" aria-label="Inhaltsnavigation" hidden>
         <a href="#content" data-content-page="" class="button button-secondary">Zur Seitenübersicht</a>
         <a id="content-page-back" href="#content" data-content-page="" class="button button-secondary" hidden>Zur Seite</a>
@@ -8,7 +8,7 @@
     <div id="content-status">
     <p id="content-loading" class="cms-notice" role="status" hidden>Inhalte werden geladen …</p>
     <div id="content-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
-        <p id="content-error-message"></p><ul id="content-error-fields"></ul><ul id="content-element-errors"></ul>
+        <p id="content-error-message"></p><ul id="content-error-fields"></ul><ul id="content-element-errors"></ul><ul id="content-blog-element-errors"></ul>
         <div class="preferences-actions">
             <button id="content-retry" type="button" class="button button-secondary">Erneut versuchen</button>
             <button id="content-reload" type="button" class="button button-secondary" hidden>Aktuellen Stand laden</button>

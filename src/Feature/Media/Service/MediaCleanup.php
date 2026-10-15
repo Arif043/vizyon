@@ -8,6 +8,7 @@ use Vizyon\Feature\General\Model\WebsiteSettings;
 use Vizyon\Feature\Media\Model\Media;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Content\Model\PageDraft;
+use Vizyon\Feature\Blog\Model\BlogPost;
 
 /** Coordinates durable, reference-safe deletion across ORM metadata and private files. */
 final class MediaCleanup
@@ -35,8 +36,11 @@ final class MediaCleanup
         foreach (['favicon', 'seoPreview', 'publisherLogo'] as $field) {
             if ($this->manager->getRepository(WebsiteSettings::class)->count([$field => $media]) > 0) return true;
         }
-        return (int) $this->manager->getRepository(PageDraft::class)->createQueryBuilder('draft')
-            ->select('COUNT(draft.id)')->join('draft.media', 'media')->where('media.id = :id')
-            ->setParameter('id', $media->id())->getQuery()->getSingleScalarResult() > 0;
+        foreach ([PageDraft::class, BlogPost::class] as $entity) {
+            if ((int) $this->manager->getRepository($entity)->createQueryBuilder('draft')
+                ->select('COUNT(draft.id)')->join('draft.media', 'media')->where('media.id = :id')
+                ->setParameter('id', $media->id())->getQuery()->getSingleScalarResult() > 0) return true;
+        }
+        return false;
     }
 }

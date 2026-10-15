@@ -25,7 +25,15 @@
         "title": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "text" } } }] },
         "seo": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "container" }, "repeatable": { "const": false } } }] },
         "posts": { "$ref": "#/$defs/posts" },
+        "blog": { "$ref": "#/$defs/blog" },
         "sections": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } }
+      }
+    },
+    "blog": {
+      "type": "object", "additionalProperties": false, "required": ["topic"],
+      "properties": {
+        "topic": { "$ref": "#/$defs/key" }, "label": { "$ref": "#/$defs/label", "default": "Blog" },
+        "commentsEnabled": { "type": "boolean", "default": false }, "elements": { "$ref": "#/$defs/elements" }
       }
     },
     "posts": {

@@ -105,7 +105,14 @@
                     "description": { "type": "text", "label": "Meta-Beschreibung", "order": 0, "multiline": true, "validation": { "maxLength": 500 } }
                 }
             },
-            "blog": { "topic": "gartenjournal", "label": "Gartenjournal", "commentsEnabled": true },
+            "blog": {
+                "topic": "gartenjournal", "label": "Gartenjournal", "commentsEnabled": true,
+                "elements": {
+                    "title": { "type": "text", "label": "Beitragstitel", "order": 0, "validation": { "maxLength": 200 } },
+                    "excerpt": { "type": "text", "label": "Kurzbeschreibung", "order": 1, "multiline": true, "validation": { "maxLength": 500 } },
+                    "cover": { "type": "image", "label": "Vorschaubild", "order": 2 }
+                }
+            },
             "sections": {
                 "intro": {
                     "label": "Journal-Einleitung", "order": 0,

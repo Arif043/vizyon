@@ -7,6 +7,8 @@ namespace Vizyon\Feature\Blog\Model;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\Common\Collections\{ArrayCollection, Collection};
+use Vizyon\Feature\Media\Model\Media;
 
 /** A private post draft scoped to one configured page, topic and content language. */
 #[ORM\Entity(repositoryClass: BlogPostRepository::class)]
@@ -28,6 +30,15 @@ final class BlogPost
     private string $excerpt = '';
     #[ORM\Column(type: 'text', length: 16777215)]
     private string $body = '';
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $bodyDelta = null;
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $elements = null;
+    #[ORM\ManyToMany(targetEntity: Media::class)]
+    #[ORM\JoinTable(name: 'cms_blog_post_media')]
+    #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'media_id', referencedColumnName: 'id')]
+    private Collection $media;
     #[ORM\Column(type: 'datetime_immutable')]
     private DateTimeImmutable $createdAt;
     #[ORM\Column(type: 'datetime_immutable')]
@@ -39,21 +50,35 @@ final class BlogPost
     public function __construct(string $pageKey, string $topic, string $locale)
     {
         $this->id = bin2hex(random_bytes(16));
+        $this->media = new ArrayCollection();
         $this->pageKey = $pageKey; $this->topic = $topic; $this->locale = $locale;
         $this->createdAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
-    /** Replaces validated plain-text draft values. */
-    public function replace(string $title, string $excerpt, string $body): void
+    /** Replaces validated draft text and its optional formatting document. */
+    public function replace(string $title, string $excerpt, string $body, ?array $bodyDelta = null): void
     {
-        $this->title = $title; $this->excerpt = $excerpt; $this->body = $body;
+        $this->title = $title; $this->excerpt = $excerpt; $this->body = $body; $this->bodyDelta = $bodyDelta;
         $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
     /** Exposes the concurrency token. */
     public function version(): int { return $this->version; }
+    /** Stores configured values and synchronizes reference-safe media ownership. */
+    public function content(string $label, string $body, ?array $delta, array $elements, array $media): void
+    {
+        $this->title = $label; $this->body = $body; $this->bodyDelta = $delta; $this->elements = $elements;
+        $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        foreach ($this->media->toArray() as $item) if (!isset($media[$item->id()])) $this->media->removeElement($item);
+        foreach ($media as $item) if (!$this->media->contains($item)) $this->media->add($item);
+    }
+    /** Returns persisted custom values; null identifies legacy metadata not yet adopted. */
+    public function elements(): ?array { return $this->elements; }
+    /** Returns only media owned by this post. */
+    public function media(): array { return array_values($this->media->toArray()); }
     /** Returns administrative content, never automatically published HTML. */
     public function toArray(): array
     {
         return ['id' => $this->id, 'title' => $this->title, 'excerpt' => $this->excerpt, 'body' => $this->body,
+            'bodyDelta' => $this->bodyDelta,
             'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
     }
 }

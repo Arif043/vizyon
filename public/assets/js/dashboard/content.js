@@ -115,6 +115,7 @@ export class ContentBrowser {
         this.form.access(this.data?.canEdit || false, true);
         this.form.errors();
         this.elements.access(saving); this.elements.errors();
+        this.blog.elements.errors();
     }
     finish() {
         this.dialog.setBusy(false);

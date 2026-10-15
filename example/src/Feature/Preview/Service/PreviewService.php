@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Website\Feature\Preview\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Blog\Model\{BlogDefinition, BlogPost};
+use Vizyon\Feature\Blog\Model\{BlogDefinition, BlogPost, PostFields};
+use Vizyon\Feature\Blog\Service\RichTextRenderer;
 use Vizyon\Feature\Content\Model\PageDraft;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 
@@ -32,7 +33,12 @@ final class PreviewService
         $posts = $blog === null ? [] : $this->manager->getRepository(BlogPost::class)->findBy(
             ['pageKey' => $key, 'topic' => $blog['topic'], 'locale' => $locale], ['updatedAt' => 'DESC', 'id' => 'ASC'], 50);
         return ['title' => $draft?->values()['title'] ?? '', 'seo' => $draft?->values()['seo'] ?? [],
-            'blog' => $blog, 'posts' => array_map(static fn (BlogPost $post): array => $post->toArray(), $posts),
+            'blog' => $blog, 'posts' => array_map(function (BlogPost $post) use ($blog): array {
+                $values = $post->toArray();
+                $media = []; foreach ($post->media() as $item) $media[$item->id()] = $item->toArray($this->settings['base_path']);
+                return ['fields' => $this->elements->build($blog['elements'], PostFields::values($post, $blog['elements'], $values['id']), $media),
+                    'bodyHtml' => RichTextRenderer::render($values['bodyDelta'], $values['body'])];
+            }, $posts),
             'pageLabel' => $pages[$key]['label'], 'navigation' => $pages, 'sections' => $sections];
     }
 }
