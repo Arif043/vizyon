@@ -27,11 +27,22 @@ final class BlogPostRepository extends EntityRepository
     /** Restricts public reads before pagination; never selects draft bodies or fields. */
     public function published(string $pageKey, string $topic, string $locale, int $offset, int $limit): array
     {
-        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt')
+        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt, p.publishedSlug')
             ->where('p.pageKey = :page AND p.topic = :topic AND p.locale = :locale')
             ->andWhere('p.publication IS NOT NULL AND p.publishedAt IS NOT NULL')
             ->setParameter('page', $pageKey)->setParameter('topic', $topic)->setParameter('locale', $locale)
             ->orderBy('p.publishedAt', 'DESC')->addOrderBy('p.id', 'ASC')
             ->setFirstResult($offset)->setMaxResults($limit)->getQuery()->getArrayResult();
+    }
+    /** Resolves canonical slugs and old reservations only while their owner is published. */
+    public function publishedPost(string $pageKey, string $topic, string $locale, string $slug): ?array
+    {
+        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt, p.publishedSlug')
+            ->leftJoin(BlogPostPath::class, 'path', 'WITH', 'path.post = p AND path.slug = :slug')
+            ->where('p.pageKey = :page AND p.topic = :topic AND p.locale = :locale')
+            ->andWhere('p.publication IS NOT NULL AND p.publishedAt IS NOT NULL')
+            ->andWhere('p.publishedSlug = :slug OR path.slug = :slug')
+            ->setParameter('page', $pageKey)->setParameter('topic', $topic)->setParameter('locale', $locale)->setParameter('slug', $slug)
+            ->setMaxResults(1)->getQuery()->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
     }
 }

@@ -64,6 +64,10 @@ heimlich in andere Sprachen übernommen. Der konfigurierte Blog zeigt bis zu 50
 veröffentlichte Beiträge. Zuerst den Entwurf speichern, danach „Veröffentlichen“
 wählen. Spätere Entwurfsänderungen werden erst nach „Veröffentlichung aktualisieren“
 sichtbar. „Zurückziehen“ behält den Entwurf. Kommentare sind noch nicht angebunden.
+Die Titel in der Blog-Übersicht verlinken auf eigene Unterseiten, etwa
+`/de/journal/gaerten-im-fruehjahr`. Einsprachig entfällt `/de`.
+Nach erneutem Veröffentlichen eines geänderten Titels führt die alte URL per 301
+zum neuen Namen. Entwürfe besitzen keine erreichbare Beitragsseite.
 
 ## Bewusste lokale Entwurfsvorschau
 

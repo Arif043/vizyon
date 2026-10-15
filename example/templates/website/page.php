@@ -19,7 +19,7 @@
         <?php foreach ($navigation as $key => $page):
             try { $url = $basePath . $websiteRouter->url($key, $locale); }
             catch (\InvalidArgumentException) { continue; } ?>
-            <a href="<?= $escape($url) ?>"<?= $key === $pageKey ? ' aria-current="page"' : '' ?>><?= $escape($page['label']) ?></a>
+            <a href="<?= $escape($url) ?>"<?= $key === $pageKey ? (isset($blogPost) ? ' aria-current="location"' : ' aria-current="page"') : '' ?>><?= $escape($page['label']) ?></a>
         <?php endforeach; ?>
     </nav>
     <?php if (count($routingSettings['routing']['languages']) > 1): ?>
@@ -27,6 +27,7 @@
         <?php foreach ($routingSettings['routing']['languages'] as $language):
             try { $url = $basePath . $websiteRouter->url($pageKey, $language['locale']); }
             catch (\InvalidArgumentException) { continue; } ?>
+            <?php if (isset($blogPost) && $language['locale'] === $locale) $url = $basePath . $websiteRouter->postUrl($pageKey, $blogPost['slug'], $locale); ?>
             <a href="<?= $escape($url) ?>" hreflang="<?= $escape($language['locale']) ?>"<?= $language['locale'] === $locale ? ' aria-current="true"' : '' ?>><?= $escape($language['locale']) ?></a>
         <?php endforeach; ?>
     </nav>
@@ -37,8 +38,15 @@
         Lokale Vorschau: Seitenabschnitte zeigen Entwürfe, der Blog zeigt nur veröffentlichte Beiträge.
         <a href="<?= $escape($basePath) ?>/admin#content/<?= $escape($pageKey) ?>">Im CMS bearbeiten</a>
     </aside>
-    <h1><?= $escape($title ?: ($general['defaultTitle'] ?: $pageLabel)) ?></h1>
+    <h1><?= $escape($blogPost['title'] ?? ($title ?: ($general['defaultTitle'] ?: $pageLabel))) ?></h1>
     <?php require __DIR__ . '/elements.php'; ?>
+    <?php if (isset($blogPost)): ?>
+    <article>
+        <a class="blog-post-back" href="<?= $escape($basePath . $websiteRouter->url($pageKey, $locale)) ?>">Zurück zu <?= $escape($pageLabel) ?></a>
+        <?php $renderElements($postFields); ?>
+        <div class="blog-text"><?= $blogPost['bodyHtml'] ?></div>
+    </article>
+    <?php endif; ?>
     <?php foreach ($sections as $id => $section): ?>
     <section aria-labelledby="section-<?= $escape($id) ?>">
         <h2 id="section-<?= $escape($id) ?>"><?= $escape($section['label']) ?></h2>
@@ -48,7 +56,7 @@
         <?php else: $renderElements($section['elements']); endif; ?>
     </section>
     <?php endforeach; ?>
-    <?php if ($sections === [] && !$blog): ?>
+    <?php if ($sections === [] && !$blog && !isset($blogPost)): ?>
         <p>Für diese Seite sind noch keine Abschnitte konfiguriert.</p>
     <?php endif; ?>
     <?php if ($blog): ?>
@@ -60,8 +68,7 @@
         <?php endif; ?>
         <?php foreach ($posts as $post): ?>
         <article>
-            <?php $renderElements($post['fields']); ?>
-            <div class="blog-text"><?= $post['bodyHtml'] ?></div>
+            <h3><a href="<?= $escape($basePath . $websiteRouter->postUrl($pageKey, $post['slug'], $locale)) ?>"><?= $escape($post['title']) ?></a></h3>
         </article>
         <?php endforeach; ?>
     </section>

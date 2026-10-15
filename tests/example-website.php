@@ -66,9 +66,14 @@ try {
         authCheck($app->handle($request($path))->getStatusCode() === 200, 'Copied starter routes work: ' . $path);
     }
     $html = (string) $app->handle($request('/journal'))->getBody();
-    authCheck(str_contains($html, 'Aus dem Garten') && str_contains($html, '<strong>Erster Absatz</strong>') && str_contains($html, 'Zweiter Absatz'), 'Local preview must render configured rich-text topic drafts.');
+    authCheck(str_contains($html, 'href="/journal/aus-dem-garten"') && !str_contains($html, 'Zweiter Absatz'), 'Topic overview must link to the published post subpage.');
+    $response = $app->handle($request('/journal/aus-dem-garten'));
+    authCheck($response->getStatusCode() === 200, 'Published post subpages must render.');
+    $html = (string) $response->getBody();
+    authCheck(str_contains($html, '<strong>Erster Absatz</strong>') && str_contains($html, 'Zweiter Absatz')
+        && str_contains($html, '<title>Aus dem Garten</title>') && str_contains($html, 'href="http://localhost:8889/journal/aus-dem-garten"'), 'Post detail needs its own published body, title and canonical URL.');
     $post->replace('Privater Titel', '', 'Private Änderung'); $manager->flush();
-    $html = (string) $app->handle($request('/journal'))->getBody();
+    $html = (string) $app->handle($request('/journal/aus-dem-garten'))->getBody();
     authCheck(str_contains($html, '<strong>Erster Absatz</strong>') && !str_contains($html, 'Private Änderung'), 'Example website must never display newer blog drafts.');
     foreach (['192.0.2.1', ''] as $address) {
         authCheck($app->handle($request('/', $address))->getStatusCode() === 403, 'Draft preview rejects non-local/unknown clients.');

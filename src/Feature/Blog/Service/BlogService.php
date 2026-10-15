@@ -20,7 +20,7 @@ final class BlogService
 {
     /** Receives persistence and configured page authorization through DI. */
     public function __construct(private EntityManagerInterface $manager, private ContentService $content,
-        private SectionMedia $media, private MediaCleanup $cleanup) {}
+        private SectionMedia $media, private MediaCleanup $cleanup, private BlogPaths $paths) {}
     /** Lists summaries with stable pagination, without manufacturing posts. */
     public function overview(User $actor, string $key, ?string $locale, int $offset): array
     {
@@ -59,7 +59,7 @@ final class BlogService
         $previous = $post->media(); $refs = $this->references($values, $prepared);
         if ($delete) $post->unpublish();
         $post->content(PostFields::label($page['blog']['elements'], $values, $input->body), $input->body, $input->bodyDelta, $values, $refs);
-        if ($delete) $this->manager->remove($post);
+        if ($delete) { $this->paths->forget($post); $this->manager->remove($post); }
         else $this->manager->persist($post);
         $this->manager->flush();
         foreach ($previous as $item) if (!isset($refs[$item->id()])) $this->cleanup->schedule($item);
@@ -81,7 +81,7 @@ final class BlogService
     private function transition(User $actor, array $page, BlogPost $post, int $version, bool $publish, array $values): array
     {
         $this->guard($actor, $page, $post, $version); $previous = $post->media();
-        if ($publish) $post->publish($values);
+        if ($publish) $post->publish($values, $this->paths->reserve($post, $page));
         else $post->unpublish();
         $this->manager->flush();
         foreach ($previous as $item) $this->cleanup->schedule($item);

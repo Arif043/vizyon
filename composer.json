@@ -35,6 +35,7 @@
         "test:blog-richtext": "php tests/blog-richtext.php",
         "test:blog-elements": "php tests/blog-elements.php",
         "test:blog-publication": "php tests/blog-publication.php",
+        "test:blog-urls": "php tests/blog-urls.php",
         "test:element-definitions": "php tests/element-definitions.php",
         "test:sections": "php tests/sections.php",
         "test:section-migration": "php tests/section-migration.php",

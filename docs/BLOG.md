@@ -41,8 +41,9 @@ löschen. Moderatoren sehen Beiträge nur lesend. **Nur der Quill-Inhalt ist fes
 acht Elementtypen, Labels, Reihenfolgen, Validierungen und Container-Regeln wie
 Abschnitte. Ohne `elements` gibt es nur den Editor. Titel und Kurzbeschreibung
 sind keine Pflichtbestandteile; die Beispiel-Config definiert sie ausdrücklich.
-Die Beitragsliste verwendet als reine Anzeigebezeichnung das erste nichtleere
-konfigurierte Textfeld, sonst den Anfang des Editorinhalts oder „Leerer Beitrag“.
+Der Beitragstitel kommt vorrangig aus dem konfigurierten Textfeld `title`, sonst
+aus dem ersten nichtleeren Textfeld oder dem Anfang des Editorinhalts.
+Es gibt weiterhin kein zusätzliches fest eingebautes Titel-Eingabefeld.
 Quill 2.0.3 (100.000 Textzeichen) wird lokal ausgeliefert und erst beim Öffnen eines
 Beitrags geladen; kein Laufzeit-CDN. Die native, beschriftete Toolbar unterstützt
 Fett/Kursiv/Unterstrichen/Durchgestrichen, H2/H3, Listen, Zitate und Links.
@@ -98,6 +99,39 @@ veröffentlichte Snapshots mit `elements`, `body`, `bodyDelta`, sicherem `bodyHt
 `publishedAt` und Medien – niemals neuere Entwürfe oder administrative Versionen.
 Kein öffentliches REST-API wird automatisch freigeschaltet.
 
+## Beitragsseiten und URLs
+
+Jeder veröffentlichte Beitrag ist eine Unterseite der jeweiligen Themenseite:
+`/journal/gaerten-im-fruehjahr` bzw. `/de/journal/gaerten-im-fruehjahr`.
+Auch verschachtelte Themenpfade und übersetzte Themenpfade funktionieren.
+Der `topic`-Key identifiziert Inhalte; der öffentliche Elternpfad stammt aus
+dem Frontend-Router. `WebsiteRouter::postUrl($pageKey, $slug, $locale)` erzeugt
+die URL einschließlich des dynamischen Sprachpräfixes, aber ohne Deployment-Basispfad.
+
+Der Titel wird beim Veröffentlichen in einen sicheren ASCII-Slug umgewandelt:
+Leerzeichen/Sonderzeichen werden Bindestriche, Umlaute `ae`/`oe`/`ue`, `ß` wird `ss`.
+Gleiche Titel innerhalb einer Seite/Sprache erhalten `-2`, `-3` usw.
+Konfigurierte Unterseiten, Infrastrukturpfade und Sprachwurzel-Aliasse bleiben frei.
+Eine Titeländerung im Entwurf verändert keine Live-URL. Nach erneuter
+Veröffentlichung leiten frühere Slugs mit HTTP 301 direkt auf den aktuellen Slug.
+Zurückziehen deaktiviert alle Beitrags-URLs; Löschen entfernt auch die URL-Historie.
+
+`PublishedBlog::post($pageKey, $locale, $slug)` lädt nur die veröffentlichte
+Fassung und liefert auch bei einem historischen Slug den aktuellen `slug`.
+Der Core-Website-Router löst zuerst exakte konfigurierte Seiten auf und erst
+danach Beiträge. Präfix-/Themenrouting bleibt dateibasiert; für einen passenden
+Beitragsaufruf werden URL-Reservierung und veröffentlichter Inhalt aus der DB gelesen.
+
+Website-Templates erhalten für Beitragsseiten `blogPost` mit `title`, `bodyHtml`,
+`elements`, `media` und `slug`. Optional kann `config/website.php` pro Themenseite
+`'postTemplate' => 'website/post'` festlegen; andernfalls wird das Seitentemplate
+verwendet. Eigene `WebsiteService`-Instanzen injizieren zusätzlich
+`WebsiteBlogRouter` als letzten Konstruktorparameter. Der optionale Inhaltsprovider
+erhält einen dritten Parameter `?array $post`, um Übersichts- und Detaildaten zu trennen.
+Die Beispielwebsite enthält Übersicht, Detailansicht und Zurücklink bereits.
+Kanonische Head-Links beziehen sich auf den Beitrag; ohne Übersetzungszuordnung
+werden keine fremdsprachigen Beitrags-Alternativen erfunden.
+
 Doctrine speichert Beiträge in `cms_blog_posts`, getrennt nach Seiten-Key,
 Thema und Sprache. Gleiche Themen auf verschiedenen Seiten teilen keine Beiträge.
 Config-Entfernung oder Umbenennung löscht keine Daten, ordnet sie aber auch nicht
@@ -128,25 +162,31 @@ die JSON-Metadaten samt Editorinhalt und Elementwerten. Datei-Platzhalter nutzen
 die Config solche Felder definiert. Antworten enthalten `post.elements` und
 eine stets listenförmige `post.media`-Liste.
 
-Die Migrationen bis `Version20261020090000` zuerst mit exportierter
+Die Migrationen bis `Version20261021090000` zuerst mit exportierter
 `DATABASE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach
 `composer assets` im Website-Projekt ausführen. Die neue nullable JSON-Spalte
 verändert keine bestehenden Texte. Die zusätzliche nullable `elements`-JSON-Spalte
 und `cms_blog_post_media` verwalten die konfigurierten Werte. Tests: `composer test:blog`,
 `composer test:blog-richtext`, `composer test:blog-migration` und
-`composer test:blog-elements`, `composer test:blog-publication` und `node --test tests/blog*.mjs`.
+`composer test:blog-elements`, `composer test:blog-publication`, `composer test:blog-urls` und `node --test tests/blog*.mjs`.
 Migration `20261019090000` repariert den notwendigen `DEFAULT 1` des
 Versionsfelds für MariaDB. Migration `20261020090000` ergänzt nullable
 Publikationsdaten und einen Scope-/Datumsindex. Vorhandene Beiträge bleiben Entwürfe.
+Migration `20261021090000` ergänzt Slugs und `cms_blog_post_paths`, einschließlich
+einer wiederanlaufbaren Übernahme bereits veröffentlichter Titel. Entwurfsfassungen
+werden dadurch weder verändert noch veröffentlicht.
 
 Ein zusätzlicher Browser-Test verwendet eine isolierte Chrome-Instanz mit
 Remote-Debugging (nicht das persönliche Browserprofil):
 `QUILL_CDP_URL=http://127.0.0.1:<debug-port> node tests/browser/quill.mjs`.
 Er prüft das echte Quill, Formatierungs-Rundreise, Nur-Lesen-Modus, getrennte
 Undo-Historie und Layout/Touch-Ziele bei 375 und 1440 CSS-Pixeln.
+Für eine bereits veröffentlichte Beitragsseite prüft
+`BROWSER_CDP_URL=http://127.0.0.1:<debug-port> BLOG_TEST_PATH=/de/journal/mein-titel node tests/browser/blog-page.mjs`
+die echte Navigation, kanonische URL, den Zurücklink und Layouts bei 320–1440
+CSS-Pixeln. Dieser Test liest nur; er legt keine Inhalte oder Benutzer an.
 
 Die Beispielwebsite zeigt im Blog nur veröffentlichte Fassungen. Ihre
 Seitenabschnitte bleiben lokale Entwurfsvorschauen; Loopback-Sperre, `no-store`
-und `noindex` bleiben deshalb bestehen. Öffentliche Einzelbeitrags-URLs und
-Kommentarverwaltung sind noch nicht implementiert. `commentsEnabled` schaltet
+und `noindex` bleiben deshalb bestehen. Kommentarverwaltung ist noch nicht implementiert. `commentsEnabled` schaltet
 noch keine Kommentare frei.

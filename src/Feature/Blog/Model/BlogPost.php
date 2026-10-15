@@ -16,6 +16,7 @@ use Vizyon\Feature\Content\Model\SectionDefaults;
 #[ORM\Table(name: 'cms_blog_posts')]
 #[ORM\Index(name: 'cms_blog_posts_scope', columns: ['pageKey', 'topic', 'locale'])]
 #[ORM\Index(name: 'cms_blog_posts_published', columns: ['pageKey', 'topic', 'locale', 'publishedAt'])]
+#[ORM\UniqueConstraint(name: 'cms_blog_posts_slug', columns: ['pageKey', 'locale', 'publishedSlug'])]
 final class BlogPost
 {
     #[ORM\Id, ORM\Column(length: 32)]
@@ -40,6 +41,8 @@ final class BlogPost
     private ?array $publication = null;
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?DateTimeImmutable $publishedAt = null;
+    #[ORM\Column(length: 160, nullable: true)]
+    private ?string $publishedSlug = null;
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_blog_post_media')]
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
@@ -82,9 +85,10 @@ final class BlogPost
         foreach ($media as $item) if (!$this->media->contains($item)) $this->media->add($item);
     }
     /** Copies a fully validated draft; later saves cannot change the live snapshot. */
-    public function publish(array $elements): void
+    public function publish(array $elements, ?string $slug = null): void
     {
         $this->elements = $elements;
+        $this->publishedSlug = $slug ?? PostSlug::fromTitle($this->title);
         $this->publication = $this->document($elements);
         $this->publishedAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $this->retainDraftAndPublishedMedia();
@@ -118,6 +122,7 @@ final class BlogPost
         return ['id' => $this->id, 'title' => $this->title, 'excerpt' => $this->excerpt, 'body' => $this->body,
             'bodyDelta' => $this->bodyDelta,
             'status' => $this->publication === null ? 'draft' : 'published', 'publishedAt' => $this->publishedAt?->format(DATE_ATOM),
+            'slug' => $this->publishedSlug,
             'hasUnpublishedChanges' => $this->publication !== null && $this->publication !== $this->document(),
             'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
     }

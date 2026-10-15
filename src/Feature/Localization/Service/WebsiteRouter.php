@@ -39,6 +39,15 @@ final class WebsiteRouter
         $this->checkPath($url);
         return $url;
     }
+    /** Generates a published post URL without reading its content or the database. */
+    public function postUrl(string $pageKey, string $slug, ?string $locale = null): string
+    {
+        if (strlen($slug) > 160 || !preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)) throw new InvalidArgumentException('Expected a safe post slug.');
+        $path = rtrim($this->url($pageKey, $locale), '/') . '/' . $slug;
+        $this->checkPath($path);
+        if (WebsitePath::reserved($path)) throw new InvalidArgumentException('Post path is reserved.');
+        return $path;
+    }
 
     /** Resolves only known pages; redirect results must be applied by the frontend. */
     public function resolve(string $path): ?array

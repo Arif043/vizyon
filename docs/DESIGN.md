@@ -190,6 +190,11 @@ auf, statt einen alten Stand stillschweigend zu übernehmen. Eigene Lade- und
 Erfolgstexte benennen die Aktion; Fehler bieten Wiederholen oder Konflikt-Neuladen.
 Navigation und Sprachwechsel schützen ungespeicherte Texte; Versionskonflikte
 bieten bewusstes Neuladen statt automatischem Überschreiben an.
+Die einfache Beispielwebsite zeigt den Blog als verlinkte Titelliste; jeder
+veröffentlichte Beitrag erhält eine eigene Unterseite mit H1, konfigurierten
+Feldern, Beitragstext und einem klaren Zurücklink zum Thema. Navigation und
+Abstände bleiben unverändert tokenbasiert; die Themenseite wird in der
+Beitragsansicht als übergeordneter Ort markiert.
 
 „Allgemein“ zeigt ein schmales, einspaltiges Formular mit Standardtitel und
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint

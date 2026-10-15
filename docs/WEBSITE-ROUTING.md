@@ -5,8 +5,8 @@ Sie demonstriert die Anbindung gespeicherter CMS-Entwürfe, ohne diese im Core
 automatisch öffentlich zu machen.
 
 `WebsiteService` akzeptiert optional einen projektspezifischen Inhaltsprovider
-(`readContent`). Er erhält Seiten-Key und Locale erst nach erfolgreicher
-Routenauflösung. Seine `title`-/`seo`-Werte ergänzen die Head-Erzeugung; weitere
+(`readContent`). Er erhält Seiten-Key, Locale und bei Beitragsseiten die veröffentlichte
+`?array $post`-Fassung erst nach erfolgreicher Routenauflösung. Seine `title`-/`seo`-Werte ergänzen die Head-Erzeugung; weitere
 Werte stehen dem Website-Template zur Verfügung. Ohne Provider bleiben
 CMS-Entwürfe unverändert privat. Ein produktiver Provider muss ausschließlich
 freigegebene Inhalte lesen; die lokale Demo ist ausdrücklich eine Vorschau.
@@ -53,6 +53,11 @@ return [
         'paths' => ['de-DE' => '/leistungen', 'en-GB' => '/services'],
         'template' => 'website/services',
     ],
+    'journal' => [
+        'path' => '/journal',
+        'template' => 'website/journal',
+        'postTemplate' => 'website/post', // Optional: sonst dasselbe Seitentemplate.
+    ],
 ];
 ```
 
@@ -79,7 +84,10 @@ Konkrete CMS-/API-Routen werden vor dem Website-Fallback registriert.
 oder sendet einen HTTP-301-Redirect mit `Location`. Unbekannte Seiten, fehlende
 Sprachfassungen und Infrastrukturpfade ergeben 404 statt eines CMS-/SPA-Fallbacks.
 Routing und Präfixe werden ausschließlich aus `var/website/routing.json` gelesen,
-ohne DB-/API-Zugriff. Inhalte bleiben in der DB; Initialisierung und Aktualisierung
+ohne DB-/API-Zugriff. Beiträge ergänzen dieses Seitenrouting dynamisch: Erst nach
+Auflösung eines konfigurierten Blog-Elternpfads liest `WebsiteBlogRouter` die
+veröffentlichte Fassung einschließlich Slug/Weiterleitung aus der DB. Exakte
+konfigurierte Seiten haben immer Vorrang. Inhalte bleiben in der DB; Initialisierung und Aktualisierung
 siehe [ROUTING-SNAPSHOT.md](ROUTING-SNAPSHOT.md). Query-Parameter bleiben bei Sprachalias-Redirects
 erhalten; Fragmente erreichen den Server nicht.
 
@@ -88,7 +96,14 @@ Für JavaScript-Navigation steht derselbe Adapter unter
 `public/assets/js/website/routing.js` bereit. Details: [MULTILINGUAL.md](MULTILINGUAL.md).
 Bei Unterverzeichnis-Installation ist `$basePath` allen erzeugten Links
 voranzustellen und vor `resolve()` zu entfernen. CMS-/API-Pfade bleiben ohne
-Sprachpräfix. Historische Slug-Weiterleitungen sind noch nicht implementiert.
+Sprachpräfix. Für Blog-Beiträge erzeugt
+`$websiteRouter->postUrl('journal', $post['slug'], $locale)` einen vollständigen
+sprachabhängigen Pfad unterhalb des Themas. Titeländerungen wirken erst nach
+erneuter Veröffentlichung; historische Beitrags-Slugs erhalten 301-Weiterleitungen.
+Siehe [BLOG.md](BLOG.md) für Titelableitung, Kollisionen und Veröffentlichungsgrenzen.
+Eigene `WebsiteService`-Instanzen übergeben den registrierten `WebsiteBlogRouter`
+als letzten Konstruktorparameter. Beitragsviews erhalten `blogPost`; dessen
+`bodyHtml` stammt aus dem sicheren Rich-Text-Renderer, übrige Texte werden escaped.
 
 ## Tests
 
@@ -97,4 +112,6 @@ Sprachpräfix. Historische Slug-Weiterleitungen sind noch nicht implementiert.
 Query-Parameter, reservierte Pfade und Unterverzeichnisse mit isoliertem SQLite.
 `composer test:website-routing` und `node --test tests/website-routing.mjs`
 prüfen PHP-/JavaScript-Parität; Auth-Navigation wird mit
-`node --test tests/Feature/Auth/navigation.mjs` geprüft. Keine Migration nötig.
+`node --test tests/Feature/Auth/navigation.mjs` geprüft. Beitrags-URLs benötigen
+Migration `Version20261021090000`; `composer test:blog-urls` prüft deren Zusammenspiel
+mit Titeln, Sprachen, Unterverzeichnis-Installation und URL-Historie.

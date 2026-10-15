@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Blog\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Blog\Model\{BlogDefinition, BlogPost};
+use Vizyon\Feature\Blog\Model\{BlogDefinition, BlogPost, PostSlug};
 use Vizyon\Feature\Content\Model\SectionDefaults;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Media\Model\Media;
@@ -32,7 +32,17 @@ final class PublishedBlog
         foreach ($ids ? $this->manager->getRepository(Media::class)->findBy(['id' => array_values($ids)]) : [] as $item) {
             if ($item->ready()) $media[] = $item->toArray();
         }
-        return ['id' => $row['id'], ...$document, 'publishedAt' => $row['publishedAt']->format(DATE_ATOM),
+        return ['id' => $row['id'], ...$document, 'slug' => $row['publishedSlug'], 'publishedAt' => $row['publishedAt']->format(DATE_ATOM),
             'bodyHtml' => RichTextRenderer::render($document['bodyDelta'], $document['body']), 'media' => $media];
+    }
+    /** Public detail reads reject drafts, removed topics, foreign locales and unsafe segments. */
+    public function post(string $pageKey, string $locale, string $slug): ?array
+    {
+        if (!PostSlug::valid($slug)) return null;
+        $page = $this->catalog->read()['pages'][$pageKey] ?? null;
+        $blog = $page === null ? null : BlogDefinition::forPage($pageKey, $page);
+        if ($blog === null) return null;
+        $row = $this->manager->getRepository(BlogPost::class)->publishedPost($pageKey, $blog['topic'], $locale, $slug);
+        return $row === null ? null : $this->document($row);
     }
 }

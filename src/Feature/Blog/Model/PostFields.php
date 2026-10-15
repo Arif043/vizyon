@@ -22,6 +22,7 @@ final class PostFields
     /** Generates a list label, not another mandatory post field. */
     public static function label(array $definitions, array $values, string $body): string
     {
+        if (($definitions['title']['type'] ?? '') === 'text' && trim($values['title'] ?? '') !== '') return self::short($values['title']);
         foreach ($definitions as $key => $definition) {
             if ($definition['type'] === 'text' && trim($values[$key] ?? '') !== '') return self::short($values[$key]);
         }

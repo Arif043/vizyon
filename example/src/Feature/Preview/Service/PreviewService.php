@@ -18,9 +18,10 @@ final class PreviewService
         private ElementView $elements, private array $settings, private PublishedBlog $published) {}
 
     /** Reads one locale's saved values without creating or changing any content. */
-    public function page(string $key, string $locale): array
+    public function page(string $key, string $locale, ?array $post = null): array
     {
         $pages = $this->catalog->read()['pages'];
+        if ($post !== null) return $this->post($pages, $key, $post);
         $draft = $this->manager->getRepository(PageDraft::class)->find(PageDraft::identity($key, $locale));
         $media = [];
         foreach ($draft?->media() ?? [] as $item) $media[$item->id()] = $item->toArray($this->settings['base_path']);
@@ -34,9 +35,18 @@ final class PreviewService
         return ['title' => $draft?->values()['title'] ?? '', 'seo' => $draft?->values()['seo'] ?? [],
             'blog' => $blog, 'posts' => array_map(function (array $post) use ($blog): array {
                 $media = []; foreach ($post['media'] as $item) $media[$item['id']] = $item;
-                return ['fields' => $this->elements->build($blog['elements'], $post['elements'], $media),
+                return ['title' => $post['title'], 'slug' => $post['slug'], 'fields' => $this->elements->build($blog['elements'], $post['elements'], $media),
                     'bodyHtml' => $post['bodyHtml']];
             }, $posts),
             'pageLabel' => $pages[$key]['label'], 'navigation' => $pages, 'sections' => $sections];
+    }
+    private function post(array $pages, string $key, array $post): array
+    {
+        $blog = BlogDefinition::forPage($key, $pages[$key]);
+        $definitions = $blog['elements'];
+        if (($definitions['title']['type'] ?? '') === 'text') unset($definitions['title']);
+        $media = []; foreach ($post['media'] as $item) $media[$item['id']] = $item;
+        return ['pageLabel' => $pages[$key]['label'], 'navigation' => $pages, 'sections' => [], 'posts' => [], 'blog' => null,
+            'postFields' => $this->elements->build($definitions, $post['elements'], $media)];
     }
 }
