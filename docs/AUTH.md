@@ -18,6 +18,10 @@ erfordert weiterhin nur E-Mail und Passwort. Passwort-Reset ist noch nicht imple
 
 ## Benutzergruppen
 
+Fremdsysteme können dieselben Gruppenrechte über [API-TOKENS.md](API-TOKENS.md)
+verwenden. Bearer-Tokens sind unabhängig von Cookie-Sessions und werden von
+Administratoren pro Benutzer erstellt und widerrufen.
+
 Jeder Benutzer gehört genau einer festen Gruppe an:
 
 - **Administrator** (`administrator`): voller Zugriff auf alle CMS-Funktionen.

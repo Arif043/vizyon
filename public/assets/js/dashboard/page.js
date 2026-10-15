@@ -3,6 +3,7 @@ import { areaFromHash as requestedArea, renderArea, applyAccess } from './areas.
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js';
 import { UserCreation } from './user-creation.js';
+import { ApiTokens } from './api-tokens.js';
 import { GeneralSettings } from './general.js';
 import { SeoSettings } from './seo.js';
 import { SocialProfiles } from './social-profiles.js';
@@ -21,6 +22,7 @@ export function startDashboard(root) {
     const controller = new AbortController();
     const users = new UserManagement(get('user-management'), api, load);
     const userCreation = new UserCreation(root, api, load);
+    const apiTokens = new ApiTokens(root, api);
     const general = new GeneralSettings(get('general-settings'), api);
     const seo = new SeoSettings(get('general-settings'), api);
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
@@ -38,6 +40,7 @@ export function startDashboard(root) {
     function guest() {
         applyAccess(root, null);
         userCreation.setAccess(false);
+        apiTokens.setAccess(false);
         state('dashboard-guest');
         contentLanguage.reset();
         content.reset();
@@ -86,6 +89,7 @@ export function startDashboard(root) {
         get('user-count').textContent = `${data.userCount} Benutzer`;
         get('add-user').hidden = !data.user.admin;
         userCreation.setAccess(data.user.admin);
+        apiTokens.setAccess(data.user.admin);
         get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;
         state('dashboard-content');
@@ -162,7 +166,7 @@ export function startDashboard(root) {
     window.addEventListener('beforeunload', event => { if (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { controller.abort(); userCreation.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
+    root.addEventListener('pageleave', () => { controller.abort(); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash));

@@ -31,6 +31,10 @@
 .user-row select, .user-row input { width: 100%; font: inherit; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); }
 .user-row select { min-height: max(var(--touch-target), calc(1em * var(--line-height-body) + var(--space-3) * 2 + var(--border-width) * 2)); }
 .user-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.api-token-fields { display: grid; gap: var(--space-4); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.api-token-list { list-style: none; margin: var(--space-4) var(--space-0); padding: var(--space-0); }
+.api-token-list li { display: grid; justify-items: start; gap: var(--space-2); padding-block: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); overflow-wrap: anywhere; }
+#api-tokens-content { display: grid; gap: var(--space-4); }
 .user-actions .button { flex: 1; padding-inline: var(--space-4); }
 .button-delete { color: var(--color-text-muted); background: var(--color-surface); border-color: var(--color-control-border); }
 .button-delete:hover, .button-delete:active { color: var(--color-error); border-color: var(--color-error); background: var(--color-error-surface); }

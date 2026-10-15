@@ -18,6 +18,7 @@ use Vizyon\Feature\Auth\Service\LoginRateLimiter;
 use Vizyon\Feature\Auth\Service\NativeSession;
 use Vizyon\Feature\Auth\Service\PasswordHasher;
 use Vizyon\Feature\Auth\Service\SessionStore;
+use Vizyon\Feature\Auth\Service\RequestIdentity;
 use Vizyon\Shared\Http\JsonResponder;
 use Vizyon\Shared\View\PhpRenderer;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,21 +28,22 @@ return static function (Container $container): void {
     $container->addShared(AuthPageController::class)->addArguments([PhpRenderer::class, 'settings']);
     $container->addShared(UserRepository::class, fn () => $container->get(EntityManagerInterface::class)->getRepository(User::class));
     $container->addShared(PasswordHasher::class);
+    $container->addShared(RequestIdentity::class);
     $container->addShared(SessionStore::class, NativeSession::class)->addArgument('settings');
     $container->addShared(LoginRateLimiter::class, fn () => new LoginRateLimiter($container->get('settings')['auth_limits_directory']));
     $container->addShared(AccountService::class)->addArguments([
         EntityManagerInterface::class, UserRepository::class, PasswordHasher::class,
     ]);
     $container->addShared(AuthService::class)->addArguments([
-        UserRepository::class, PasswordHasher::class, SessionStore::class, EntityManagerInterface::class,
+        UserRepository::class, PasswordHasher::class, SessionStore::class, EntityManagerInterface::class, RequestIdentity::class,
     ]);
     $container->addShared(AuthController::class)->addArguments([AuthService::class, AccountService::class, JsonResponder::class]);
     $container->addShared(UserManagementService::class)->addArguments([EntityManagerInterface::class, UserRepository::class]);
     $container->addShared(UserController::class)->addArguments([
         AccountService::class, AuthService::class, JsonResponder::class, UserManagementService::class,
     ]);
-    $container->addShared(SessionMiddleware::class)->addArgument(SessionStore::class);
-    $container->addShared(CsrfMiddleware::class)->addArgument(AuthService::class);
+    $container->addShared(SessionMiddleware::class)->addArguments([SessionStore::class, RequestIdentity::class]);
+    $container->addShared(CsrfMiddleware::class)->addArguments([AuthService::class, RequestIdentity::class]);
     $container->addShared(RequireAdminMiddleware::class)->addArgument(AuthService::class);
     $container->addShared(RateLimitMiddleware::class)->addArgument(LoginRateLimiter::class);
 };

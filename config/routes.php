@@ -7,6 +7,7 @@ use Slim\App;
 return static function (App $app): void {
     (require dirname(__DIR__) . '/src/Feature/System/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Auth/routes.php')($app);
+    (require dirname(__DIR__) . '/src/Feature/ApiAccess/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Dashboard/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Media/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/General/routes.php')($app);

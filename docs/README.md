@@ -20,6 +20,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |
+| [API-TOKENS.md](API-TOKENS.md) | Benutzergebundene API-Tokens, gleiche Gruppenrechte und Verwaltungsendpunkte |
 | [GENERAL-MEDIA.md](GENERAL-MEDIA.md) | Standardtitel, Favicon und transparente Bild-/Video-Verarbeitung |
 | [IMAGE-EDITOR.md](IMAGE-EDITOR.md) | Lokale Jimp-Bildbearbeitung vor dem gemeinsamen Formular-Upload |
 | [GENERAL-SEO.md](GENERAL-SEO.md) | Fester allgemeiner SEO-Dialog, Speicherung und API |

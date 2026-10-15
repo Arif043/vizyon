@@ -19,6 +19,7 @@ final class AuthService
         private PasswordHasher $passwords,
         private SessionStore $session,
         private EntityManagerInterface $manager,
+        private ?RequestIdentity $identity = null,
     ) {
     }
 
@@ -45,6 +46,7 @@ final class AuthService
     /** Re-checks the identity and permissions from the database on every request. */
     public function currentUser(): ?User
     {
+        if ($this->identity?->bearer()) return $this->identity->user();
         $id = $this->session->get('user_id');
         if (is_int($id) && (int) $this->session->get('last_activity') < time() - 1800) {
             $this->session->clear();

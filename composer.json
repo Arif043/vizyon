@@ -51,6 +51,8 @@
         "test:groups": "php tests/groups.php",
         "test:users": "php tests/users.php",
         "test:permissions": "php tests/permissions.php",
+        "test:api-tokens": "php tests/api-tokens.php",
+        "test:api-token-migration": "php tests/api-token-migration.php",
         "test:general-media": "php tests/general-media.php",
         "test:general-content": "php tests/general-content.php",
         "test:general-content-migration": "php tests/general-content-migration.php",

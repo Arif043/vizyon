@@ -41,6 +41,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
             <noscript><p class="cms-notice cms-error">Bitte aktiviere JavaScript, um das CMS zu verwenden.</p><a class="button button-secondary" href="<?= $escape($adminPath) ?>/login">Zur Anmeldung</a></noscript>
         </main>
     <?php require __DIR__ . '/image-editor.php'; ?>
+    <?php require __DIR__ . '/api-tokens.php'; ?>
 </div>
 </body>
 </html>

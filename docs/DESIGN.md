@@ -356,6 +356,16 @@ untereinander. Speichern und Löschen bleiben in einer gemeinsamen Aktionsgruppe
 Löschen ist eine zurückhaltende sekundäre Aktion mit ausdrücklicher Bestätigung,
 keine konkurrierende Primäraktion. Alle Felder behalten sichtbare Labels.
 
+„API-Zugänge“ an jeder Benutzerzeile öffnet für Administratoren einen nativen
+Dialog mit Benutzer/Gruppe, Name und UTC-Ablaufdatum. Es gibt keine zusätzliche
+Rechteauswahl: Die aktuelle Benutzergruppe bestimmt alle API-Rechte. Die Liste
+zeigt Status, Ablauf, letzte Verwendung und einen bestätigungspflichtigen Widerruf.
+Laden, Fehler mit Listenaktualisierung, Leerzustand und Erfolg sind eigene DOM-
+Bereiche. Nach Erstellung erscheint der Token einmalig in einem beschrifteten,
+schreibgeschützten Textfeld; Schließen, Abmeldung und Seitenwechsel entfernen ihn.
+Während Schreibvorgängen sind Schließen und doppelte Aktionen gesperrt. Unsichere
+Erstellungsfehler bieten Listenaktualisierung statt automatischer Wiederholung.
+
 Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 
 | Zustand | Darstellung und Verhalten |
