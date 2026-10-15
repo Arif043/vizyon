@@ -5,7 +5,7 @@
         <div><h2 id="image-editor-title">Bild bearbeiten</h2><p id="image-editor-help" class="general-hint">Änderungen bleiben lokal</p></div>
         <button id="image-editor-apply" class="button button-primary" type="button" disabled>Fertig</button>
     </header>
-    <p id="image-editor-loading" class="image-editor-progress" role="status" hidden>Vorschau wird aktualisiert …</p>
+    <p id="image-editor-loading" class="sr-only" role="status" hidden>Vorschau wird aktualisiert …</p>
     <div id="image-editor-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
         <p id="image-editor-error-message"></p><button id="image-editor-retry" class="button button-secondary" type="button">Erneut versuchen</button>
     </div>

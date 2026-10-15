@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ImageEditor } from '../public/assets/js/images/editor.js';
+import { readFile } from 'node:fs/promises';
+
+test('preview loading announcement is screen-reader-only and never adds a visible label', async () => {
+    const template = await readFile(new URL('../templates/dashboard/image-editor.php', import.meta.url), 'utf8');
+    assert.match(template, /<p id="image-editor-loading" class="sr-only" role="status" hidden>/);
+});
 
 function fixture() {
     const events = {}; const nodes = {};
