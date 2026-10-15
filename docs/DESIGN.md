@@ -247,13 +247,17 @@ Metadaten oder Werkzeuge überdecken, auch nicht bei Hochformat und Panorama.
 Zurücksetzen und Vergleich sind benannte, fokussierbare Symbolbuttons in einer
 separaten Bild-Toolbar. Die drei Werkzeugtabs sind kompakt zentriert;
 kein flächiger Aktivzustand über ein Drittel der gesamten Desktopbreite.
-Achtzehn Filteransichten inklusive Original zeigen echte Miniaturen in einer
-horizontal wischbaren Leiste, mit aktivem Namen und begrenztem Stärkeregler.
-Sechs Instagram-inspirierte Looks stehen direkt nach Original; ein kurzer Hinweis
-kennzeichnet sie als eigene Nachbildungen, nicht als Originalfilter.
+Achtzehn Filteransichten inklusive Original zeigen echte Miniaturen in einem
+responsiven Raster: regulär drei Spalten mobil, vier auf mittleren und sechs auf
+breiten Werkzeugflächen. Bei großer Schrift oder schmalem Querformat reduziert
+sich die Spaltenzahl. Nur die Auswahl scrollt vertikal; Filtername und Stärkeregler
+bleiben außerhalb der Scrollfläche. Keine horizontale Filterleiste.
+Sechs Instagram-inspirierte Looks stehen direkt nach Original; die zugeordnete
+Beschreibung kennzeichnet sie als eigene Nachbildungen, nicht als Originalfilter.
 Helligkeit, Kontrast, Sättigung, Wärme, Farbton, Schärfe, Weichzeichnen und Vignette
 besitzen jeweils einen nativen Regler mit Wert; eine kompakte Auswahl wechselt
-die sichtbare Korrektur.
+die sichtbare Korrektur. Die Korrektur-Buttons umbrechen in mehrere Zeilen;
+bei Platzmangel scrollt diese Auswahl vertikal, getrennt vom sichtbaren Regler.
 Regler bleiben während der Vorschau bedienbar; der jüngste Wert gewinnt.
 Der Effektvergleich ist ein beschrifteter Toggle; währenddessen keine Bildübernahme.
 Zuschnitt per Ziehen/Tippen zeigt Raster und abgedunkelten Außenbereich direkt

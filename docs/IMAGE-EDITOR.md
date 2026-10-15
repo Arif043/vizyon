@@ -9,9 +9,12 @@ Allgemein, Abschnitten und Blog-Feldern.
 
 Der Dialog folgt einer mobilen Foto-App: Abbrechen und „Fertig“ in der oberen
 AppBar, große Bildfläche und eine Werkzeugleiste unten mit **Filter**,
-**Anpassen** und **Format**. Filter werden in einer horizontal wischbaren
-Vorschauleiste gewählt. Bildkorrekturen zeigen jeweils einen Regler; die acht
-Korrekturarten werden per beschrifteter Auswahl umgeschaltet.
+**Anpassen** und **Format**. Filter werden in einem vertikal scrollbaren
+Vorschauraster gewählt: drei Spalten mobil, bis zu sechs am Desktop; bei großer
+Schrift oder sehr schmalen Werkzeugflächen weniger. Bildvorschau, Filtername und
+Stärkeregler bleiben beim Scrollen der Filterauswahl an ihrer Stelle.
+Bildkorrekturen zeigen jeweils einen Regler; die acht Korrekturarten werden per
+mehrzeiliger, bei Bedarf vertikal scrollbarer Button-Auswahl umgeschaltet.
 Mobil ist der Editor vollflächig, am Desktop eine zentrierte Arbeitsfläche.
 Das Bild wird in eine begrenzte dunkle Vorschau eingepasst; Toolbar und das
 weiße Werkzeugdock liegen getrennt darunter, niemals über einem übergroßen Bild.

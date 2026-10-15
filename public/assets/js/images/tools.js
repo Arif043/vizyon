@@ -17,7 +17,7 @@ export class ImageTools {
     reset() {
         clearTimeout(this.timer); this.timer = null; this.pending = null; this.look = defaultLook(); this.comparing = false;
         this.render(); this.tab('filters'); this.adjust('brightness');
-        for (const region of this.editor.root.querySelectorAll('.image-editor-workspace, .image-editor-panel, .image-editor-presets')) region.scrollTop = region.scrollLeft = 0;
+        for (const region of this.editor.root.querySelectorAll('.image-editor-workspace, .image-editor-panel, .image-editor-presets, .image-editor-adjust-choice')) region.scrollTop = region.scrollLeft = 0;
         for (const details of this.editor.root.querySelectorAll('details')) details.open = false;
     }
     adjust(key) {

@@ -54,6 +54,7 @@ async function run() {
         report('✓ Sechs Instagram-inspirierte Looks: echte Miniaturen, identische Vorschau-/Exportpixel');
         const result = editImage(file); await loaded();
         check(get('image-editor-error').hidden, get('image-editor-error-message').textContent);
+        await gridChecks(); report('✓ Filterraster und mehrzeilige Korrekturen: kein horizontaler Überlauf, feste Vorschau/Regler, Tastaturfokus');
         await filterChecks();
         await resize(9000, 1); check(!get('image-editor-error').hidden && !get('image-editor-apply').disabled, 'Recoverable edit error');
         await resize(4, 2); check(get('image-editor-error').hidden, 'Error cleared'); await apply(); await size(await result, 4, 2);
@@ -135,6 +136,24 @@ async function filterChecks() {
     check(get('image-editor-width').value === get('image-editor-height').value, 'Square crop applied to actual pixels');
     get('image-editor-reset').click(); await until(() => !get('image-editor-apply').disabled);
     check(get('image-editor-width').value === '8' && get('image-editor-brightness').value === '0', 'Complete reset includes geometry/effects');
+}
+async function gridChecks() {
+    const grid = document.querySelector('.image-editor-presets'); const buttons = [...grid.querySelectorAll('button')];
+    const range = get('image-editor-intensity').getBoundingClientRect(); const preview = get('image-editor-preview').getBoundingClientRect();
+    check(grid.scrollWidth <= grid.clientWidth, 'Filter grid has horizontal overflow');
+    check(new Set(buttons.map(button => button.offsetTop)).size > 1, 'Filters must wrap into rows');
+    check(buttons.every(button => button.querySelector('span').getBoundingClientRect().bottom <= button.getBoundingClientRect().bottom), 'Filter labels escape their grid row');
+    buttons.at(-1).focus(); await new Promise(requestAnimationFrame);
+    const last = buttons.at(-1).getBoundingClientRect(); const frame = grid.getBoundingClientRect();
+    check(last.top >= frame.top && last.bottom <= frame.bottom, 'Keyboard focus must be fully visible inside the grid');
+    check(get('image-editor-intensity').getBoundingClientRect().top === range.top && get('image-editor-preview').getBoundingClientRect().top === preview.top, 'Scrolling filters moved preview or intensity');
+    check(frame.bottom <= range.top, 'Filter grid overlaps intensity');
+    get('image-editor-tab-adjust').click(); const choice = document.querySelector('.image-editor-adjust-choice');
+    check(choice.scrollWidth <= choice.clientWidth, 'Correction choices have horizontal overflow');
+    const corrections = [...choice.querySelectorAll('button')]; corrections.at(-1).focus(); await new Promise(requestAnimationFrame);
+    const selected = corrections.at(-1).getBoundingClientRect(); const bounds = choice.getBoundingClientRect();
+    check(selected.top >= bounds.top && selected.bottom <= bounds.bottom, 'Correction keyboard focus must remain visible');
+    get('image-editor-tab-filters').click(); buttons[0].focus();
 }
 async function socialExportChecks(file) {
     const client = new ImageWorker(); const canvas = document.createElement('canvas'); canvas.width = 8; canvas.height = 4;
