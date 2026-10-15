@@ -1,10 +1,12 @@
 import { BlogRichText } from './blog-richtext.js';
 import { ElementForm } from './element-form.js';
+import { CommentModeration } from './comment-moderation.js';
 
 /** Uses the shared AJAX navigation, status region and unsaved-change protection. */
 export class BlogEditor {
     constructor(browser) {
         this.browser = browser; this.offset = 0;
+        this.comments = new CommentModeration(this);
         this.richText = new BlogRichText(browser, () => { browser.dirty = true; browser.get('success').hidden = true; });
         this.elements = new ElementForm(browser.root, () => { browser.dirty = true; browser.get('success').hidden = true; }, 'content-blog-element');
         this.elements.basePath = browser.api.basePath;
@@ -29,6 +31,7 @@ export class BlogEditor {
             : await this.browser.api.request(this.path(page, id ? '/' + id : '') + (!id ? '&offset=' + this.offset : ''));
         if (!current()) return;
         this.page = page; this.post = data.post || null;
+        this.comments.open(page, this.post);
         this.browser.get('blog').hidden = false;
         this.get('heading').textContent = id ? id === 'new' ? 'Neuer Beitrag' : 'Beitrag bearbeiten' : page.blog.label;
         this.get('context').textContent = `${page.label} · Thema: ${page.blog.topic} · Inhaltssprache: ${page.locale}`;
@@ -67,6 +70,7 @@ export class BlogEditor {
         this.get('unpublish').hidden = !this.page?.canEdit || this.post?.status !== 'published'; this.get('unpublish').disabled = busy;
         this.richText.access(!busy && !!this.page?.canEdit);
         this.elements.access(busy);
+        this.comments.access();
     }
     status() {
         this.get('publication-status').textContent = this.post?.status === 'published'
@@ -141,6 +145,7 @@ export class BlogEditor {
                 browser.get('success').hidden = false;
                 browser.get('success').textContent = 'Entwurf gespeichert. Die veröffentlichte Fassung wurde nicht verändert.';
                 this.status();
+                this.comments.open(this.page, this.post);
             }
         } catch (error) {
             if (generation === browser.generation) {

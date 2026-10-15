@@ -48,6 +48,8 @@ final class BlogPost
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\InverseJoinColumn(name: 'media_id', referencedColumnName: 'id')]
     private Collection $media;
+    #[ORM\OneToMany(targetEntity: BlogComment::class, mappedBy: 'post', cascade: ['remove'], fetch: 'EXTRA_LAZY')]
+    private Collection $comments;
     #[ORM\Column(type: 'datetime_immutable')]
     private DateTimeImmutable $createdAt;
     #[ORM\Column(type: 'datetime_immutable')]
@@ -60,6 +62,7 @@ final class BlogPost
     {
         $this->id = bin2hex(random_bytes(16));
         $this->media = new ArrayCollection();
+        $this->comments = new ArrayCollection();
         $this->pageKey = $pageKey; $this->topic = $topic; $this->locale = $locale;
         $this->createdAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
@@ -71,6 +74,12 @@ final class BlogPost
     }
     /** Exposes the concurrency token. */
     public function version(): int { return $this->version; }
+    /** Maintains the inverse side so deleting a post also removes managed comments. */
+    public function addComment(BlogComment $comment): void { if (!$this->comments->contains($comment)) $this->comments->add($comment); }
+    /** Detaches a deleted child from the inverse collection before later flushes. */
+    public function removeComment(BlogComment $comment): void { $this->comments->removeElement($comment); }
+    /** Counts retained comments without loading their text into the editor response. */
+    public function commentCount(): int { return $this->comments->count(); }
     /** Stores configured values and synchronizes reference-safe media ownership. */
     public function content(string $label, string $body, ?array $delta, array $elements, array $media): void
     {

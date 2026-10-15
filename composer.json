@@ -36,6 +36,8 @@
         "test:blog-elements": "php tests/blog-elements.php",
         "test:blog-publication": "php tests/blog-publication.php",
         "test:blog-urls": "php tests/blog-urls.php",
+        "test:blog-comments": "php tests/blog-comments.php",
+        "test:blog-comment-migration": "php tests/blog-comment-migration.php",
         "test:element-definitions": "php tests/element-definitions.php",
         "test:sections": "php tests/sections.php",
         "test:section-migration": "php tests/section-migration.php",

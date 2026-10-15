@@ -9,6 +9,9 @@ use Vizyon\Feature\Blog\Controller\BlogController;
 use Vizyon\Feature\Blog\Service\BlogService;
 use Vizyon\Feature\Blog\Service\PublishedBlog;
 use Vizyon\Feature\Blog\Service\BlogPaths;
+use Vizyon\Feature\Blog\Service\{CommentService, CommentScope, CommentRateLimiter};
+use Vizyon\Feature\Blog\Controller\CommentController;
+use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Content\Service\ContentService;
 use Vizyon\Feature\Content\Service\SectionMedia;
@@ -16,6 +19,10 @@ use Vizyon\Feature\Media\Service\MediaCleanup;
 use Vizyon\Shared\Http\JsonResponder;
 
 return static function (Container $container): void {
+    $container->addShared(CommentRateLimiter::class, fn () => new CommentRateLimiter($container->get('settings')['comment_limits_directory']));
+    $container->addShared(CommentScope::class)->addArguments([EntityManagerInterface::class, ContentCatalog::class, GeneralService::class]);
+    $container->addShared(CommentService::class)->addArguments([EntityManagerInterface::class, CommentScope::class, CommentRateLimiter::class]);
+    $container->addShared(CommentController::class)->addArguments([AuthService::class, CommentService::class, JsonResponder::class]);
     $container->addShared(PublishedBlog::class)->addArguments([EntityManagerInterface::class, ContentCatalog::class]);
     $container->addShared(BlogPaths::class)->addArguments([EntityManagerInterface::class, ContentCatalog::class, 'website.pages']);
     $container->addShared(BlogService::class)->addArguments([EntityManagerInterface::class, ContentService::class, SectionMedia::class, MediaCleanup::class, BlogPaths::class]);

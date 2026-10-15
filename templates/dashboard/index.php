@@ -13,6 +13,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'statistics' => 'Stat
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/dashboard.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/vendor/quill/quill.core.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/blog-editor.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/comments.css">
     <script type="module" src="<?= $escape($assetsPath) ?>/js/dashboard/bootstrap.js"></script>
 </head>
 <body>

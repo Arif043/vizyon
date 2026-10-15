@@ -9,6 +9,7 @@ use Vizyon\Feature\Blog\Controller\BlogController;
 use Vizyon\Shared\Http\ApiExceptionMiddleware;
 
 return static function (App $app): void {
+    (require __DIR__ . '/comments.routes.php')($app);
     $app->group('/api/v1/admin/content/{key:[a-z][a-z0-9_]{0,79}}/blog', function (RouteCollectorProxy $routes): void {
         $routes->get('', [BlogController::class, 'overview']);
         $routes->get('/{id:[a-f0-9]{32}}', [BlogController::class, 'detail']);

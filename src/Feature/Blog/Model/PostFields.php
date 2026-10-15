@@ -33,7 +33,7 @@ final class PostFields
     public static function view(BlogPost $post, array $definitions): array
     {
         $data = $post->toArray(); unset($data['excerpt']);
-        return [...$data, 'elements' => self::values($post, $definitions, $data['id']),
+        return [...$data, 'commentCount' => $post->commentCount(), 'elements' => self::values($post, $definitions, $data['id']),
             'media' => array_map(static fn ($media): array => $media->toArray(), $post->media())];
     }
 }

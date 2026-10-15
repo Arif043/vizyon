@@ -162,7 +162,7 @@ die JSON-Metadaten samt Editorinhalt und Elementwerten. Datei-Platzhalter nutzen
 die Config solche Felder definiert. Antworten enthalten `post.elements` und
 eine stets listenförmige `post.media`-Liste.
 
-Die Migrationen bis `Version20261021090000` zuerst mit exportierter
+Die Migrationen bis `Version20261022090000` zuerst mit exportierter
 `DATABASE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach
 `composer assets` im Website-Projekt ausführen. Die neue nullable JSON-Spalte
 verändert keine bestehenden Texte. Die zusätzliche nullable `elements`-JSON-Spalte
@@ -175,6 +175,8 @@ Publikationsdaten und einen Scope-/Datumsindex. Vorhandene Beiträge bleiben Ent
 Migration `20261021090000` ergänzt Slugs und `cms_blog_post_paths`, einschließlich
 einer wiederanlaufbaren Übernahme bereits veröffentlichter Titel. Entwurfsfassungen
 werden dadurch weder verändert noch veröffentlicht.
+Migration `20261022090000` ergänzt die optionalen moderierten Kommentare;
+weitere Installationstests und API-Details stehen in [COMMENTS.md](COMMENTS.md).
 
 Ein zusätzlicher Browser-Test verwendet eine isolierte Chrome-Instanz mit
 Remote-Debugging (nicht das persönliche Browserprofil):
@@ -188,5 +190,6 @@ CSS-Pixeln. Dieser Test liest nur; er legt keine Inhalte oder Benutzer an.
 
 Die Beispielwebsite zeigt im Blog nur veröffentlichte Fassungen. Ihre
 Seitenabschnitte bleiben lokale Entwurfsvorschauen; Loopback-Sperre, `no-store`
-und `noindex` bleiben deshalb bestehen. Kommentarverwaltung ist noch nicht implementiert. `commentsEnabled` schaltet
-noch keine Kommentare frei.
+und `noindex` bleiben deshalb bestehen. Mit `commentsEnabled: true` können Besucher
+Kommentare einreichen; Administratoren, Redakteure und Moderatoren geben sie im
+CMS frei. Standardmäßig ist die Funktion aus. Siehe [COMMENTS.md](COMMENTS.md).

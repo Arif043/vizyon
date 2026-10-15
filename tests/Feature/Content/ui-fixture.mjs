@@ -4,8 +4,8 @@ import { FakeQuill } from './FakeQuill.mjs';
 const base = new URL('../../../public/assets/js/dashboard/', import.meta.url);
 const encode = text => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
 async function inline(file) {
-    let source = await readFile(new URL(file, base), 'utf8');
-    for (const match of [...source.matchAll(/from '\.\/([^']+)'/g)]) source = source.replace(`'./${match[1]}'`, JSON.stringify(await inline(match[1])));
+    const url = new URL(file, base); let source = await readFile(url, 'utf8');
+    for (const match of [...source.matchAll(/from '(\.{1,2}\/[^']+)'/g)]) source = source.replace(`'${match[1]}'`, JSON.stringify(await inline(new URL(match[1], url))));
     return encode(source);
 }
 export const { ContentBrowser, contentKey, contentRoute } = await import(await inline('content.js'));

@@ -1,0 +1,93 @@
+# Optionale Blog-Kommentare
+
+## Aktivieren
+
+Jedes Blog-Thema entscheidet unabhängig über Kommentare:
+
+```json
+"blog": {
+    "topic": "gartenjournal",
+    "commentsEnabled": true
+}
+```
+
+Ohne Flag oder mit `false` bleibt die Funktion deaktiviert. Das wirkt sofort,
+ohne erneute Veröffentlichung der Beiträge. Deaktivieren entfernt weder
+gespeicherte Kommentare noch deren Moderationsstatus. Auf der Website werden
+dann weder Kommentare noch Formular angezeigt, auch direkte Schreibanfragen
+werden abgewiesen. Im CMS bleiben vorhandene Kommentare verwaltbar.
+
+## Schreiben und Freigeben
+
+Besucher können veröffentlichte Beiträge ohne CMS-Konto kommentieren. Erfasst
+werden ein frei gewählter Anzeigename (2–100 Zeichen) und Klartext (1–5.000 Zeichen).
+Namen sind nicht verifiziert. Keine E-Mail-Adresse, kein HTML und keine Anhänge.
+Neue Kommentare haben immer den Status `pending`; erst die redaktionelle
+Freigabe macht sie sichtbar. Erfolgreiches Senden bestätigt nur die Einreichung,
+nicht die Veröffentlichung.
+
+Unter dem Beitragseditor stehen Kommentare mit Statusfilter und Pagination.
+Administratoren, Redakteure und Moderatoren können freigeben, ausblenden und nach
+Bestätigung löschen. Moderatoren erhalten dadurch keine Schreibrechte für den
+Beitrag selbst. Die Aktionen erfolgen per Fetch, ohne Seitenreload und ohne
+ungespeicherte Editorinhalte zu verwerfen. Fehler erhalten Eingaben; Konflikte
+fordern ein Neuladen der Kommentarliste statt automatischem Überschreiben.
+
+Kommentare gehören dauerhaft zur Beitrags-ID, nicht zum Slug: Titeländerungen
+oder erneutes Veröffentlichen erzeugen keine neuen Diskussionen. Seiten-Key,
+Thema und Inhaltssprache bleiben isoliert. Zurückziehen eines Beitrags sperrt
+auch dessen öffentliche Kommentare. Löschen entfernt die zugehörigen Kommentare.
+
+## Frontend-Integration
+
+`PublishedBlog::post()` liefert `commentsEnabled`. Nur wenn es `true` ist,
+das Core-Partial `templates/website/comments.php`, `css/comments.css` und
+`js/comments/public.js` einbinden. Das Partial erwartet `$basePath`, `$pageKey`,
+`$locale`, `$blogPost` und `$escape`. Beim Composer-Paket liegen die Assets
+normalerweise unter `/assets/vizyon`; im Core-Checkout unter `/assets`.
+Das Modul initialisiert `[data-public-comments]` automatisch.
+Die Beispielwebsite enthält diese bedingte Anbindung bereits.
+
+Öffentliche API unter `/api/v1/content/{key}/blog/{postId}/comments?locale=de-DE`:
+
+- `GET`: aktivierter Zustand, ausschließlich freigegebene Kommentare, `total`,
+  `offset`, `limit` (50) und ein sitzungsgebundenes `csrfToken`; immer `no-store`.
+- `POST`: JSON mit `authorName`, `body`, zufälligem 32-stelligem Hex-`requestId`
+  sowie `X-CSRF-Token` und demselben Sitzungscookie. Antwort: `submitted: true`.
+
+Bei Netzwerkfehlern dieselbe Anfragekennung wiederverwenden: Erfolgreiche
+Einreichungen werden dadurch nicht doppelt gespeichert. Eine bewusste neue
+Einreichung erhält eine neue Kennung. Öffentliche Antworten enthalten weder
+unfreigegebene Texte noch administrative Versionen oder Anfragekennungen.
+
+## Schutz und Verwaltung
+
+Ein eigener atomarer IP-basierter Grenzwert erlaubt zehn neue Kommentare pro
+Minute, unabhängig von Login-Versuchen. Die privaten Zähler liegen unter
+`var/comment-limits`, optional über `COMMENT_LIMITS_DIRECTORY` konfigurierbar.
+Die Kommentartabelle speichert keine IP-Adressen; Zählerdateinamen sind gehasht.
+Nur `REMOTE_ADDR` wird ausgewertet, keine unkontrollierten Forwarding-Header.
+Hinter einem Reverse-Proxy muss die vertrauenswürdige Clientadresse bereits auf
+Webserver-Ebene korrekt bereitgestellt werden. Produktionscookies benötigen HTTPS.
+
+Moderation verwendet `/api/v1/admin/content/{key}/blog/{postId}/comments`:
+`GET` unterstützt `offset` und optional `status=pending|approved|hidden`.
+`POST /{commentId}/approve|hide|delete` verlangt CMS-Sitzung, CSRF-Token sowie
+`version` des Kommentars und den geladenen `schemaHash`. Kommentare ändern nicht
+den Versionsstand des Beitragsentwurfs.
+
+## Installation und Tests
+
+Migration `Version20261022090000` ergänzt `cms_blog_comments`, einen anfänglichen
+Versionsstandardwert, einen Sichtbarkeitsindex, eindeutige Anfragekennungen und
+eine kaskadierende Beitragsreferenz. Vorhandene Inhalte werden nicht verändert.
+
+Tests: `composer test:blog-comments`, `composer test:blog-comment-migration` und
+`node --test tests/comments-ui.mjs`. Sie verwenden temporäre Daten und testen
+insbesondere Freigaben, optionale Nutzung, Rollen, CSRF, Rate-Limits,
+wiederholte Anfragen, Feldfehler und Löschung.
+
+Optionaler echter Browsertest mit isoliertem Chrome-Profil:
+`BROWSER_CDP_URL=http://127.0.0.1:<debug-port> BLOG_TEST_PATH=/de/journal/mein-titel node tests/browser/comments.mjs`.
+Er prüft die realen Eingabemasken und Moderationsbuttons, verwendet für
+Schreibaktionen aber eine Mock-API und hinterlässt keine Kommentare in der Website.

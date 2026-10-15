@@ -10,6 +10,10 @@
     <?php endif; ?>
     <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/vizyon/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/website.css">
+    <?php if ($blogPost['commentsEnabled'] ?? false): ?>
+        <link rel="stylesheet" href="<?= $escape($basePath) ?>/assets/vizyon/css/comments.css">
+        <script type="module" src="<?= $escape($basePath) ?>/assets/vizyon/js/comments/public.js"></script>
+    <?php endif; ?>
 </head>
 <body>
 <a class="skip-link" href="#content">Zum Inhalt</a>
@@ -45,6 +49,7 @@
         <a class="blog-post-back" href="<?= $escape($basePath . $websiteRouter->url($pageKey, $locale)) ?>">Zurück zu <?= $escape($pageLabel) ?></a>
         <?php $renderElements($postFields); ?>
         <div class="blog-text"><?= $blogPost['bodyHtml'] ?></div>
+        <?php if ($blogPost['commentsEnabled'] ?? false) require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/comments.php'; ?>
     </article>
     <?php endif; ?>
     <?php foreach ($sections as $id => $section): ?>

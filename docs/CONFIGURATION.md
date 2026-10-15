@@ -59,7 +59,9 @@ Seiten/Abschnitte werden nur über Config-Änderungen angelegt; reservierte Pfad
 `seo` verwendet `container` ohne Wiederholung. Felder legt die Config fest;
 die Zuordnung zu erlaubten Head-Tags übernimmt der Frontend-Adapter.
 `blog` enthält `topic` (stabiler Schlüssel), optional `label` (Standard „Blog“)
-und `commentsEnabled` (Standard `false`, aktuell nur reservierte Konfiguration).
+und `commentsEnabled` (Standard `false`, optionale moderierte Kommentare).
+`false` blendet öffentliche Kommentare und Formular aus und sperrt Einreichungen,
+ohne gespeicherte Kommentare zu löschen. Details: [COMMENTS.md](COMMENTS.md).
 Optional definiert `blog.elements` zusätzliche Eingaben pro Beitrag mit denselben
 Elementdefinitionen wie ein Abschnitt. Ausschließlich der Quill-Inhalt ist fest
 eingebaut; Titel, Kurzbeschreibung, Bild usw. entstehen nur durch die Config.

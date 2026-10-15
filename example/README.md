@@ -63,7 +63,10 @@ Leere Abschnitte zeigen einen Bearbeitungslink. Inhalte einer Sprache werden nic
 heimlich in andere Sprachen übernommen. Der konfigurierte Blog zeigt bis zu 50
 veröffentlichte Beiträge. Zuerst den Entwurf speichern, danach „Veröffentlichen“
 wählen. Spätere Entwurfsänderungen werden erst nach „Veröffentlichung aktualisieren“
-sichtbar. „Zurückziehen“ behält den Entwurf. Kommentare sind noch nicht angebunden.
+sichtbar. „Zurückziehen“ behält den Entwurf. Mit `blog.commentsEnabled: true`
+erscheint auf Beitragsseiten das Besucherformular. Neue Kommentare warten auf
+Freigabe; unter dem Beitragseditor können alle CMS-Gruppen sie moderieren.
+Mit `false` wird die Funktion deaktiviert, ohne Kommentare zu löschen.
 Die Titel in der Blog-Übersicht verlinken auf eigene Unterseiten, etwa
 `/de/journal/gaerten-im-fruehjahr`. Einsprachig entfällt `/de`.
 Nach erneutem Veröffentlichen eines geänderten Titels führt die alte URL per 301

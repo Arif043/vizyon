@@ -12,6 +12,7 @@ return [
     'website_origin' => rtrim(getenv('WEBSITE_ORIGIN') ?: '', '/'),
     'routing_directory' => $projectDirectory . '/var/website',
     'auth_limits_directory' => $projectDirectory . '/var/auth-limits',
+    'comment_limits_directory' => getenv('COMMENT_LIMITS_DIRECTORY') ?: $projectDirectory . '/var/comment-limits',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
     'debug' => filter_var(getenv('APP_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN),
     'base_path' => rtrim(getenv('APP_BASE_PATH') ?: '', '/'),

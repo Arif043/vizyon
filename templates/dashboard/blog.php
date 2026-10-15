@@ -66,4 +66,5 @@
             <button id="content-blog-delete" class="button button-secondary" type="button" hidden>Beitrag löschen</button>
         </div>
     </form>
+    <?php require __DIR__ . '/comments.php'; ?>
 </article>

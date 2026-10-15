@@ -10,7 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-/** Opens sessions only for authentication and administration routes. */
+/** Opens sessions for authentication, administration and explicit CSRF-protected visitor forms. */
 final class SessionMiddleware implements MiddlewareInterface
 {
     /** Receives the configured session store. */

@@ -195,6 +195,18 @@ veröffentlichte Beitrag erhält eine eigene Unterseite mit H1, konfigurierten
 Feldern, Beitragstext und einem klaren Zurücklink zum Thema. Navigation und
 Abstände bleiben unverändert tokenbasiert; die Themenseite wird in der
 Beitragsansicht als übergeordneter Ort markiert.
+Bei aktivierten Kommentaren ergänzt die Beitragsseite eine schlichte Liste und
+ein Formular mit sichtbaren Labels für Name und Kommentar. Der Hinweis erklärt
+öffentliche Anzeige und redaktionelle Freigabe. Lade-, Fehler-/Wiederholen-,
+Leer- und Erfolgszustände sind eigene DOM-Bereiche; Fehler sind an Felder und
+eine fokussierbare Übersicht gebunden. Ausstehende Kommentare erscheinen nicht
+öffentlich. Im CMS steht die Moderation außerhalb des Editorformulars: kompakter
+Statusfilter, lineare Kommentarzeilen und Freigeben/Ausblenden/Löschen-Buttons.
+Moderatorzugänge dürfen diese Aktionen trotz schreibgeschütztem Beitrag nutzen.
+Ungenutzte deaktivierte Blogs zeigen keinen Kommentarteil; vorhandene Kommentare
+bleiben nach Deaktivieren mit entsprechendem Hinweis verwaltbar. Keine Inline-Styles,
+keine Kommentare als HTML; alle Flächen, Abstände und 48-Pixel-Bedienziele verwenden
+das bestehende Theme.
 
 „Allgemein“ zeigt ein schmales, einspaltiges Formular mit Standardtitel und
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
