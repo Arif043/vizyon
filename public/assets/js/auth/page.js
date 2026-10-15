@@ -62,7 +62,7 @@ function validate() {
 async function submit() {
     if (busy || !session || !validate()) return;
     await run(mode === 'login' ? 'Anmeldung läuft …' : 'Zugang wird erstellt …', async () => {
-        const payload = { email: view.get('email').value, password: view.get('password').value };
+        const payload = { username: view.get('username').value, password: view.get('password').value };
         if (mode === 'login') {
             const result = await api.request('/api/v1/auth/login', payload);
             view.form.reset();
@@ -78,7 +78,7 @@ async function register(payload) {
     if (!setup) payload.group = view.get('user-group').value;
     const user = await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload);
     view.form.reset();
-    view.success(setup ? 'Dein Administrator ist bereit.' : 'Benutzer angelegt.', `Der Zugang für ${user.email} wurde erstellt.`,
+    view.success(setup ? 'Dein Administrator ist bereit.' : 'Benutzer angelegt.', `Der Zugang für ${user.username} wurde erstellt.`,
         setup ? ['success-login'] : ['another-user-button']);
 }
 

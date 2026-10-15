@@ -27,7 +27,7 @@ $path = '/api/v1/admin/general/presentation';
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session');
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'languages@example.com', 'password' => 'language-test-password', 'fullName' => 'Languages Admin'];
+    $admin = ['username' => 'languages', 'password' => 'language-test-password', 'fullName' => 'Languages Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];

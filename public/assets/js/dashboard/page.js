@@ -54,7 +54,7 @@ export function startDashboard(root) {
         presentation.setAccess(false);
         seo.close();
         get('logout').hidden = true;
-        get('account-email').textContent = '';
+        get('account-username').textContent = '';
     }
     function error(failure) {
         if (failure.status === 401) return guest();
@@ -82,8 +82,8 @@ export function startDashboard(root) {
     function showAccount(data) {
         applyAccess(root, data.user);
         renderArea(root, areaFromHash(location.hash));
-        get('account-email').textContent = data.user.fullName || data.user.email;
-        get('user-email').textContent = data.user.email;
+        get('account-username').textContent = data.user.fullName || data.user.username;
+        get('user-username').textContent = data.user.username;
         get('account-role').textContent = data.user.groupLabel;
         get('user-count').hidden = data.userCount === null;
         get('user-count').textContent = `${data.userCount} Benutzer`;

@@ -33,7 +33,7 @@ $url = '/api/v1/admin/popups'; $feed = $container->get(PublishedPopups::class);
 try {
     [$status] = authRequest($app, 'GET', $url); authCheck($status === 401, 'Campaign management is authenticated.');
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'popup@example.com', 'password' => 'popup-test-password', 'fullName' => 'Popup Admin'];
+    $admin = ['username' => 'popup', 'password' => 'popup-test-password', 'fullName' => 'Popup Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -77,7 +77,7 @@ try {
     [, $other] = authRequest($app, 'GET', "$url/$id?locale=en-GB"); authCheck(isset($other['error']), 'Foreign locale cannot read drafts.');
     [$status] = authRequest($app, 'POST', "$url/$id/delete", $token(), $csrf); authCheck($status === 200, 'Explicit deletion succeeds.');
     [, $context] = authRequest($app, 'GET', $url); authCheck(count($context['data']['campaigns']) === 1, 'Deletion removes only the selected campaign.');
-    $mod = [...$admin, 'email' => 'popup-mod@example.com', 'group' => 'moderator']; authRequest($app, 'POST', '/api/v1/admin/users', $mod, $csrf);
+    $mod = [...$admin, 'username' => 'popup-mod', 'group' => 'moderator']; authRequest($app, 'POST', '/api/v1/admin/users', $mod, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $mod, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [$status] = authRequest($app, 'POST', $url, $input, $csrf); authCheck($status === 403, 'Moderators cannot write campaigns.');
     $config['popups'] = []; file_put_contents($directory . '/cms.json', json_encode($config));

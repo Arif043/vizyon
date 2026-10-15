@@ -40,7 +40,7 @@ $image = function () use ($directory): UploadedFile {
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session');
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'seo-media@example.com', 'password' => 'seo-media-password-123', 'fullName' => 'SEO Admin'];
+    $admin = ['username' => 'seo-media', 'password' => 'seo-media-password-123', 'fullName' => 'SEO Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];

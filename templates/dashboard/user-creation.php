@@ -13,11 +13,12 @@
     <form id="create-user-form" method="post" action="<?= $escape($basePath) ?>/api/v1/admin/users">
         <fieldset id="create-user-fields" class="seo-grid">
             <legend class="sr-only">Neuer Benutzer</legend>
-            <?php foreach (['fullName' => ['Vollständiger Name', 'text', 'name', 200], 'email' => ['E-Mail-Adresse', 'email', 'off', 254], 'password' => ['Passwort', 'password', 'new-password', null]] as $key => [$label, $type, $autocomplete, $max]): ?>
+            <?php foreach (['fullName' => ['Vollständiger Name', 'text', 'name', 200], 'username' => ['Benutzername', 'text', 'username', 64], 'password' => ['Passwort', 'password', 'new-password', null]] as $key => [$label, $type, $autocomplete, $max]): ?>
             <div class="general-field">
                 <label for="create-user-<?= $key ?>"><?= $label ?></label>
                 <?php if ($key === 'password'): ?><div class="user-password-control"><?php endif; ?>
-                <input id="create-user-<?= $key ?>" name="<?= $key ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" required <?= $max ? 'maxlength="' . $max . '"' : '' ?> aria-describedby="<?= $key === 'password' ? 'create-user-password-hint ' : '' ?>create-user-<?= $key ?>-error">
+                <input id="create-user-<?= $key ?>" name="<?= $key ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" required <?= $max ? 'maxlength="' . $max . '"' : '' ?> <?= $key === 'username' ? 'minlength="3" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" autocapitalize="none" spellcheck="false"' : '' ?> aria-describedby="<?= $key === 'password' ? 'create-user-password-hint ' : ($key === 'username' ? 'create-user-username-hint ' : '') ?>create-user-<?= $key ?>-error">
+                <?php if ($key === 'username'): ?><p id="create-user-username-hint" class="general-hint">3–64 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich; keine E-Mail-Adresse.</p><?php endif; ?>
                 <?php if ($key === 'password'): ?>
                     <button id="create-user-password-toggle" type="button" class="button button-secondary" aria-controls="create-user-password" aria-label="Passwort anzeigen" aria-pressed="false">Anzeigen</button>
                 </div>

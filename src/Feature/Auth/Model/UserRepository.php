@@ -9,10 +9,10 @@ use Doctrine\ORM\EntityRepository;
 /** Encapsulates identity lookups through Doctrine ORM. */
 final class UserRepository extends EntityRepository
 {
-    /** Finds a normalized email address. */
-    public function findByEmail(string $email): ?User
+    /** Finds a canonical username without depending on database collation rules. */
+    public function findByUsername(string $username): ?User
     {
-        return $this->findOneBy(['email' => $email]);
+        return $this->findOneBy(['username' => $username]);
     }
 
     /** Finds an identity by its persisted identifier. */

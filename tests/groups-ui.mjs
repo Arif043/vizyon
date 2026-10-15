@@ -34,7 +34,7 @@ function fixture(api, onChange = async () => {}) {
 
 test('row uses literal account text, linked labels and the selected group', () => {
     setupDom();
-    const row = userRow({ id: 2, email: '<img onerror=alert(1)>', group: 'moderator' }, groups);
+    const row = userRow({ id: 2, username: '<img onerror=alert(1)>', group: 'moderator' }, groups);
     assert.equal(row.children[0].textContent, '<img onerror=alert(1)>');
     assert.equal(row.children[1].children[0].htmlFor, row.querySelector('input').id);
     assert.equal(row.querySelector('input').required, true);
@@ -57,7 +57,7 @@ test('list exposes loading, error/retry, empty and success states', async () => 
     await app.manager.load();
     assert.equal(app.nodes['users-error'].hidden, false);
     assert.equal(app.nodes['users-retry'].focused, true);
-    app.manager.api.request = async () => ({ users: [{ id: 1, email: 'admin@example.com', group: 'administrator' }], groups, page: 1, pages: 2 });
+    app.manager.api.request = async () => ({ users: [{ id: 1, username: 'admin', group: 'administrator' }], groups, page: 1, pages: 2 });
     await app.manager.retry();
     assert.equal(app.nodes['users-error'].hidden, true);
     assert.equal(app.nodes['users-empty'].hidden, true);
@@ -67,14 +67,14 @@ test('list exposes loading, error/retry, empty and success states', async () => 
 
 test('row groups actions and keeps deletion distinct from saving', () => {
     setupDom();
-    const row = userRow({ id: 2, email: 'user@example.com', group: 'editor' }, groups);
+    const row = userRow({ id: 2, username: 'user', group: 'editor' }, groups);
     const actions = row.children.at(-1);
     assert.equal(actions.className, 'user-actions');
     assert.deepEqual(actions.children.map(button => button.type), ['submit', 'button', 'button']);
     assert.equal(actions.children[2].dataset.action, 'tokens');
     assert.equal(actions.children[1].dataset.action, 'delete');
     assert.equal(actions.children[1].className, 'button button-delete');
-    assert.equal(row['aria-label'], 'Benutzer user@example.com bearbeiten');
+    assert.equal(row['aria-label'], 'Benutzer user bearbeiten');
 });
 
 test('save sends the explicit group, confirms success and refreshes permissions', async () => {
@@ -82,7 +82,7 @@ test('save sends the explicit group, confirms success and refreshes permissions'
     let request;
     let refreshes = 0;
     const app = fixture({ request: async (...args) => { request = args; return {}; } }, async () => { refreshes++; });
-    await app.manager.save(userRow({ id: 3, fullName: 'Grace Hopper', email: 'moderator@example.com', group: 'moderator' }, groups));
+    await app.manager.save(userRow({ id: 3, fullName: 'Grace Hopper', username: 'moderator', group: 'moderator' }, groups));
     assert.deepEqual(request, ['/api/v1/admin/users/3', { fullName: 'Grace Hopper', group: 'moderator' }]);
     assert.equal(app.nodes['users-success'].hidden, false);
     assert.equal(refreshes, 1);
@@ -92,7 +92,7 @@ test('delete requires confirmation and preserves the row when the request fails'
     setupDom();
     let calls = 0;
     const app = fixture({ request: async () => { calls++; throw new Error('Löschen fehlgeschlagen'); } });
-    const row = userRow({ id: 3, email: 'user@example.com', group: 'editor' }, groups);
+    const row = userRow({ id: 3, username: 'user', group: 'editor' }, groups);
     globalThis.confirm = () => false;
     await app.manager.delete(row);
     assert.equal(calls, 0);
@@ -114,7 +114,7 @@ test('confirmed deletion refreshes accounts and announces success', async () => 
         return { users: [], groups, page: 1, pages: 1 };
     } });
     globalThis.confirm = () => true;
-    const row = userRow({ id: 3, email: 'user@example.com', group: 'editor' }, groups);
+    const row = userRow({ id: 3, username: 'user', group: 'editor' }, groups);
     await app.manager.delete(row);
     assert.deepEqual(calls[0], ['/api/v1/admin/users/3/delete', {}]);
     assert.equal(row.removed, true);

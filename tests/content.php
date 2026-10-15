@@ -38,7 +38,7 @@ try {
     authCheck($status === 401, 'Anonymous clients must not read page drafts.');
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session');
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'content@example.com', 'password' => 'content-password-123', 'fullName' => 'Content Admin'];
+    $admin = ['username' => 'content', 'password' => 'content-password-123', 'fullName' => 'Content Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
@@ -92,7 +92,7 @@ try {
     [$status] = authRequest($app, 'GET', '/api/v1/admin/content');
     authCheck($status === 503, 'Invalid config must be an explicit retryable failure.');
     $write($config);
-    $editor = ['email' => 'editor-content@example.com', 'password' => 'content-password-123', 'fullName' => 'Content Editor', 'group' => 'editor'];
+    $editor = ['username' => 'editor-content', 'password' => 'content-password-123', 'fullName' => 'Content Editor', 'group' => 'editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
@@ -100,7 +100,7 @@ try {
     authCheck($status === 403, 'Editors cannot change page metadata.');
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
-    $moderator = ['email' => 'moderator-content@example.com', 'password' => 'content-password-123', 'fullName' => 'Content Moderator', 'group' => 'moderator'];
+    $moderator = ['username' => 'moderator-content', 'password' => 'content-password-123', 'fullName' => 'Content Moderator', 'group' => 'moderator'];
     authRequest($app, 'POST', '/api/v1/admin/users', $moderator, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $moderator, $csrf);
     [$status, $overview] = authRequest($app, 'GET', '/api/v1/admin/content');

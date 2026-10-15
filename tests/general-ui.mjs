@@ -81,7 +81,7 @@ test('multipart API keeps browser boundaries while retaining CSRF and cookies', 
     assert.equal(options.headers['X-CSRF-Token'], 'test-csrf');
     assert.equal(options.credentials, 'same-origin');
     assert.equal(options.body, payload);
-    assert.equal(api.options({ email: 'test@example.com' }, {}).headers['Content-Type'], 'application/json');
+    assert.equal(api.options({ username: 'test' }, {}).headers['Content-Type'], 'application/json');
 });
 
 test('favicon preview has its own loading, failure/retry and success states', () => {

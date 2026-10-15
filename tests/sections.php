@@ -46,7 +46,7 @@ $payload = static fn (array $page): array => ['version' => $page['values']['vers
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [$status] = $send([], [], $csrf); authCheck($status === 401, 'Anonymous section writes with valid CSRF must still fail authentication.');
-    $admin = ['email' => 'sections@example.com', 'password' => 'sections-password-123', 'fullName' => 'Sections Admin'];
+    $admin = ['username' => 'sections', 'password' => 'sections-password-123', 'fullName' => 'Sections Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -100,8 +100,8 @@ try {
     $input = $payload($body['data']); $video = $input['elements']['video']['mediaId'];
     authCheck(!is_file($storage->path($video, 'source')) && is_file($storage->path($video, 'mp4')), 'Video originals must be removed before content commit.');
     [$status] = $send([...$input, 'version' => 0], [], $csrf); authCheck($status === 409, 'Stale writes must fail before staging.');
-    $moderator = ['email' => 'moderator-sections@example.com', 'password' => 'sections-password-123', 'fullName' => 'Moderator', 'group' => 'moderator'];
-    $editor = [...$moderator, 'email' => 'editor-sections@example.com', 'group' => 'editor'];
+    $moderator = ['username' => 'moderator-sections', 'password' => 'sections-password-123', 'fullName' => 'Moderator', 'group' => 'moderator'];
+    $editor = [...$moderator, 'username' => 'editor-sections', 'group' => 'editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $moderator, $csrf); authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $moderator, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     [$status] = $send($input, [], $csrf); authCheck($status === 403, 'Moderators must never mutate sections.');

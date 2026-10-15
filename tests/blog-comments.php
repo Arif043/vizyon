@@ -33,7 +33,7 @@ $send = static function (string $method, string $url, ?array $body = null, ?stri
 };
 try {
     [, $session] = $send('GET', '/api/v1/auth/session'); $csrf = $session['data']['csrfToken'];
-    $admin = ['email' => 'comment-admin@example.com', 'password' => 'comments-password', 'fullName' => 'Comment Admin'];
+    $admin = ['username' => 'comment-admin', 'password' => 'comments-password', 'fullName' => 'Comment Admin'];
     $send('POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = $send('POST', '/api/v1/auth/login', $admin, $csrf); $csrf = $session['data']['csrfToken'];
     $send('POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -43,7 +43,7 @@ try {
     $moderation = $base . '/' . $post['id'] . '/comments';
     [$status] = $send('GET', $public); authCheck($status === 404, 'Unpublished posts must not expose comment endpoints.');
     [, $saved] = $send('POST', $base . '/' . $post['id'] . '/publish', ['version' => $post['version'], 'schemaHash' => $hash], $csrf); $post = $saved['data']['post'];
-    $moderator = [...$admin, 'email' => 'comment-mod@example.com', 'group' => 'moderator'];
+    $moderator = [...$admin, 'username' => 'comment-mod', 'group' => 'moderator'];
     $send('POST', '/api/v1/admin/users', $moderator, $csrf);
     $send('POST', '/api/v1/auth/logout', [], $csrf);
     [$status, $listing, $response] = $send('GET', $public);

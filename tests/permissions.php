@@ -29,7 +29,7 @@ $config = ['schemaVersion' => 1, 'revision' => 'permissions', 'general' => [], '
 file_put_contents($directory . '/cms.json', json_encode($config));
 try {
     [, $initial] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $initial['data']['csrfToken']];
-    $admin = ['email' => 'permissions@example.test', 'password' => 'permissions-password', 'fullName' => 'Permission Admin'];
+    $admin = ['username' => 'permissions', 'password' => 'permissions-password', 'fullName' => 'Permission Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -38,7 +38,7 @@ try {
     [, $saved] = authRequest($app, 'POST', $blog, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Private editorial draft'], $csrf);
     $id = $saved['data']['post']['id'];
     foreach (UserGroup::cases() as $group) {
-        $actor = new User($group->value . '@example.test', 'unused', $group); $manager->persist($actor); $manager->flush();
+        $actor = new User($group->value, 'unused', $group); $manager->persist($actor); $manager->flush();
         $session->set('user_id', $actor->getId()); $session->set('last_activity', time());
         authCheck(!$actor->can('unknown'), 'Unknown capabilities must default to denied.');
         [$status, $overview] = authRequest($app, 'GET', '/api/v1/admin/content');

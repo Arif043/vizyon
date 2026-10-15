@@ -47,7 +47,7 @@ $send = static function (string $target, array $payload, array $files = []) use 
 };
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'fields@example.com', 'password' => 'blog-fields-password', 'fullName' => 'Blog Fields'];
+    $admin = ['username' => 'fields', 'password' => 'blog-fields-password', 'fullName' => 'Blog Fields'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);

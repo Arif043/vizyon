@@ -35,7 +35,7 @@ $send = static function (string $target, array $input, array $files, array $csrf
 };
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'popup-media@example.test', 'password' => 'popup-media-password', 'fullName' => 'Media Admin'];
+    $admin = ['username' => 'popup-media', 'password' => 'popup-media-password', 'fullName' => 'Media Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -58,7 +58,7 @@ try {
     authCheck($status === 422 && glob($directory . '/media/*') === $before, 'Invalid values do not optimize uploads or mutate accepted media.');
     [$status] = authRequest($app, 'POST', "$url/$id/delete", $token(), $csrf);
     authCheck($status === 200 && $manager->find(Media::class, $second) === null && !is_dir($directory . '/media/' . $second), 'Campaign deletion purges unreferenced media.');
-    $actor = $manager->getRepository(User::class)->findOneBy(['email' => $admin['email']]);
+    $actor = $manager->getRepository(User::class)->findOneBy(['username' => $admin['username']]);
     $before = glob($directory . '/media/*'); $listener = new class { public function onFlush(): void { throw new RuntimeException('Injected popup rollback'); } };
     $manager->getEventManager()->addEventListener(['onFlush'], $listener);
     try {

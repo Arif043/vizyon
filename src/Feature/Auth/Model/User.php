@@ -15,8 +15,8 @@ final class User
     #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(length: 254, unique: true)]
-    private string $email;
+    #[ORM\Column(length: 64, unique: true)]
+    private string $username;
 
     // Legacy accounts have no known name until an administrator supplies it.
     #[ORM\Column(length: 200, nullable: true)]
@@ -32,9 +32,9 @@ final class User
     private bool $active = true;
 
     /** Creates an identity; only services decide whether it is an administrator. */
-    public function __construct(string $email, string $passwordHash, UserGroup $group = UserGroup::Editor, ?FullName $fullName = null)
+    public function __construct(string $username, string $passwordHash, UserGroup $group = UserGroup::Editor, ?FullName $fullName = null)
     {
-        $this->email = $email;
+        $this->username = Username::fromInput(['username' => $username])->value;
         $this->passwordHash = $passwordHash;
         $this->group = $group;
         $this->fullName = $fullName?->value;
@@ -97,7 +97,7 @@ final class User
     /** Exposes identity data without password hashes. */
     public function toArray(): array
     {
-        return ['id' => $this->id, 'email' => $this->email, 'fullName' => $this->fullName, 'admin' => $this->isAdmin(),
+        return ['id' => $this->id, 'username' => $this->username, 'fullName' => $this->fullName, 'admin' => $this->isAdmin(),
             'group' => $this->group->value, 'groupLabel' => $this->group->label(), 'permissions' => $this->group->permissions()];
     }
 }

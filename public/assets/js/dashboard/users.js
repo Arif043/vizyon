@@ -81,7 +81,7 @@ export class UserManagement {
     }
 
     async delete(form) {
-        if (this.busy || !confirm(`Benutzer ${form.dataset.email} endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
+        if (this.busy || !confirm(`Benutzer ${form.dataset.username} endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
         this.get('users-success').hidden = true;
         await this.run(async () => {
             await this.api.request(`/api/v1/admin/users/${form.dataset.userId}/delete`, {});

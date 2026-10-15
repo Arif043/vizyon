@@ -49,7 +49,7 @@ try {
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [$status] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Test'], $csrf);
     authCheck($status === 401, 'Anonymous clients must not mutate settings.');
-    $admin = ['email' => 'admin@example.com', 'password' => 'media-password-123', 'fullName' => 'Media Admin'];
+    $admin = ['username' => 'admin', 'password' => 'media-password-123', 'fullName' => 'Media Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
@@ -88,7 +88,7 @@ try {
         && !is_file($storage->path($media['id'], 'webp')) && !is_file($storage->path($media['id'], 'png')),
         'Removing an icon must delete metadata and every derivative.');
     require __DIR__ . '/Feature/Media/video-scenarios.php';
-    $editor = ['email' => 'editor@example.com', 'password' => 'media-password-123', 'fullName' => 'Test Editor'];
+    $editor = ['username' => 'editor', 'password' => 'media-password-123', 'fullName' => 'Test Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     [$status] = authRequest($app, 'POST', '/api/v1/admin/general', ['defaultTitle' => 'Forbidden'], ['X-CSRF-Token' => $login['data']['csrfToken']]);

@@ -14,7 +14,27 @@ Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
 Benutzer kann nur ein angemeldeter Admin anlegen und einer Gruppe zuweisen.
 Ein übermitteltes `admin`-Feld hat keinen Einfluss. Vollständige Namen sind bei
 Registrierung und Benutzeranlage Pflicht (1–200 Unicode-Zeichen). Anmeldung
-erfordert weiterhin nur E-Mail und Passwort. Passwort-Reset ist noch nicht implementiert.
+erfordert nur Benutzername und Passwort. Passwort-Reset ist noch nicht implementiert.
+
+## Benutzernamen und Migration
+
+Konten verwenden ausschließlich `username`, nicht mehr `email`. Benutzernamen
+haben 3–64 Zeichen: ASCII-Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich;
+das erste Zeichen muss ein Buchstabe oder eine Ziffer sein. Sie werden kleingeschrieben,
+äußere Leerzeichen entfernt und müssen eindeutig sein. Der vollständige Name bleibt
+ein eigenes Feld. Kontakt-E-Mail-Adressen der Website sind davon nicht betroffen.
+
+Vor `composer migrate` eine Datenbanksicherung erstellen. `Version20261028090000`
+übernimmt den Teil vor `@` als Benutzername und entfernt die Konten-E-Mail-Spalte.
+Ungeeignete Zeichen werden ersetzt; bei zu kurzen Namen gilt `user-ID`, bei
+Kollisionen wird die Benutzer-ID angehängt. Passwörter, Gruppen, Benutzer-IDs,
+Sitzungen und API-Token-Zuordnungen bleiben erhalten. Ein Rollback benötigt die
+Sicherung, da ursprüngliche E-Mail-Adressen nicht rekonstruiert werden können.
+
+API-Clients müssen `username` statt `email` senden und aus Benutzerantworten lesen:
+`{"username":"ada.lovelace","password":"ein-langes-passwort"}`.
+Ungültige Benutzernamen ergeben `422 invalid_username`, belegte
+`409 username_exists`; ein reines `email`-Payload wird nicht mehr akzeptiert.
 
 ## Benutzergruppen
 
@@ -93,17 +113,17 @@ Passwörter werden aus dem Formular gelöscht.
 Zuerst Session und CSRF-Token abrufen. Cookies bei Folgeanfragen mitsenden.
 Alle POST-Anfragen benötigen `X-CSRF-Token`.
 Nach Login und Logout den neuen CSRF-Token verwenden. Setup meldet nicht
-automatisch an. Setup, Login und Benutzeranlage akzeptieren JSON mit `email`
+automatisch an. Setup, Login und Benutzeranlage akzeptieren JSON mit `username`
 und `password`; Setup und Benutzeranlage benötigen zusätzlich `fullName`.
 Neue Passwörter müssen 12 bis 72 Bytes lang sein.
 
 Fehler verwenden `error.code` und `error.message`: ungültige Eingaben `422`,
 falscher Login `401`, fehlende Rechte oder CSRF `403`, abgeschlossenes Setup
-oder belegte E-Mail `409`, Versuchslimit `429`.
+`409`, belegter Benutzername `409 username_exists`, Versuchslimit `429`.
 Ungültige Gruppen ergeben `422 invalid_group`, unbekannte Benutzer `404 user_not_found`,
 die Herabstufung oder Löschung des letzten aktiven Administrators `409 last_administrator`.
 Ungültige Namen ergeben `422 invalid_full_name`.
-Benutzerantworten enthalten `fullName`, `group`, `groupLabel` und ein daraus abgeleitetes
+Benutzerantworten enthalten `username`, `fullName`, `group`, `groupLabel` und ein daraus abgeleitetes
 `admin`-Feld für bestehende Clients; niemals Passwort-Hashes.
 
 ## Sicherheits- und Konsistenzregeln
@@ -130,6 +150,10 @@ Benutzerantworten enthalten `fullName`, `group`, `groupLabel` und ein daraus abg
   können im Betrieb entfernt werden, sobald kein aktives Zeitfenster besteht.
 
 ## Tests
+
+`composer test:usernames` prüft die Benutzernamenregeln und API-Eingaben.
+`composer test:username-migration` prüft die Übernahme bestehender Konten,
+Namenskollisionen sowie den Erhalt von Passwörtern und Token-Zuordnungen.
 
 `composer test:users` prüft Namensvalidierung, Registrierung, Änderungen,
 Admin-Rechte, CSRF, Löschung, Sitzungsentzug und Erhalt des letzten Admins.

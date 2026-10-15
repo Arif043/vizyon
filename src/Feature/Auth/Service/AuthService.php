@@ -26,10 +26,10 @@ final class AuthService
     /** Authenticates an active user and rotates the session on success. */
     public function login(Credentials $credentials): User
     {
-        $user = $this->users->findByEmail($credentials->email);
+        $user = $this->users->findByUsername($credentials->username);
         $valid = $this->passwords->verify($credentials->password, $user?->getPasswordHash());
         if (!$valid || !$user?->isActive()) {
-            throw new ApiException(401, 'invalid_login', 'E-Mail oder Passwort ist ungültig.');
+            throw new ApiException(401, 'invalid_login', 'Benutzername oder Passwort ist ungültig.');
         }
         if ($this->passwords->needsRehash($user->getPasswordHash())) {
             $user->changePasswordHash($this->passwords->hash($credentials->password));

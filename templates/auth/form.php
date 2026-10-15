@@ -7,8 +7,9 @@
             <input id="full-name" name="fullName" type="text" autocomplete="name" maxlength="200" <?= $mode === 'login' ? 'disabled' : 'required' ?>>
         </div>
         <div class="field">
-            <label for="email">E-Mail-Adresse</label>
-            <input id="email" name="email" type="email" autocomplete="username" maxlength="254" placeholder="name@beispiel.de" required>
+            <label for="username">Benutzername</label>
+            <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" autocapitalize="none" spellcheck="false" aria-describedby="username-hint" required>
+            <p id="username-hint" class="field-hint">3–64 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich. Keine E-Mail-Adresse.</p>
         </div>
         <div class="field">
             <label for="password">Passwort</label>

@@ -45,7 +45,7 @@ $upload = static function (string $name) use ($directory): UploadedFile {
 try {
     [$status] = authRequest($app, 'GET', $url); authCheck($status === 401, 'General editors require authentication.');
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'general@example.test', 'password' => 'general-password-123', 'fullName' => 'General Admin'];
+    $admin = ['username' => 'general', 'password' => 'general-password-123', 'fullName' => 'General Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -76,7 +76,7 @@ try {
     authCheck(array_is_list($saved['data']['media']), 'Media must remain a JSON list after replacing collection entries.');
     $config['general']['contact']['label'] = 'Kontakt'; file_put_contents($directory . '/cms.json', json_encode($config));
     [$status] = $send($payload($saved['data']), [], $csrf); authCheck($status === 409, 'Config changes require an explicit reload.');
-    $editor = [...$admin, 'email' => 'editor@example.test', 'group' => 'editor'];
+    $editor = [...$admin, 'username' => 'editor', 'group' => 'editor'];
     [$status, $created] = authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     authCheck($status === 201, 'Editor fixture creation failed: ' . json_encode($created));
     [, $loggedOut] = authRequest($app, 'POST', '/api/v1/auth/logout', [], $csrf);

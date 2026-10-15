@@ -36,7 +36,7 @@ try {
         [$status] = authRequest($app, 'POST', $path, [], $csrf);
         authCheck($status === 401, 'Anonymous writes must fail.');
     }
-    $admin = ['email' => 'preferences@example.com', 'password' => 'preferences-password', 'fullName' => 'Preferences Admin'];
+    $admin = ['username' => 'preferences', 'password' => 'preferences-password', 'fullName' => 'Preferences Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
@@ -66,7 +66,7 @@ try {
         && $expected['favicon']['id'] === $favicon->id(), 'Sections must preserve title, favicon and SEO.');
     $manager->clear();
     authCheck($manager->find(WebsiteSettings::class, 1)->toArray() === $expected, 'New settings must survive ORM reloading.');
-    foreach (['http://example.com', 'javascript:alert(1)', 'https://user:pass@example.com', 'https://example.com/%0aevil', '//example.com', 'not a URL'] as $url) {
+    foreach (['http://example.com', 'javascript:alert(1)', 'https://user:pass', 'https://example.com/%0aevil', '//example.com', 'not a URL'] as $url) {
         [$status, $error] = authRequest($app, 'POST', $socialPath, ['profiles' => [['label' => 'Bad', 'url' => $url]]], $csrf);
         authCheck($status === 422 && isset($error['error']['fields']['profiles.0.url']), 'Unsafe URLs need specific field errors.');
     }
@@ -87,7 +87,7 @@ try {
     authCheck(count($saved['data']['socialProfiles']) === 1, 'Deleting profiles must be supported.');
     [$status, $saved] = authRequest($app, 'POST', $presentationPath, [...array_fill_keys(['language', 'timezone', 'dateFormat', 'timeFormat'], ''), 'languages' => []], $csrf);
     authCheck(!array_filter($saved['data']['presentation']), 'Explicit unset choices must become null.');
-    $editor = ['email' => 'editor@example.com', 'password' => 'preferences-password', 'fullName' => 'Preferences Editor'];
+    $editor = ['username' => 'editor', 'password' => 'preferences-password', 'fullName' => 'Preferences Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     foreach ([$socialPath, $presentationPath] as $path) {

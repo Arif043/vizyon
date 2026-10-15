@@ -73,7 +73,7 @@ export class ApiTokens {
         });
     }
     render() {
-        this.get('owner').textContent = `${this.data.user.fullName || this.data.user.email} · ${this.data.user.groupLabel}`;
+        this.get('owner').textContent = `${this.data.user.fullName || this.data.user.username} · ${this.data.user.groupLabel}`;
         this.get('content').hidden = false; this.get('empty').hidden = this.data.tokens.length !== 0;
         this.get('list').replaceChildren();
         for (const token of this.data.tokens) {

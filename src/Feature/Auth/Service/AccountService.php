@@ -53,7 +53,7 @@ final class AccountService
         try {
             $this->manager->wrapInTransaction(fn () => $this->manager->persist($user));
         } catch (UniqueConstraintViolationException) {
-            throw new ApiException(409, 'email_exists', 'Diese E-Mail-Adresse wird bereits verwendet.');
+            throw new ApiException(409, 'username_exists', 'Dieser Benutzername wird bereits verwendet.');
         }
 
         return $user;
@@ -63,7 +63,7 @@ final class AccountService
     {
         $name = $credentials->fullName ?? throw new ApiException(422, 'invalid_full_name', 'Bitte den vollständigen Namen angeben.');
 
-        return new User($credentials->email, $this->passwords->hash($credentials->password), $group, $name);
+        return new User($credentials->username, $this->passwords->hash($credentials->password), $group, $name);
     }
 
     /** Returns whether the first administrator can still be created. */

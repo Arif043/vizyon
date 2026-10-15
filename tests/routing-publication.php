@@ -45,7 +45,7 @@ try {
     authCheck(!file_exists($store->file()), 'Public settings reads must not initialize routing.');
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session');
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'routing@example.com', 'password' => 'routing-publication-password', 'fullName' => 'Routing Admin'];
+    $admin = ['username' => 'routing', 'password' => 'routing-publication-password', 'fullName' => 'Routing Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
@@ -110,7 +110,7 @@ try {
     authCheck($status === 503 && $error['error']['code'] === 'routing_publication_failed', 'CMS synchronization errors must reach the dashboard retry state.');
     [$status] = authRequest($app, 'POST', $path, $single);
     authCheck($status === 403, 'CSRF must reject requests before filesystem work.');
-    $editor = ['email' => 'routing-editor@example.com', 'password' => 'routing-publication-password', 'fullName' => 'Routing Editor'];
+    $editor = ['username' => 'routing-editor', 'password' => 'routing-publication-password', 'fullName' => 'Routing Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     [$status] = authRequest($app, 'POST', $path, $single, ['X-CSRF-Token' => $login['data']['csrfToken']]);

@@ -6,7 +6,7 @@
 .content-language select { min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-2); font: inherit; border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface); }
 .content-language { max-width: 100%; }
 .content-language [role="alert"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--color-error); }
-#account-email { min-width: 0; overflow-wrap: anywhere; }
+#account-username { min-width: 0; overflow-wrap: anywhere; }
 .cms-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-0); }
 .cms-nav a { display: flex; justify-content: center; align-items: center; min-height: var(--touch-target); min-width: var(--touch-target); padding: var(--space-3) var(--space-4); border-bottom: var(--focus-width) solid transparent; color: var(--color-text-muted); text-decoration: none; }
 .cms-nav a:hover { color: var(--color-primary); background: var(--color-surface-muted); }
@@ -25,7 +25,7 @@
 .users-access { font-size: var(--font-size-small); overflow-wrap: anywhere; }
 #users-list { border-top: var(--border-width) solid var(--color-border); }
 .user-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: var(--space-4); padding-block: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
-.user-row-email { min-width: 0; overflow-wrap: anywhere; font-weight: var(--font-weight-medium); }
+.user-row-username { min-width: 0; overflow-wrap: anywhere; font-weight: var(--font-weight-medium); }
 .user-field { display: grid; gap: var(--space-2); min-width: 0; }
 .user-field label { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .user-row select, .user-row input { width: 100%; font: inherit; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); }
@@ -137,7 +137,7 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
     .cms-topbar { padding-inline: var(--space-6); }
     .cms-main { padding: var(--space-6); }
     .user-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .user-row-email { grid-column: 1 / -1; }
+    .user-row-username { grid-column: 1 / -1; }
     .user-actions { grid-column: 1 / -1; justify-content: flex-end; }
     .user-actions .button { flex: 0 1 auto; }
 }
@@ -145,7 +145,7 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
     .cms-topbar { padding-inline: var(--space-8); }
     .cms-main { padding: var(--space-8); }
     .user-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; }
-    .user-row-email { grid-column: auto; padding-block: var(--space-3); }
+    .user-row-username { grid-column: auto; padding-block: var(--space-3); }
     .user-actions { grid-column: auto; }
 }
 .general-content { display: grid; min-width: 0; gap: var(--space-4); margin-top: var(--space-6); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }

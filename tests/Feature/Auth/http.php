@@ -19,7 +19,7 @@ try {
     authCheck(str_contains($cookieBefore, 'HttpOnly') && str_contains($cookieBefore, 'SameSite=Lax'), 'Cookie flags missing.');
     $headers = [];
     $login = nativeAuthRequest($curl, $base, 'POST', '/login', [
-        'email' => 'admin@example.com', 'password' => 'correct-password-123',
+        'username' => 'admin', 'password' => 'correct-password-123',
     ], $session['data']['csrfToken']);
     authCheck($login['data']['user']['admin'], 'HTTP admin login failed.');
     authCheck($session['data']['csrfToken'] !== $login['data']['csrfToken'], 'HTTP CSRF token was not rotated.');
@@ -27,7 +27,7 @@ try {
     preg_match('/vizyon_session=([^;]+)/', implode(' ', $headers), $currentId);
     authCheck(isset($previousId[1], $currentId[1]) && $previousId[1] !== $currentId[1], 'Native session ID must rotate.');
     $session = nativeAuthRequest($curl, $base, 'GET', '/session');
-    authCheck($session['data']['user']['email'] === 'admin@example.com', 'Cookie login must persist across requests.');
+    authCheck($session['data']['user']['username'] === 'admin', 'Cookie login must persist across requests.');
     nativeAuthRequest($curl, $base, 'POST', '/logout', [], $session['data']['csrfToken']);
     $session = nativeAuthRequest($curl, $base, 'GET', '/session');
     authCheck($session['data']['user'] === null, 'HTTP logout must invalidate authentication.');

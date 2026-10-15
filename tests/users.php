@@ -38,7 +38,7 @@ function userScenario(callable $scenario): void
 function firstAdmin($app): array
 {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session');
-    $input = ['email' => 'admin@example.com', 'password' => 'profile-password-123', 'fullName' => 'Ada Lovelace'];
+    $input = ['username' => 'admin', 'password' => 'profile-password-123', 'fullName' => 'Ada Lovelace'];
     [$status, $created] = authRequest($app, 'POST', '/api/v1/auth/setup', $input, ['X-CSRF-Token' => $session['data']['csrfToken']]);
     authCheck($status === 201, 'Named administrator setup failed.');
     unset($input['fullName']);
@@ -50,7 +50,7 @@ function firstAdmin($app): array
 userScenario(function ($app): void {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session');
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $input = ['email' => 'admin@example.com', 'password' => 'profile-password-123'];
+    $input = ['username' => 'admin', 'password' => 'profile-password-123'];
     foreach ([null, '', '   ', [], 123, str_repeat('é', 201), "Jane\0Doe", "Jane\nDoe"] as $name) {
         [$status, $body] = authRequest($app, 'POST', '/api/v1/auth/setup', $input + ['fullName' => $name], $csrf);
         authCheck($status === 422 && $body['error']['code'] === 'invalid_full_name', 'Invalid registration names must fail.');
@@ -61,7 +61,7 @@ userScenario(function ($app): void {
 
 userScenario(function ($app, $manager): void {
     [$adminId, $csrf] = firstAdmin($app);
-    $input = ['email' => 'editor@example.com', 'password' => 'profile-password-123', 'fullName' => 'Grace Hopper'];
+    $input = ['username' => 'editor', 'password' => 'profile-password-123', 'fullName' => 'Grace Hopper'];
     [$status] = authRequest($app, 'POST', '/api/v1/admin/users', array_diff_key($input, ['fullName' => true]), $csrf);
     authCheck($status === 422, 'Administrator provisioning also requires a complete name.');
     [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', $input, $csrf);
@@ -91,7 +91,7 @@ userScenario(function ($app, $manager): void {
 foreach (['editor', 'moderator'] as $group) {
     userScenario(function ($app) use ($group): void {
         [$id, $csrf] = firstAdmin($app);
-        $input = ['email' => 'user@example.com', 'password' => 'profile-password-123', 'fullName' => 'Test User', 'group' => $group];
+        $input = ['username' => 'user', 'password' => 'profile-password-123', 'fullName' => 'Test User', 'group' => $group];
         authRequest($app, 'POST', '/api/v1/admin/users', $input, $csrf);
         [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $input, $csrf);
         $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
@@ -119,7 +119,7 @@ userScenario(function ($app): void {
 
 userScenario(function ($app, $manager): void {
     [$id, $csrf] = firstAdmin($app);
-    $input = ['email' => 'backup@example.com', 'password' => 'profile-password-123', 'fullName' => 'Backup Admin', 'group' => 'administrator'];
+    $input = ['username' => 'backup', 'password' => 'profile-password-123', 'fullName' => 'Backup Admin', 'group' => 'administrator'];
     [$status] = authRequest($app, 'POST', '/api/v1/admin/users', $input, $csrf);
     authCheck($status === 201, 'Backup administrator creation failed.');
     [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $id . '/delete', [], $csrf);

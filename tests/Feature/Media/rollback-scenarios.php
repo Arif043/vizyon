@@ -18,7 +18,7 @@ authCheck($status === 200, 'Rollback fixture failed.');
 $preserved = $body['data'];
 $before = glob($directory . '/storage/*');
 $count = $manager->getRepository(Media::class)->count([]);
-$actor = $manager->getRepository(User::class)->findOneBy(['email' => $admin['email']]);
+$actor = $manager->getRepository(User::class)->findOneBy(['username' => $admin['username']]);
 $listener = new class {
     public function onFlush(): void { throw new RuntimeException('Injected persistence failure.'); }
 };

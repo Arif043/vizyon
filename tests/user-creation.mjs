@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { UserCreation } from '../public/assets/js/dashboard/user-creation.js';
 
-function fixture(request = async () => ({ email: 'ada@example.com' })) {
+function fixture(request = async () => ({ username: 'ada' })) {
     const nodes = new Map();
     const node = id => {
         if (!nodes.has(id)) nodes.set(id, {
@@ -20,12 +20,12 @@ function fixture(request = async () => ({ email: 'ada@example.com' })) {
         });
         return nodes.get(id);
     };
-    const fields = ['fullName', 'email', 'password', 'group'].map(key => node(`create-user-${key}`));
+    const fields = ['fullName', 'username', 'password', 'group'].map(key => node(`create-user-${key}`));
     const root = { querySelector: selector => node(selector.slice(1)), querySelectorAll: () => fields };
     let refreshes = 0;
     const api = { request, session: async () => {} };
     const creation = new UserCreation(root, api, async () => { refreshes++; });
-    for (const [key, value] of Object.entries({ fullName: 'Ada Lovelace', email: 'ada@example.com', password: 'a-long-test-password', group: 'editor' })) node(`create-user-${key}`).value = value;
+    for (const [key, value] of Object.entries({ fullName: 'Ada Lovelace', username: 'ada', password: 'a-long-test-password', group: 'editor' })) node(`create-user-${key}`).value = value;
     creation.setAccess(true);
     return { creation, node, api, refreshes: () => refreshes };
 }
@@ -56,8 +56,8 @@ test('AJAX creation blocks duplicate submits and closing, then refreshes the lis
     assert.equal(app.node('create-user-dialog').open, true);
     await app.creation.save();
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0], ['/api/v1/admin/users', { fullName: 'Ada Lovelace', email: 'ada@example.com', password: 'a-long-test-password', group: 'editor' }]);
-    resolve({ email: 'ada@example.com' });
+    assert.deepEqual(calls[0], ['/api/v1/admin/users', { fullName: 'Ada Lovelace', username: 'ada', password: 'a-long-test-password', group: 'editor' }]);
+    resolve({ username: 'ada' });
     await saving;
     assert.equal(app.node('create-user-dialog').open, false);
     assert.equal(app.node('create-user-password').value, '');
@@ -67,15 +67,15 @@ test('AJAX creation blocks duplicate submits and closing, then refreshes the lis
 });
 
 test('errors retain inputs, mark the field and retry the latest corrected values', async () => {
-    const app = fixture(async () => { throw Object.assign(new Error('E-Mail bereits vergeben'), { code: 'email_exists', status: 409 }); });
+    const app = fixture(async () => { throw Object.assign(new Error('Benutzername bereits vergeben'), { code: 'username_exists', status: 409 }); });
     app.creation.open();
     await app.creation.save();
     assert.equal(app.node('create-user-error').hidden, false);
-    assert.equal(app.node('create-user-email')['aria-invalid'], 'true');
+    assert.equal(app.node('create-user-username')['aria-invalid'], 'true');
     assert.equal(app.node('create-user-password').value, 'a-long-test-password');
     assert.equal(app.node('create-user-error').focused, true);
-    app.node('create-user-email').value = 'new@example.com';
-    app.api.request = async (path, payload) => { assert.equal(payload.email, 'new@example.com'); return { email: payload.email }; };
+    app.node('create-user-username').value = 'new';
+    app.api.request = async (path, payload) => { assert.equal(payload.username, 'new'); return { username: payload.username }; };
     await app.node('create-user-retry').handlers.click();
     assert.equal(app.node('users-success').hidden, false);
 });
@@ -117,6 +117,8 @@ test('both registration templates omit repeated passwords and expose a visibilit
     for (const name of ['dashboard/user-creation', 'auth/form']) {
         const template = await readFile(new URL(`../templates/${name}.php`, import.meta.url), 'utf8');
         assert.doesNotMatch(template, /confirmation|Passwort bestätigen|Passwort wiederholen/);
+        assert.doesNotMatch(template, /type="email"|name="email"|'email'\s*=>/);
+        assert.match(template, /Benutzername/);
         assert.match(template, /type="button"[^>]*aria-controls="(?:create-user-)?password"[^>]*aria-label="Passwort anzeigen"[^>]*aria-pressed="false"/);
     }
 });
@@ -131,7 +133,7 @@ test('revoked access clears secrets and ignores late responses', async () => {
     assert.equal(app.node('create-user-dialog').open, false);
     assert.equal(app.node('create-user-password').value, '');
     assert.equal(app.node('create-user-password').type, 'password');
-    resolve({ email: 'ada@example.com' });
+    resolve({ username: 'ada' });
     await saving;
     assert.equal(app.refreshes(), 0);
     app.creation.open();

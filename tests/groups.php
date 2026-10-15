@@ -24,8 +24,8 @@ $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($l
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $password = 'group-test-password-123';
-$admin = new User('admin@example.com', password_hash($password, PASSWORD_DEFAULT), UserGroup::Administrator);
-$editor = new User('editor@example.com', password_hash($password, PASSWORD_DEFAULT));
+$admin = new User('admin', password_hash($password, PASSWORD_DEFAULT), UserGroup::Administrator);
+$editor = new User('editor', password_hash($password, PASSWORD_DEFAULT));
 $manager->persist($admin);
 $manager->persist($editor);
 $manager->persist(new SetupClaim());

@@ -43,22 +43,22 @@ export function userRow(user, groups) {
     const form = document.createElement('form');
     form.className = 'user-row';
     form.dataset.userId = user.id;
-    form.dataset.email = user.email;
-    const email = document.createElement('p');
-    email.className = 'user-row-email';
-    email.textContent = user.email;
+    form.dataset.username = user.username;
+    const username = document.createElement('p');
+    username.className = 'user-row-username';
+    username.textContent = user.username;
     const remove = action('Löschen', 'button');
     remove.dataset.action = 'delete';
     remove.className = 'button button-delete';
-    remove.setAttribute('aria-label', `Benutzer ${user.email} löschen`);
+    remove.setAttribute('aria-label', `Benutzer ${user.username} löschen`);
     const actions = document.createElement('div');
     const tokens = action('API-Zugänge', 'button');
     tokens.dataset.action = 'tokens';
-    tokens.setAttribute('aria-label', `API-Zugänge für ${user.email} verwalten`);
+    tokens.setAttribute('aria-label', `API-Zugänge für ${user.username} verwalten`);
     actions.className = 'user-actions';
     actions.append(action('Speichern', 'submit'), remove, tokens);
-    form.setAttribute('aria-label', `Benutzer ${user.email} bearbeiten`);
-    form.append(email, field('Vollständiger Name', nameInput(user)),
+    form.setAttribute('aria-label', `Benutzer ${user.username} bearbeiten`);
+    form.append(username, field('Vollständiger Name', nameInput(user)),
         field('Gruppe', groupInput(user, groups)), actions);
     return form;
 }

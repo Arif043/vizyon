@@ -36,11 +36,11 @@ $config = ['schemaVersion' => 1, 'revision' => 'urls', 'general' => [], 'content
 file_put_contents($directory . '/cms.json', json_encode($config));
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'urls@example.com', 'password' => 'blog-url-password', 'fullName' => 'URL Admin'];
+    $admin = ['username' => 'urls', 'password' => 'blog-url-password', 'fullName' => 'URL Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
-    $actor = $manager->getRepository(User::class)->findOneBy(['email' => $admin['email']]);
+    $actor = $manager->getRepository(User::class)->findOneBy(['username' => $admin['username']]);
     $blog = $container->get(BlogService::class); $feed = $container->get(PublishedBlog::class);
     $hash = $blog->overview($actor, 'journal', 'de-DE', 0)['schemaHash'];
     $save = fn (string $title, ?array $old = null) => $blog->save($actor, 'journal', 'de-DE', $old['id'] ?? null,

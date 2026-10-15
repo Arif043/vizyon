@@ -34,7 +34,7 @@ $url = '/api/v1/admin/content/journal/blog';
 try {
     [$status] = authRequest($app, 'GET', $url); authCheck($status === 401, 'Anonymous draft reads must fail.');
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'blog@example.com', 'password' => 'blog-password-123', 'fullName' => 'Blog Admin'];
+    $admin = ['username' => 'blog', 'password' => 'blog-password-123', 'fullName' => 'Blog Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -64,8 +64,8 @@ try {
     foreach ([$url . '/' . $id . '?locale=en-GB', '/api/v1/admin/content/child/blog/' . $id, '/api/v1/admin/content/home/blog'] as $path) {
         [$status] = authRequest($app, 'GET', $path); authCheck($status === 404, 'Page/topic/language boundaries must prevent access.');
     }
-    $moderator = ['email' => 'blog-moderator@example.com', 'password' => 'blog-password-123', 'fullName' => 'Blog Moderator', 'group' => 'moderator'];
-    $editor = [...$moderator, 'email' => 'blog-editor@example.com', 'group' => 'editor'];
+    $moderator = ['username' => 'blog-moderator', 'password' => 'blog-password-123', 'fullName' => 'Blog Moderator', 'group' => 'moderator'];
+    $editor = [...$moderator, 'username' => 'blog-editor', 'group' => 'editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $moderator, $csrf); authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $moderator, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [$status, $read] = authRequest($app, 'GET', $url); authCheck($status === 200 && !$read['data']['canEdit'], 'Moderators have read-only post access.');

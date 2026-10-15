@@ -63,7 +63,7 @@ try {
         [$status] = $send('POST', '/api/v1/statistics/collect', $body, ['Origin' => $origin]); authCheck($status === 403, 'Cross-origin pollution must be rejected.');
     }
     [$status] = $send('POST', '/api/v1/statistics/collect', [...$body, 'token' => $token . 'x']); authCheck($status === 403, 'Tampered tokens must be rejected.');
-    foreach ([['scrollDepth' => 101], ['activeMs' => -1], ['email' => 'private@example.test']] as $change) {
+    foreach ([['scrollDepth' => 101], ['activeMs' => -1], ['username' => 'private']] as $change) {
         [$status] = $send('POST', '/api/v1/statistics/collect', [...$body, ...$change]); authCheck($status === 422, 'Invalid metrics or personal metadata must be rejected.');
     }
     $send('POST', '/api/v1/statistics/collect', [...$body, 'viewId' => str_repeat('f', 32)], ['DNT' => '1']);
@@ -72,7 +72,7 @@ try {
         try { $tokens->issue($path); throw new RuntimeException('Unsafe path accepted.'); }
         catch (\Vizyon\Shared\Http\ApiException) {}
     }
-    $user = new \Vizyon\Feature\Auth\Model\User('statistics@example.test', 'unused', \Vizyon\Feature\Auth\Model\UserGroup::Administrator); $manager->persist($user); $manager->flush();
+    $user = new \Vizyon\Feature\Auth\Model\User('statistics', 'unused', \Vizyon\Feature\Auth\Model\UserGroup::Administrator); $manager->persist($user); $manager->flush();
     $container->get(SessionStore::class)->set('user_id', $user->getId()); $container->get(SessionStore::class)->set('last_activity', time());
     [$status, $json] = $send('GET', '/api/v1/admin/statistics');
     authCheck($status === 200 && $json['data']['summary']['pageViews'] === 4 && !str_contains(json_encode($json), 'visitKey'), 'Administrators see aggregates, never visitor keys.');

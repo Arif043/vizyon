@@ -15,7 +15,7 @@
     <div class="users-toolbar">
         <div class="users-summary">
             <p id="user-count" class="users-count" hidden></p>
-            <p class="muted users-access">Dein Zugang: <span id="user-email"></span> · <span id="account-role"></span></p>
+            <p class="muted users-access">Dein Zugang: <span id="user-username"></span> · <span id="account-role"></span></p>
         </div>
         <button id="add-user" type="button" class="button button-primary" aria-haspopup="dialog" aria-controls="create-user-dialog" hidden>Benutzer anlegen</button>
     </div>

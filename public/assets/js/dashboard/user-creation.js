@@ -47,7 +47,7 @@ export class UserCreation {
 
     clearErrors() {
         this.fields().forEach(field => { field.setCustomValidity(''); field.removeAttribute('aria-invalid'); });
-        for (const key of ['fullName', 'email', 'password', 'group']) this.get(`${key}-error`).hidden = true;
+        for (const key of ['fullName', 'username', 'password', 'group']) this.get(`${key}-error`).hidden = true;
     }
 
     passwordVisible(visible) {
@@ -67,7 +67,7 @@ export class UserCreation {
     }
 
     showError(error) {
-        const key = { invalid_full_name: 'fullName', invalid_email: 'email', email_exists: 'email', invalid_password: 'password', invalid_group: 'group' }[error.code];
+        const key = { invalid_full_name: 'fullName', invalid_username: 'username', username_exists: 'username', invalid_password: 'password', invalid_group: 'group' }[error.code];
         if (key) {
             this.get(key).setAttribute('aria-invalid', 'true');
             this.get(`${key}-error`).textContent = error.message;
@@ -84,14 +84,14 @@ export class UserCreation {
         this.busy = true;
         this.controls(true);
         this.get('error').hidden = true;
-        const payload = Object.fromEntries(['fullName', 'email', 'password', 'group'].map(key => [key, this.get(key).value]));
+        const payload = Object.fromEntries(['fullName', 'username', 'password', 'group'].map(key => [key, this.get(key).value]));
         let created = false;
         try {
             const user = await this.api.request('/api/v1/admin/users', payload);
             if (generation !== this.generation) return;
             this.get('form').reset();
             this.get('dialog').close();
-            this.root.querySelector('#users-success').textContent = `Benutzer ${user.email} angelegt.`;
+            this.root.querySelector('#users-success').textContent = `Benutzer ${user.username} angelegt.`;
             this.root.querySelector('#users-success').hidden = false;
             created = true;
         } catch (error) {

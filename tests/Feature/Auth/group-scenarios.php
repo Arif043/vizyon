@@ -8,16 +8,16 @@ use Doctrine\ORM\EntityManager;
 [$status] = authRequest($app, 'GET', '/api/v1/admin/users');
 authCheck($status === 401, 'Anonymous users must not access memberships.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
-[$status, $body] = authRequest($app, 'POST', '/api/v1/auth/login', ['email' => 'admin@example.com', 'password' => $password], ['X-CSRF-Token' => $body['data']['csrfToken']]);
+[$status, $body] = authRequest($app, 'POST', '/api/v1/auth/login', ['username' => 'admin', 'password' => $password], ['X-CSRF-Token' => $body['data']['csrfToken']]);
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 foreach (['invalid', '', null, [], 1] as $group) {
-    [$status] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Test User', 'email' => 'invalid@example.com', 'password' => $password, 'group' => $group], $csrf);
+    [$status] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Test User', 'username' => 'invalid', 'password' => $password, 'group' => $group], $csrf);
     authCheck($status === 422, 'Unknown groups must be rejected.');
 }
-[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Test Moderator', 'email' => 'moderator@example.com', 'password' => $password, 'group' => 'moderator'], $csrf);
+[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Test Moderator', 'username' => 'moderator', 'password' => $password, 'group' => 'moderator'], $csrf);
 authCheck($status === 201 && $body['data']['groupLabel'] === 'Moderator' && !$body['data']['admin'], 'Moderator creation failed.');
 $moderatorId = $body['data']['id'];
-[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Backup Admin', 'email' => 'backup@example.com', 'password' => $password, 'group' => 'administrator'], $csrf);
+[$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users', ['fullName' => 'Backup Admin', 'username' => 'backup', 'password' => $password, 'group' => 'administrator'], $csrf);
 authCheck($status === 201 && $body['data']['admin'], 'An administrator may explicitly create another administrator.');
 $backupId = $body['data']['id'];
 [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $backupId . '/group', ['group' => 'editor'], $csrf);
@@ -41,7 +41,7 @@ authCheck($status === 200 && !$body['data']['admin'], 'Self-demotion is allowed 
 authCheck($status === 403, 'Demotion must remove administrative access immediately.');
 [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $moderatorId . '/group', ['group' => 'administrator'], $csrf);
 authCheck($status === 403, 'Moderators cannot assign groups.');
-[$status, $body] = authRequest($app, 'POST', '/api/v1/auth/login', ['email' => 'editor@example.com', 'password' => $password], $csrf);
+[$status, $body] = authRequest($app, 'POST', '/api/v1/auth/login', ['username' => 'editor', 'password' => $password], $csrf);
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/users/' . $editor->getId() . '/group', ['group' => 'editor'], $csrf);
 authCheck($status === 409 && $body['error']['code'] === 'last_administrator', 'The last active administrator must not be demoted.');

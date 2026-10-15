@@ -26,7 +26,7 @@ try {
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [$status] = authRequest($app, 'POST', '/api/v1/admin/general/seo', [], $csrf);
     authCheck($status === 401, 'Anonymous clients must not modify SEO.');
-    $admin = ['email' => 'seo@example.com', 'password' => 'seo-password-123', 'fullName' => 'SEO Admin'];
+    $admin = ['username' => 'seo', 'password' => 'seo-password-123', 'fullName' => 'SEO Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
@@ -63,7 +63,7 @@ try {
     [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/general/seo', [], $csrf);
     authCheck($status === 200 && $body['data']['headTags'] === [] && $body['data']['defaultTitle'] === 'Changed title',
         'Empty metadata must remove all SEO tags without changing website defaults.');
-    $editor = ['email' => 'editor@example.com', 'password' => 'seo-password-123', 'fullName' => 'SEO Editor'];
+    $editor = ['username' => 'editor', 'password' => 'seo-password-123', 'fullName' => 'SEO Editor'];
     authRequest($app, 'POST', '/api/v1/admin/users', $editor, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $editor, $csrf);
     [$status] = authRequest($app, 'POST', '/api/v1/admin/general/seo', $seo, ['X-CSRF-Token' => $login['data']['csrfToken']]);

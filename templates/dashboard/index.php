@@ -23,7 +23,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
 <a class="skip-link" href="#main">Zum Inhalt</a>
 <div class="cms-shell" data-dashboard data-base-path="<?= $escape($basePath) ?>">
     <header class="cms-appbar">
-        <div class="cms-topbar"><div class="account-actions"><span id="account-email"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div></div>
+        <div class="cms-topbar"><div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div></div>
         <nav class="cms-nav" aria-label="Hauptnavigation">
             <?php foreach ($areas as $key => $label): ?>
             <a href="#<?= $escape($key) ?>" data-area="<?= $escape($key) ?>" <?= $key === 'general' ? 'aria-current="page"' : '' ?>><?= $escape($label) ?></a>

@@ -31,7 +31,7 @@ $url = '/api/v1/admin/content/journal/blog';
 $feed = $container->get(PublishedBlog::class);
 try {
     [, $session] = authRequest($app, 'GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
-    $admin = ['email' => 'publish@example.com', 'password' => 'publication-password', 'fullName' => 'Publication Admin'];
+    $admin = ['username' => 'publish', 'password' => 'publication-password', 'fullName' => 'Publication Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
@@ -64,7 +64,7 @@ try {
     $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
     [, $saved] = authRequest($app, 'POST', $url . '/' . $id . '/unpublish', $tokens(), $csrf); $post = $saved['data']['post'];
     authCheck($post['status'] === 'draft' && $post['body'] === 'Private revision' && $feed->posts('journal', 'de-DE') === [], 'Withdrawal hides live content without removing the draft.');
-    $moderator = [...$admin, 'email' => 'publish-mod@example.com', 'group' => 'moderator'];
+    $moderator = [...$admin, 'username' => 'publish-mod', 'group' => 'moderator'];
     authRequest($app, 'POST', '/api/v1/admin/users', $moderator, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $moderator, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     foreach (['publish', 'unpublish'] as $action) {

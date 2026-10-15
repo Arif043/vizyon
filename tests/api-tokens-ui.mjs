@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { ApiTokens } from '../public/assets/js/dashboard/api-tokens.js';
 
-const user = { email: 'technical@example.test', fullName: 'Integration', groupLabel: 'Redakteur' };
+const user = { username: 'technical', fullName: 'Integration', groupLabel: 'Redakteur' };
 const token = { id: 'a'.repeat(32), name: '<script>integration</script>', status: 'active', expiresAt: '2027-01-01T00:00:00Z', lastUsedAt: null };
 function fixture(request = async () => ({ user, tokens: [] })) {
     const nodes = new Map();

@@ -45,7 +45,7 @@ $send = static function (string $method, string $path, ?array $body = null, arra
 };
 try {
     [, $data] = $send('GET', '/api/v1/auth/session'); $csrf = ['X-CSRF-Token' => $data['data']['csrfToken']];
-    $admin = ['email' => 'tokens@example.test', 'password' => 'tokens-test-password', 'fullName' => 'Token Admin'];
+    $admin = ['username' => 'tokens', 'password' => 'tokens-test-password', 'fullName' => 'Token Admin'];
     $send('POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $data] = $send('POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $data['data']['csrfToken']];
     $adminId = $data['data']['user']['id']; $tokenUrl = "/api/v1/admin/users/$adminId/tokens";
@@ -79,7 +79,7 @@ try {
         authCheck($status === 401, 'Bearer tokens must never mint browser sessions or logout a cookie user.');
     }
     foreach ([UserGroup::Editor, UserGroup::Moderator] as $group) {
-        [, $user] = $send('POST', '/api/v1/admin/users', [...$admin, 'email' => $group->value . '@example.test', 'group' => $group->value], $csrf);
+        [, $user] = $send('POST', '/api/v1/admin/users', [...$admin, 'username' => $group->value . '', 'group' => $group->value], $csrf);
         $userId = $user['data']['id'];
         [, $issued] = $send('POST', "/api/v1/admin/users/$userId/tokens", ['name' => 'Role integration'], $csrf);
         $roleHeader = ['Authorization' => 'Bearer ' . $issued['data']['plainToken']];
