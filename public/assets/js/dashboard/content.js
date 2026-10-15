@@ -101,6 +101,7 @@ export class ContentBrowser {
         finally { if (generation === this.generation) this.finish(); }
     }
     begin(saving) {
+        this.get('success').textContent = 'Entwurf gespeichert. Die Website wurde nicht veröffentlicht.';
         this.dialog.setBusy(saving);
         if (!saving) this.dialog.close();
         this.get('error').hidden = this.get('success').hidden = true;

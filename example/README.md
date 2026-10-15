@@ -61,12 +61,15 @@ beim gemeinsamen Start beibehalten.
 
 Leere Abschnitte zeigen einen Bearbeitungslink. Inhalte einer Sprache werden nicht
 heimlich in andere Sprachen übernommen. Der konfigurierte Blog zeigt bis zu 50
-gespeicherte Beitragsentwürfe in der lokalen Vorschau. Kommentare sind noch nicht angebunden.
+veröffentlichte Beiträge. Zuerst den Entwurf speichern, danach „Veröffentlichen“
+wählen. Spätere Entwurfsänderungen werden erst nach „Veröffentlichung aktualisieren“
+sichtbar. „Zurückziehen“ behält den Entwurf. Kommentare sind noch nicht angebunden.
 
 ## Bewusste lokale Entwurfsvorschau
 
-Es gibt noch keinen Veröffentlichungsworkflow. `PreviewService` liest daher
-ausdrücklich **Entwürfe** über Doctrine. Ein sichtbarer Hinweis, `no-store`,
+Seitenabschnitte haben noch keinen Veröffentlichungsworkflow. `PreviewService` liest
+dort ausdrücklich **Entwürfe** über Doctrine, für Blogs dagegen nur Snapshots
+über den Core-Service `PublishedBlog`. Ein sichtbarer Hinweis, `no-store`,
 `X-Robots-Tag: noindex, nofollow` und eine Loopback-Zugriffssperre schützen diese
 lokale Demo. Nicht produktiv hinter einem Reverse-Proxy betreiben: Dieser kann
 externe Aufrufe als lokale Verbindungen weiterreichen.

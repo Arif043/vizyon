@@ -9,11 +9,13 @@ use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\{ArrayCollection, Collection};
 use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Feature\Content\Model\SectionDefaults;
 
-/** A private post draft scoped to one configured page, topic and content language. */
+/** Scoped editable post with an independently published snapshot. */
 #[ORM\Entity(repositoryClass: BlogPostRepository::class)]
 #[ORM\Table(name: 'cms_blog_posts')]
 #[ORM\Index(name: 'cms_blog_posts_scope', columns: ['pageKey', 'topic', 'locale'])]
+#[ORM\Index(name: 'cms_blog_posts_published', columns: ['pageKey', 'topic', 'locale', 'publishedAt'])]
 final class BlogPost
 {
     #[ORM\Id, ORM\Column(length: 32)]
@@ -34,6 +36,10 @@ final class BlogPost
     private ?array $bodyDelta = null;
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $elements = null;
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $publication = null;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $publishedAt = null;
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_blog_post_media')]
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
@@ -67,9 +73,41 @@ final class BlogPost
     {
         $this->title = $label; $this->body = $body; $this->bodyDelta = $delta; $this->elements = $elements;
         $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-        foreach ($this->media->toArray() as $item) if (!isset($media[$item->id()])) $this->media->removeElement($item);
+        $this->syncMedia($media);
+    }
+    private function syncMedia(array $media): void
+    {
+        $published = SectionDefaults::mediaIds($this->publication['elements'] ?? []);
+        foreach ($this->media->toArray() as $item) if (!isset($media[$item->id()]) && !isset($published[$item->id()])) $this->media->removeElement($item);
         foreach ($media as $item) if (!$this->media->contains($item)) $this->media->add($item);
     }
+    /** Copies a fully validated draft; later saves cannot change the live snapshot. */
+    public function publish(array $elements): void
+    {
+        $this->elements = $elements;
+        $this->publication = $this->document($elements);
+        $this->publishedAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->retainDraftAndPublishedMedia();
+    }
+    /** Removes public visibility, preserving the editable draft. */
+    public function unpublish(): void
+    {
+        $this->publication = null; $this->publishedAt = null;
+        $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->retainDraftAndPublishedMedia();
+    }
+    private function retainDraftAndPublishedMedia(): void
+    {
+        $ids = SectionDefaults::mediaIds($this->elements ?? []); $draft = [];
+        foreach ($this->media as $item) if (isset($ids[$item->id()])) $draft[$item->id()] = $item;
+        $this->syncMedia($draft);
+    }
+    private function document(?array $elements = null): array
+    {
+        return ['title' => $this->title, 'body' => $this->body, 'bodyDelta' => $this->bodyDelta, 'elements' => $elements ?? $this->elements ?? []];
+    }
+    /** Exposes only the immutable public document, never newer draft fields. */
+    public function publication(): ?array { return $this->publication; }
     /** Returns persisted custom values; null identifies legacy metadata not yet adopted. */
     public function elements(): ?array { return $this->elements; }
     /** Returns only media owned by this post. */
@@ -79,6 +117,8 @@ final class BlogPost
     {
         return ['id' => $this->id, 'title' => $this->title, 'excerpt' => $this->excerpt, 'body' => $this->body,
             'bodyDelta' => $this->bodyDelta,
+            'status' => $this->publication === null ? 'draft' : 'published', 'publishedAt' => $this->publishedAt?->format(DATE_ATOM),
+            'hasUnpublishedChanges' => $this->publication !== null && $this->publication !== $this->document(),
             'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
     }
 }

@@ -103,5 +103,33 @@ try {
         const screenshot = await call('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true });
         await writeFile(process.env.QUILL_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
     }
+    if (!process.env.QUILL_SCREENSHOT) {
+        const publication = await evaluate(`(async () => {
+            const old = document.querySelector('#content-browser'); const root = old.cloneNode(true); old.replaceWith(root);
+            const { ContentBrowser } = await import(root.dataset.assetsPath + '/js/dashboard/content.js');
+            const page = { key: 'journal', label: 'Journal', locale: 'de-DE', canEdit: true, languageAvailable: true,
+                schemaHash: 'browser-test', sections: [], blog: { topic: 'garden', label: 'Blog', elements: {} } };
+            let post = { id: 'a'.repeat(32), version: 1, body: 'Gespeicherter Text', elements: {}, status: 'draft' };
+            const api = { basePath: '', contentLocale: 'de-DE', request: async (url, payload) => {
+                if (payload) {
+                    if (payload.version !== post.version) throw new Error('Wrong version');
+                    post = { ...post, version: post.version + 1, status: url.includes('/unpublish?') ? 'draft' : 'published' };
+                }
+                return url.includes('/blog/') ? { ...page, post } : page;
+            } };
+            const browser = new ContentBrowser(root, api); window.confirm = () => true;
+            await browser.load('#content/journal/blog/posts/' + post.id);
+            if (browser.get('blog-publish').hidden) throw new Error('Publish action missing');
+            browser.get('blog-publish').click();
+            while (browser.saving) await new Promise(resolve => setTimeout(resolve, 0));
+            if (browser.get('blog-unpublish').hidden || browser.get('success').textContent !== 'Beitrag veröffentlicht.') throw new Error('Publication feedback missing');
+            browser.get('blog-unpublish').click();
+            while (browser.saving) await new Promise(resolve => setTimeout(resolve, 0));
+            if (!browser.get('blog-unpublish').hidden || browser.blog.post.status !== 'draft') throw new Error('Withdrawal failed');
+            return browser.blog.richText.payload().body;
+        })()`);
+        assert.equal(publication, 'Gespeicherter Text');
+        console.log('Real DOM: publication/withdrawal buttons, AJAX version tokens and status feedback passed (mock API, no database writes).');
+    }
     console.log('Real Quill 2.0.3: toolbar formatting, Delta round-trip, readonly, undo isolation and responsive layout passed.');
 } finally { socket.close(); }

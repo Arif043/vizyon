@@ -11,6 +11,8 @@ export class BlogEditor {
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('form').addEventListener('input', () => { browser.dirty = true; browser.get('success').hidden = true; });
         this.get('delete').addEventListener('click', () => this.save(true));
+        this.get('publish').addEventListener('click', () => this.publication(true));
+        this.get('unpublish').addEventListener('click', () => this.publication(false));
         for (const [name, direction] of [['previous', -1], ['next', 1]]) this.get(name).addEventListener('click', () => {
             this.offset = Math.max(0, this.offset + direction * 50); browser.load(location.hash, true);
         });
@@ -42,14 +44,14 @@ export class BlogEditor {
             if (!current()) return;
         }
         else this.list(data);
-        this.errors(); this.access(false); this.get('heading').focus();
+        this.errors(); this.status(); this.access(false); this.get('heading').focus();
     }
     list(data) {
         this.get('posts').replaceChildren();
         for (const post of data.posts) {
             const item = document.createElement('li'); const link = document.createElement('a');
             link.className = 'content-page-link'; link.href = this.hash(this.page, post.id); link.dataset.contentPage = this.page.key;
-            link.textContent = post.title; item.append(link); this.get('posts').append(item);
+            link.textContent = `${post.title} · ${post.status === 'published' ? 'Veröffentlicht' : 'Entwurf'}`; item.append(link); this.get('posts').append(item);
         }
         this.get('empty').hidden = data.posts.length !== 0;
         this.get('empty').textContent = this.page.canEdit ? 'Noch keine Beiträge auf dieser Listenseite. Lege einen Beitrag an oder gehe zurück.' : 'Noch keine Beiträge auf dieser Listenseite. Ein Administrator oder Redakteur kann Beiträge anlegen.';
@@ -61,8 +63,38 @@ export class BlogEditor {
         this.get('fields').disabled = busy || !this.page?.canEdit;
         this.get('save').hidden = !this.page?.canEdit; this.get('save').disabled = busy;
         this.get('delete').hidden = !this.page?.canEdit || !this.post?.id; this.get('delete').disabled = busy;
+        this.get('publish').hidden = !this.page?.canEdit || !this.post?.id; this.get('publish').disabled = busy;
+        this.get('unpublish').hidden = !this.page?.canEdit || this.post?.status !== 'published'; this.get('unpublish').disabled = busy;
         this.richText.access(!busy && !!this.page?.canEdit);
         this.elements.access(busy);
+    }
+    status() {
+        this.get('publication-status').textContent = this.post?.status === 'published'
+            ? this.post.hasUnpublishedChanges ? 'Veröffentlicht · Neuere Änderungen sind nur im Entwurf gespeichert.' : 'Veröffentlicht · Der gespeicherte Stand ist auf der Website sichtbar.'
+            : 'Entwurf · Dieser Beitrag ist nicht auf der Website sichtbar.';
+        this.get('publish').textContent = this.post?.status === 'published' ? 'Veröffentlichung aktualisieren' : 'Veröffentlichen';
+    }
+    async publication(publish) {
+        const browser = this.browser;
+        if (browser.saving || !this.page?.canEdit || !this.post?.id) return;
+        if (browser.dirty && publish) {
+            browser.error(new Error('Bitte deine Änderungen zuerst als Entwurf speichern. Danach kannst du diesen Stand veröffentlichen.')); return;
+        }
+        if (!window.confirm(publish ? 'Den gespeicherten Stand in dieser Sprache auf der Website veröffentlichen?' : 'Diesen Beitrag von der Website zurückziehen? Der Entwurf bleibt erhalten.')) return;
+        const generation = browser.generation;
+        browser.saving = true; browser.begin(true); this.access(true);
+        browser.get('loading').textContent = publish ? 'Beitrag wird veröffentlicht …' : 'Veröffentlichung wird zurückgezogen …';
+        browser.retry = () => this.publication(publish);
+        try {
+            const data = await browser.api.request(this.path(this.page, `/${this.post.id}/${publish ? 'publish' : 'unpublish'}`), { version: this.post.version, schemaHash: this.page.schemaHash });
+            if (generation !== browser.generation) return;
+            this.post = data.post; browser.loaded = false; this.status();
+            browser.get('success').textContent = publish ? 'Beitrag veröffentlicht.' : 'Veröffentlichung zurückgezogen. Der Entwurf bleibt gespeichert.';
+            browser.get('success').hidden = false;
+        } catch (error) {
+            if (error.code === 'invalid_csrf_token') await browser.api.session().catch(() => {});
+            if (generation === browser.generation) browser.error(error);
+        } finally { browser.saving = false; if (generation === browser.generation) { browser.finish(); this.access(false); } }
     }
     errors(fields = {}) {
         const summary = this.browser.get('element-errors'); summary.replaceChildren();
@@ -107,6 +139,8 @@ export class BlogEditor {
                 this.elements.render(this.page.blog.elements || {}, this.page.canEdit, this.post.elements, this.post.media || []);
                 browser.hash = this.hash(this.page, this.post.id); history.replaceState(null, '', browser.hash);
                 browser.get('success').hidden = false;
+                browser.get('success').textContent = 'Entwurf gespeichert. Die veröffentlichte Fassung wurde nicht verändert.';
+                this.status();
             }
         } catch (error) {
             if (generation === browser.generation) {

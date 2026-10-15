@@ -75,6 +75,29 @@ Fehler-/Wiederholen- und Erfolgszustände sind vorhanden. Ungespeicherte Änderu
 werden vor Navigation/Sprachwechsel geschützt; Feldfehler erhalten Eingaben.
 Version und Config-Hash verhindern versehentliches Überschreiben bei Konflikten.
 
+## Veröffentlichung
+
+„Entwurf speichern“ verändert niemals die bereits sichtbare Fassung.
+Nach dem Speichern übernimmt „Veröffentlichen“ einen separaten Snapshot von
+Editorinhalt und konfigurierten Elementen in der ausgewählten Sprache.
+„Veröffentlichung aktualisieren“ ersetzt diesen Snapshot ausdrücklich;
+„Zurückziehen“ entfernt die öffentliche Fassung und behält den Entwurf.
+Alle drei Aktionen erfordern Bestätigung, Administrator-/Redakteurzugang,
+CSRF-, Versions- und Config-Token. Ungespeicherte Änderungen zuerst speichern.
+
+Veröffentlichung verlangt nichtleeren Editorinhalt, `required`-Felder,
+`minInstances` und `validation.minItems` gemäß Config. Feldfehler erhalten den
+Entwurf und die alte Veröffentlichung. Veröffentlichte Medien bleiben geschützt,
+wenn sie im Entwurf ersetzt werden; vollständig unreferenzierte Dateien werden
+nach Aktualisieren, Zurückziehen oder Löschen entfernt.
+
+Website-Integrationen injizieren `Vizyon\Feature\Blog\Service\PublishedBlog`
+und verwenden `posts($pageKey, $locale, $offset = 0, $limit = 50)` nach der
+Sprachauflösung durch den Frontend-Router. Die Ausgabe enthält ausschließlich
+veröffentlichte Snapshots mit `elements`, `body`, `bodyDelta`, sicherem `bodyHtml`,
+`publishedAt` und Medien – niemals neuere Entwürfe oder administrative Versionen.
+Kein öffentliches REST-API wird automatisch freigeschaltet.
+
 Doctrine speichert Beiträge in `cms_blog_posts`, getrennt nach Seiten-Key,
 Thema und Sprache. Gleiche Themen auf verschiedenen Seiten teilen keine Beiträge.
 Config-Entfernung oder Umbenennung löscht keine Daten, ordnet sie aber auch nicht
@@ -91,6 +114,12 @@ Unter `/api/v1/admin/content/{key}/blog`:
 - `GET /{id}?locale=de-DE`: Beitrag laden.
 - `POST /{id}?locale=de-DE`: aktualisieren mit der geladenen Version.
 - `POST /{id}/delete?locale=de-DE`: löschen mit `version` und `schemaHash`.
+- `POST /{id}/publish?locale=de-DE`: gespeicherten Entwurf veröffentlichen/aktualisieren.
+- `POST /{id}/unpublish?locale=de-DE`: Veröffentlichung zurückziehen.
+
+Veröffentlichungsaktionen akzeptieren nur `version` und `schemaHash`, keine
+Dateien oder ungespeicherten Felder. Administrative Antworten enthalten
+`status` (`draft`/`published`), `publishedAt` und `hasUnpublishedChanges`.
 
 Dateien werden als Multipart-Felder `f0` bis `f19` übertragen; `payload` enthält
 die JSON-Metadaten samt Editorinhalt und Elementwerten. Datei-Platzhalter nutzen
@@ -99,13 +128,16 @@ die JSON-Metadaten samt Editorinhalt und Elementwerten. Datei-Platzhalter nutzen
 die Config solche Felder definiert. Antworten enthalten `post.elements` und
 eine stets listenförmige `post.media`-Liste.
 
-Die additiven Migrationen bis `Version20261018090000` zuerst mit exportierter
+Die Migrationen bis `Version20261020090000` zuerst mit exportierter
 `DATABASE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach
 `composer assets` im Website-Projekt ausführen. Die neue nullable JSON-Spalte
 verändert keine bestehenden Texte. Die zusätzliche nullable `elements`-JSON-Spalte
 und `cms_blog_post_media` verwalten die konfigurierten Werte. Tests: `composer test:blog`,
 `composer test:blog-richtext`, `composer test:blog-migration` und
-`composer test:blog-elements` und `node --test tests/blog*.mjs`.
+`composer test:blog-elements`, `composer test:blog-publication` und `node --test tests/blog*.mjs`.
+Migration `20261019090000` repariert den notwendigen `DEFAULT 1` des
+Versionsfelds für MariaDB. Migration `20261020090000` ergänzt nullable
+Publikationsdaten und einen Scope-/Datumsindex. Vorhandene Beiträge bleiben Entwürfe.
 
 Ein zusätzlicher Browser-Test verwendet eine isolierte Chrome-Instanz mit
 Remote-Debugging (nicht das persönliche Browserprofil):
@@ -113,7 +145,8 @@ Remote-Debugging (nicht das persönliche Browserprofil):
 Er prüft das echte Quill, Formatierungs-Rundreise, Nur-Lesen-Modus, getrennte
 Undo-Historie und Layout/Touch-Ziele bei 375 und 1440 CSS-Pixeln.
 
-Beiträge bleiben Entwürfe; kein öffentlicher Endpunkt gibt sie automatisch frei.
-Nur die ausdrücklich lokale Beispielwebsite rendert bis zu 50 Beitragsentwürfe.
-Veröffentlichung, öffentliche Beitrags-URLs und Kommentarverwaltung sind noch
-nicht Teil dieses Schritts. `commentsEnabled` schaltet daher noch keine Kommentare frei.
+Die Beispielwebsite zeigt im Blog nur veröffentlichte Fassungen. Ihre
+Seitenabschnitte bleiben lokale Entwurfsvorschauen; Loopback-Sperre, `no-store`
+und `noindex` bleiben deshalb bestehen. Öffentliche Einzelbeitrags-URLs und
+Kommentarverwaltung sind noch nicht implementiert. `commentsEnabled` schaltet
+noch keine Kommentare frei.

@@ -46,6 +46,13 @@ final class BlogController
         try { return json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
         catch (\JsonException) { throw new ApiException(422, 'invalid_blog', 'Die Beitragsdaten konnten nicht gelesen werden.'); }
     }
+    /** Changes publication visibility without accepting unsaved editor data or uploads. */
+    public function publication(Request $request, Response $response, array $args): Response
+    {
+        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_blog', 'Bitte Dateien zuerst als Entwurf speichern.');
+        return $this->json->respond($response, ['data' => $this->blog->publication($this->auth->requireUser(), $args['key'],
+            $this->locale($request), $args['id'], $this->body($request), $args['action'] === 'publish')]);
+    }
     private function locale(Request $request): ?string
     {
         $locale = $request->getQueryParams()['locale'] ?? null;

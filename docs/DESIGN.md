@@ -181,7 +181,13 @@ Bibliotheksfehler erhalten eine Wiederholen-Aktion. Speichern und Nur-Lesen-Modu
 deaktivieren auch die Contenteditable-Fläche und Toolbar. Ein Beitragswechsel
 setzt die Undo-Historie zurück, ohne Benutzeränderungen als Ladeänderung zu markieren.
 Der Editor nutzt dieselben Lade-/Erfolgs-/Fehlerzustände wie andere
-Inhalte. Speichern ist eine Entwurfsaktion, Löschen verlangt Bestätigung.
+Inhalte. Speichern ist eine Entwurfsaktion. Ein textlicher Status unterscheidet
+Entwurf, veröffentlichte Fassung und neuere Entwurfsänderungen. Nach dem Speichern
+sind „Veröffentlichen“ bzw. „Veröffentlichung aktualisieren“ verfügbar; bei einer
+Veröffentlichung zusätzlich „Zurückziehen“. Diese Aktionen und Löschen verlangen
+Bestätigung. Veröffentlichung mit ungespeicherten Änderungen fordert zum Speichern
+auf, statt einen alten Stand stillschweigend zu übernehmen. Eigene Lade- und
+Erfolgstexte benennen die Aktion; Fehler bieten Wiederholen oder Konflikt-Neuladen.
 Navigation und Sprachwechsel schützen ungespeicherte Texte; Versionskonflikte
 bieten bewusstes Neuladen statt automatischem Überschreiben an.
 

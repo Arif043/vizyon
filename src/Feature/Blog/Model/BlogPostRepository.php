@@ -13,11 +13,25 @@ final class BlogPostRepository extends EntityRepository
     public function listing(string $pageKey, string $topic, string $locale, int $offset): array
     {
         $scope = ['pageKey' => $pageKey, 'topic' => $topic, 'locale' => $locale];
-        $posts = $this->createQueryBuilder('p')->select('p.id, p.title, p.version, p.updatedAt')
+        $posts = $this->createQueryBuilder('p')->select('p.id, p.title, p.version, p.updatedAt, p.publishedAt')
             ->where('p.pageKey = :pageKey AND p.topic = :topic AND p.locale = :locale')
             ->setParameter('pageKey', $pageKey)->setParameter('topic', $topic)->setParameter('locale', $locale)
             ->orderBy('p.updatedAt', 'DESC')->addOrderBy('p.id', 'ASC')->setFirstResult($offset)->setMaxResults(50)->getQuery()->getArrayResult();
-        foreach ($posts as &$post) $post['updatedAt'] = $post['updatedAt']->format(DATE_ATOM);
+        foreach ($posts as &$post) {
+            $post['updatedAt'] = $post['updatedAt']->format(DATE_ATOM);
+            $post['status'] = $post['publishedAt'] === null ? 'draft' : 'published';
+            $post['publishedAt'] = $post['publishedAt']?->format(DATE_ATOM);
+        }
         return ['posts' => $posts, 'total' => $this->count($scope), 'offset' => $offset, 'limit' => 50];
+    }
+    /** Restricts public reads before pagination; never selects draft bodies or fields. */
+    public function published(string $pageKey, string $topic, string $locale, int $offset, int $limit): array
+    {
+        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt')
+            ->where('p.pageKey = :page AND p.topic = :topic AND p.locale = :locale')
+            ->andWhere('p.publication IS NOT NULL AND p.publishedAt IS NOT NULL')
+            ->setParameter('page', $pageKey)->setParameter('topic', $topic)->setParameter('locale', $locale)
+            ->orderBy('p.publishedAt', 'DESC')->addOrderBy('p.id', 'ASC')
+            ->setFirstResult($offset)->setMaxResults($limit)->getQuery()->getArrayResult();
     }
 }

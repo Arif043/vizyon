@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Blog\Service;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Vizyon\Feature\Auth\Model\{SetupClaim, User};
-use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost, PostFields};
+use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost, PostFields, PublicationRules};
 use Vizyon\Feature\Content\Service\{ContentService, SectionMedia};
 use Vizyon\Feature\Content\Model\{SectionDefaults, SectionInput};
 use Vizyon\Feature\Media\Model\Media;
@@ -15,7 +15,7 @@ use Vizyon\Feature\Media\Service\MediaCleanup;
 use Vizyon\Shared\Http\ApiException;
 use Throwable;
 
-/** Coordinates private blog drafts using the existing page access and locale policy. */
+/** Coordinates versioned drafts and explicit publication using the existing access and locale policy. */
 final class BlogService
 {
     /** Receives persistence and configured page authorization through DI. */
@@ -54,20 +54,55 @@ final class BlogService
     }
     private function write(User $actor, array $page, ?BlogPost $post, BlogInput $input, array $values, array $prepared, bool $delete): array
     {
-        if (!$this->manager->find(SetupClaim::class, 1, LockMode::PESSIMISTIC_WRITE)) throw new ApiException(409, 'setup_required', 'Bitte die Einrichtung abschließen.');
-        $this->manager->refresh($actor);
-        $current = $this->context($actor, $page['key'], $page['locale'], true);
-        if ($current['schemaHash'] !== $page['schemaHash']) throw new ApiException(409, 'blog_config_changed', 'Die Config wurde geändert. Bitte neu laden.');
-        if ($post !== null) $this->manager->refresh($post);
-        if (($post?->version() ?? 0) !== $input->version) throw $this->conflict();
+        $this->guard($actor, $page, $post, $input->version);
         $post ??= new BlogPost($page['key'], $page['blog']['topic'], $page['locale']);
         $previous = $post->media(); $refs = $this->references($values, $prepared);
+        if ($delete) $post->unpublish();
         $post->content(PostFields::label($page['blog']['elements'], $values, $input->body), $input->body, $input->bodyDelta, $values, $refs);
         if ($delete) $this->manager->remove($post);
         else $this->manager->persist($post);
         $this->manager->flush();
         foreach ($previous as $item) if (!isset($refs[$item->id()])) $this->cleanup->schedule($item);
         return [$post, $previous];
+    }
+    /** Publishes a saved snapshot or withdraws it, with the same permissions and conflict checks. */
+    public function publication(User $actor, string $key, ?string $locale, string $id, mixed $body, bool $publish): array
+    {
+        $page = $this->context($actor, $key, $locale, true);
+        $input = BlogInput::fromInput($body, $page['schemaHash'], true); $post = $this->post($page, $id);
+        if ($post->version() !== $input->version) throw $this->conflict();
+        $values = $publish ? $this->publishable($page, $post) : [];
+        try {
+            $previous = $this->manager->wrapInTransaction(fn () => $this->transition($actor, $page, $post, $input->version, $publish, $values));
+        } catch (OptimisticLockException) { throw $this->conflict(); }
+        foreach ($previous as $item) { try { $this->cleanup->purge($item); } catch (Throwable $error) { error_log('Blog cleanup: ' . $error->getMessage()); } }
+        return [...$this->metadata($page), 'post' => PostFields::view($post, $page['blog']['elements'])];
+    }
+    private function transition(User $actor, array $page, BlogPost $post, int $version, bool $publish, array $values): array
+    {
+        $this->guard($actor, $page, $post, $version); $previous = $post->media();
+        if ($publish) $post->publish($values);
+        else $post->unpublish();
+        $this->manager->flush();
+        foreach ($previous as $item) $this->cleanup->schedule($item);
+        return $previous;
+    }
+    private function publishable(array $page, BlogPost $post): array
+    {
+        $old = PostFields::values($post, $page['blog']['elements'], $post->toArray()['id']);
+        $batch = $this->media->batch([], SectionDefaults::mediaIds($old));
+        $values = (new SectionInput($batch->accept(...)))->values($page['blog']['elements'], $old, $old);
+        PublicationRules::check($page['blog']['elements'], $values, $post->toArray()['body']);
+        return $values;
+    }
+    private function guard(User $actor, array $page, ?BlogPost $post, int $version): void
+    {
+        if (!$this->manager->find(SetupClaim::class, 1, LockMode::PESSIMISTIC_WRITE)) throw new ApiException(409, 'setup_required', 'Bitte die Einrichtung abschließen.');
+        $this->manager->refresh($actor);
+        $current = $this->context($actor, $page['key'], $page['locale'], true);
+        if ($current['schemaHash'] !== $page['schemaHash']) throw new ApiException(409, 'blog_config_changed', 'Die Config wurde geändert. Bitte neu laden.');
+        if ($post !== null) $this->manager->refresh($post);
+        if (($post?->version() ?? 0) !== $version) throw $this->conflict();
     }
     private function references(array $values, array $prepared): array
     {

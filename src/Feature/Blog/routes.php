@@ -15,6 +15,7 @@ return static function (App $app): void {
         $routes->post('', [BlogController::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post('/{id:[a-f0-9]{32}}', [BlogController::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post('/{id:[a-f0-9]{32}}/delete', [BlogController::class, 'delete'])->add(CsrfMiddleware::class);
+        $routes->post('/{id:[a-f0-9]{32}}/{action:publish|unpublish}', [BlogController::class, 'publication'])->add(CsrfMiddleware::class);
         $routes->delete('/{id:[a-f0-9]{32}}', [BlogController::class, 'save'])->add(CsrfMiddleware::class);
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 };

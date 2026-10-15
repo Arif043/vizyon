@@ -34,7 +34,7 @@
 </header>
 <main id="content">
     <aside class="preview-note">
-        Lokale Entwurfsvorschau – zeigt gespeicherte, noch nicht veröffentlichte CMS-Inhalte.
+        Lokale Vorschau: Seitenabschnitte zeigen Entwürfe, der Blog zeigt nur veröffentlichte Beiträge.
         <a href="<?= $escape($basePath) ?>/admin#content/<?= $escape($pageKey) ?>">Im CMS bearbeiten</a>
     </aside>
     <h1><?= $escape($title ?: ($general['defaultTitle'] ?: $pageLabel)) ?></h1>
@@ -55,7 +55,7 @@
     <section aria-labelledby="blog-title">
         <h2 id="blog-title"><?= $escape($blog['label']) ?></h2>
         <?php if ($posts === []): ?>
-            <p>Noch keine Blog-Beiträge gespeichert.</p>
+            <p>Noch keine Blog-Beiträge veröffentlicht.</p>
             <a href="<?= $escape($basePath) ?>/admin#content/<?= $escape($pageKey) ?>/blog">Blog bearbeiten</a>
         <?php endif; ?>
         <?php foreach ($posts as $post): ?>

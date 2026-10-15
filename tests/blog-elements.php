@@ -70,6 +70,15 @@ try {
     [$status, $saved] = $send($url . '/' . $id, $input, ['f0' => $upload('second.png')]); authCheck($status === 200, 'Blog media replacement failed.');
     authCheck(!is_file($storage->path($first, 'webp')), 'Overwritten blog media must be deleted completely.');
     $post = $saved['data']['post']; $second = $post['elements']['image']['mediaId'];
+    [, $published] = $send($url . '/' . $id . '/publish', ['version' => $post['version'], 'schemaHash' => $hash]); $post = $published['data']['post'];
+    $replacement = [...$input, 'version' => $post['version'], 'elements' => [...$post['elements'], 'image' => ['upload' => 'f0', 'alt' => 'Privater Ersatz']]];
+    [$status, $saved] = $send($url . '/' . $id, $replacement, ['f0' => $upload('private-replacement.png')]); $post = $saved['data']['post'];
+    authCheck($status === 200 && is_file($storage->path($second, 'webp')), 'A live snapshot must retain its previous optimized image after draft replacement.');
+    $live = $container->get(Vizyon\Feature\Blog\Service\PublishedBlog::class)->posts('journal', 'de-DE')[0];
+    authCheck($live['elements']['image']['mediaId'] === $second && count($live['media']) === 1 && $live['media'][0]['id'] === $second, 'Published media payloads must not expose newer draft media.');
+    [, $withdrawn] = $send($url . '/' . $id . '/unpublish', ['version' => $post['version'], 'schemaHash' => $hash]); $post = $withdrawn['data']['post'];
+    authCheck(!is_file($storage->path($second, 'webp')), 'Withdrawal must delete files referenced only by the removed live snapshot.');
+    $second = $post['elements']['image']['mediaId'];
     $bad = [...$input, 'version' => $post['version'], 'elements' => [...$post['elements'], 'image' => ['upload' => 'f0', 'alt' => 'Rollback'], 'video' => ['upload' => 'f1']]];
     file_put_contents($directory . '/bad-video', 'invalid'); $before = glob($directory . '/media/*');
     [$status] = $send($url . '/' . $id, $bad, ['f0' => $upload('rollback.png'), 'f1' => new UploadedFile($directory . '/bad-video', 'bad.mp4', 'video/mp4', 7)]);
@@ -83,6 +92,7 @@ try {
     [$status] = $send($url . '/' . $id, [...$input, 'version' => $post['version'], 'schemaHash' => $newContext['data']['schemaHash'], 'elements' => $removed]);
     authCheck($status === 409, 'Removing a configured field must not silently erase its saved values.');
     file_put_contents($directory . '/cms.json', json_encode($config));
+    [, $published] = $send($url . '/' . $id . '/publish', ['version' => $post['version'], 'schemaHash' => $hash]); $post = $published['data']['post'];
     [$status] = $send($url . '/' . $id . '/delete', ['version' => $post['version'], 'schemaHash' => $hash]);
     authCheck($status === 200 && !is_file($storage->path($second, 'webp')), 'Deleting a post must remove its unshared optimized media.');
     $legacy = new BlogPost('journal', 'garden', 'de-DE'); $legacy->replace('Alter Titel', 'Alter Teaser', 'Alter Text');
