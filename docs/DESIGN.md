@@ -30,6 +30,14 @@ Breadcrumb und Zurücklinks erhalten den Seitenkontext; der Fokus folgt der
 Abschnittsüberschrift. Abschnittselemente erzeugen native Eingabemasken mit
 sichtbaren Labels, Hilfen und Feldfehlern. Rekursive Container verwenden
 beschriftete Feldgruppen; erlaubte Instanzaktionen haben Tastaturbuttons.
+Sortierbare Container und Bilderserien verwenden kompakte Auf-/Ab-Pfeile mit
+kontextbezogenen zugänglichen Namen, Tooltips und mindestens 48-Pixel-Klickflächen.
+Auf Geräten mit Maus ergänzt ein eigener Ziehgriff Drag-and-drop; Eingabefelder
+sind keine Ziehflächen. Eine rote Einfügelinie markiert davor/danach. Verschieben
+bleibt auf dieselbe Liste beschränkt, auch bei verschachtelten Containern.
+Pfeilbuttons und die Pfeiltasten am Ziehgriff bleiben gleichwertige Alternativen;
+Fokus und Statusmeldung folgen dem verschobenen Eintrag. Erst Speichern übernimmt
+die neue Reihenfolge. Nur-Lesen- und Speicherzustände sperren auch das Ziehen.
 Ein Hinweis kennzeichnet Entwürfe ohne Veröffentlichung. „Abschnitt speichern“
 übernimmt Werte und Medien gemeinsam; Dateiauswahl allein löst keinen Upload
 aus. Verarbeitung bleibt transparent hinter dem normalen Speicherstatus.

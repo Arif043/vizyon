@@ -91,5 +91,16 @@ Videos werden für diesen atomaren Ablauf direkt verarbeitet, nicht erst nach
 der Inhaltsübernahme vom Worker. Webserver-Zeitlimits müssen lange Uploads und
 Verarbeitung zulassen; der Browser wartet maximal fünf Minuten.
 
+Sortierbare Container und Bilderserien verwenden Pfeilbuttons mit Tooltips und
+zugänglichen Namen. Auf Geräten mit Maus lassen sich Einträge am separaten
+Ziehgriff verschieben; eine Einfügemarkierung zeigt davor/danach. Verschachtelte
+Listen bleiben getrennt, und Konfigurationen ohne `sortable` erhalten keinen Griff.
+Pfeiltasten am Griff und die Pfeilbuttons funktionieren ohne Ziehen. Reihenfolge,
+IDs, Feldwerte und ausgewählte Dateien bleiben im lokalen Entwurf erhalten;
+erst Speichern übernimmt Änderungen. Während Speichervorgängen und ohne
+Schreibrechte ist auch Drag-and-drop gesperrt.
+
 Tests: `composer test:sections`, `composer test:section-migration`,
 `composer test:element-definitions` und `node --test tests/*.mjs`.
+`tests/element-sorting.mjs` prüft Einfügepositionen, Tastatur/Fokus,
+verschachtelte Listen, Nur-Lesen-/Speichersperren und erhaltene Eingaben.

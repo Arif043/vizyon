@@ -50,7 +50,7 @@ export class ElementMedia {
             row.append(elementNode('p', `${index + 1}. ${item.file?.name || 'Gespeichertes Bild'}`)); this.savedLink(row, item);
             if (item.file || item.media?.url) row.append(this.editButton(item));
             if (!definition.decorative) this.alt(row, item);
-            row.append(this.editor.actions(entry.items, item, { sortable: true, allowDelete: true })); list.append(row);
+            row.append(this.editor.actions(entry.items, item, { sortable: true, allowDelete: true }, row)); list.append(row);
         });
     }
     editButton(entry) {

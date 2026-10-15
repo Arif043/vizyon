@@ -67,8 +67,8 @@
             <p data-error="url" class="field-error" hidden></p>
         </div>
         <div class="preferences-actions">
-            <button data-action="up" type="button" class="button button-secondary">Nach oben</button>
-            <button data-action="down" type="button" class="button button-secondary">Nach unten</button>
+            <button data-action="up" type="button" class="button button-secondary element-order-button" aria-label="Profil nach oben verschieben" title="Profil nach oben verschieben"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+            <button data-action="down" type="button" class="button button-secondary element-order-button" aria-label="Profil nach unten verschieben" title="Profil nach unten verschieben"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
             <button data-action="remove" type="button" class="button button-secondary button-delete">Entfernen</button>
         </div>
     </article>

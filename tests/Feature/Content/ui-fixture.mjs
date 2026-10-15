@@ -28,6 +28,7 @@ export function fixture(request) {
     }
     const root = node(); root.querySelector = selector => nodes[selector.slice(1)] ??= node();
     globalThis.document = { createElement: tag => { const item = node(); item.tagName = tag.toUpperCase(); return item; } };
+    globalThis.document.createElementNS = (namespace, tag) => globalThis.document.createElement(tag);
     globalThis.location = { hash: '#content' };
     globalThis.window = { confirm: () => true };
     globalThis.Quill = FakeQuill;

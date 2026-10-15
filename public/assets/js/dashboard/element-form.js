@@ -1,6 +1,7 @@
 import { elementNode, elementState, stateSize } from './element-core.js';
 import { ElementFields } from './element-fields.js';
 import { ElementMedia } from './element-media.js';
+import { ElementSorting } from './element-sorting.js';
 import { hydrateElements, sectionPayload } from './element-values.js';
 
 /** Renders config-defined local form drafts without conflating them with persisted section content. */
@@ -8,6 +9,7 @@ export class ElementForm {
     constructor(root, changed, prefix = 'content-element') {
         this.root = root; this.changed = changed; this.fields = new ElementFields(this); this.media = new ElementMedia(this);
         this.controls = new Map();
+        this.sorting = new ElementSorting(this); this.busy = false;
         this.prefix = prefix;
     }
     get(name) { return this.root.querySelector(`#${this.prefix}-${name}`); }
@@ -18,8 +20,9 @@ export class ElementForm {
         this.get('readonly').hidden = canEdit;
     }
     redraw(focusId) {
+        this.sorting.cancel();
         this.controls.clear();
-        const host = this.get('fields'); host.replaceChildren(); host.disabled = !this.canEdit;
+        const host = this.get('fields'); host.replaceChildren(); host.disabled = this.busy || !this.canEdit;
         host.append(elementNode('legend', 'Konfigurierte Elemente', 'sr-only'));
         this.map(host, this.definitions, this.state);
         if (focusId) {
@@ -28,6 +31,7 @@ export class ElementForm {
         }
     }
     clear() {
+        this.sorting.cancel();
         this.controls.clear();
         this.state = null; this.definitions = null;
         this.get('fields').replaceChildren();
@@ -62,7 +66,7 @@ export class ElementForm {
         const row = elementNode('fieldset', '', 'element-instance');
         row.append(elementNode('legend', `${definition.instanceLabel || definition.label}${definition.repeatable ? ' ' + (index + 1) : ''}`));
         this.map(row, definition.elements, instance.fields, `${path}.${instance.id}.elements`);
-        if (definition.repeatable) row.append(this.actions(instances, instance, definition));
+        if (definition.repeatable) row.append(this.actions(instances, instance, definition, row));
         host.append(row);
     }
     add(entry, definition) {
@@ -75,19 +79,15 @@ export class ElementForm {
     }
     button(label, action, disabled = false) {
         const button = elementNode('button', label, 'button button-secondary'); button.type = 'button'; button.disabled = !this.canEdit || disabled;
-        button.addEventListener('click', () => { if (this.canEdit && !button.disabled) action(); }); return button;
+        button.addEventListener('click', () => { if (this.canEdit && !this.busy && !button.disabled) action(); }); return button;
     }
-    actions(list, item, definition) {
+    actions(list, item, definition, row) {
         const host = elementNode('div', '', 'preferences-actions');
         const index = list.indexOf(item);
         if (definition.sortable) {
-            for (const [label, offset] of [['Nach oben', -1], ['Nach unten', 1]]) {
-                const id = `element-${item.id}-${offset === -1 ? 'up' : 'down'}`;
-                const button = this.button(label, () => {
-                    [list[index], list[index + offset]] = [list[index + offset], list[index]]; this.changed(); this.redraw(id);
-                }, index + offset < 0 || index + offset >= list.length);
-                button.id = id; host.append(button);
-            }
+            const label = `${definition.instanceLabel || definition.label || 'Bild'} ${index + 1}`;
+            if (row) host.append(this.sorting.handle(row, list, item, label));
+            for (const offset of [-1, 1]) host.append(this.sorting.arrow(list, item, offset, label));
         }
         if (definition.allowDelete) host.append(this.button('Entfernen', () => {
             if (!window.confirm('Diesen Eintrag mit allen Eingaben entfernen? Die Änderung wird beim Speichern übernommen.')) return;
@@ -97,6 +97,8 @@ export class ElementForm {
     }
     payload(page) { return sectionPayload(this.definitions, this.state, page); }
     access(busy) {
+        this.busy = busy;
+        if (busy) this.sorting.cancel();
         this.get('fields').disabled = busy || !this.canEdit;
         const save = this.get('save'); if (save) { save.hidden = !this.canEdit; save.disabled = busy; }
     }
