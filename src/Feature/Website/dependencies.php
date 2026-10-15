@@ -26,5 +26,5 @@ return static function (Container $container): void {
             fn () => $container->get(GeneralService::class)->get()->toArray($basePath), $basePath, $container->get('settings')['website_origin'],
             null, $container->get(WebsiteBlogRouter::class));
     });
-    $container->addShared(WebsiteController::class)->addArguments([WebsiteService::class, PhpRenderer::class, 'settings']);
+    $container->addShared(WebsiteController::class)->addArguments([WebsiteService::class, PhpRenderer::class, 'settings', \Vizyon\Feature\Statistics\Service\TrackingTokens::class]);
 };

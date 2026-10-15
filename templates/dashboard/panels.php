@@ -6,7 +6,7 @@
     <?php require __DIR__ . '/content.php'; ?>
 </section>
 <section data-panel="statistics" aria-labelledby="area-title" hidden>
-    <p class="muted">Noch keine Statistikquelle eingerichtet.</p>
+    <?php require __DIR__ . '/statistics.php'; ?>
 </section>
 <section data-panel="users" aria-labelledby="area-title" hidden>
     <div class="users-toolbar">

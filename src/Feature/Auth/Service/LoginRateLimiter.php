@@ -11,11 +11,11 @@ use RuntimeException;
 final class LoginRateLimiter
 {
     /** Uses a private deployment-local directory, never the document root. */
-    public function __construct(private string $directory)
+    public function __construct(private string $directory, private int $limit = 10)
     {
     }
 
-    /** Allows ten authentication attempts per IP and minute across sessions. */
+    /** Enforces the configured per-key minute budget; authentication defaults to ten. */
     public function consume(string $key): void
     {
         $file = $this->open($key);
@@ -34,7 +34,7 @@ final class LoginRateLimiter
         $contents = stream_get_contents($file);
         $state = $contents === '' ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
         $state = ($state['expires'] ?? 0) <= time() ? ['count' => 0, 'expires' => time() + 60] : $state;
-        if ($state['count'] >= 10) {
+        if ($state['count'] >= $this->limit) {
             throw new ApiException(429, 'auth_rate_limit', 'Zu viele Versuche. Bitte später erneut versuchen.');
         }
         $state['count']++;

@@ -80,6 +80,7 @@
     <?php endif; ?>
 </main>
 <footer>
+    <?php require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/statistics.php'; ?>
     <a href="<?= $escape($basePath) ?>/admin">CMS öffnen</a>
     <?php foreach ($general['socialProfiles'] ?? [] as $profile): ?>
         <a href="<?= $escape($profile['url']) ?>"><?= $escape($profile['label'] ?? $profile['platform'] ?? 'Social Media') ?></a>

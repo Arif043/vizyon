@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Website\Controller;
 
 use Vizyon\Feature\Website\Service\WebsiteService;
+use Vizyon\Feature\Statistics\Service\TrackingTokens;
 use Vizyon\Shared\View\PhpRenderer;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,7 +15,7 @@ use Slim\Exception\HttpNotFoundException;
 final class WebsiteController
 {
     /** Receives public page resolution, trusted views and deployment paths. */
-    public function __construct(private WebsiteService $website, private PhpRenderer $view, private array $settings) {}
+    public function __construct(private WebsiteService $website, private PhpRenderer $view, private array $settings, private ?TrackingTokens $tracking = null) {}
 
     /** Exposes canonical URLs without loading website content or guessing a public hostname. */
     public function sitemap(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -38,6 +39,11 @@ final class WebsiteController
             return $response->withStatus(301)->withHeader('Location', $target);
         }
         $page = $this->website->page($match);
+        if ($this->tracking !== null) $page['data']['analytics'] = [
+            'token' => $this->tracking->issue($match['canonicalPath']),
+            'endpoint' => $this->settings['base_path'] . '/api/v1/statistics/collect',
+            'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
+        ];
         return $this->view->render($response, $page['template'], $page['data']);
     }
 }

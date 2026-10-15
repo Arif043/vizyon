@@ -37,3 +37,8 @@ Deployment: frischer Build inklusive `vendor/`, ohne Repository-Zugangsdaten
 oder Entwicklungssymlinks. DocumentRoot auf `public/` setzen, Laufzeitvariablen
 und eine eigene Datenbank konfigurieren; Medien und `var/` dauerhaft erhalten.
 Vollständige Anleitung im Core unter `docs/PRIVATE-PACKAGE.md`.
+
+Für die Website-Statistik das Core-Partial `templates/website/statistics.php`
+einmal im eigenen Website-Template einbinden. Es misst erst nach Zustimmung;
+ein vorhandener Consent-Manager kann angebunden werden. Integration und
+Kennzahl-Definitionen stehen im Core unter `docs/STATISTICS.md`.

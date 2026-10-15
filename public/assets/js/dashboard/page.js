@@ -8,6 +8,7 @@ import { SocialProfiles } from './social-profiles.js';
 import { Presentation } from './presentation.js';
 import { ContentLanguage } from './content-language.js';
 import { ContentBrowser } from './content.js';
+import { Statistics } from './statistics.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -21,6 +22,7 @@ export function startDashboard(root) {
     const contentLanguage = new ContentLanguage(get('content-language'), api);
     const content = new ContentBrowser(get('content-browser'), api, locale => contentLanguage.select(locale));
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
+    const statistics = new Statistics(get('statistics-panel'), api);
     const loadGeneral = () => general.load();
     let busy = false;
     let retry = load;
@@ -30,6 +32,7 @@ export function startDashboard(root) {
         state('dashboard-guest');
         contentLanguage.reset();
         content.reset();
+        statistics.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
         seo.setAccess(false);
@@ -79,6 +82,7 @@ export function startDashboard(root) {
         contentLanguage.load();
         if (areaFromHash(location.hash) === 'general') loadGeneral();
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
+        if (areaFromHash(location.hash) === 'statistics') statistics.load();
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
     async function load() {
@@ -110,6 +114,7 @@ export function startDashboard(root) {
         if (link.dataset.area === 'users' && !get('user-management').hidden) users.load();
         if (link.dataset.area === 'general') loadGeneral();
         if (link.dataset.area === 'content') content.load(location.hash);
+        if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
     }, { signal: controller.signal });
     const restoreArea = () => {
         if (areaFromHash(location.hash) !== 'content' && !content.allowLeave()) {
@@ -121,6 +126,7 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
         if (areaFromHash(location.hash) === 'general') loadGeneral();
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
+        if (areaFromHash(location.hash) === 'statistics') statistics.load(); else statistics.reset();
     };
     root.addEventListener('contentlanguagechange', () => { if (areaFromHash(location.hash) === 'content') content.load(location.hash); }, { signal: controller.signal });
     window.addEventListener('beforeunload', event => { if (content.dirty || content.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });

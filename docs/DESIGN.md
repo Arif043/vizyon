@@ -159,6 +159,17 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 
 ## Asynchrone Zustände
 
+„Statistik“ verwendet sechs schlichte Kennzahlen als Definitionsliste statt
+dekorativer Karten, einen beschrifteten Von-/Bis-Datumsfilter und eine
+Seitenübersicht. Tagesverlauf und Messdefinitionen sind aufklappbar. Tabellen
+haben beschriftete, tastaturbedienbare Scrollbereiche; kleine Ansichten bleiben
+ohne Seitenüberlauf. Zeitraum, UTC-Zuordnung, aktive Zeit und Messlücken werden
+verständlich erklärt. Laden, Fehler mit Wiederholung, Leerzustand mit
+„Website öffnen“ und erfolgreiche Auswertung sind eigene DOM-Zustände.
+Filterwechsel benötigen keinen Seitenreload. Abmeldung entfernt Ergebnisse
+und entwertet ausstehende Anfragen. Der optionale Website-Schalter misst erst
+nach Zustimmung und bietet jederzeit Widerruf sowie sichtbaren Versandstatus.
+
 „Abschnitte“ und „Blog“ sind eigenständige Bereiche der Seitendetailansicht.
 Der konfigurierte Blog steht als eigene Section direkt unterhalb von „Abschnitte“,
 niemals als Eintrag in der Abschnittsliste. Der Einstieg öffnet eine kompakte
