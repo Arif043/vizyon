@@ -1,0 +1,36 @@
+<?php declare(strict_types=1); ?>
+<dialog id="create-user-dialog" class="seo-dialog preferences-dialog" aria-labelledby="create-user-title" aria-describedby="create-user-description">
+    <header class="seo-header">
+        <h2 id="create-user-title">Benutzer anlegen</h2>
+        <button id="create-user-close" type="button" class="button button-secondary">Schließen</button>
+    </header>
+    <p id="create-user-description" class="general-hint">Lege einen neuen Zugang für dein Team an. Die Gruppe bestimmt den Zugriff.</p>
+    <p id="create-user-loading" class="cms-notice" role="status" hidden>Benutzer wird angelegt …</p>
+    <div id="create-user-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
+        <p id="create-user-error-message"></p>
+        <button id="create-user-retry" type="button" class="button button-secondary">Erneut versuchen</button>
+    </div>
+    <form id="create-user-form" method="post" action="<?= $escape($basePath) ?>/api/v1/admin/users">
+        <fieldset id="create-user-fields" class="seo-grid">
+            <legend class="sr-only">Neuer Benutzer</legend>
+            <?php foreach (['fullName' => ['Vollständiger Name', 'text', 'name', 200], 'email' => ['E-Mail-Adresse', 'email', 'off', 254], 'password' => ['Passwort', 'password', 'new-password', null], 'confirmation' => ['Passwort bestätigen', 'password', 'new-password', null]] as $key => [$label, $type, $autocomplete, $max]): ?>
+            <div class="general-field">
+                <label for="create-user-<?= $key ?>"><?= $label ?></label>
+                <input id="create-user-<?= $key ?>" name="<?= $key ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" required <?= $max ? 'maxlength="' . $max . '"' : '' ?> aria-describedby="<?= $key === 'password' ? 'create-user-password-hint ' : '' ?>create-user-<?= $key ?>-error">
+                <?php if ($key === 'password'): ?><p id="create-user-password-hint" class="general-hint">Mindestens 12 Zeichen, maximal 72 Bytes.</p><?php endif; ?>
+                <p id="create-user-<?= $key ?>-error" class="field-error" hidden></p>
+            </div>
+            <?php endforeach; ?>
+            <div class="general-field">
+                <label for="create-user-group">Gruppe</label>
+                <select id="create-user-group" name="group" required aria-describedby="create-user-group-error">
+                    <?php foreach (\Vizyon\Feature\Auth\Model\UserGroup::options() as $group): ?>
+                    <option value="<?= $escape($group['value']) ?>" <?= $group['value'] === 'editor' ? 'selected' : '' ?>><?= $escape($group['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p id="create-user-group-error" class="field-error" hidden></p>
+            </div>
+            <button type="submit" class="button button-primary">Benutzer anlegen</button>
+        </fieldset>
+    </form>
+</dialog>

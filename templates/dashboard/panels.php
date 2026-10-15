@@ -17,7 +17,7 @@
             <p id="user-count" class="users-count" hidden></p>
             <p class="muted users-access">Dein Zugang: <span id="user-email"></span> · <span id="account-role"></span></p>
         </div>
-        <a id="add-user" class="button button-primary" href="<?= $escape($adminPath) ?>/register" data-app-link hidden>Benutzer anlegen</a>
+        <button id="add-user" type="button" class="button button-primary" aria-haspopup="dialog" aria-controls="create-user-dialog" hidden>Benutzer anlegen</button>
     </div>
     <div id="user-management" hidden>
         <h2 class="sr-only">Benutzer bearbeiten</h2>
@@ -28,6 +28,7 @@
         <div id="users-list"></div>
         <nav id="users-pagination" class="user-pagination" aria-label="Benutzerseiten" hidden><button id="users-previous" class="button button-secondary" type="button">Zurück</button><span id="users-page"></span><button id="users-next" class="button button-secondary" type="button">Weiter</button></nav>
     </div>
+    <?php require __DIR__ . '/user-creation.php'; ?>
 </section>
 <section data-panel="settings" aria-labelledby="area-title" hidden>
     <p class="muted">Der Import der Inhaltskonfiguration ist noch nicht implementiert.</p>
