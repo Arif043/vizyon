@@ -247,8 +247,10 @@ Metadaten oder Werkzeuge überdecken, auch nicht bei Hochformat und Panorama.
 Zurücksetzen und Vergleich sind benannte, fokussierbare Symbolbuttons in einer
 separaten Bild-Toolbar. Die drei Werkzeugtabs sind kompakt zentriert;
 kein flächiger Aktivzustand über ein Drittel der gesamten Desktopbreite.
-Zwölf Filteransichten inklusive Original zeigen echte Miniaturen in einer
+Achtzehn Filteransichten inklusive Original zeigen echte Miniaturen in einer
 horizontal wischbaren Leiste, mit aktivem Namen und begrenztem Stärkeregler.
+Sechs Instagram-inspirierte Looks stehen direkt nach Original; ein kurzer Hinweis
+kennzeichnet sie als eigene Nachbildungen, nicht als Originalfilter.
 Helligkeit, Kontrast, Sättigung, Wärme, Farbton, Schärfe, Weichzeichnen und Vignette
 besitzen jeweils einen nativen Regler mit Wert; eine kompakte Auswahl wechselt
 die sichtbare Korrektur.

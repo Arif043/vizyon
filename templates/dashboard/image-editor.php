@@ -38,12 +38,13 @@
             </div>
             <section id="image-editor-panel-filters" class="image-editor-panel" role="tabpanel" aria-labelledby="image-editor-tab-filters">
                 <div class="image-editor-panel-heading"><h3>Filter <span class="image-editor-count"><?= count($imageFilters) ?></span></h3><span id="image-editor-filter-name">Original</span></div>
-                <div class="image-editor-presets" aria-label="Bildfilter">
+                <div class="image-editor-presets" aria-label="Bildfilter" aria-describedby="image-editor-filter-help">
                     <?php foreach ($imageFilters as $key => $label): ?>
                     <button type="button" class="image-editor-preset" data-image-preset="<?= $key ?>" aria-pressed="<?= $key === 'none' ? 'true' : 'false' ?>"><canvas width="112" height="72" aria-hidden="true"></canvas><span><?= $label ?></span></button>
                     <?php endforeach; ?>
                 </div>
                 <label class="image-editor-range" for="image-editor-intensity"><span>Filterstärke <output id="image-editor-intensity-value" for="image-editor-intensity">100 %</output></span><input id="image-editor-intensity" type="range" min="0" max="100" value="100" data-image-range="intensity"></label>
+                <p id="image-editor-filter-help" class="general-hint">Instagram-inspirierte Looks sind eigene Nachbildungen.</p>
             </section>
             <section id="image-editor-panel-adjust" class="image-editor-panel" role="tabpanel" aria-labelledby="image-editor-tab-adjust" hidden>
                 <h3 class="sr-only">Bildkorrekturen</h3>

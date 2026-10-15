@@ -16,10 +16,16 @@ Mobil ist der Editor vollflächig, am Desktop eine zentrierte Arbeitsfläche.
 Das Bild wird in eine begrenzte dunkle Vorschau eingepasst; Toolbar und das
 weiße Werkzeugdock liegen getrennt darunter, niemals über einem übergroßen Bild.
 
-- Zwölf Filteransichten mit echten Bildminiaturen: Original, Schwarzweiß, Noir,
+- Achtzehn Filteransichten mit echten Bildminiaturen: Original, Clarendon, Gingham,
+  Juno, Lark, Ludwig, Valencia, Schwarzweiß, Noir,
   Sepia, Warm, Kühl, Kräftig, Vintage, Soft, Matt, Kino und Negativ.
   Ein Regler bestimmt die Filterstärke. Das ist eine kuratierte Auswahl,
   nicht jede technisch mögliche Jimp-Operation.
+- Clarendon (kräftig/kühl), Gingham (matt), Juno (warm/kräftig), Lark (hell/kühl),
+  Ludwig (reduzierte Farben/warme Akzente) und Valencia (warm/weich) sind eigene
+  Instagram-inspirierte Annäherungen, keine Originalalgorithmen. Die Rezepte liegen
+  in `resources/images/social-looks.js`; Miniaturen, Vorschau und Export nutzen
+  denselben Verarbeitungspfad. Auch diese Looks unterstützen 0–100 % Stärke.
 - Helligkeit, Kontrast, Sättigung, Wärme, Farbton, Schärfe, Weichzeichnen und
   Vignette mit direkter Vorschau einstellen.
 - „Vergleichen“ zeigt vorübergehend das unveränderte Farbbild;

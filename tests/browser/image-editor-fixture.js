@@ -8,6 +8,7 @@ import { demoImage } from '/image-demo.js';
 const get = id => document.getElementById(id);
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const pause = () => new Promise(resolve => setTimeout(resolve, 10));
+const socialPresets = ['clarendon', 'gingham', 'juno', 'lark', 'ludwig', 'valencia'];
 async function until(condition) { const start = Date.now(); while (!condition()) { if (Date.now() - start > 5000) throw new Error('Timeout: ' + condition); await pause(); } }
 const loaded = () => until(() => !get('image-editor-apply').disabled || !get('image-editor-error').hidden);
 async function sample(type = 'image/png', width = 8, height = 4) {
@@ -49,7 +50,9 @@ async function run() {
         const bitmap = await createImageBitmap(png); canvas.getContext('2d').drawImage(bitmap, 0, 0); bitmap.close();
         check(canvas.getContext('2d').getImageData(0, 0, 1, 1).data[3] === 0, 'PNG alpha must survive'); transparent.stop();
         report('✓ PNG, JPEG, WebP: echter Worker, alle Jimp-Werkzeuge, Export und Reset');
-        const file = await sample(); const result = editImage(file); await loaded();
+        const file = await sample(); await socialExportChecks(file);
+        report('✓ Sechs Instagram-inspirierte Looks: echte Miniaturen, identische Vorschau-/Exportpixel');
+        const result = editImage(file); await loaded();
         check(get('image-editor-error').hidden, get('image-editor-error-message').textContent);
         await filterChecks();
         await resize(9000, 1); check(!get('image-editor-error').hidden && !get('image-editor-apply').disabled, 'Recoverable edit error');
@@ -94,13 +97,19 @@ async function layoutChecks() {
         document.documentElement.classList.toggle('large-text', enlarged);
         const result = editImage(await sample('image/png', width, height)); await loaded(); await new Promise(requestAnimationFrame);
         const canvas = get('image-editor-canvas').getBoundingClientRect(); const frame = get('image-editor-preview').getBoundingClientRect(); const tools = get('image-editor-controls').getBoundingClientRect();
-        check(canvas.width > 0 && canvas.height > 0 && canvas.top >= frame.top - 1 && canvas.bottom <= frame.bottom + 1 && canvas.left >= frame.left - 1 && canvas.right <= frame.right + 1, `Image ${width}×${height} escaped preview`);
+        check(canvas.width > 0 && canvas.height > 0 && canvas.top >= frame.top - 1 && canvas.bottom <= frame.bottom + 1 && canvas.left >= frame.left - 1 && canvas.right <= frame.right + 1, `Image ${width}×${height} (large text: ${enlarged}) escaped preview: ${JSON.stringify({ canvas, frame })}`);
         check(canvas.bottom <= tools.top + 1 || canvas.right <= tools.left + 1, 'Image overlaps controls');
         get('image-editor-close').click(); await result;
     }
     document.documentElement.classList.toggle('large-text', large);
 }
 async function filterChecks() {
+    for (const key of socialPresets) {
+        const button = document.querySelector(`[data-image-preset="${key}"]`); button.click();
+        await until(() => !get('image-editor-apply').disabled);
+        check(button.getAttribute('aria-pressed') === 'true' && get('image-editor-filter-name').textContent === button.textContent, key + ' selection');
+        check(button.querySelector('canvas').width > 1, key + ' thumbnail');
+    }
     const mono = document.querySelector('[data-image-preset="mono"]'); mono.click();
     await until(() => !get('image-editor-apply').disabled);
     let pixel = get('image-editor-canvas').getContext('2d').getImageData(0, 0, 1, 1).data;
@@ -126,6 +135,21 @@ async function filterChecks() {
     check(get('image-editor-width').value === get('image-editor-height').value, 'Square crop applied to actual pixels');
     get('image-editor-reset').click(); await until(() => !get('image-editor-apply').disabled);
     check(get('image-editor-width').value === '8' && get('image-editor-brightness').value === '0', 'Complete reset includes geometry/effects');
+}
+async function socialExportChecks(file) {
+    const client = new ImageWorker(); const canvas = document.createElement('canvas'); canvas.width = 8; canvas.height = 4;
+    const context = canvas.getContext('2d');
+    try {
+        const loaded = await client.request('load', { file });
+        check(loaded.presets.length === 18, 'All eighteen preset thumbnails are generated'); disposeImages(loaded);
+        for (const preset of socialPresets) {
+            const preview = await client.request('look', { look: { preset, intensity: 50 } });
+            context.drawImage(preview.preview, 0, 0); const expected = context.getImageData(0, 0, 8, 4).data; disposeImages(preview);
+            const output = await createImageBitmap((await client.request('export')).blob);
+            context.drawImage(output, 0, 0); output.close(); const actual = context.getImageData(0, 0, 8, 4).data;
+            check(actual.every((value, index) => value === expected[index]), preset + ' preview/export mismatch');
+        }
+    } finally { client.stop(); }
 }
 get('run-tests').addEventListener('click', run);
 get('manual').addEventListener('click', async () => editImage(await demoImage(1200, 800)));

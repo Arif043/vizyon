@@ -1,5 +1,6 @@
 import { presets, adjustments, defaultLook } from '../../public/assets/js/images/presets.js';
 import { blend, detail } from './effects.js';
+import { socialLook } from './social-looks.js';
 
 /** Validates complete, non-cumulative settings before touching accepted image state. */
 export function validateLook(value) {
@@ -11,6 +12,7 @@ export function validateLook(value) {
     return look;
 }
 function preset(image, key) {
+    socialLook(image, key);
     if (key === 'mono') image.greyscale();
     if (key === 'sepia') image.sepia();
     if (key === 'warm') image.color([{ apply: 'red', params: [18] }, { apply: 'blue', params: [-12] }]);

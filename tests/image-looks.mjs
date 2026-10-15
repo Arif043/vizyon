@@ -26,11 +26,26 @@ test('warmth, hue, sharpness, blur and vignette are bounded, deterministic and p
     assert.deepEqual(image.bitmap.data, source);
     for (const look of [{ warmth: 101 }, { hue: 181 }, { sharpness: -1 }, { blur: Infinity }, { vignette: 101 }]) assert.throws(() => validateLook(look));
 });
-test('all twelve filter choices and eight adjustment controls match the CMS template registry', () => {
+test('all eighteen filter choices and eight adjustment controls match the CMS template registry', () => {
     const file = fileURLToPath(new URL('../templates/dashboard/image-options.php', import.meta.url));
     const actual = JSON.parse(execFileSync('php', ['-r', 'require $argv[1]; echo json_encode([$imageFilters, array_keys($imageAdjustments)]);', file], { encoding: 'utf8' }));
     assert.deepEqual(actual[0], presets); assert.deepEqual(actual[1], Object.keys(defaultLook()).filter(key => !['preset', 'intensity'].includes(key)));
-    assert.equal(Object.keys(presets).length, 12); assert.equal(actual[1].length, 8);
+    assert.equal(Object.keys(presets).length, 18); assert.equal(actual[1].length, 8);
+});
+test('Instagram-inspired recipes are distinct, reversible and blend RGB strength without touching alpha', () => {
+    const image = new Jimp({ width: 3, height: 1, color: 0x78502880 });
+    image.setPixelColor(0x3090c040, 1, 0); image.setPixelColor(0xc08050ff, 2, 0);
+    const source = Buffer.from(image.bitmap.data); const results = new Set();
+    for (const key of ['clarendon', 'gingham', 'juno', 'lark', 'ludwig', 'valencia']) {
+        const full = applyLook(image, { preset: key }); const half = applyLook(image, { preset: key, intensity: 50 });
+        results.add(full.bitmap.data.toString('hex'));
+        assert.deepEqual(applyLook(image, { preset: key, intensity: 0 }).bitmap.data, source, key);
+        assert.deepEqual(applyLook(image, { preset: key }).bitmap.data, full.bitmap.data, key);
+        for (let index = 0; index < source.length; index++) {
+            assert.equal(half.bitmap.data[index], index % 4 === 3 ? source[index] : Math.round((source[index] + full.bitmap.data[index]) / 2), key);
+        }
+    }
+    assert.equal(results.size, 6); assert.deepEqual(image.bitmap.data, source);
 });
 test('neutral, zero-strength, repeated and reset looks are non-cumulative and deterministic', () => {
     const image = new Jimp({ width: 2, height: 2, color: 0x785028ff });
