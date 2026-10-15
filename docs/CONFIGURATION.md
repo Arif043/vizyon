@@ -58,10 +58,10 @@ Seiten/Abschnitte werden nur über Config-Änderungen angelegt; reservierte Pfad
 `title` verwendet `text`; ohne Definition ist kein Seitentitel editierbar. Ohne nichtleeren Wert gilt der feste Standardtitel.
 `seo` verwendet `container` ohne Wiederholung. Felder legt die Config fest;
 die Zuordnung zu erlaubten Head-Tags übernimmt der Frontend-Adapter.
-`blog` enthält `topic` (stabiler Schlüssel), optional `label` (Standard „Blog“)
-und `commentsEnabled` (Standard `false`, optionale moderierte Kommentare).
-`false` blendet öffentliche Kommentare und Formular aus und sperrt Einreichungen,
-ohne gespeicherte Kommentare zu löschen. Details: [COMMENTS.md](COMMENTS.md).
+`blog` enthält `topic` (stabiler Schlüssel), optional `label` (Standard „Blog“).
+Kommentare werden ausschließlich pro Beitrag im CMS eingestellt: deaktiviert,
+mit Freigabe oder direkt veröffentlichen. Der alte Config-Schlüssel
+`commentsEnabled` wird ignoriert. Details: [COMMENTS.md](COMMENTS.md).
 Optional definiert `blog.elements` zusätzliche Eingaben pro Beitrag mit denselben
 Elementdefinitionen wie ein Abschnitt. Ausschließlich der Quill-Inhalt ist fest
 eingebaut; Titel, Kurzbeschreibung, Bild usw. entstehen nur durch die Config.
@@ -200,7 +200,7 @@ Dienste. Das CMS bleibt Rot/Weiß; Website-Farben sind Config-Werte.
 
 1. JSON-Syntax und Schema prüfen; unbekannte Typen/Schlüssel ablehnen.
 2. Semantik prüfen: eindeutige Pfade/Sortierwerte, gültige Grenzen/Datumswerte,
-   Containerregeln, deaktivierte Beiträge ohne Kommentarfreigabe, Tiefenlimit.
+   Containerregeln, gültige Blog-Themen, Tiefenlimit.
 3. Auswirkungen auf gespeicherte und veröffentlichte Fassungen analysieren.
 4. Inkompatible Änderungen explizit migrieren; kein stilles Löschen/Umdeuten.
 5. Revision und Hash unter Schreibsperre aktivieren; Fehler lassen die alte aktiv.

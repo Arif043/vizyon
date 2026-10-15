@@ -15,7 +15,7 @@ final class BlogDefinition
     {
         $blog = $page['blog'] ?? null;
         if ($blog === null && ($page['posts']['enabled'] ?? false)) {
-            $blog = ['topic' => $key, 'label' => 'Blog', 'commentsEnabled' => $page['posts']['commentsEnabled'] ?? false];
+            $blog = ['topic' => $key, 'label' => 'Blog'];
         }
         if ($blog === null) return null;
         if (!is_array($blog) || array_diff(array_keys($blog), ['topic', 'label', 'commentsEnabled', 'elements'])
@@ -23,7 +23,8 @@ final class BlogDefinition
             || !is_string($blog['label'] ?? 'Blog') || !preg_match('/\A[^<>\p{C}]{1,200}\z/u', $blog['label'] ?? 'Blog')
             || trim($blog['label'] ?? 'Blog') === '' || !is_bool($blog['commentsEnabled'] ?? false)) throw new RuntimeException('Invalid blog definition.');
         if (!is_array($blog['elements'] ?? [])) throw new RuntimeException('Invalid blog elements.');
-        return ['topic' => $blog['topic'], 'label' => $blog['label'] ?? 'Blog', 'commentsEnabled' => $blog['commentsEnabled'] ?? false,
+        // Accept the obsolete commentsEnabled key for compatibility, but never use it as policy.
+        return ['topic' => $blog['topic'], 'label' => $blog['label'] ?? 'Blog',
             'elements' => ElementDefinitions::map($blog['elements'] ?? [])];
     }
 }

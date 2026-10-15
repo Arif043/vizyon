@@ -106,7 +106,7 @@
                 }
             },
             "blog": {
-                "topic": "gartenjournal", "label": "Gartenjournal", "commentsEnabled": true,
+                "topic": "gartenjournal", "label": "Gartenjournal",
                 "elements": {
                     "title": { "type": "text", "label": "Beitragstitel", "order": 0, "validation": { "maxLength": 200 } },
                     "excerpt": { "type": "text", "label": "Kurzbeschreibung", "order": 1, "multiline": true, "validation": { "maxLength": 500 } },

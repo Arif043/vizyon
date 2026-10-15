@@ -190,6 +190,6 @@ CSS-Pixeln. Dieser Test liest nur; er legt keine Inhalte oder Benutzer an.
 
 Die Beispielwebsite zeigt im Blog nur veröffentlichte Fassungen. Ihre
 Seitenabschnitte bleiben lokale Entwurfsvorschauen; Loopback-Sperre, `no-store`
-und `noindex` bleiben deshalb bestehen. Mit `commentsEnabled: true` können Besucher
-Kommentare einreichen; Administratoren, Redakteure und Moderatoren geben sie im
-CMS frei. Standardmäßig ist die Funktion aus. Siehe [COMMENTS.md](COMMENTS.md).
+und `noindex` bleiben deshalb bestehen. Ob Besucher kommentieren dürfen und ob
+eine Freigabe nötig ist, wird ausschließlich pro Beitrag im CMS eingestellt.
+Standard ist „Mit Freigabe veröffentlichen“. Siehe [COMMENTS.md](COMMENTS.md).

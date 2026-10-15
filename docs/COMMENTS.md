@@ -2,17 +2,12 @@
 
 ## Aktivieren
 
-Jedes Blog-Thema entscheidet unabhängig über Kommentare:
+Kommentare werden ausschließlich pro Beitrag im CMS unter „Beitragsliste →
+Kommentare“ eingestellt. Die Config definiert nur das Blog-Thema und dessen
+Inhaltsstruktur. Alte `commentsEnabled`-Config-Schlüssel werden aus
+Kompatibilitätsgründen akzeptiert, aber ignoriert.
 
-```json
-"blog": {
-    "topic": "gartenjournal",
-    "commentsEnabled": true
-}
-```
-
-Ohne Flag oder mit `false` bleibt die Funktion deaktiviert. Das wirkt sofort,
-ohne erneute Veröffentlichung der Beiträge. Deaktivieren entfernt weder
+Änderungen wirken sofort, ohne erneute Veröffentlichung. Deaktivieren entfernt weder
 gespeicherte Kommentare noch deren Moderationsstatus. Auf der Website werden
 dann weder Kommentare noch Formular angezeigt, auch direkte Schreibanfragen
 werden abgewiesen. Im CMS bleiben vorhandene Kommentare verwaltbar.
@@ -29,7 +24,7 @@ In der Kommentarverwaltung jedes Beitrags steht eine feste Auswahl:
 - **Direkt veröffentlichen:** Neue Kommentare sind sofort `approved` und öffentlich sichtbar.
 
 „Einstellung speichern“ wirkt per Ajax sofort, ohne den Beitrag erneut zu
-veröffentlichen. Die Config-Freigabe bleibt übergeordnet. Die Einstellung gilt
+veröffentlichen. Eine Config-Freigabe ist nicht erforderlich. Die Einstellung gilt
 pro Beitrag und Inhaltssprache. Bestehende Kommentare behalten bei einem
 Moduswechsel ihren Status; ausstehende Kommentare werden nicht rückwirkend
 freigegeben. Besucherhinweis und Erfolgsnachricht erklären den gewählten Ablauf.

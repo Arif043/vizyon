@@ -43,7 +43,7 @@ final class CommentService
     public function overview(User $actor, string $key, ?string $locale, string $id, int $offset, ?string $status): array
     {
         $this->scope->authorize($actor); $scope = $this->scope->read($key, $locale, $id, false);
-        return ['enabled' => $scope['enabled'], 'configured' => $scope['configured'], 'commentMode' => $scope['post']->commentMode(),
+        return ['enabled' => $scope['enabled'], 'commentMode' => $scope['post']->commentMode(),
             'postVersion' => $scope['post']->version(), 'schemaHash' => $scope['schemaHash'],
             ...$this->manager->getRepository(BlogComment::class)->listing($scope['post'], $offset, true, $status)];
     }

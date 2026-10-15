@@ -13,7 +13,7 @@ const { PublicComments } = await import(await inline('comments/public.js'));
 const id = 'a'.repeat(32); const hash = '#content/journal/blog/posts/' + id;
 const commentsHash = hash + '/comments';
 const comment = () => ({ id: 'b'.repeat(32), authorName: 'Besucher', body: '<literal>', createdAt: '2026-10-15T12:00:00Z', version: 1, status: 'pending' });
-const page = canEdit => ({ ...detail('journal'), canEdit, blog: { topic: 'garden', commentsEnabled: true, elements: {} } });
+const page = canEdit => ({ ...detail('journal'), canEdit, blog: { topic: 'garden', elements: {} } });
 const post = () => ({ id, version: 1, body: 'Entwurf', elements: {}, commentCount: 1 });
 const queue = comments => ({ enabled: true, schemaHash: 'hash', comments, total: comments.length, offset: 0, limit: 50 });
 
@@ -91,7 +91,7 @@ test('moderation conflicts retry only comments and disabled blogs retain their m
     api.request = async (url, payload) => { assert.equal(payload, undefined); return queue([]); };
     await browser.blog.comments.retry(); assert.equal(nodes['content-comments-empty'].hidden, false);
     api.request = async () => ({ ...queue([]), enabled: false });
-    await browser.blog.comments.open({ ...page(true), blog: { commentsEnabled: false } }, { ...post(), commentCount: 0 });
+    await browser.blog.comments.open(page(true), { ...post(), commentCount: 0 });
     assert.equal(nodes['content-comments-panel'].hidden, false); assert.equal(nodes['content-comments-disabled'].hidden, false);
 });
 
@@ -149,7 +149,7 @@ test('comment templates separate moderation from editor forms and keep visible l
 });
 
 test('per-post comment policy saves by AJAX, protects navigation and preserves choices on errors', async () => {
-    const response = { ...queue([]), configured: true, commentMode: 'moderated', postVersion: 7 };
+    const response = { ...queue([]), commentMode: 'moderated', postVersion: 7 };
     const { browser, nodes, api } = fixture(async url => url.includes('/comments') ? response : url.includes('/blog/') ? { ...page(false), post: post() } : page(false));
     await browser.load(commentsHash);
     assert.equal(nodes['content-comments-mode'].value, 'moderated'); assert.equal(nodes['content-comments-mode'].disabled, false);
@@ -169,9 +169,9 @@ test('per-post comment policy saves by AJAX, protects navigation and preserves c
     await browser.blog.comments.saveSettings();
     assert.equal(nodes['content-comments-error'].hidden, false); assert.equal(nodes['content-comments-mode'].value, 'disabled');
     assert.equal(browser.dirty, true);
-    api.request = async () => ({ ...response, configured: false, enabled: false, postVersion: 9 });
+    api.request = async () => ({ ...response, enabled: false, postVersion: 9 });
     await browser.blog.comments.retry();
-    assert.equal(nodes['content-comments-mode'].value, 'disabled'); assert.match(nodes['content-comments-disabled'].textContent, /Config/);
+    assert.equal(nodes['content-comments-mode'].value, 'disabled'); assert.doesNotMatch(nodes['content-comments-disabled'].textContent, /Config/);
 });
 
 test('direct visitor comments explain immediate publication, refresh the list and confirm success', async () => {

@@ -33,7 +33,7 @@
         "type": "container", "label": "Seitenspezifisches SEO", "order": 1,
         "elements": { "description": { "type": "text", "label": "Meta-Beschreibung", "order": 0, "validation": { "maxLength": 500 } } }
       },
-      "posts": { "enabled": true, "commentsEnabled": true },
+      "posts": { "enabled": true },
       "sections": {
         "offer": {
           "label": "Leistungsübersicht", "order": 0,

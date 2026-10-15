@@ -33,14 +33,12 @@
       "type": "object", "additionalProperties": false, "required": ["topic"],
       "properties": {
         "topic": { "$ref": "#/$defs/key" }, "label": { "$ref": "#/$defs/label", "default": "Blog" },
-        "commentsEnabled": { "type": "boolean", "default": false }, "elements": { "$ref": "#/$defs/elements" }
+        "commentsEnabled": { "type": "boolean", "deprecated": true, "description": "Legacy key, ignored. Comment policy is managed per post in the CMS." }, "elements": { "$ref": "#/$defs/elements" }
       }
     },
     "posts": {
       "type": "object", "additionalProperties": false, "required": ["enabled"],
-      "properties": { "enabled": { "type": "boolean" }, "commentsEnabled": { "type": "boolean", "default": false } },
-      "if": { "properties": { "enabled": { "const": false } } },
-      "then": { "properties": { "commentsEnabled": { "const": false } } }
+      "properties": { "enabled": { "type": "boolean" }, "commentsEnabled": { "type": "boolean", "deprecated": true, "description": "Legacy key, ignored. Comment policy is managed per post in the CMS." } }
     },
     "section": {
       "type": "object", "additionalProperties": false, "required": ["label", "order", "elements"],

@@ -21,7 +21,7 @@ $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshot
 $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($directory . '/cms.json'));
 $manager = $container->get(EntityManagerInterface::class); (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $config = ['schemaVersion' => 1, 'revision' => 'comments', 'general' => [], 'content' => [
-    'journal' => ['label' => 'Blog', 'order' => 0, 'path' => '/', 'sections' => [], 'blog' => ['topic' => 'garden', 'commentsEnabled' => true]],
+    'journal' => ['label' => 'Blog', 'order' => 0, 'path' => '/', 'sections' => [], 'blog' => ['topic' => 'garden']],
     'other' => ['label' => 'Other', 'order' => 1, 'path' => '/other', 'sections' => [], 'blog' => ['topic' => 'garden']],
 ]];
 file_put_contents($directory . '/cms.json', json_encode($config));
@@ -103,13 +103,22 @@ try {
     $directComment = array_values(array_filter($queue['data']['comments'], static fn ($item) => $item['body'] === 'Direkter Kommentar'))[0];
     $send('POST', $moderation . '/' . $directComment['id'] . '/delete', ['version' => $directComment['version'], 'schemaHash' => $hash], $csrf);
     $config['content']['journal']['blog']['commentsEnabled'] = false; file_put_contents($directory . '/cms.json', json_encode($config));
+    [, $listing] = $send('GET', $public); authCheck($listing['data']['enabled'], 'Legacy config flags must not override the CMS comment policy.');
+    authCheck($reader->post('journal', 'de-DE', $post['slug'])['commentsEnabled'], 'Website rendering must also ignore legacy config comment flags.');
+    [, $queue] = $send('GET', $moderation);
+    authCheck(!array_key_exists('configured', $queue['data']), 'The comment API must not expose a configuration permission gate.');
+    $settings = ['version' => $queue['data']['postVersion'], 'schemaHash' => $queue['data']['schemaHash'], 'commentMode' => 'disabled'];
+    [, $queue] = $send('POST', $moderation . '/settings', $settings, $csrf);
     [, $listing] = $send('GET', $public); authCheck(!$listing['data']['enabled'] && $listing['data']['comments'] === [], 'Disabling comments hides the feature without deleting stored data.');
     [$status] = $send('POST', $public, [...$input, 'requestId' => str_repeat('b', 32)], $csrf); authCheck($status === 403, 'Disabled comments must reject forged direct submissions.');
     [, $queue] = $send('GET', $moderation); authCheck($queue['data']['total'] === 1, 'Existing comments remain manageable when the feature is disabled.');
     $comment = $queue['data']['comments'][0];
     [$status] = $send('POST', $moderation . '/' . $comment['id'] . '/delete', ['version' => $comment['version'], 'schemaHash' => $queue['data']['schemaHash']], $csrf);
     authCheck($status === 200 && $manager->getRepository(BlogComment::class)->count([]) === 0, 'Comment deletion removes its stored text.');
-    $config['content']['journal']['blog']['commentsEnabled'] = true; file_put_contents($directory . '/cms.json', json_encode($config));
+    [, $queue] = $send('GET', $moderation);
+    $settings = ['version' => $queue['data']['postVersion'], 'schemaHash' => $queue['data']['schemaHash'], 'commentMode' => 'moderated'];
+    [, $queue] = $send('POST', $moderation . '/settings', $settings, $csrf);
+    $post['version'] = $queue['data']['postVersion'];
     for ($number = 0; $number < 10; $number++) {
         [$status] = $send('POST', $public, [...$input, 'requestId' => sprintf('%032x', $number + 100)], $csrf, '203.0.113.10');
         authCheck($status === 200, 'The separate comment budget must allow ten submissions.');
@@ -125,7 +134,7 @@ try {
     [$status] = $send('GET', $public); authCheck($status === 404, 'Withdrawing a post also hides its approved comments and form.');
     [$status] = $send('POST', $base . '/' . $post['id'] . '/delete', ['version' => $post['version'], 'schemaHash' => $hash], $csrf);
     authCheck($status === 200 && $manager->getRepository(BlogComment::class)->count([]) === 0, 'Deleting a post cascades to pending and managed comments without orphan text.');
-    echo "Blog comments: optional config, guest CSRF, pending moderation, retries, roles, privacy, scopes, conflicts and deletion passed.\n";
+    echo "Blog comments: CMS-only policy, ignored legacy flags, guest CSRF, moderation, retries, roles, privacy, scopes, conflicts and deletion passed.\n";
 } finally {
     $manager->getConnection()->close();
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

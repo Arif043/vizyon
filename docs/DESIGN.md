@@ -205,7 +205,7 @@ Kommentaransicht mit Zurücklink zur Beitragsübersicht. Der Beitragseditor zeig
 keine Kommentare und lädt keine Moderationsdaten. Eine beschriftete native Auswahl
 „Kommentarfunktion für diesen Beitrag“ bietet Deaktiviert, Mit Freigabe und Direkt
 veröffentlichen, mit eigenem Speicherbutton. Änderungen gelten sofort für neue
-Kommentare; die Config bleibt übergeordnet. Ungespeicherte Auswahl wird geschützt,
+Kommentare; ausschließlich die CMS-Auswahl entscheidet. Ungespeicherte Auswahl wird geschützt,
 Laden und Speichern deaktivieren die Auswahl, Fehler erhalten sie. Besucherhinweis
 und Erfolgsnachricht unterscheiden direkte Veröffentlichung und Freigabe.
 Die Kommentaransicht enthält einen kompakten

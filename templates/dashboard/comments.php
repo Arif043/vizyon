@@ -10,7 +10,7 @@
                 <option value="moderated">Mit Freigabe veröffentlichen</option>
                 <option value="direct">Direkt veröffentlichen</option>
             </select>
-            <p id="content-comments-mode-help" class="general-hint">Gilt sofort für neue Kommentare. Vorhandene Kommentare behalten ihren Status. Die Config muss Kommentare für das Blog-Thema erlauben.</p>
+            <p id="content-comments-mode-help" class="general-hint">Gilt sofort für neue Kommentare. Vorhandene Kommentare behalten ihren Status.</p>
         </div>
         <button id="content-comments-settings-save" class="button button-secondary" type="submit" disabled>Einstellung speichern</button>
     </form>

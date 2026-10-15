@@ -43,9 +43,7 @@ export class CommentModeration {
     render(data) {
         if (!this.policyDirty) this.get('mode').value = data.commentMode || 'moderated';
         this.get('disabled').hidden = data.enabled;
-        this.get('disabled').textContent = data.configured === false
-            ? 'Die Config deaktiviert Kommentare für dieses Blog-Thema. Die Beitragseinstellung kann dies nicht überschreiben. Vorhandene Kommentare bleiben verwaltbar.'
-            : 'Die Kommentarfunktion ist für diesen Beitrag deaktiviert. Vorhandene Kommentare bleiben verwaltbar.';
+        this.get('disabled').textContent = 'Die Kommentarfunktion ist für diesen Beitrag deaktiviert. Vorhandene Kommentare bleiben verwaltbar.';
         this.get('empty').hidden = data.comments.length !== 0;
         this.get('count').textContent = `${data.total} Kommentare in dieser Auswahl`;
         this.get('previous').hidden = this.offset === 0;

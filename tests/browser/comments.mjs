@@ -67,11 +67,11 @@ try {
         for (let node = root; node; node = node.parentElement) node.hidden = false;
         const { ContentBrowser } = await import('/assets/vizyon/js/dashboard/content.js');
         const id = 'a'.repeat(32); const page = { key: 'journal', label: 'Blog', locale: 'de-DE', canEdit: false,
-            schemaHash: 'test', sections: [], blog: { topic: 'garden', commentsEnabled: true, elements: {} } };
+            schemaHash: 'test', sections: [], blog: { topic: 'garden', elements: {} } };
         const post = { id, title: 'Testbeitrag', version: 1, body: 'Unveränderter Beitrag', elements: {}, commentCount: 1 };
         let comment = { id: 'b'.repeat(32), authorName: '<literal>', body: '<literal>', createdAt: new Date().toISOString(), status: 'pending', version: 1 };
         let writes = 0; let settingsWrites = 0; let mode = 'moderated'; let postVersion = 1;
-        const listing = () => ({ enabled: mode !== 'disabled', configured: true, commentMode: mode, postVersion,
+        const listing = () => ({ enabled: mode !== 'disabled', commentMode: mode, postVersion,
             schemaHash: 'test', comments: [comment], total: 1, offset: 0, limit: 50 });
         const api = { contentLocale: 'de-DE', basePath: '', request: async (url, payload) => {
             if (!url.includes('/comments')) return url.includes('/blog/') ? { ...page, post } : page;
