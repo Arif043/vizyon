@@ -2,6 +2,7 @@ import { headPreview, previewNotes } from './seo-preview.js';
 export { headPreview } from './seo-preview.js';
 import { fields, localized } from './seo-validation.js';
 import { SeoFeedback } from './seo-feedback.js';
+import { ImageUpload } from '../images/upload.js';
 /** Independent AJAX editor; closing retains drafts until the dashboard is left. */
 export class SeoSettings {
     constructor(root, api) {
@@ -29,14 +30,16 @@ export class SeoSettings {
             this.locale = this.get('seo-locale').value;
             this.renderFields();
         });
+        this.imageUploads = [];
         for (const slot of ['preview', 'logo']) {
             this.get(`seo-${slot}`).addEventListener('change', () => { this.get(`seo-remove-${slot}`).checked = false; this.preview(); });
-            this.get(`seo-remove-${slot}`).addEventListener('change', () => { this.get(`seo-${slot}`).value = ''; this.preview(); });
+            const upload = new ImageUpload(this.get(`seo-${slot}`), this.get(`seo-${slot}-edit`), this.get(`seo-${slot}-selected`),
+                () => this.get(`seo-remove-${slot}`).checked ? null : this.context.seoMedia?.[slot]?.url, () => this.admin && !this.busy);
+            this.imageUploads.push(upload);
+            this.get(`seo-remove-${slot}`).addEventListener('change', () => { this.get(`seo-${slot}`).value = ''; this.preview(); upload.refresh(); });
         }
     }
-
     get(id) { return this.root.querySelector(`#${id}`); }
-
     setAccess(admin) {
         this.admin = admin;
         this.get('seo-fields').disabled = this.busy || !admin;
@@ -44,8 +47,8 @@ export class SeoSettings {
         this.get('seo-save').disabled = this.busy;
         this.get('seo-readonly').hidden = admin;
         this.get('seo-close').disabled = this.saving;
+        this.imageUploads?.forEach(upload => upload.refresh());
     }
-
     async open() {
         this.get('seo-dialog').showModal();
         this.get('seo-close').focus();
@@ -97,6 +100,7 @@ export class SeoSettings {
             this.get(`seo-${slot}-current`).href = url || '';
             this.get(`seo-${slot}-empty`).hidden = Boolean(url);
         }
+        this.imageUploads.forEach(upload => upload.refresh());
     }
 
     preview() {

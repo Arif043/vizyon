@@ -1,4 +1,6 @@
-/** Owns AJAX website defaults; optimization never adds user-facing controls. */
+import { ImageUpload } from '../images/upload.js';
+
+/** Owns AJAX website defaults; optional editing stays separate from automatic optimization. */
 export class GeneralSettings {
     constructor(root, api) {
         this.root = root;
@@ -17,6 +19,9 @@ export class GeneralSettings {
             this.previewState('loading');
             this.get('favicon-image').src = `${this.faviconUrl}?preview=${Date.now()}`;
         });
+        this.imageUpload = new ImageUpload(this.get('website-favicon'), this.get('favicon-edit'), this.get('favicon-selected'),
+            () => this.get('remove-favicon').checked ? null : this.faviconUrl, () => this.admin && !this.busy);
+        this.get('remove-favicon').addEventListener('change', () => this.imageUpload.refresh());
     }
 
     get(id) { return this.root.querySelector(`#${id}`); }
@@ -26,6 +31,7 @@ export class GeneralSettings {
         this.get('general-readonly').hidden = admin;
         this.get('general-save').hidden = !admin;
         this.get('general-fields').disabled = this.busy || !admin;
+        this.imageUpload?.refresh();
     }
 
     async run(operation, retry) {
@@ -67,6 +73,7 @@ export class GeneralSettings {
     render(data) {
         this.get('default-title').value = data.defaultTitle;
         const favicon = data.favicon?.faviconUrl;
+        this.faviconUrl = favicon || null;
         this.get('general-empty').hidden = Boolean(favicon);
         this.get('favicon-preview').hidden = !favicon;
         this.get('remove-favicon-field').hidden = !favicon;
@@ -77,6 +84,7 @@ export class GeneralSettings {
         }
         else this.get('favicon-image').removeAttribute('src');
         this.get('general-form').hidden = false;
+        this.imageUpload.refresh();
     }
 
     previewState(state) {
@@ -99,6 +107,7 @@ export class GeneralSettings {
             this.render(data);
             this.get('website-favicon').value = '';
             this.get('remove-favicon').checked = false;
+            this.imageUpload.refresh();
             this.get('general-success').hidden = false;
         }, () => this.save());
     }

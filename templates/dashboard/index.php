@@ -15,6 +15,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'statistics' => 'Stat
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/blog-editor.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/comments.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/statistics.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/image-editor.css">
     <script type="module" src="<?= $escape($assetsPath) ?>/js/dashboard/bootstrap.js"></script>
 </head>
 <body>
@@ -38,6 +39,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'statistics' => 'Stat
             </div>
             <noscript><p class="cms-notice cms-error">Bitte aktiviere JavaScript, um das CMS zu verwenden.</p><a class="button button-secondary" href="<?= $escape($adminPath) ?>/login">Zur Anmeldung</a></noscript>
         </main>
+    <?php require __DIR__ . '/image-editor.php'; ?>
 </div>
 </body>
 </html>

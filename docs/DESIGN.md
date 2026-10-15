@@ -67,6 +67,10 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --color-warning-surface: #fefce8;
     --color-disabled-surface: #e4e4e7;
     --color-disabled-text: #52525b;
+    --color-editor-canvas: #181a1f;
+    --color-editor-ink: #e4e4e7;
+    --color-editor-control: #292c33;
+    --editor-max: 64rem;
 
     /* Typografie */
     --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -231,6 +235,35 @@ das bestehende Theme.
 Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
 ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben
 unsichtbar. Upload und Speichern verwenden denselben normalen Lade-/Fehlerstatus.
+Bildfelder bieten eine optionale Bearbeitung im gemeinsamen nativen Dialog:
+AppBar mit Abbrechen/Fertig, große Bildfläche und Werkzeugnavigation unten
+(„Filter“, „Anpassen“, „Format“), wie eine mobile Foto-App. Keine Desktop-Seitenleiste
+und keine Kontur um jede Aktion. Funktionale Linien-SVGs ergänzen ausschließlich
+die beschrifteten Bildwerkzeuge; die übrige CMS-Navigation bleibt unverändert.
+Die Foto-Arbeitsfläche verwendet einen neutral dunklen Hintergrund; AppBar und
+Werkzeugdock bleiben weiß mit roten Akzenten. Die Vorschau besitzt eine eigene
+begrenzte Fläche: Das Canvas wird proportional eingepasst und darf niemals
+Metadaten oder Werkzeuge überdecken, auch nicht bei Hochformat und Panorama.
+Zurücksetzen und Vergleich sind benannte, fokussierbare Symbolbuttons in einer
+separaten Bild-Toolbar. Die drei Werkzeugtabs sind kompakt zentriert;
+kein flächiger Aktivzustand über ein Drittel der gesamten Desktopbreite.
+Zwölf Filteransichten inklusive Original zeigen echte Miniaturen in einer
+horizontal wischbaren Leiste, mit aktivem Namen und begrenztem Stärkeregler.
+Helligkeit, Kontrast, Sättigung, Wärme, Farbton, Schärfe, Weichzeichnen und Vignette
+besitzen jeweils einen nativen Regler mit Wert; eine kompakte Auswahl wechselt
+die sichtbare Korrektur.
+Regler bleiben während der Vorschau bedienbar; der jüngste Wert gewinnt.
+Der Effektvergleich ist ein beschrifteter Toggle; währenddessen keine Bildübernahme.
+Zuschnitt per Ziehen/Tippen zeigt Raster und abgedunkelten Außenbereich direkt
+im Canvas. Formatvorlagen, Zentrieren, Pfeiltasten und optionale Pixelwerte
+bieten Alternativen. Zuschnitt bestätigen/verwerfen auch direkt bei der Vorschau.
+Die AppBar bleibt erreichbar, Werkzeugleiste und Arbeitsfläche sind separat
+bedienbar. Mobil vollflächig mit Safe-Area-Abständen; am Desktop zentriert.
+Alle Aktionen sind per Tastatur bedienbar, mit sichtbaren Labels und 48-Pixel-Zielen.
+Laden, Fehler mit Wiederholen, Leerzustand und Erfolg stehen im Dialog.
+„Fertig“ verändert nur die lokale Dateiauswahl; erst das Formular speichert.
+Abbrechen/Escape beendet die Verarbeitung ohne Inhaltsänderung und stellt den
+Fokus wieder her. Die Berechnung läuft im Worker; Encoder-Details bleiben verborgen.
 Konfigurierte `general`-Felder erscheinen darunter als eigener einspaltiger
 Bereich „Weitere Website-Inhalte“, getrennt von festen Einstellungen. Er nutzt
 die identischen Element-/Container-Masken wie Abschnitte, jedoch mit sofortiger

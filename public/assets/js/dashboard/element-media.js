@@ -1,4 +1,5 @@
 import { elementNode, elementError } from './element-core.js';
+import { editImage } from '../images/editor.js';
 
 /** Stages selected files until the atomic section save, retaining saved references separately. */
 export class ElementMedia {
@@ -14,6 +15,7 @@ export class ElementMedia {
             const selected = elementNode('p', entry.file ? `Ausgewählt: ${entry.file.name}` : entry.mediaId ? 'Gespeicherte Datei vorhanden.' : 'Noch keine Datei ausgewählt.', 'general-hint');
             host.append(selected);
             this.savedLink(host, entry);
+            if (!video && (entry.file || entry.media?.url)) host.append(this.editButton(entry));
             if (entry.file || entry.mediaId) host.append(this.editor.button('Datei entfernen', () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
             if (!video && !definition.decorative) this.alt(host, entry);
         }
@@ -46,9 +48,21 @@ export class ElementMedia {
         entry.items.forEach((item, index) => {
             const row = elementNode('li', '', 'element-instance');
             row.append(elementNode('p', `${index + 1}. ${item.file?.name || 'Gespeichertes Bild'}`)); this.savedLink(row, item);
+            if (item.file || item.media?.url) row.append(this.editButton(item));
             if (!definition.decorative) this.alt(row, item);
             row.append(this.editor.actions(entry.items, item, { sortable: true, allowDelete: true })); list.append(row);
         });
+    }
+    editButton(entry) {
+        const button = this.editor.button('Bild bearbeiten', async () => {
+            const state = this.editor.state;
+            try {
+                const file = await editImage(entry.file || (this.editor.basePath || '') + entry.media.url);
+                if (!file || state !== this.editor.state || !this.editor.canEdit) return;
+                entry.file = file; this.editor.changed(); this.editor.redraw(`element-${entry.id}-edit`);
+            } catch (error) { this.editor.get('status').textContent = error.message; }
+        });
+        button.id = `element-${entry.id}-edit`; return button;
     }
     savedLink(host, entry) {
         if (!entry.media?.url || entry.file) return;

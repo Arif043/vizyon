@@ -1,0 +1,24 @@
+{
+  "name": "vizyon-browser-assets",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:images": "node bin/build-images.mjs",
+    "test": "node --test tests/*.mjs"
+  },
+  "devDependencies": {
+    "@jimp/core": "1.6.1",
+    "@jimp/plugin-blur": "1.6.1",
+    "@jimp/plugin-color": "1.6.1",
+    "@jimp/plugin-crop": "1.6.1",
+    "@jimp/plugin-flip": "1.6.1",
+    "@jimp/plugin-resize": "1.6.1",
+    "@jimp/plugin-rotate": "1.6.1",
+    "buffer": "6.0.3",
+    "esbuild": "0.28.2",
+    "jimp": "1.6.1"
+  }
+}

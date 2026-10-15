@@ -26,6 +26,8 @@
                 </div>
                 <p id="general-empty" class="general-hint">Noch kein Favicon festgelegt. Wähle ein Bild aus.</p>
                 <input id="website-favicon" name="favicon" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="favicon-hint">
+                <button id="favicon-edit" class="button button-secondary image-editor-trigger" type="button" hidden>Favicon bearbeiten</button>
+                <p id="favicon-selected" class="general-hint" role="status"></p>
                 <p id="favicon-hint" class="general-hint">PNG, JPEG oder WebP, maximal 20 MB. Quadratische Bilder eignen sich am besten.</p>
                 <label class="general-checkbox" for="remove-favicon" id="remove-favicon-field" hidden>
                     <input id="remove-favicon" name="removeFavicon" type="checkbox"> Favicon entfernen

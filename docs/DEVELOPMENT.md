@@ -6,6 +6,11 @@ Das Projekt verwendet Composer. `composer.json` definiert die Abhängigkeiten,
 `composer.lock` fixiert die installierten Versionen und wird mit versioniert.
 `vendor/` wird nicht eingecheckt.
 
+Der optionale Jimp-Bildeditor wird mit `npm ci` und `npm run build:images`
+gebaut (Node.js ab Version 20). Das fertige lokale Worker-Bundle wird versioniert;
+der PHP-Server benötigt kein Node.js. `npm test` prüft die JavaScript-Module.
+Details und isolierte Browser-Fixture: [IMAGE-EDITOR.md](IMAGE-EDITOR.md).
+
 ```sh
 composer install
 composer validate

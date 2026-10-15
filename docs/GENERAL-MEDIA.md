@@ -50,6 +50,8 @@ Jeder unterstützte Upload läuft durch `MediaService`, auch das Favicon:
   Die gesamte Datei wird verarbeitet, nicht abgeschnitten; Zeitlimit 180 Sekunden.
 
 Nutzer sehen nur normale Upload-/Speicherzustände, keine Encoder-Einstellungen.
+Eine optionale [Jimp-Bildbearbeitung](IMAGE-EDITOR.md) läuft davor lokal im Browser;
+sie ersetzt weder die serverseitige Validierung noch die Optimierung.
 Bereits stark komprimierte Dateien können durch Neukodierung größer werden;
 eine kleinere Bytezahl für jedes Ausgangsmedium ist nicht garantiert.
 SVG, ICO, animierte Bilder und weitere Formate werden derzeit nicht angenommen.
@@ -69,7 +71,8 @@ Bei `failed` bieten sie erneutes Hochladen an; sie veröffentlichen nie das Orig
 Ein eingereihter Video-Upload ist nur ein Verarbeitungsauftrag, keine Änderung
 an Website-Inhalten. Zukünftige Medieneditoren dürfen bestehende Referenzen erst
 nach `ready` ersetzen und müssen anschließend die alte Referenz freigeben.
-Aktuell gibt es außerhalb des Favicons noch keinen Medieneditor im Dashboard.
+Konfigurierte Bildfelder und Bilderserien sowie Favicon und SEO-Bilder verwenden
+den gemeinsamen Bilddialog und übernehmen Dateien erst beim Formularspeichern.
 
 ## Betrieb und Sicherheit
 

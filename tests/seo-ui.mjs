@@ -1,17 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-
 const source = await readFile(new URL('../public/assets/js/dashboard/seo.js', import.meta.url), 'utf8');
-const previewSource = await readFile(new URL('../public/assets/js/dashboard/seo-preview.js', import.meta.url), 'utf8');
-const previewUrl = `data:text/javascript;base64,${Buffer.from(previewSource).toString('base64')}`;
 const validationSource = await readFile(new URL('../public/assets/js/dashboard/seo-validation.js', import.meta.url), 'utf8');
-const validationUrl = `data:text/javascript;base64,${Buffer.from(validationSource).toString('base64')}`;
-const feedbackSource = await readFile(new URL('../public/assets/js/dashboard/seo-feedback.js', import.meta.url), 'utf8');
-const feedbackUrl = `data:text/javascript;base64,${Buffer.from(feedbackSource.replaceAll("'./seo-validation.js'", JSON.stringify(validationUrl))).toString('base64')}`;
-const { SeoSettings, headPreview } = await import(`data:text/javascript;base64,${Buffer.from(source.replaceAll("'./seo-preview.js'", JSON.stringify(previewUrl))
-    .replaceAll("'./seo-validation.js'", JSON.stringify(validationUrl)).replaceAll("'./seo-feedback.js'", JSON.stringify(feedbackUrl))).toString('base64')}`);
-const { previewNotes } = await import(previewUrl);
+
+const { SeoSettings, headPreview } = await import('../public/assets/js/dashboard/seo.js');
+const { previewNotes } = await import('../public/assets/js/dashboard/seo-preview.js');
 function uiNode() {
     return { hidden: true, value: '', textContent: '', open: false, events: {}, attributes: {}, children: [],
         addEventListener(name, listener) { const previous = this.events[name]; this.events[name] = event => { previous?.(event); listener(event); }; }, focus() { this.focused = true; },

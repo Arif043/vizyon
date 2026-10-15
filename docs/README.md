@@ -21,6 +21,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |
 | [GENERAL-MEDIA.md](GENERAL-MEDIA.md) | Standardtitel, Favicon und transparente Bild-/Video-Verarbeitung |
+| [IMAGE-EDITOR.md](IMAGE-EDITOR.md) | Lokale Jimp-Bildbearbeitung vor dem gemeinsamen Formular-Upload |
 | [GENERAL-SEO.md](GENERAL-SEO.md) | Fester allgemeiner SEO-Dialog, Speicherung und API |
 | [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) | Feste Social-Profile und Sprach-/Darstellungsvorgaben, API und Tests |
 | [GENERAL-CONTENT.md](GENERAL-CONTENT.md) | Konfigurierte allgemeine Felder, sprachabhängige Werte und atomare Medienübernahme |

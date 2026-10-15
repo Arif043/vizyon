@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../public/assets/js/dashboard/general.js', import.meta.url), 'utf8');
-const { GeneralSettings } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { GeneralSettings } = await import('../public/assets/js/dashboard/general.js');
 const apiSource = await readFile(new URL('../public/assets/js/auth/api.js', import.meta.url), 'utf8');
 const { AuthApi } = await import(`data:text/javascript;base64,${Buffer.from(apiSource).toString('base64')}`);
 
@@ -12,6 +11,7 @@ function fixture(api) {
     const root = { setAttribute() {}, querySelector(selector) {
         return nodes[selector.slice(1)] ??= { hidden: true, value: '', files: [], checked: false,
             addEventListener() {}, focus() { this.focused = true; }, reportValidity() { return true; },
+            setAttribute(name, value) { this[name] = value; },
             removeAttribute(name) { delete this[name]; } };
     } };
     const general = new GeneralSettings(root, api);
