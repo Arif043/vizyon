@@ -122,9 +122,7 @@ export function startDashboard(root) {
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
-            get('guest-title').textContent = 'Du bist abgemeldet.';
-            get('guest-description').textContent = 'Deine Sitzung wurde beendet. Bis zum nächsten Mal.';
-            get('guest-action').focus();
+            window.location.replace(`${api.basePath}/admin/login`);
         }, logout);
     }
     root.addEventListener('click', async event => {

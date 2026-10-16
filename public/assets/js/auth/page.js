@@ -103,8 +103,9 @@ async function register(payload) {
 async function logout() {
     await run('Abmeldung läuft …', async () => {
         await api.request('/api/v1/auth/logout', {});
-        session = await api.session();
-        presentSession(view, session, mode, api.basePath);
+        redirecting = true;
+        pendingMode = null;
+        window.location.replace(`${api.basePath}/admin/login`);
     }, logout);
 }
 

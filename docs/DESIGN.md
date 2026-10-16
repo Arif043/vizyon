@@ -5,6 +5,7 @@
 Nach erfolgreicher Anmeldung oder Registrierung öffnet sich direkt das Dashboard.
 Bereits angemeldete Nutzer werden von der Anmeldeseite ebenfalls weitergeleitet.
 Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
+Nach erfolgreicher Abmeldung öffnet sich direkt die Anmeldung, ohne Zwischenseite.
 
 Vizyon verwendet ein klares, helles Rot-Weiß-Theme. Weiß dominiert die Flächen;
 Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.

@@ -19,7 +19,7 @@
             <p class="eyebrow">DEIN RAUM FÜR INHALTE</p>
             <h2>Eine klare Struktur.<br>Deine eigene Stimme.</h2>
             <p>Seiten gestalten. Geschichten erzählen.<br>Alles an einem Ort.</p>
-            <div class="brand-illustration" aria-hidden="true"><span>Seiten</span><span>Beiträge</span><span>Sections</span></div>
+            <div class="brand-illustration" aria-hidden="true"><span>Simpel</span><span>Einfach</span><span>Minimalistisch</span></div>
         </div>
         <p class="brand-footer">Einfach verwalten. Mehr bewegen.</p>
     </aside>
