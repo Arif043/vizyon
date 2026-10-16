@@ -1,6 +1,6 @@
 import { AuthApi } from './api.js';
 import { AuthView } from './view.js';
-import { presentSession, signedIn } from './registration.js';
+import { presentSession } from './registration.js';
 import { installNavigation } from './navigation.js';
 import { installPageNavigation } from '../page-navigation.js';
 
@@ -11,20 +11,28 @@ let mode = root.dataset.mode;
 let pendingMode = null;
 let session;
 let busy = false;
+let redirecting = false;
 let retry = initialize;
 
+function openDashboard() {
+    redirecting = true;
+    pendingMode = null;
+    window.location.replace(`${api.basePath}/admin`);
+}
+
 async function initialize() {
-    if (busy) return;
+    if (busy || redirecting) return;
     view.reset();
     session = null;
     await run('Zugang wird vorbereitet …', async () => {
         session = await api.session();
+        if (mode === 'login' && session.user) return openDashboard();
         presentSession(view, session, mode, api.basePath);
     }, initialize);
 }
 
 async function run(message, operation, retryAction) {
-    if (busy) return;
+    if (busy || redirecting) return;
     busy = true;
     retry = retryAction;
     view.loading(message);
@@ -35,8 +43,8 @@ async function run(message, operation, retryAction) {
         view.error(error);
     } finally {
         busy = false;
-        view.ready();
-        if (pendingMode !== null) {
+        if (!redirecting) view.ready();
+        if (!redirecting && pendingMode !== null) {
             const next = pendingMode;
             pendingMode = null;
             navigate(next);
@@ -45,6 +53,7 @@ async function run(message, operation, retryAction) {
 }
 
 function navigate(nextMode) {
+    if (redirecting) return;
     if (busy) { pendingMode = nextMode; return; }
     mode = nextMode;
     view.setMode(mode, api.basePath);
@@ -60,13 +69,13 @@ function validate() {
 }
 
 async function submit() {
-    if (busy || !session || !validate()) return;
+    if (busy || redirecting || !session || !validate()) return;
     await run(mode === 'login' ? 'Anmeldung läuft …' : 'Zugang wird erstellt …', async () => {
         const payload = { username: view.get('username').value, password: view.get('password').value };
         if (mode === 'login') {
-            const result = await api.request('/api/v1/auth/login', payload);
+            await api.request('/api/v1/auth/login', payload);
             view.form.reset();
-            return signedIn(view, result.user);
+            return openDashboard();
         }
         await register(payload);
     }, submit);
@@ -76,10 +85,19 @@ async function register(payload) {
     const setup = !session.user?.admin;
     payload.fullName = view.get('full-name').value;
     if (!setup) payload.group = view.get('user-group').value;
-    const user = await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload);
+    await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload);
     view.form.reset();
-    view.success(setup ? 'Dein Administrator ist bereit.' : 'Benutzer angelegt.', `Der Zugang für ${user.username} wurde erstellt.`,
-        setup ? ['success-login'] : ['another-user-button']);
+    if (setup) {
+        session = null;
+        try { await api.request('/api/v1/auth/login', { username: payload.username, password: payload.password }); }
+        catch (error) {
+            const loginUrl = `${api.basePath}/admin/login`;
+            retry = () => window.location.replace(loginUrl);
+            view.empty('Dein Zugang wurde erstellt.', 'Bitte melde dich mit deinem neuen Zugang an.', 'Zur Anmeldung', loginUrl);
+            throw new Error(`Dein Zugang wurde erstellt, aber die automatische Anmeldung ist fehlgeschlagen. ${error.message}`);
+        }
+    }
+    openDashboard();
 }
 
 async function logout() {

@@ -96,6 +96,9 @@ Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
 Der JavaScript-Test benötigt Node.js (ab Version 18) und prüft die native
 AJAX-Navigation inklusive Browser-History, Unterverzeichnissen und Link-Ausnahmen.
 Anmeldung, Registrierung und Abmeldung verwenden `fetch` mit JSON und CSRF-Token.
+Nach erfolgreicher Anmeldung oder Registrierung wird das Dashboard direkt mit
+`location.replace` geöffnet; die Anmeldung bleibt nicht als Zwischenseite im Verlauf.
+Die Navigation innerhalb des Dashboards bleibt AJAX-basiert.
 Wechsel zwischen den Zugangsansichten laden den Session-Status per Fetch nach,
 aktualisieren DOM und URL über die History-API und laden das Dokument nicht neu.
 Während laufender Anfragen wird die zuletzt gewählte Ansicht vorgemerkt;

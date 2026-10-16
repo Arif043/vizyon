@@ -113,7 +113,12 @@ Passwörter werden aus dem Formular gelöscht.
 Zuerst Session und CSRF-Token abrufen. Cookies bei Folgeanfragen mitsenden.
 Alle POST-Anfragen benötigen `X-CSRF-Token`.
 Nach Login und Logout den neuen CSRF-Token verwenden. Setup meldet nicht
-automatisch an. Setup, Login und Benutzeranlage akzeptieren JSON mit `username`
+automatisch an: Die Registrierungsoberfläche meldet den neuen Administrator
+anschließend über den Login-Endpunkt an. Erfolgreiche Anmeldung und Registrierung
+führen direkt nach `/admin`, ohne Erfolgs-Zwischenseite. Bei der Benutzeranlage
+durch einen Admin bleibt dessen Sitzung erhalten. Scheitert die automatische
+Anmeldung nach dem Setup, führt die Wiederholung zur Anmeldung, nicht zur erneuten
+Benutzeranlage. Setup, Login und Benutzeranlage akzeptieren JSON mit `username`
 und `password`; Setup und Benutzeranlage benötigen zusätzlich `fullName`.
 Neue Passwörter müssen 12 bis 72 Bytes lang sein.
 

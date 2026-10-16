@@ -2,6 +2,10 @@
 
 ## Gestaltungsziel
 
+Nach erfolgreicher Anmeldung oder Registrierung öffnet sich direkt das Dashboard.
+Bereits angemeldete Nutzer werden von der Anmeldeseite ebenfalls weitergeleitet.
+Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
+
 Vizyon verwendet ein klares, helles Rot-Weiß-Theme. Weiß dominiert die Flächen;
 Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
 Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit;
