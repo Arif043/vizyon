@@ -56,7 +56,7 @@ und [SQLite query_only](https://www.sqlite.org/pragma.html#pragma_query_only).
 
 ## Deployment
 
-`DATABASE_URL` gehört dem schreibenden CMS-Zugang. Optional legt
+`DATABASE_WRITE_URL` gehört dem schreibenden CMS-Zugang. Optional legt
 `DATABASE_READ_URL` einen separaten Lesezugang zur **gleichen Datenbank** fest:
 
 ```dotenv

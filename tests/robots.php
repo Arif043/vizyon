@@ -18,10 +18,10 @@ require __DIR__ . '/Feature/Auth/helpers.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-robots-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
-putenv('DATABASE_URL=sqlite:///:memory:');
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 putenv('APP_BASE_PATH=/site');
 putenv('WEBSITE_ORIGIN=https://example.com');
-$app = require dirname(__DIR__) . '/bootstrap.php';
+$app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
 $container = $app->getContainer();
 $container->extend(SessionStore::class)->setConcrete(new MemorySession());
 $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory));

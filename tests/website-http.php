@@ -12,7 +12,7 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
-putenv('DATABASE_URL=sqlite:///:memory:');
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 $pages = ['home' => ['paths' => ['de-DE' => '/', 'en-GB' => '/'], 'template' => 'website/page'],
     'services' => ['paths' => ['de-DE' => '/leistungen', 'en-GB' => '/services'], 'template' => 'website/page']];
 $factory = new ServerRequestFactory();
@@ -21,7 +21,7 @@ $directory = sys_get_temp_dir() . '/vizyon-website-http-' . bin2hex(random_bytes
 mkdir($directory, 0700);
 foreach (['', '/site'] as $basePath) {
     putenv('APP_BASE_PATH=' . $basePath);
-    $app = require dirname(__DIR__) . '/bootstrap.php';
+    $app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
     $container = $app->getContainer();
     $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory));
     $container->extend('website.pages')->setConcrete($pages);

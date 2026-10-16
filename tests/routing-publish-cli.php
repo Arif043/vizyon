@@ -16,7 +16,7 @@ $directory = realpath($directory);
 mkdir($directory . '/config', 0700);
 file_put_contents($directory . '/config/website.php', "<?php return ['home' => ['path' => '/', 'template' => 'website/home']];");
 $databaseUrl = 'sqlite:///' . $directory . '/database.sqlite';
-putenv('DATABASE_URL=' . $databaseUrl);
+putenv('DATABASE_WRITE_URL=' . $databaseUrl);
 $container = ApplicationFactory::container($directory);
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
@@ -29,7 +29,7 @@ $manager->flush();
 try {
     $pipes = [];
     $process = proc_open([PHP_BINARY, dirname(__DIR__) . '/bin/vizyon', 'routing:publish'],
-        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $directory, [...getenv(), 'DATABASE_URL' => $databaseUrl]);
+        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $directory, [...getenv(), 'DATABASE_WRITE_URL' => $databaseUrl]);
     authCheck(is_resource($process), 'Could not start routing publication CLI.');
     $output = stream_get_contents($pipes[1]);
     $errors = stream_get_contents($pipes[2]);

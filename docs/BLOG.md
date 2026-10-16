@@ -164,7 +164,7 @@ die Config solche Felder definiert. Antworten enthalten `post.elements` und
 eine stets listenförmige `post.media`-Liste.
 
 Die Migrationen bis `Version20261022090000` zuerst mit exportierter
-`DATABASE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach
+`DATABASE_WRITE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach
 `composer assets` im Website-Projekt ausführen. Die neue nullable JSON-Spalte
 verändert keine bestehenden Texte. Die zusätzliche nullable `elements`-JSON-Spalte
 und `cms_blog_post_media` verwalten die konfigurierten Werte. Tests: `composer test:blog`,

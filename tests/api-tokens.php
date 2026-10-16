@@ -15,8 +15,8 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/MemorySession.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
 $directory = sys_get_temp_dir() . '/vizyon-api-tokens-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-putenv('DATABASE_URL=sqlite:///:memory:');
-$app = require dirname(__DIR__) . '/bootstrap.php'; $container = $app->getContainer();
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
+$app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php'); $container = $app->getContainer();
 $session = new class implements SessionStore {
     public int $starts = 0; public int $closes = 0; private array $values = [];
     public function start(): void { $this->starts++; }

@@ -55,7 +55,7 @@ try {
     authCheck(file_get_contents($store->file()) === $published, 'Failed preparation must preserve routing.');
 
     // The real DI/request stack must route even when ORM initialization is forbidden.
-    $app = ApplicationFactory::create(dirname(__DIR__));
+    $app = authIsolateRuntime(ApplicationFactory::create(dirname(__DIR__)));
     $container = $app->getContainer();
     $container->extend('settings')->setConcrete([...$container->get('settings'), 'website_origin' => 'https://example.com']);
     $container->extend('website.pages')->setConcrete($pages);

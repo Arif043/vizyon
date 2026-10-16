@@ -7,6 +7,19 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 
 require_once __DIR__ . '/isolate-pepper.php';
 
+/** Injects fixture storage through DI; production paths never depend on directory environment variables. */
+function authIsolateRuntime(App $app): App
+{
+    $container = $app->getContainer();
+    $settings = $container->get('settings');
+    foreach (['auth_pepper_directory' => 'AUTH_PEPPER_DIRECTORY', 'media_directory' => 'MEDIA_DIRECTORY',
+        'comment_limits_directory' => 'COMMENT_LIMITS_DIRECTORY'] as $setting => $fixture) {
+        if (getenv($fixture)) $settings[$setting] = getenv($fixture);
+    }
+    $container->extend('settings')->setConcrete($settings);
+    return $app;
+}
+
 /** Makes assertions independent of the zend.assertions setting. */
 function authCheck(bool $condition, string $message): void
 {

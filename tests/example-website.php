@@ -13,10 +13,10 @@ use Website\Feature\Preview\Service\ElementView;
 
 require dirname(__DIR__) . '/example/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
-putenv('DATABASE_URL=sqlite:///:memory:');
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 putenv('APP_BASE_PATH=');
 putenv('WEBSITE_ORIGIN=http://localhost:8889');
-$app = require dirname(__DIR__) . '/example/bootstrap.php';
+$app = authIsolateRuntime(require dirname(__DIR__) . '/example/bootstrap.php');
 $container = $app->getContainer();
 $directory = sys_get_temp_dir() . '/vizyon-example-' . bin2hex(random_bytes(8));
 $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory));

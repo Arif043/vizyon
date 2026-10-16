@@ -28,8 +28,8 @@ $store = new class($directory) extends RoutingSnapshotStore {
         parent::activate($temporary);
     }
 };
-putenv('DATABASE_URL=sqlite:///:memory:');
-$app = require dirname(__DIR__) . '/bootstrap.php';
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
+$app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
 $container = $app->getContainer();
 $container->extend(RoutingSnapshotStore::class)->setConcrete($store);
 $container->extend(SessionStore::class)->setConcrete(new MemorySession());

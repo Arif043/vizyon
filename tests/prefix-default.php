@@ -10,7 +10,7 @@ $directory = sys_get_temp_dir() . '/vizyon-prefix-default-' . bin2hex(random_byt
 mkdir($directory, 0700);
 copy(dirname(__DIR__) . '/example2/.env.example', $directory . '/.env');
 $environment = require dirname(__DIR__) . '/example2/config/environment.php';
-putenv('DATABASE_URL=sqlite:///:memory:');
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 putenv('DATABASE_TABLE_PREFIX');
 putenv('DATABASE_TABLE_PREFIX_DEFAULT');
 

@@ -76,7 +76,7 @@ Der Präfix ist eine Namenskonvention, keine zusätzliche Sicherheitsgrenze.
 
 - `composer test:table-prefix`: isolierte SQLite-Integration inklusive Ersteinrichtung,
   Kollision, Neustart, Login, Datenisolation und Migrationswiederholung.
-- `php tests/table-prefix-mariadb.php`: mit gesetztem `DATABASE_URL`; legt zufällig
+- `php tests/table-prefix-mariadb.php`: mit gesetztem `DATABASE_WRITE_URL`; legt zufällig
   präfigierte Testtabellen in der konfigurierten MariaDB an und entfernt ausschließlich
   diese Tabellen anschließend. Keine zusätzlichen Datenbank-Berechtigungen erforderlich.
 - `node --test tests/auth-redirect.mjs tests/Feature/Auth/navigation.mjs`: Feldsichtbarkeit

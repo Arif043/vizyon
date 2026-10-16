@@ -6,7 +6,7 @@ require __DIR__ . '/Feature/Auth/helpers.php';
 $command = [PHP_BINARY, dirname(__DIR__) . '/bin/vizyon', 'migrations', 'list-migrations', '--no-interaction'];
 $pipes = [];
 $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes,
-    dirname(__DIR__), [...getenv(), 'DATABASE_URL' => 'sqlite:///:memory:']);
+    dirname(__DIR__), [...getenv(), 'DATABASE_WRITE_URL' => 'sqlite:///:memory:']);
 authCheck(is_resource($process), 'Could not start package CLI.');
 $output = stream_get_contents($pipes[1]);
 $errors = stream_get_contents($pipes[2]);

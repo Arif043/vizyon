@@ -13,12 +13,12 @@ use Doctrine\ORM\Tools\SchemaTool;
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/MemorySession.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
-putenv('DATABASE_URL=sqlite:///:memory:');
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 
 /** Runs each scenario with independent persistence, sessions and rate limits. */
 function userScenario(callable $scenario): void
 {
-    $app = require dirname(__DIR__) . '/bootstrap.php';
+    $app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
     $container = $app->getContainer();
     $container->extend(SessionStore::class)->setConcrete(new MemorySession());
     $directory = sys_get_temp_dir() . '/vizyon-users-test-' . bin2hex(random_bytes(8));
@@ -81,7 +81,8 @@ userScenario(function ($app, $manager): void {
     $otherSession->set('user_id', $id);
     $otherSession->set('last_activity', time());
     $otherAuth = new Vizyon\Feature\Auth\Service\AuthService($manager->getRepository(User::class),
-        $app->getContainer()->get(Vizyon\Feature\Auth\Service\PasswordHasher::class), $otherSession, $manager);
+        $app->getContainer()->get(Vizyon\Feature\Auth\Service\PasswordHasher::class), $otherSession, $manager,
+        $app->getContainer()->get(Vizyon\Feature\Auth\Service\InstallationSchema::class));
     [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $id . '/delete', [], $csrf);
     authCheck($status === 200 && $manager->find(User::class, $id) === null, 'Deletion must remove the ORM entity.');
     authCheck($otherAuth->currentUser() === null, 'Deleted accounts must lose existing session access.');

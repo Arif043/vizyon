@@ -104,7 +104,7 @@ PHP-GD mit WebP-Unterstützung, Fileinfo und FFmpeg mit libx264/AAC sind notwend
 `FFMPEG_BINARY` ist ein absoluter Betreiberpfad. Encoder-Aufrufe verwenden keine
 Shell; externe FFmpeg-Protokolle sind deaktiviert. Dateinamen/MIME-Angaben des
 Browsers werden nicht vertraut. Optimierte Ergebnisse liegen privat unter
-`var/media` oder `MEDIA_DIRECTORY`; nur fertige Derivate werden ausgeliefert.
+fest unter `var/media` innerhalb der Installation; nur fertige Derivate werden ausgeliefert.
 Es gibt kein Originalarchiv: `.source`-Dateien sind ausschließlich temporäre
 Verarbeitungseingaben. Bei Bildern werden sie vor der Datenbankänderung gelöscht,
 bei Videos nach der Kodierung und vor `ready`. Bei endgültigen Fehlern werden

@@ -22,7 +22,7 @@ php -S localhost:8889 -t public public/router.php
 ```
 
 Für diesen Entwicklungsserver lädt der Bootstrap fehlende Umgebungswerte aus
-`example/.env` oder – ohne eigene Datei und ohne gesetzte `DATABASE_URL` – aus
+`example/.env` oder – ohne eigene Datei und ohne gesetzte `DATABASE_WRITE_URL` – aus
 `../.env`. Bereits exportierte Werte bleiben erhalten. Lokale HTTP-Cookies werden
 automatisch aktiviert; der Website-Origin verwendet den tatsächlichen Server-Port.
 PHP liest die Datei als einfache Schlüssel/Wert-Konfiguration ohne Shell-Ausführung
@@ -30,13 +30,13 @@ oder Variablenexpansion. Bei einem anderen Webserver bleiben exportierte
 Umgebungsvariablen erforderlich. `public/` muss immer der Document Root sein.
 
 Ohne eigene `example/.env` lädt das Startskript die vorhandene `../.env`, sofern
-`DATABASE_URL` nicht bereits gesetzt ist, und verwendet dann auch `../var/media`.
+`DATABASE_WRITE_URL` nicht bereits gesetzt ist, und verwendet dann auch `../var/media`.
 Damit werden **dieselbe Datenbank, Benutzer und Inhalte wie im bestehenden CMS**
 verwendet. Änderungen in beiden CMS-Oberflächen wirken auf dieselben Daten.
 Es werden weder Inhalte angelegt noch bestehende Werte überschrieben.
 
 Für eine getrennte Installation: `.env.example` nach `.env` kopieren,
-eigene Datenbank und absolutes `MEDIA_DIRECTORY` konfigurieren. Vor Migrationen
+eigene Datenbank konfigurieren; der Speicher liegt dann fest unter `example/var/`. Vor Migrationen
 die Werte ausdrücklich in die Shell laden (Composer lädt `.env` nicht automatisch):
 
 ```sh

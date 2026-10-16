@@ -31,10 +31,10 @@ try {
         file_put_contents($project . '/config/website.php', '<?php return ' . var_export($pages, true) . ';');
         file_put_contents($project . '/templates/auth/access.php', 'WEBSITE MUST NOT OVERRIDE CORE AUTH');
         copy(__DIR__ . '/fixtures/website/page.php', $project . '/templates/website/page.php');
-        $app = ApplicationFactory::create($project);
+        $app = authIsolateRuntime(ApplicationFactory::create($project));
         $container = $app->getContainer();
         $settings = $container->get('settings');
-        authCheck($settings['media_directory'] === $project . '/var/media' || getenv('MEDIA_DIRECTORY'), 'Default media storage must belong to the website.');
+        authCheck($settings['media_directory'] === $project . '/var/media', 'Default media storage must belong to the website.');
         authCheck($settings['auth_limits_directory'] === $project . '/var/auth-limits', 'Rate limits must not share core storage.');
         authCheck($container->get('website.pages') === $pages, 'Use the consuming project page registry.');
         foreach (['/admin', '/admin/login', '/admin/register'] as $path) {

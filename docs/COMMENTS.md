@@ -71,7 +71,7 @@ unfreigegebene Texte noch administrative Versionen oder Anfragekennungen.
 
 Ein eigener atomarer IP-basierter Grenzwert erlaubt zehn neue Kommentare pro
 Minute, unabhängig von Login-Versuchen. Die privaten Zähler liegen unter
-`var/comment-limits`, optional über `COMMENT_LIMITS_DIRECTORY` konfigurierbar.
+`var/comment-limits` innerhalb der Installation; der Pfad ist fest vorgegeben.
 Die Kommentartabelle speichert keine IP-Adressen; Zählerdateinamen sind gehasht.
 Nur `REMOTE_ADDR` wird ausgewertet, keine unkontrollierten Forwarding-Header.
 Hinter einem Reverse-Proxy muss die vertrauenswürdige Clientadresse bereits auf

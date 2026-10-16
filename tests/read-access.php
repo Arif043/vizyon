@@ -47,7 +47,7 @@ try {
     authCheck($manager->find(WebsiteSettings::class, 1)->toArray()['defaultTitle'] === 'Updated'
         && !$connection->isConnectedToPrimary(), 'Reconnect must start on the protected reader again.');
     $connection->close();
-    putenv('DATABASE_URL=' . $url); putenv('DATABASE_READ_URL=' . $url);
+    putenv('DATABASE_WRITE_URL=' . $url); putenv('DATABASE_READ_URL=' . $url);
     $container = ApplicationFactory::container(dirname(__DIR__));
     $api = $container->get(CmsReader::class);
     authCheck($api->general()['defaultTitle'] === 'Updated', 'Website CMS contract must return plain settings.');

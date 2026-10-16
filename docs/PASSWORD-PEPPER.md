@@ -9,7 +9,7 @@ Kein Schlüssel wird durch reine Website-Aufrufe oder fehlgeschlagene Logins erz
 
 Standard: `var/secrets/password-pepper`, außerhalb von `public/` und Git.
 Das Verzeichnis ist nur für seinen Eigentümer zugänglich (`0700`), die Datei
-verwendet `0600`. `AUTH_PEPPER_DIRECTORY` erlaubt ein separates privates Verzeichnis.
+verwendet `0600`. Der Speicherpfad ist fest `var/secrets` innerhalb der Installation.
 Dateien/Verzeichnisse mit zu offenen Rechten oder Symlinks werden abgewiesen;
 Speicherung innerhalb des konfigurierten Document Roots ist nicht erlaubt.
 

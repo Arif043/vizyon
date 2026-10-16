@@ -15,14 +15,14 @@ require __DIR__ . '/Feature/Auth/MemorySession.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
 $directory = sys_get_temp_dir() . '/vizyon-prefix-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
-putenv('DATABASE_URL=' . (getenv('TABLE_PREFIX_TEST_DATABASE_URL') ?: 'sqlite:///' . $directory . '/test.sqlite'));
+putenv('DATABASE_WRITE_URL=' . (getenv('TABLE_PREFIX_TEST_DATABASE_URL') ?: 'sqlite:///' . $directory . '/test.sqlite'));
 putenv('DATABASE_READ_URL');
 putenv('DATABASE_TABLE_PREFIX');
 putenv('APP_BASE_PATH');
 $session = new MemorySession();
 $apps = [];
 $create = function () use ($directory, $session, &$apps) {
-    $app = ApplicationFactory::create($directory);
+    $app = authIsolateRuntime(ApplicationFactory::create($directory));
     $app->getContainer()->extend(SessionStore::class)->setConcrete($session);
     $apps[] = $app;
     return $app;

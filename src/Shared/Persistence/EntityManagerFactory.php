@@ -16,7 +16,7 @@ final class EntityManagerFactory
     public static function create(array $settings): EntityManager
     {
         if ($settings['database_url'] === '') {
-            throw new RuntimeException('DATABASE_URL must be configured.');
+            throw new RuntimeException('DATABASE_WRITE_URL must be configured.');
         }
         $configuration = new Configuration();
         $configuration->setMetadataDriverImpl(new AttributeDriver(

@@ -14,7 +14,7 @@ use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
 require __DIR__ . '/Feature/Auth/MemorySession.php';
-putenv('DATABASE_URL=sqlite:///:memory:');
+putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 putenv('DATABASE_READ_URL=');
 $directory = sys_get_temp_dir() . '/vizyon-example2-test-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
@@ -26,7 +26,7 @@ foreach (['bootstrap.php', 'config/environment.php', 'config/cms.json', 'config/
 }
 copy(dirname(__DIR__) . '/example2/.env.example', $project . '/.env');
 symlink(dirname(__DIR__) . '/vendor', $project . '/vendor');
-$app = require $project . '/bootstrap.php';
+$app = authIsolateRuntime(require $project . '/bootstrap.php');
 $container = $app->getContainer();
 $settings = $container->get('settings');
 $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory));

@@ -19,8 +19,8 @@ $url = getenv('TEST_DATABASE_URL') ?: 'sqlite:///:memory:';
 if (!str_starts_with($url, 'sqlite:') && !str_ends_with(parse_url($url, PHP_URL_PATH) ?: '', '_test')) {
     throw new RuntimeException('Use a dedicated database ending in _test. Tests never reset existing users.');
 }
-putenv('DATABASE_URL=' . $url);
-$app = require dirname(__DIR__) . '/bootstrap.php';
+putenv('DATABASE_WRITE_URL=' . $url);
+$app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
 $container = $app->getContainer();
 $session = new MemorySession();
 $container->extend(SessionStore::class)->setConcrete($session);

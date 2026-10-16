@@ -145,7 +145,7 @@ Die Fehler-Middleware wird zuletzt hinzugefügt, damit sie Routing und
 Body-Parsing umschließt. Erwartete Auth-Fehler verwenden bereits `error.code`
 und `error.message`; allgemeine Routingfehler verwenden weiterhin Slims Format.
 
-MySQL wird über `DATABASE_URL` konfiguriert und bei Bedarf durch Doctrine ORM
+MySQL wird über `DATABASE_WRITE_URL` konfiguriert und bei Bedarf durch Doctrine ORM
 verbunden. Schemaänderungen laufen mit `composer migrate`. Einrichtung und
 Auth-Endpunkte sind in [AUTH.md](AUTH.md) dokumentiert.
 Reine Lesezugriffe laufen über geschützte Read-only-Sitzungen;

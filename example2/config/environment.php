@@ -13,10 +13,7 @@ return static function (string $project): void {
         if (!preg_match('/^[A-Z][A-Z0-9_]*$/D', (string) $key) || !is_string($value)) throw new RuntimeException('Ungültiger .env-Eintrag.');
         if (getenv($key) !== false) continue;
         if (str_starts_with($value, "'") && str_ends_with($value, "'")) $value = substr($value, 1, -1);
-        if (in_array($key, ['AUTH_PEPPER_DIRECTORY', 'MEDIA_DIRECTORY'], true) && $value !== '' && !str_starts_with($value, '/')) {
-            $value = $project . '/' . $value;
-        }
         putenv($key . '=' . $value);
     }
-    if (!getenv('DATABASE_URL')) throw new RuntimeException('Bitte DATABASE_URL in der .env konfigurieren.');
+    if (!getenv('DATABASE_WRITE_URL')) throw new RuntimeException('Bitte DATABASE_WRITE_URL in der .env konfigurieren.');
 };

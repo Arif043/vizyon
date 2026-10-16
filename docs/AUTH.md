@@ -82,7 +82,7 @@ PHP ab 8.4 mit PDO-MySQL und Sessions wird benötigt. Die MySQL-Datenbank muss
 vorhanden sein; ihre Tabellen werden durch Doctrine Migrations erstellt:
 
 ```sh
-export DATABASE_URL='mysql://vizyon:password@127.0.0.1:3306/vizyon?charset=utf8mb4'
+export DATABASE_WRITE_URL='mysql://vizyon:password@127.0.0.1:3306/vizyon?charset=utf8mb4'
 composer migrate
 composer start
 ```

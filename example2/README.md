@@ -48,8 +48,8 @@ Die CMS-Anmeldung und Einrichtung funktionieren bereits davor.
 Alle installationsspezifischen Umgebungsvariablen stehen in der privaten `.env`.
 Der PHP-Loader liest ausschließlich diese Datei, ohne Rückgriff auf `../.env`.
 Bereits gesetzte Prozessvariablen haben Vorrang. Zugangsdaten werden nicht
-versioniert. `.env.example` dokumentiert die benötigten Werte; relative Medien-
-und Pepper-Verzeichnisse werden vom Projektverzeichnis aus aufgelöst.
+versioniert. `.env.example` dokumentiert die benötigten Werte. Die Verzeichnisse
+sind im PHP-Code festgelegt: `var/media`, `var/secrets` und `var/comment-limits`.
 `WEBSITE_ORIGIN` muss zum verwendeten Serverport passen.
 `example2_` ist als editierbarer Vorschlag vorbelegt, damit die bestehenden Konten
 in `auth_users` nicht mit dieser Installation verwechselt werden. Eine explizite
