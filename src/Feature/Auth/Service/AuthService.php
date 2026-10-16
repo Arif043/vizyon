@@ -9,6 +9,7 @@ use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Auth\Model\UserRepository;
 use Vizyon\Shared\Http\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 
 /** Verifies credentials and manages authenticated session identity. */
 final class AuthService
@@ -19,6 +20,7 @@ final class AuthService
         private PasswordHasher $passwords,
         private SessionStore $session,
         private EntityManagerInterface $manager,
+        private InstallationSchema $schema,
         private ?RequestIdentity $identity = null,
     ) {
     }
@@ -53,7 +55,13 @@ final class AuthService
 
             return null;
         }
-        $user = is_int($id) ? $this->users->findUser($id) : null;
+        try {
+            $user = is_int($id) ? $this->users->findUser($id) : null;
+        } catch (TableNotFoundException $error) {
+            if (!$this->schema->isEmpty()) throw $error;
+            $this->session->clear();
+            return null;
+        }
         if ($user?->isActive()) {
             $this->session->set('last_activity', time());
         }

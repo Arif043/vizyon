@@ -61,7 +61,8 @@ function runSetupRaceWorker(array $settings, int $index, float $start): never
 {
     $manager = EntityManagerFactory::create($settings);
     $pepper = new \Vizyon\Feature\Auth\Service\PasswordPepper($settings['auth_pepper_directory'], fn () => !$manager->getRepository(User::class)->hasPepperedPasswords());
-    $accounts = new AccountService($manager, $manager->getRepository(User::class), new PasswordHasher($pepper));
+    $accounts = new AccountService($manager, $manager->getRepository(User::class), new PasswordHasher($pepper),
+        new \Vizyon\Feature\Auth\Service\InstallationSchema($manager, new \Vizyon\Shared\Persistence\PrefixStore($settings['auth_pepper_directory'] . '/database')));
     while (microtime(true) < $start) {
         usleep(1000);
     }

@@ -22,6 +22,14 @@ CSRF-Prüfung und Versuchslimit gelten unverändert für die Einrichtung.
 
 ## Speicherung und Ablauf
 
+Eine frische Installation benötigt keine vorab angelegten Tabellen. Der Session-
+Endpunkt erkennt einen vollständig leeren Namensraum lesend; das Dashboard führt
+zur Erstregistrierung. Erst eine gültige, CSRF-geprüfte Registrierung führt die
+Doctrine-Migrationen aus und legt den Administrator an. Das gilt auch für einen
+leeren oder per Umgebung vorgegebenen Präfix. Existieren einzelne eigene Tabellen
+oder bereits eine Installationsdatei, gelten fehlende Tabellen als Fehler, nicht
+als Freigabe für eine neue Installation.
+
 Die private Datei `var/database/prefix.json` wird beim Start gelesen, bevor
 Doctrine Tabellen abfragt. Sie enthält keine Zugangsdaten und muss mit der
 Installation gesichert werden. Nicht beim Leeren von Caches entfernen!
@@ -49,10 +57,14 @@ es gibt keine automatische Löschung und keine vorgetäuschte DDL-Rollback-Garan
 Ohne Datei und ohne Umgebungsvariable gelten weiterhin die bisherigen Namen.
 Bestehende Installationen werden nicht automatisch umbenannt oder migriert.
 Für eine vorab konfigurierte Installation kann `DATABASE_TABLE_PREFIX=kunde_`
-gesetzt und anschließend die normale Erst-Migration ausgeführt werden. Die
+gesetzt werden; die Erstregistrierung führt die Migrationen aus. Die
 Registrierung zeigt diesen Präfix schreibgeschützt an. Das ist auch nötig, wenn
 die Datenbank bereits eine andere unpräfigierte Vizyon-Installation enthält.
 Eine Variable, die einer gespeicherten Auswahl widerspricht, führt zum Abbruch.
+
+`DATABASE_TABLE_PREFIX_DEFAULT` bietet dagegen nur einen editierbaren Vorschlag
+für neue Installationen. Eine gespeicherte Auswahl hat Vorrang; der Vorschlag
+sperrt das Registrierungsfeld nicht. `example2` schlägt damit `example2_` vor.
 
 Doctrine-Metadaten präfigieren Entity- und Join-Tabellen; historische Migrationen
 verwenden dieselbe Namensauflösung auch für Datenabfragen und explizite Constraints.

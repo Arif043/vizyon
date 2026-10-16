@@ -50,6 +50,7 @@
         "test:section-migration": "php tests/section-migration.php",
         "test:section-values": "php tests/section-values.php",
         "test:auth": "php tests/auth.php",
+        "test:fresh-installation": "php tests/fresh-installation.php",
         "test:password-pepper": "php tests/password-pepper.php",
         "test:password-pepper-http": "php tests/password-pepper-http.php",
         "test:table-prefix": "php tests/table-prefix.php",

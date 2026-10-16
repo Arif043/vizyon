@@ -14,7 +14,7 @@ final class PrefixSetup
 {
     /** Receives the active installation and private publication store. */
     public function __construct(private AccountService $accounts, private EntityManagerInterface $manager,
-        private PasswordHasher $passwords, private PrefixStore $store, private array $settings) {}
+        private PrefixStore $store, private array $settings) {}
 
     /** Adds installation choices to the first-registration status only. */
     public function status(): array
@@ -46,6 +46,7 @@ final class PrefixSetup
             throw new ApiException(409, 'table_prefix_locked', 'Der Tabellenpräfix wurde bereits festgelegt. Bitte die Seite neu laden.');
         }
         if ($prefix->value === $this->settings['table_prefix']) {
+            if ((new InstallationSchema($this->manager, $this->store))->isEmpty()) return $this->createNamespace($credentials, $prefix, false);
             if ($explicit) $this->store->write($prefix, 'ready');
             return $this->accounts->setup($credentials);
         }
@@ -62,9 +63,17 @@ final class PrefixSetup
                 MigrationFactory::migrate($manager);
                 // Activate before account creation so failed account transactions can be retried normally.
                 $this->store->write($prefix, 'ready');
-                return (new AccountService($manager, $manager->getRepository(User::class), $this->passwords))->setup($credentials);
+                return $this->namespaceAccounts($manager)->setup($credentials);
             });
         } finally { $manager->getConnection()->close(); }
+    }
+
+    private function namespaceAccounts(EntityManagerInterface $manager): AccountService
+    {
+        $users = $manager->getRepository(User::class);
+        $pepper = new PasswordPepper($this->settings['auth_pepper_directory'], fn () => !$users->hasPepperedPasswords(),
+            $this->settings['project_directory'] . '/public');
+        return new AccountService($manager, $users, new PasswordHasher($pepper), new InstallationSchema($manager, $this->store));
     }
 
     private function checkTables(EntityManagerInterface $manager, TablePrefix $prefix, bool $resuming): void

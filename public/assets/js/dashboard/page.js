@@ -118,6 +118,9 @@ export function startDashboard(root) {
     async function load() {
         await run(async () => {
             const session = await api.session();
+            if (!session.user && session.registration?.setupAvailable) {
+                return window.location.replace(`${api.basePath}/admin/register`);
+            }
             if (!session.user) return guest();
             showAccount(await api.request('/api/v1/dashboard'));
         }, load);

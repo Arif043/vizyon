@@ -38,9 +38,10 @@ try {
     } finally { $competitor->close(); }
     $pepper = new \Vizyon\Feature\Auth\Service\PasswordPepper($directory, fn () => !$manager->getRepository(User::class)->hasPepperedPasswords());
     $passwords = new PasswordHasher($pepper);
-    $accounts = new AccountService($manager, $manager->getRepository(User::class), $passwords);
     $store = new PrefixStore($directory);
-    $setup = new PrefixSetup($accounts, $manager, $passwords, $store, $settings);
+    $accounts = new AccountService($manager, $manager->getRepository(User::class), $passwords,
+        new \Vizyon\Feature\Auth\Service\InstallationSchema($manager, $store));
+    $setup = new PrefixSetup($accounts, $manager, $store, $settings);
     $body = ['username' => 'prefix-test', 'password' => 'temporary-test-password', 'fullName' => 'Temporary Test', 'tablePrefix' => $prefix];
     $user = $setup->setup(Credentials::fromInput($body, true), $body);
     if (!$user->isAdmin() || $store->read()['prefix'] !== $prefix) throw new RuntimeException('Prefixed setup failed.');

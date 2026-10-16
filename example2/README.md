@@ -17,18 +17,18 @@ vorhanden; Migrationen und Ersteinrichtung wurden nicht ausgeführt.
 
 ```sh
 cd example2
+cp .env.example .env
+# In .env die Zugangsdaten und WEBSITE_ORIGIN konfigurieren.
 composer install
 ```
 
 `composer install` veröffentlicht nur die Core-Assets und richtet keine Tabellen ein.
 
-## Spätere Installation
+## Ersteinrichtung
 
-Erst wenn die Installation tatsächlich eingerichtet werden soll:
+Server starten, anschließend die Ersteinrichtung im Browser abschließen:
 
 ```sh
-composer migrate -- --no-interaction
-composer routing:publish
 composer start
 ```
 
@@ -36,16 +36,24 @@ Website: http://localhost:8890/
 CMS: http://localhost:8890/admin  
 Ersteinrichtung: http://localhost:8890/admin/register
 
+Ohne Tabellen führt das Dashboard automatisch zur Registrierung. Erst das
+Absenden einer gültigen ersten Registrierung legt die Tabellen mittels Doctrine-
+Migrationen und den Administrator an. Vorher werden keine Tabellen erstellt.
+
 Nach der Registrierung unter „Allgemein → Sprache und Darstellung“ die erste
 Website-Sprache auswählen. Bis dahin liefert die Website-Startseite bewusst 404,
 weil das CMS noch keine Sprache und damit keine veröffentlichten Sprachrouten hat.
 Die CMS-Anmeldung und Einrichtung funktionieren bereits davor.
 
-Ohne eigene `.env` werden ausschließlich `DATABASE_URL` und `DATABASE_READ_URL`
-aus der privaten `../.env` übernommen. Es werden keine Zugangsdaten kopiert oder
-versioniert. Eine eigene `.env` kann anhand von `.env.example` angelegt werden.
-`example2_` ist vorab konfiguriert, damit die bestehenden Konten in `auth_users`
-nicht mit dieser Installation verwechselt werden. Den Präfix nach der Einrichtung
+Alle installationsspezifischen Umgebungsvariablen stehen in der privaten `.env`.
+Der PHP-Loader liest ausschließlich diese Datei, ohne Rückgriff auf `../.env`.
+Bereits gesetzte Prozessvariablen haben Vorrang. Zugangsdaten werden nicht
+versioniert. `.env.example` dokumentiert die benötigten Werte; relative Medien-
+und Pepper-Verzeichnisse werden vom Projektverzeichnis aus aufgelöst.
+`WEBSITE_ORIGIN` muss zum verwendeten Serverport passen.
+`example2_` ist als editierbarer Vorschlag vorbelegt, damit die bestehenden Konten
+in `auth_users` nicht mit dieser Installation verwechselt werden. Eine explizite
+Vorgabe über `DATABASE_TABLE_PREFIX` sperrt das Feld. Den Präfix nach der Einrichtung
 nicht ändern. Wiederholte Migrationen behalten die vorhandenen Daten.
 
 Die kleine Startseite erhält Standardtitel, SEO und Favicons über die CMS-

@@ -11,6 +11,7 @@ use Vizyon\Feature\Auth\Model\UserRepository;
 use Vizyon\Feature\Auth\Model\UserGroup;
 use Vizyon\Shared\Http\ApiException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
 
 /** Owns initial administrator creation and subsequent account provisioning. */
@@ -21,6 +22,7 @@ final class AccountService
         private EntityManagerInterface $manager,
         private UserRepository $users,
         private PasswordHasher $passwords,
+        private InstallationSchema $schema,
     ) {
     }
 
@@ -69,8 +71,11 @@ final class AccountService
     /** Returns whether the first administrator can still be created. */
     public function registrationStatus(): array
     {
-        return [
-            'setupAvailable' => $this->manager->find(SetupClaim::class, 1) === null && !$this->users->hasUsers(),
-        ];
+        try {
+            return ['setupAvailable' => $this->manager->find(SetupClaim::class, 1) === null && !$this->users->hasUsers()];
+        } catch (TableNotFoundException $error) {
+            if (!$this->schema->isEmpty()) throw $error;
+            return ['setupAvailable' => true];
+        }
     }
 }
