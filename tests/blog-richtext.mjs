@@ -1,10 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { fixture, detail } from './Feature/Content/ui-fixture.mjs';
 
 const hash = '#content/journal/blog/posts/' + 'a'.repeat(32);
 const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Gartenblog' } });
 const delta = { ops: [{ insert: 'Fett', attributes: { bold: true } }, { insert: '\n' }] };
+
+test('mobile editor uses fluid touch-sized tools and a viewport-aware growing writing surface', async () => {
+    const css = await readFile(new URL('../public/assets/css/blog-editor.css', import.meta.url), 'utf8');
+    assert.match(css, /\.blog-toolbar\s*\{[^}]*repeat\(auto-fit, minmax\(var\(--touch-target\), 1fr\)\)/);
+    assert.match(css, /\.blog-toolbar-group\s*\{\s*display: contents/);
+    assert.match(css, /\.blog-toolbar select\s*\{[^}]*grid-column: span 2/);
+    assert.match(css, /\.blog-editor-shell \.ql-editor\s*\{[^}]*35svh[^}]*height: auto[^}]*font-size: var\(--font-size-body\)/);
+    assert.match(css, /@media \(min-width: 48rem\)[\s\S]*\.blog-toolbar\s*\{[^}]*display: flex/);
+});
 
 test('Quill hydrates saved formatting and sends Delta plus derived plain text via AJAX', async () => {
     const saved = { id: 'a'.repeat(32), version: 1, title: 'Titel', excerpt: '', body: 'Fett', bodyDelta: delta };

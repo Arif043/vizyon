@@ -1,8 +1,8 @@
 .blog-editor-shell { min-width: 0; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); }
-.blog-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); background: var(--color-surface); border-radius: inherit; }
-.blog-toolbar-group { display: inline-flex; flex-wrap: wrap; gap: var(--space-0); }
+.blog-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--touch-target), 1fr)); align-items: center; gap: var(--space-2) var(--space-0); padding: var(--space-2); background: var(--color-surface); border-radius: inherit; border-bottom: var(--border-width) solid var(--color-border); }
+.blog-toolbar-group { display: contents; }
 .blog-toolbar button, .blog-toolbar select { min-width: var(--touch-target); min-height: var(--touch-target); padding: var(--space-2); font: inherit; font-size: var(--font-size-small); color: var(--color-text-muted); background: var(--color-surface); border: var(--border-width) solid transparent; border-radius: var(--radius-control); }
-.blog-toolbar select { max-width: 100%; padding-inline: var(--space-3); }
+.blog-toolbar select { grid-column: span 2; width: 100%; min-width: 0; max-width: 100%; padding-inline: var(--space-2); }
 .blog-toolbar button { display: inline-flex; justify-content: center; align-items: center; }
 .blog-toolbar button svg { width: var(--space-4); height: var(--space-4); }
 .blog-toolbar .ql-stroke { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
@@ -15,12 +15,12 @@
 .blog-toolbar button:disabled, .blog-toolbar select:disabled { cursor: default; color: var(--color-disabled-text); background: var(--color-surface-muted); }
 .blog-toolbar button:focus-visible, .blog-toolbar select:focus-visible, .blog-editor-shell .ql-editor:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: calc(var(--border-width) * -3); }
 .blog-editor-shell .ql-container { font: inherit; height: auto; min-width: 0; }
-.blog-editor-shell .ql-editor { min-height: calc(var(--space-16) * 5); height: auto; padding: var(--space-6); font-size: var(--font-size-h3); line-height: var(--line-height-body); overflow-wrap: anywhere; color: var(--color-text); background: var(--color-surface); border-radius: var(--radius-control); }
+.blog-editor-shell .ql-editor { min-height: calc(var(--space-16) * 3); min-height: clamp(calc(var(--space-16) * 3), 35svh, calc(var(--space-16) * 5)); height: auto; padding: var(--space-4); font-size: var(--font-size-body); line-height: var(--line-height-body); overflow-wrap: anywhere; color: var(--color-text); background: var(--color-surface); border-radius: var(--radius-control); }
 .blog-editor-shell .ql-editor[aria-readonly="true"] { background: var(--color-surface-muted); }
-.blog-editor-shell .ql-editor.ql-blank::before { left: var(--space-6); right: var(--space-6); color: var(--color-text-muted); font-style: normal; }
+.blog-editor-shell .ql-editor.ql-blank::before { left: var(--space-4); right: var(--space-4); color: var(--color-text-muted); font-style: normal; }
 .blog-editor-shell .ql-editor p, .blog-editor-shell .ql-editor blockquote, .blog-editor-shell .ql-editor ol { margin-bottom: var(--space-4); }
-.blog-editor-shell .ql-editor h2 { margin-bottom: var(--space-6); font-size: var(--font-size-h1); font-weight: var(--font-weight-normal); line-height: var(--line-height-heading); }
-.blog-editor-shell .ql-editor h3 { margin-bottom: var(--space-4); font-size: var(--font-size-h2); font-weight: var(--font-weight-normal); line-height: var(--line-height-heading); }
+.blog-editor-shell .ql-editor h2 { margin-bottom: var(--space-4); font-size: var(--font-size-h2); font-weight: var(--font-weight-normal); line-height: var(--line-height-heading); }
+.blog-editor-shell .ql-editor h3 { margin-bottom: var(--space-4); font-size: var(--font-size-h3); font-weight: var(--font-weight-normal); line-height: var(--line-height-heading); }
 .blog-editor-shell .ql-editor blockquote { padding-left: var(--space-4); border-left: var(--focus-width) solid var(--color-border); }
 .blog-editor-shell .ql-editor a { color: var(--color-primary); text-decoration: underline; }
 .blog-editor-shell .ql-editor[aria-invalid="true"] { box-shadow: inset 0 0 0 var(--border-width) var(--color-error); }
@@ -30,7 +30,11 @@
 #content-blog-element-fields [aria-invalid="true"] { border-color: var(--color-error); }
 #content-blog-element-errors a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 @media (min-width: 48rem) {
-    .blog-toolbar { padding-inline: var(--space-6); }
-    .blog-editor-shell .ql-editor { padding: var(--space-8) var(--space-12); }
+    .blog-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-inline: var(--space-6); }
+    .blog-toolbar-group { display: inline-flex; flex-wrap: wrap; }
+    .blog-toolbar select { width: auto; padding-inline: var(--space-3); }
+    .blog-editor-shell .ql-editor { min-height: calc(var(--space-16) * 5); padding: var(--space-8) var(--space-12); font-size: var(--font-size-h3); }
+    .blog-editor-shell .ql-editor h2 { margin-bottom: var(--space-6); font-size: var(--font-size-h1); }
+    .blog-editor-shell .ql-editor h3 { font-size: var(--font-size-h2); }
     .blog-editor-shell .ql-editor.ql-blank::before { left: var(--space-12); right: var(--space-12); }
 }

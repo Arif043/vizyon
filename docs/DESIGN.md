@@ -247,7 +247,13 @@ Zusatzbereich unsichtbar. Titel und Kurzbeschreibung sind niemals fest eingebaut
 Die Toolbar folgt der schlichten Quill-Vorlage: weiße Fläche ohne einzelne
 Buttonkonturen, originale Quill-Symbole und ein natives Absatzformat-Auswahlfeld.
 Symbolbuttons haben zugängliche Namen, Tooltips, mindestens 48 × 48 CSS-Pixel,
-sichtbaren Fokus und `aria-pressed`-Zustand. Gruppen umbrechen auf kleinen Displays.
+sichtbaren Fokus und `aria-pressed`-Zustand. Mobil verteilt ein flexibles Raster
+die Werkzeuge unabhängig von ihren Gruppen; die Absatzauswahl belegt zwei Plätze.
+Eine Trennlinie grenzt die Toolbar von der Schreibfläche ab. Die mobile
+Schreibfläche verwendet normale Fließtextgröße und kompakte Innenabstände;
+ihre Mindesthöhe passt sich der Bildschirmhöhe an. Längere Texte lassen sie
+mitwachsen, ohne zusätzlichen inneren Scrollbereich. Ab Tablet bleiben die
+gruppierte Toolbar und die großzügige Desktop-Schreibfläche erhalten.
 Keine funktionslosen Demo-Buttons: Medien bleiben konfigurierte Elemente.
 Die Schreibfläche hat großzügige Innenabstände und gut lesbaren Fließtext.
 Editor und Toolbar verwenden ausschließlich die zentralen
