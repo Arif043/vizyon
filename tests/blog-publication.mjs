@@ -26,8 +26,19 @@ test('publication is confirmed, CSRF API uses versioned AJAX and prevents duplic
     finish({ ...page(), post: { ...draft(), status: 'published', version: 2 } }); await pending;
     assert.equal(nodes['content-success'].textContent, 'Beitrag veröffentlicht.');
     assert.equal(nodes['content-blog-unpublish'].hidden, false);
-    assert.equal(nodes['content-blog-publish'].textContent, 'Veröffentlichung aktualisieren');
+    assert.equal(nodes['content-blog-publish'].hidden, true);
     assert.equal(browser.blog.post.version, 2);
+});
+
+test('published posts never show an update-publication button, including newer drafts', async () => {
+    const { browser, nodes } = fixture(async url => url.includes('/blog/')
+        ? { ...page(), post: { ...draft(), status: 'published', hasUnpublishedChanges: true } } : page());
+    await browser.load(hash);
+    assert.equal(nodes['content-blog-publish'].hidden, true);
+    assert.equal(nodes['content-blog-save'].hidden, false);
+    assert.equal(nodes['content-blog-unpublish'].hidden, false);
+    browser.blog.access(true); browser.blog.access(false);
+    assert.equal(nodes['content-blog-publish'].hidden, true);
 });
 
 test('unsaved edits cannot be published and publication errors preserve text and expose retry/conflicts', async () => {
@@ -56,6 +67,7 @@ test('withdrawal retains local unsaved text; readonly users cannot publish', asy
     await browser.blog.publication(false);
     assert.equal(browser.blog.richText.payload().body, 'Privat'); assert.equal(browser.dirty, true);
     assert.equal(nodes['content-blog-unpublish'].hidden, true);
+    assert.equal(nodes['content-blog-publish'].hidden, false);
     browser.blog.page.canEdit = false; browser.blog.access(false);
     api.request = async () => { throw new Error('Must not be called'); };
     await browser.blog.publication(true); assert.equal(nodes['content-blog-publish'].hidden, true);

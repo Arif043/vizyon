@@ -81,7 +81,7 @@ export class BlogEditor {
         this.get('fields').disabled = busy || !this.page?.canEdit;
         this.get('save').hidden = !this.page?.canEdit; this.get('save').disabled = busy;
         this.get('delete').hidden = !this.page?.canEdit || !this.post?.id; this.get('delete').disabled = busy;
-        this.get('publish').hidden = !this.page?.canEdit || !this.post?.id; this.get('publish').disabled = busy;
+        this.get('publish').hidden = !this.page?.canEdit || !this.post?.id || this.post.status === 'published'; this.get('publish').disabled = busy;
         this.get('unpublish').hidden = !this.page?.canEdit || this.post?.status !== 'published'; this.get('unpublish').disabled = busy;
         this.richText.access(!busy && !!this.page?.canEdit);
         this.elements.access(busy);
@@ -91,7 +91,6 @@ export class BlogEditor {
         this.get('publication-status').textContent = this.post?.status === 'published'
             ? this.post.hasUnpublishedChanges ? 'Veröffentlicht · Neuere Änderungen sind nur im Entwurf gespeichert.' : 'Veröffentlicht · Der gespeicherte Stand ist auf der Website sichtbar.'
             : 'Entwurf · Dieser Beitrag ist nicht auf der Website sichtbar.';
-        this.get('publish').textContent = this.post?.status === 'published' ? 'Veröffentlichung aktualisieren' : 'Veröffentlichen';
     }
     async publication(publish) {
         const browser = this.browser;

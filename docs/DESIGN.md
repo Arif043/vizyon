@@ -265,8 +265,10 @@ setzt die Undo-Historie zurück, ohne Benutzeränderungen als Ladeänderung zu m
 Der Editor nutzt dieselben Lade-/Erfolgs-/Fehlerzustände wie andere
 Inhalte. Speichern ist eine Entwurfsaktion. Ein textlicher Status unterscheidet
 Entwurf, veröffentlichte Fassung und neuere Entwurfsänderungen. Nach dem Speichern
-sind „Veröffentlichen“ bzw. „Veröffentlichung aktualisieren“ verfügbar; bei einer
-Veröffentlichung zusätzlich „Zurückziehen“. Diese Aktionen und Löschen verlangen
+ist bei unveröffentlichten Beiträgen „Veröffentlichen“ verfügbar; bei einer
+Veröffentlichung stattdessen „Zurückziehen“. Es gibt keinen separaten Button zum
+Aktualisieren einer Veröffentlichung. Speichern bleibt eine Entwurfsaktion und
+ändert bestehende Veröffentlichungen nicht automatisch. Diese Aktionen und Löschen verlangen
 Bestätigung. Veröffentlichung mit ungespeicherten Änderungen fordert zum Speichern
 auf, statt einen alten Stand stillschweigend zu übernehmen. Eigene Lade- und
 Erfolgstexte benennen die Aktion; Fehler bieten Wiederholen oder Konflikt-Neuladen.
