@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= $escape($title) ?> · Vizyon CMS</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="<?= $escape($assetsPath) ?>/images/vizyon-mark.svg">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/auth.css">
     <script type="module" src="<?= $escape($assetsPath) ?>/js/auth/bootstrap.js"></script>
@@ -14,7 +15,7 @@
 <a class="skip-link" href="#main">Zum Inhalt</a>
 <div class="auth-shell">
     <aside class="brand-panel" aria-label="Vizyon CMS">
-        <a class="brand" href="<?= $escape($adminPath) ?>/login"><span class="brand-mark" aria-hidden="true">V</span>vizyon<span class="brand-caption">CMS</span></a>
+        <a class="brand" href="<?= $escape($adminPath) ?>/login"><span class="brand-mark" aria-hidden="true"><img src="<?= $escape($assetsPath) ?>/images/vizyon-mark.svg" alt="" width="40" height="40"></span>vizyon<span class="brand-caption">CMS</span></a>
         <div class="brand-story">
             <p class="eyebrow">DEIN RAUM FÜR INHALTE</p>
             <h2>Eine klare Struktur.<br>Deine eigene Stimme.</h2>

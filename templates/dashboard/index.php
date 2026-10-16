@@ -7,6 +7,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="<?= $escape($assetsPath) ?>/images/vizyon-mark.svg">
     <meta name="robots" content="noindex, nofollow">
     <title>Startseite · Vizyon CMS</title>
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
@@ -24,7 +25,10 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
 <a class="skip-link" href="#main">Zum Inhalt</a>
 <div class="cms-shell" data-dashboard data-base-path="<?= $escape($basePath) ?>">
     <header class="cms-appbar">
-        <div class="cms-topbar"><div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div></div>
+        <div class="cms-topbar">
+            <a class="cms-brand" href="<?= $escape($adminPath) ?>" aria-label="Vizyon CMS – Startseite"><img src="<?= $escape($assetsPath) ?>/images/vizyon-mark.svg" alt="" width="40" height="40"></a>
+            <div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div>
+        </div>
         <div class="cms-navigation">
         <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="cms-navigation" aria-label="Bereich wechseln. Aktuell: Allgemein" hidden>
             <span class="mobile-nav-caption">Bereich</span><span id="mobile-nav-label">Allgemein</span>

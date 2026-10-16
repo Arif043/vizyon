@@ -29,6 +29,7 @@ foreach (['/admin/login', '/admin/register'] as $path) {
     check(str_contains($response->getHeaderLine('Content-Type'), 'text/html'), 'Auth pages must return HTML.');
     $html = (string) $response->getBody();
     check(str_contains($html, 'data-auth-page'), 'Auth page must include its feature entrypoint.');
+    check(str_contains($html, 'type="image/svg+xml" sizes="any" href="' . $prefix . '/assets/images/vizyon-mark.svg"'), 'Auth pages must use the Vizyon SVG favicon.');
     check(str_contains($html, $prefix . '/assets/js/auth/bootstrap.js'), 'Assets must respect the base path.');
     check(!str_contains($html, 'style="'), 'Templates must not contain inline styles.');
     check(!str_contains($html, 'id="setup-field"'), 'Auth pages must not render a deployment-secret field.');
