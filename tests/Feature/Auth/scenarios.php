@@ -8,7 +8,7 @@ use Vizyon\Shared\Http\ApiException;
 
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');
 authCheck($status === 200 && $body['data']['user'] === null, 'Session should start anonymous.');
-authCheck($body['data']['registration'] === ['setupAvailable' => true], 'First-admin registration must be available without additional configuration.');
+authCheck($body['data']['registration']['setupAvailable'] === true && $body['data']['registration']['tablePrefix'] === '', 'First-admin registration must offer an optional prefix without additional configuration.');
 $csrf = ['X-CSRF-Token' => $body['data']['csrfToken']];
 $adminInput = ['fullName' => 'Ada Lovelace', 'username' => 'ADMIN', 'password' => 'correct-password-123', 'group' => 'moderator'];
 [$status] = authRequest($app, 'GET', '/api/v1/dashboard');

@@ -19,6 +19,12 @@
             </div>
             <p id="password-hint" class="field-hint"><?= $mode === 'login' ? 'Verwende das Passwort deines CMS-Kontos.' : 'Mindestens 12 Zeichen, maximal 72 Bytes.' ?></p>
         </div>
+        <div id="table-prefix-field" class="field" hidden>
+            <label for="table-prefix">Tabellenpräfix (optional)</label>
+            <input id="table-prefix" name="tablePrefix" type="text" maxlength="16" pattern="[a-z][a-z0-9_]{0,15}" placeholder="z. B. kunde_" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="table-prefix-hint table-prefix-error" disabled>
+            <p id="table-prefix-hint" class="field-hint">Beispiel: kunde_ ergibt kunde_auth_users und kunde_cms_media. Leer lassen für die bisherigen Tabellennamen. Nur Kleinbuchstaben, Zahlen und Unterstrich; maximal 16 Zeichen. Nach der Einrichtung nicht mehr änderbar.</p>
+            <p id="table-prefix-error" class="field-error" role="alert" hidden></p>
+        </div>
         <div id="group-field" class="field" hidden>
             <label for="user-group">Gruppe</label>
             <select id="user-group" name="group" disabled>

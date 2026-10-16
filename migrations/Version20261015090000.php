@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Extends existing drafts without changing stored metadata. */
 final class Version20261015090000 extends AbstractMigration
@@ -17,9 +17,9 @@ final class Version20261015090000 extends AbstractMigration
     /** Uses Doctrine schema diffs and definitions for portable DDL. */
     public function up(Schema $schema): void
     {
-        if (!$schema->getTable('cms_page_drafts')->hasColumn('sections')) $schema->getTable('cms_page_drafts')->addColumn('sections', 'json', ['notnull' => false]);
-        $table = $schema->hasTable('cms_page_draft_media') ? $schema->getTable('cms_page_draft_media') : $schema->createTable('cms_page_draft_media');
-        foreach (['draft_id' => 'cms_page_drafts', 'media_id' => 'cms_media'] as $column => $target) {
+        if (!$schema->getTable($this->name('cms_page_drafts'))->hasColumn('sections')) $schema->getTable($this->name('cms_page_drafts'))->addColumn('sections', 'json', ['notnull' => false]);
+        $table = $schema->hasTable($this->name('cms_page_draft_media')) ? $schema->getTable($this->name('cms_page_draft_media')) : $schema->createTable($this->name('cms_page_draft_media'));
+        foreach (['draft_id' => $this->name('cms_page_drafts'), 'media_id' => $this->name('cms_media')] as $column => $target) {
             $source = $schema->getTable($target)->getColumn('id');
             if (!$table->hasColumn($column)) $table->addColumn($column, 'string', ['length' => $source->getLength()]);
             $table->getColumn($column)->setPlatformOptions($source->getPlatformOptions());
@@ -31,6 +31,6 @@ final class Version20261015090000 extends AbstractMigration
     /** Explicit rollback deletes only the newly added section values and references. */
     public function down(Schema $schema): void
     {
-        $schema->dropTable('cms_page_draft_media'); $schema->getTable('cms_page_drafts')->dropColumn('sections');
+        $schema->dropTable($this->name('cms_page_draft_media')); $schema->getTable($this->name('cms_page_drafts'))->dropColumn('sections');
     }
 }

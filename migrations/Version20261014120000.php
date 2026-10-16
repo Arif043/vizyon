@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Adds nullable, indexed SEO media references without changing saved metadata. */
 final class Version20261014120000 extends AbstractMigration
@@ -17,12 +17,12 @@ final class Version20261014120000 extends AbstractMigration
     /** Adds optional associations on existing installations. */
     public function up(Schema $schema): void
     {
-        $before = $schema->getTable('cms_website_settings');
+        $before = $schema->getTable($this->name('cms_website_settings'));
         $after = clone $before;
         foreach (['seo_preview_id', 'publisher_logo_id'] as $column) {
             $after->addColumn($column, 'string', ['length' => 32, 'notnull' => false]);
-            $after->addIndex([$column], $column . '_idx');
-            $after->addForeignKeyConstraint('cms_media', [$column], ['id'], [], $column . '_fk');
+            $after->addIndex([$column], $this->name($column . '_idx'));
+            $after->addForeignKeyConstraint($this->name('cms_media'), [$column], ['id'], [], $this->name($column . '_fk'));
         }
         $diff = $this->connection->createSchemaManager()->createComparator()->compareTables($before, $after);
         foreach ($this->platform->getAlterTableSQL($diff) as $sql) $this->addSql($sql);

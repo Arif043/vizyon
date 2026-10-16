@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+use Vizyon\Feature\Auth\Model\{Credentials, User};
+use Vizyon\Feature\Auth\Service\{AccountService, PasswordHasher, PrefixSetup};
+use Vizyon\Shared\Persistence\{EntityManagerFactory, MigrationFactory, NamespaceLock, PrefixStore, TablePrefix};
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+$settings = require dirname(__DIR__) . '/config/settings.php';
+$prefix = 'test_' . bin2hex(random_bytes(4)) . '_';
+$settings['table_prefix'] = $prefix;
+$manager = EntityManagerFactory::create($settings);
+$connection = $manager->getConnection();
+$connection->ensureConnectedToPrimary();
+if (!$connection->getDatabasePlatform() instanceof Doctrine\DBAL\Platforms\AbstractMySQLPlatform) {
+    throw new RuntimeException('This integration test requires a MariaDB/MySQL connection.');
+}
+$schema = $connection->createSchemaManager();
+foreach ($schema->listTableNames() as $name) {
+    if (str_starts_with($name, $prefix)) throw new RuntimeException('Test namespace collision; no changes were made.');
+}
+$directory = sys_get_temp_dir() . '/vizyon-mariadb-prefix-' . bin2hex(random_bytes(6));
+mkdir($directory, 0700);
+try {
+    MigrationFactory::migrate($manager);
+    $competitor = EntityManagerFactory::create($settings)->getConnection();
+    try {
+        NamespaceLock::run($connection, new TablePrefix($prefix), function () use ($competitor, $prefix): void {
+            try {
+                NamespaceLock::run($competitor, new TablePrefix($prefix), static fn () => throw new RuntimeException('Duplicate namespace lock acquired.'));
+                throw new RuntimeException('Competing setup was not rejected.');
+            } catch (Vizyon\Shared\Http\ApiException $error) {
+                if ($error->errorCode !== 'setup_in_progress') throw $error;
+            }
+        });
+        NamespaceLock::run($competitor, new TablePrefix($prefix), static fn () => true);
+    } finally { $competitor->close(); }
+    $passwords = new PasswordHasher();
+    $accounts = new AccountService($manager, $manager->getRepository(User::class), $passwords);
+    $store = new PrefixStore($directory);
+    $setup = new PrefixSetup($accounts, $manager, $passwords, $store, $settings);
+    $body = ['username' => 'prefix-test', 'password' => 'temporary-test-password', 'fullName' => 'Temporary Test', 'tablePrefix' => $prefix];
+    $user = $setup->setup(Credentials::fromInput($body, true), $body);
+    if (!$user->isAdmin() || $store->read()['prefix'] !== $prefix) throw new RuntimeException('Prefixed setup failed.');
+    $reader = EntityManagerFactory::create($settings);
+    try {
+        if (!$reader->getRepository(User::class)->findByUsername('prefix-test')?->isAdmin()) throw new RuntimeException('New read-only connection did not find the prefixed admin.');
+    } finally { $reader->getConnection()->close(); }
+    MigrationFactory::migrate($manager);
+} finally {
+    // Drop only actual tables from the collision-checked, randomly allocated test namespace.
+    $tables = array_values(array_filter($schema->listTables(), static fn ($table) => str_starts_with($table->getName(), $prefix)));
+    $owned = new Doctrine\DBAL\Schema\Schema($tables);
+    foreach ($owned->toDropSql($connection->getDatabasePlatform()) as $sql) $connection->executeStatement($sql);
+    $connection->close();
+    foreach (glob($directory . '/*') ?: [] as $file) unlink($file);
+    rmdir($directory);
+}
+echo "MariaDB migrations, prefixed setup, fresh read-only connection and repeat migration passed; temporary test tables removed.\n";

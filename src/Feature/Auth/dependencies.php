@@ -37,7 +37,10 @@ return static function (Container $container): void {
     $container->addShared(AuthService::class)->addArguments([
         UserRepository::class, PasswordHasher::class, SessionStore::class, EntityManagerInterface::class, RequestIdentity::class,
     ]);
-    $container->addShared(AuthController::class)->addArguments([AuthService::class, AccountService::class, JsonResponder::class]);
+    $container->addShared(\Vizyon\Shared\Persistence\PrefixStore::class, fn () => new \Vizyon\Shared\Persistence\PrefixStore($container->get('settings')['project_directory'] . '/var/database'));
+    $container->addShared(\Vizyon\Feature\Auth\Service\PrefixSetup::class)->addArguments([AccountService::class, EntityManagerInterface::class,
+        PasswordHasher::class, \Vizyon\Shared\Persistence\PrefixStore::class, 'settings']);
+    $container->addShared(AuthController::class)->addArguments([AuthService::class, AccountService::class, JsonResponder::class, \Vizyon\Feature\Auth\Service\PrefixSetup::class]);
     $container->addShared(UserManagementService::class)->addArguments([EntityManagerInterface::class, UserRepository::class]);
     $container->addShared(UserController::class)->addArguments([
         AccountService::class, AuthService::class, JsonResponder::class, UserManagementService::class,

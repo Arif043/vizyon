@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\{Schema, Table};
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Adds nullable SEO metadata without modifying existing website defaults. */
 final class Version20261008220000 extends AbstractMigration
@@ -18,7 +18,7 @@ final class Version20261008220000 extends AbstractMigration
     /** Preserves legacy rows with NULL metadata. */
     public function up(Schema $schema): void
     {
-        $before = $schema->getTable('cms_website_settings');
+        $before = $schema->getTable($this->name('cms_website_settings'));
         $after = clone $before;
         $after->addColumn('seo', 'json', ['notnull' => false]);
         $this->alter($before, $after);
@@ -27,7 +27,7 @@ final class Version20261008220000 extends AbstractMigration
     /** Explicit rollback removes SEO settings only. */
     public function down(Schema $schema): void
     {
-        $before = $schema->getTable('cms_website_settings');
+        $before = $schema->getTable($this->name('cms_website_settings'));
         $after = clone $before;
         $after->dropColumn('seo');
         $this->alter($before, $after);

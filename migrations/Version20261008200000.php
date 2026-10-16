@@ -6,7 +6,7 @@ namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Adds complete names without fabricating names for legacy accounts. */
 final class Version20261008200000 extends AbstractMigration
@@ -26,7 +26,7 @@ final class Version20261008200000 extends AbstractMigration
     /** Adds the nullable legacy-compatible column through Doctrine schema tools. */
     public function up(Schema $schema): void
     {
-        $before = $schema->getTable('auth_users');
+        $before = $schema->getTable($this->name('auth_users'));
         $after = clone $before;
         $after->addColumn('fullName', 'string', ['length' => 200, 'notnull' => false]);
         $this->alter($before, $after);
@@ -35,7 +35,7 @@ final class Version20261008200000 extends AbstractMigration
     /** Removes stored names; rolling back loses this profile data. */
     public function down(Schema $schema): void
     {
-        $before = $schema->getTable('auth_users');
+        $before = $schema->getTable($this->name('auth_users'));
         $after = clone $before;
         $after->dropColumn('fullName');
         $this->alter($before, $after);

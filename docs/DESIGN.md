@@ -6,6 +6,9 @@ Nach erfolgreicher Anmeldung oder Registrierung öffnet sich direkt das Dashboar
 Bereits angemeldete Nutzer werden von der Anmeldeseite ebenfalls weitergeleitet.
 Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
 Nach erfolgreicher Abmeldung öffnet sich direkt die Anmeldung, ohne Zwischenseite.
+Nur die Erstregistrierung zeigt ein optionales Tabellenpräfix-Feld mit Beispiel
+und verknüpftem Feldfehler. Vorab konfigurierte Werte bleiben schreibgeschützt;
+Anmeldung und spätere Benutzeranlage enthalten diese Installationsauswahl nicht.
 
 „Allgemein“ zeigt robots.txt als kompakte Einstellungszeile mit Dialog.
 Der Dialog verwendet sichtbare Labels, verknüpfte Feldfehler, Ladezustand und

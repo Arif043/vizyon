@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Adds config-driven post values and durable media references without deleting legacy data. */
 final class Version20261018090000 extends AbstractMigration
@@ -17,10 +17,10 @@ final class Version20261018090000 extends AbstractMigration
     /** Preserves referenced string collations and tolerates a restart after partial DDL. */
     public function up(Schema $schema): void
     {
-        $posts = $schema->getTable('cms_blog_posts');
+        $posts = $schema->getTable($this->name('cms_blog_posts'));
         if (!$posts->hasColumn('elements')) $posts->addColumn('elements', 'json', ['notnull' => false]);
-        $table = $schema->hasTable('cms_blog_post_media') ? $schema->getTable('cms_blog_post_media') : $schema->createTable('cms_blog_post_media');
-        foreach (['post_id' => 'cms_blog_posts', 'media_id' => 'cms_media'] as $column => $target) {
+        $table = $schema->hasTable($this->name('cms_blog_post_media')) ? $schema->getTable($this->name('cms_blog_post_media')) : $schema->createTable($this->name('cms_blog_post_media'));
+        foreach (['post_id' => $this->name('cms_blog_posts'), 'media_id' => $this->name('cms_media')] as $column => $target) {
             $source = $schema->getTable($target)->getColumn('id');
             if (!$table->hasColumn($column)) $table->addColumn($column, 'string', ['length' => $source->getLength()]);
             $table->getColumn($column)->setPlatformOptions($source->getPlatformOptions());
@@ -30,5 +30,5 @@ final class Version20261018090000 extends AbstractMigration
         if ($table->getPrimaryKey() === null) $table->setPrimaryKey(['post_id', 'media_id']);
     }
     /** Explicit rollback retains editor text and old metadata. */
-    public function down(Schema $schema): void { $schema->dropTable('cms_blog_post_media'); $schema->getTable('cms_blog_posts')->dropColumn('elements'); }
+    public function down(Schema $schema): void { $schema->dropTable($this->name('cms_blog_post_media')); $schema->getTable($this->name('cms_blog_posts'))->dropColumn('elements'); }
 }

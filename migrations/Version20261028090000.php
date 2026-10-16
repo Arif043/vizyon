@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\{Schema, Table};
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Replaces account email addresses with unique canonical usernames, preserving identity IDs. */
 final class Version20261028090000 extends AbstractMigration
@@ -17,24 +17,24 @@ final class Version20261028090000 extends AbstractMigration
     /** Adds the destination, backfills through parameterized Doctrine queries, then removes emails. */
     public function up(Schema $schema): void
     {
-        $before = $schema->getTable('auth_users');
+        $before = $schema->getTable($this->name('auth_users'));
         if (!$before->hasColumn('email')) {
             $after = clone $before; $after->getColumn('username')->setNotnull(true);
-            if (!$after->hasIndex('auth_users_username_unique')) $after->addUniqueIndex(['username'], 'auth_users_username_unique');
+            if (!$after->hasIndex($this->name('auth_users_username_unique'))) $after->addUniqueIndex(['username'], $this->name('auth_users_username_unique'));
             $this->alter($before, $after); return;
         }
         $intermediate = clone $before;
         if (!$intermediate->hasColumn('username')) $intermediate->addColumn('username', 'string', ['length' => 64, 'notnull' => false]);
         $this->alter($before, $intermediate);
-        $rows = $this->connection->createQueryBuilder()->select('id', 'email')->from('auth_users')->orderBy('id', 'ASC')->executeQuery()->fetchAllAssociative();
+        $rows = $this->connection->createQueryBuilder()->select('id', 'email')->from($this->name('auth_users'))->orderBy('id', 'ASC')->executeQuery()->fetchAllAssociative();
         foreach (self::usernames($rows) as $id => $username) {
-            $query = $this->connection->createQueryBuilder()->update('auth_users')->set('username', ':username')->where('id = :id');
+            $query = $this->connection->createQueryBuilder()->update($this->name('auth_users'))->set('username', ':username')->where('id = :id');
             $this->addSql($query->getSQL(), ['username' => $username, 'id' => $id]);
         }
         $after = clone $intermediate;
         foreach ($after->getIndexes() as $index) if (in_array('email', $index->getColumns(), true)) $after->dropIndex($index->getName());
         $after->dropColumn('email'); $after->getColumn('username')->setNotnull(true);
-        if (!$after->hasIndex('auth_users_username_unique')) $after->addUniqueIndex(['username'], 'auth_users_username_unique');
+        if (!$after->hasIndex($this->name('auth_users_username_unique'))) $after->addUniqueIndex(['username'], $this->name('auth_users_username_unique'));
         $this->alter($intermediate, $after);
     }
     /** Stable ID ordering and deterministic suffixes avoid collisions without dropping any account. */

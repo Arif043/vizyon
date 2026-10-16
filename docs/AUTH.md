@@ -7,14 +7,18 @@ Repositories, Services und Middleware. Die Datenbank ist MySQL; Geschäftsabfrag
 und Schreiboperationen laufen ausschließlich über Doctrine ORM.
 Es gibt JSON-Endpunkte und responsive PHP-Views unter `/admin/login` und `/admin/register`.
 `/admin` zeigt die CMS-Startseite. Alte `/login`-/`/register`-Links leiten mit 301 um.
-Ein angemeldeter Benutzer sieht seine
-Anmeldebestätigung mit „CMS öffnen“ und kann sich abmelden; ein Admin kann weitere Benutzer anlegen.
+Nach Anmeldung und Erstregistrierung öffnet sich direkt das Dashboard;
+Administratoren können dort weitere Benutzer anlegen.
 
 Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
 Benutzer kann nur ein angemeldeter Admin anlegen und einer Gruppe zuweisen.
 Ein übermitteltes `admin`-Feld hat keinen Einfluss. Vollständige Namen sind bei
 Registrierung und Benutzeranlage Pflicht (1–200 Unicode-Zeichen). Anmeldung
 erfordert nur Benutzername und Passwort. Passwort-Reset ist noch nicht implementiert.
+
+Bei der Erstregistrierung kann ein optionaler [Tabellenpräfix](TABLE-PREFIX.md)
+festgelegt werden. Er gilt auch für Verknüpfungstabellen und die Migrationshistorie.
+Bestehende Installationen behalten ohne neue Konfiguration ihre Tabellennamen.
 
 ## Benutzernamen und Migration
 

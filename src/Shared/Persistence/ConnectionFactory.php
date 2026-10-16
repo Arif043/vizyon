@@ -21,6 +21,7 @@ final class ConnectionFactory
         $config = new Configuration();
         $config->setMiddlewares([new ReadOnlyMiddleware()]);
         return DriverManager::getConnection([
+            'vizyon_table_prefix' => (new TablePrefix($settings['table_prefix'] ?? ''))->value,
             ...array_intersect_key($primary, ['serverVersion' => true]),
             'driver' => $primary['driver'], 'wrapperClass' => PrimaryReadReplicaConnection::class,
             'primary' => $primary, 'replica' => [[...$read, 'vizyonReadOnly' => true]],

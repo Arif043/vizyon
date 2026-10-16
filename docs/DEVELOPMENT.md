@@ -2,6 +2,10 @@
 
 ## Installation
 
+Der optionale Tabellenpräfix wird bei der Erstregistrierung festgelegt oder vorab
+über `DATABASE_TABLE_PREFIX` konfiguriert. Ablauf, Speicherdatei und Tests:
+[TABLE-PREFIX.md](TABLE-PREFIX.md).
+
 Das Projekt verwendet Composer. `composer.json` definiert die Abhängigkeiten,
 `composer.lock` fixiert die installierten Versionen und wird mit versioniert.
 `vendor/` wird nicht eingecheckt.

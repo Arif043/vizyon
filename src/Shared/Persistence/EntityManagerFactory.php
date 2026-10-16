@@ -24,6 +24,8 @@ final class EntityManagerFactory
         ));
         $configuration->enableNativeLazyObjects(true);
 
-        return new EntityManager(ConnectionFactory::create($settings), $configuration);
+        $events = new \Doctrine\Common\EventManager();
+        $events->addEventListener(['loadClassMetadata'], new PrefixMetadata(new TablePrefix($settings['table_prefix'] ?? '')));
+        return new EntityManager(ConnectionFactory::create($settings), $configuration, $events);
     }
 }

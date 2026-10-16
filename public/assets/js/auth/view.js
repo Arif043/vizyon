@@ -26,6 +26,8 @@ export class AuthView {
         this.get('full-name-field').hidden = login;
         this.get('full-name').disabled = login;
         this.get('full-name').required = !login;
+        this.get('table-prefix-field').hidden = true;
+        this.get('table-prefix').disabled = true;
         this.get('password').autocomplete = login ? 'current-password' : 'new-password';
         this.get('password-hint').textContent = login ? 'Verwende das Passwort deines CMS-Kontos.' : 'Mindestens 12 Zeichen';
         this.get('submit-button').firstChild.textContent = login ? 'Anmelden' : 'Zugang erstellen';
@@ -34,6 +36,7 @@ export class AuthView {
     }
 
     resetValidation() {
+        this.get('table-prefix-error').hidden = true;
         this.get('password').type = 'password';
         this.root.querySelector('.password-toggle').setAttribute('aria-pressed', 'false');
         this.root.querySelector('.password-toggle').setAttribute('aria-label', 'Passwort anzeigen');
@@ -67,6 +70,11 @@ export class AuthView {
 
     error(error) {
         this.ready();
+        if (error.fields?.tablePrefix) {
+            this.get('table-prefix').setAttribute('aria-invalid', 'true');
+            this.get('table-prefix-error').textContent = error.fields.tablePrefix;
+            this.get('table-prefix-error').hidden = false;
+        }
         this.get('error-message').textContent = error.message;
         this.get('error-state').hidden = false;
         this.get('retry-button').focus();

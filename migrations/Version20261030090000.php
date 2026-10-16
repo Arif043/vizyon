@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Adds optional crawler text without changing existing website settings. */
 final class Version20261030090000 extends AbstractMigration
@@ -17,13 +17,13 @@ final class Version20261030090000 extends AbstractMigration
     /** Null preserves generated defaults for existing installations. */
     public function up(Schema $schema): void
     {
-        $table = $schema->getTable('cms_website_settings');
+        $table = $schema->getTable($this->name('cms_website_settings'));
         if (!$table->hasColumn('robots_txt')) $table->addColumn('robots_txt', 'text', ['notnull' => false]);
     }
     /** Removes only the crawler policy column. */
     public function down(Schema $schema): void
     {
-        $table = $schema->getTable('cms_website_settings');
+        $table = $schema->getTable($this->name('cms_website_settings'));
         if ($table->hasColumn('robots_txt')) $table->dropColumn('robots_txt');
     }
 }

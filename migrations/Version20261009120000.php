@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\{Schema, Table};
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Adds independent nullable settings while preserving all existing website values. */
 final class Version20261009120000 extends AbstractMigration
@@ -17,7 +17,7 @@ final class Version20261009120000 extends AbstractMigration
     /** Adds no invented initial content. */
     public function up(Schema $schema): void
     {
-        $before = $schema->getTable('cms_website_settings');
+        $before = $schema->getTable($this->name('cms_website_settings'));
         $after = clone $before;
         foreach (['social_profiles', 'presentation'] as $column) $after->addColumn($column, 'json', ['notnull' => false]);
         $this->alter($before, $after);
@@ -25,7 +25,7 @@ final class Version20261009120000 extends AbstractMigration
     /** Explicit rollback removes only the new sections. */
     public function down(Schema $schema): void
     {
-        $before = $schema->getTable('cms_website_settings');
+        $before = $schema->getTable($this->name('cms_website_settings'));
         $after = clone $before;
         foreach (['social_profiles', 'presentation'] as $column) $after->dropColumn($column);
         $this->alter($before, $after);

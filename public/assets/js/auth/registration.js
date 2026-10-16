@@ -10,13 +10,17 @@ export function presentSession(view, session, mode, basePath) {
         return view.empty('Die Registrierung ist geschlossen', 'Neue Zugänge werden von deinem Administrator angelegt.',
             'Zur Anmeldung', `${basePath}/admin/login`);
     }
-    return registrationForm(view, true);
+    return registrationForm(view, true, session.registration);
 }
 
-function registrationForm(view, setup) {
+function registrationForm(view, setup, registration = {}) {
     view.showForm();
     view.get('group-field').hidden = setup;
     view.get('user-group').disabled = setup;
+    view.get('table-prefix-field').hidden = !setup;
+    view.get('table-prefix').disabled = !setup;
+    view.get('table-prefix').readOnly = !!registration.tablePrefixLocked;
+    view.get('table-prefix').value = setup ? registration.tablePrefix ?? '' : '';
     view.get('page-intro').textContent = setup ? 'Erstelle den ersten Administrator für dein CMS.' : 'Lege einen neuen Zugang für dein Team an.';
     view.get('submit-button').firstChild.textContent = setup ? 'Administrator registrieren' : 'Benutzer anlegen';
     view.get('form-caption').textContent = setup ? 'Der erste Zugang erhält Administratorrechte.' : 'Die ausgewählte Gruppe bestimmt den Zugriff.';

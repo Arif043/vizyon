@@ -30,6 +30,7 @@ input::placeholder { color: var(--color-text-muted); }
 .password-field { display: flex; gap: var(--space-2); align-items: stretch; }
 .password-toggle { min-height: var(--touch-target); min-width: var(--touch-target); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-small); }
 .field-hint, .form-caption { font-size: var(--font-size-small); color: var(--color-text-muted); }
+.field-error { font-size: var(--font-size-small); color: var(--color-error); }
 .form-caption { text-align: center; margin-top: var(--space-4); }
 #submit-button { width: 100%; justify-content: space-between; }
 .access-footer { display: flex; gap: var(--space-3); align-items: center; color: var(--color-text-muted); font-size: var(--font-size-small); margin-top: var(--space-12); }

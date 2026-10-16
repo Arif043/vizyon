@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use Vizyon\Shared\Persistence\PrefixMigration as AbstractMigration;
 
 /** Preserves existing plain-text drafts while adding optional Quill documents. */
 final class Version20261017090000 extends AbstractMigration
@@ -17,9 +17,9 @@ final class Version20261017090000 extends AbstractMigration
     /** Uses automatic Doctrine schema-diff SQL only. */
     public function up(Schema $schema): void
     {
-        $table = $schema->getTable('cms_blog_posts');
+        $table = $schema->getTable($this->name('cms_blog_posts'));
         if (!$table->hasColumn('bodyDelta')) $table->addColumn('bodyDelta', 'json', ['notnull' => false]);
     }
     /** Explicit rollback keeps derived plain text but removes rich formatting. */
-    public function down(Schema $schema): void { $schema->getTable('cms_blog_posts')->dropColumn('bodyDelta'); }
+    public function down(Schema $schema): void { $schema->getTable($this->name('cms_blog_posts'))->dropColumn('bodyDelta'); }
 }

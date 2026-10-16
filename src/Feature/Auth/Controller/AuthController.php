@@ -15,7 +15,8 @@ use Psr\Http\Message\ServerRequestInterface;
 final class AuthController
 {
     /** Receives identity workflows and HTTP rendering dependencies. */
-    public function __construct(private AuthService $auth, private AccountService $accounts, private JsonResponder $json)
+    public function __construct(private AuthService $auth, private AccountService $accounts, private JsonResponder $json,
+        private \Vizyon\Feature\Auth\Service\PrefixSetup $prefixSetup)
     {
     }
 
@@ -24,7 +25,7 @@ final class AuthController
     {
         return $this->json->respond($response, ['data' => [
             'user' => $this->auth->currentUser()?->toArray(), 'csrfToken' => $this->auth->csrfToken(),
-            'registration' => $this->accounts->registrationStatus(),
+            'registration' => [...$this->accounts->registrationStatus(), ...$this->prefixSetup->status()],
         ]]);
     }
 
@@ -32,7 +33,7 @@ final class AuthController
     public function setup(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $credentials = Credentials::fromInput($request->getParsedBody(), true);
-        $user = $this->accounts->setup($credentials);
+        $user = $this->prefixSetup->setup($credentials, $request->getParsedBody());
 
         return $this->json->respond($response, ['data' => $user->toArray()], 201);
     }

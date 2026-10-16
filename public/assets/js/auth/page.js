@@ -84,8 +84,9 @@ async function submit() {
 async function register(payload) {
     const setup = !session.user?.admin;
     payload.fullName = view.get('full-name').value;
+    if (setup) payload.tablePrefix = view.get('table-prefix').value;
     if (!setup) payload.group = view.get('user-group').value;
-    await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload);
+    await api.request(setup ? '/api/v1/auth/setup' : '/api/v1/admin/users', payload, {}, setup ? 60000 : 12000);
     view.form.reset();
     if (setup) {
         session = null;
@@ -113,6 +114,7 @@ view.form.addEventListener('submit', event => { event.preventDefault(); submit()
 view.form.addEventListener('invalid', event => event.target.setAttribute('aria-invalid', 'true'), true);
 view.form.addEventListener('input', event => {
     event.target.removeAttribute('aria-invalid');
+    if (event.target.id === 'table-prefix') view.get('table-prefix-error').hidden = true;
     view.get('password').setCustomValidity('');
 });
 view.get('retry-button').addEventListener('click', () => retry());

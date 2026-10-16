@@ -52,6 +52,7 @@ async function fixture({ mode = 'login', user = null, setup = false, basePath = 
             node('password').value = 'test-password-long';
             node('full-name').value = 'Test Account';
             node('user-group').value = 'editor';
+            node('table-prefix').value = 'test_';
             form.handlers.submit({ preventDefault() {} });
             await tick();
         },
@@ -79,6 +80,8 @@ test('first registration signs in the new administrator before redirecting', asy
     assert.deepEqual(app.calls.map(call => call.path), ['/api/v1/auth/setup', '/api/v1/auth/login']);
     assert.equal(app.calls[1].payload.username, app.calls[0].payload.username);
     assert.equal(app.calls[1].payload.password, app.calls[0].payload.password);
+    assert.equal(app.calls[0].payload.tablePrefix, 'test_');
+    assert.equal(Object.hasOwn(app.calls[1].payload, 'tablePrefix'), false);
     assert.deepEqual(app.redirects, ['/admin']);
     assert.equal(app.node('password').value, '');
 });
@@ -89,6 +92,7 @@ test('admin user creation preserves the existing session without another login',
     await app.submit();
     assert.deepEqual(app.calls.map(call => call.path), ['/api/v1/admin/users']);
     assert.equal(app.calls[0].payload.group, 'editor');
+    assert.equal(Object.hasOwn(app.calls[0].payload, 'tablePrefix'), false);
     assert.deepEqual(app.redirects, ['/admin']);
 });
 
