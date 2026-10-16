@@ -1,0 +1,17 @@
+{
+    "schemaVersion": 1,
+    "revision": "docker-test",
+    "general": {},
+    "content": {
+        "home": {"label": "Startseite", "order": 0, "path": "/", "sections": {}},
+        "journal": {
+            "label": "Testblog",
+            "order": 1,
+            "path": "/journal",
+            "sections": {},
+            "blog": {"topic": "journal", "elements": {
+                "title": {"type": "text", "label": "Titel", "order": 0, "required": true}
+            }}
+        }
+    }
+}

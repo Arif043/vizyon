@@ -24,7 +24,7 @@
     },
     "bin": ["bin/vizyon"],
     "archive": {
-        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/example", "/example2", "/.git", "/.github"]
+        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/example", "/example2", "/deploy", "/.git", "/.github"]
     },
     "scripts": {
         "analyse": "phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M",

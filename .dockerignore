@@ -1,0 +1,11 @@
+.git
+**/vendor
+!public/assets/vendor
+!public/assets/vendor/**
+**/node_modules
+**/var
+**/.env
+**/.env.*
+**/auth.json
+**/public/assets/vizyon
+tests

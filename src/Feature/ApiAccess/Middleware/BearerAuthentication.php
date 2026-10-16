@@ -34,7 +34,8 @@ final class BearerAuthentication implements MiddlewareInterface
     private function validateRoute(ServerRequestInterface $request): void
     {
         $path = $request->getUri()->getPath(); $base = $this->settings['base_path'];
-        if (!str_starts_with($path, $base . '/api/v1/admin/') && $path !== $base . '/api/v1/dashboard') throw new ApiException(401, 'bearer_route_unsupported', 'API-Tokens gelten für Verwaltungs-APIs, nicht für Browser-Anmeldung oder öffentliche Formulare.');
+        if (!str_starts_with($path, $base . '/api/v1/admin/') && !str_starts_with($path, $base . '/api/v1/integration/')
+            && $path !== $base . '/api/v1/dashboard') throw new ApiException(401, 'bearer_route_unsupported', 'API-Tokens gelten für Verwaltungs- und Integrations-APIs, nicht für Browser-Anmeldung oder öffentliche Formulare.');
         $local = in_array($request->getServerParams()['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
             && in_array($request->getUri()->getHost(), ['localhost', '127.0.0.1', '[::1]', '::1'], true);
         if ($request->getUri()->getScheme() !== 'https' && !$local) throw new ApiException(400, 'api_https_required', 'API-Tokens dürfen nur über HTTPS verwendet werden.');

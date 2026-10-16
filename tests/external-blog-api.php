@@ -121,6 +121,7 @@ try {
     $send('POST', $comments . '/settings', ['commentMode' => 'direct', 'version' => $queue['data']['postVersion'], 'schemaHash' => $hash], $tokens['editor']);
     [$status, $receipt] = $send('POST', $comments, $comment, $tokens['moderator']);
     authCheck($status === 200 && $receipt['data']['published'], 'Direct publishing policy must also apply to token comments.');
+    require __DIR__ . '/Feature/ApiAccess/high-level.php';
 } finally {
     $manager->getConnection()->close();
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

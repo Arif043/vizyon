@@ -9,6 +9,12 @@ use Doctrine\ORM\EntityRepository;
 /** Queries only the selected page/topic/language; list requests never load full bodies. */
 final class BlogPostRepository extends EntityRepository
 {
+    /** Resolves only routing identity; application services still enforce configured scope and permissions. */
+    public function identity(string $id): ?array
+    {
+        return $this->createQueryBuilder('p')->select('p.pageKey, p.locale')->where('p.id = :id')
+            ->setParameter('id', $id)->getQuery()->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
+    }
     /** Returns a bounded, deterministic page of summaries and the total count. */
     public function listing(string $pageKey, string $topic, string $locale, int $offset, string $search = ''): array
     {

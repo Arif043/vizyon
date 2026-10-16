@@ -1,5 +1,9 @@
 # Blog-API für Fremdsysteme
 
+Für einfache Integrationen gibt es jetzt die [High-Level-API](INTEGRATION-API.md)
+ohne manuelle `schemaHash`-/Versionsangaben. Diese Seite beschreibt die weiterhin
+kompatiblen Verwaltungsendpunkte des CMS.
+
 Integrationen verwenden dieselben Verwaltungsendpunkte wie das CMS. Jede Anfrage
 sendet `Authorization: Bearer <API-TOKEN>` über HTTPS. Session-Cookies und CSRF-
 Tokens sind dabei nicht erforderlich. Rechte, Sperrung, Ablauf und Widerruf des

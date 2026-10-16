@@ -35,12 +35,17 @@ Zugriffe nicht an ein persönliches Mitarbeiterkonto gebunden sind.
 
 ## API-Verwendung
 
+Für neue Fremdsysteme bietet die [High-Level-API](INTEGRATION-API.md) unter
+`/api/v1/integration` einfachere Payloads ohne interne Config- und Versionstokens.
+Sie akzeptiert ausschließlich Bearer-Tokens. Die folgenden Verwaltungsendpunkte
+bleiben kompatibel und unterstützen weiterhin sowohl Browser- als auch Token-Zugriff.
+
 ```sh
 curl --fail-with-body https://example.org/api/v1/admin/content \
   -H 'Authorization: Bearer <API-TOKEN>'
 ```
 
-Bearer-Authentifizierung gilt für `/api/v1/admin/*` und `/api/v1/dashboard`,
+Bearer-Authentifizierung gilt für `/api/v1/admin/*`, `/api/v1/integration/*` und `/api/v1/dashboard`,
 einschließlich eines konfigurierten `APP_BASE_PATH`. Es werden dieselben Endpunkte
 und JSON-/Multipart-Formate wie im CMS verwendet. Ein Redakteur erstellt Beiträge
 beispielsweise über `POST /api/v1/admin/content/{pageKey}/blog`; zuerst Kontext
