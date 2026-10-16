@@ -5,8 +5,10 @@
 API-Tokens gehören einem vorhandenen Benutzer und übernehmen **exakt dessen
 aktuelle Gruppenrechte**, ohne Scopes oder eigene Rollen. Administratoren können
 alle Verwaltungsfunktionen nutzen; Redakteure Beiträge verwalten und Kommentare
-moderieren; Moderatoren ausschließlich Kommentare moderieren. Die bestehende
+moderieren; Moderatoren Kommentare moderieren und Beitragsübersichten lesen. Die bestehende
 Rollenprüfung bleibt auch für Bearer-Anfragen verbindlich.
+Kommentarerstellung verwendet für alle drei Gruppen dieselbe Besucher-Policy,
+ohne automatische Freigabe durch den Token.
 
 Nur Administratoren verwalten Tokens unter **Benutzer und Gruppen → API-Zugänge**
 am jeweiligen Benutzer. Für Integrationen empfehlen sich eigene Benutzer, damit
@@ -43,6 +45,10 @@ einschließlich eines konfigurierten `APP_BASE_PATH`. Es werden dieselben Endpun
 und JSON-/Multipart-Formate wie im CMS verwendet. Ein Redakteur erstellt Beiträge
 beispielsweise über `POST /api/v1/admin/content/{pageKey}/blog`; zuerst Kontext
 und `schemaHash` laden, dann `version: 0`, `body` und konfigurierte Elemente senden.
+
+Beitragssuche (`q`), Beitragsdetails sowie Kommentarerstellung und -listen sind
+in [EXTERNAL-BLOG-API.md](EXTERNAL-BLOG-API.md) mit Payloads und Rechten beschrieben.
+Die bestehende Verwaltungsroute für Kommentare akzeptiert dafür zusätzlich `POST`.
 
 Für Bearer-Anfragen sind weder Cookies noch CSRF-Token nötig. Sie öffnen keine
 PHP-Session und ändern keine Browser-Anmeldung. Cookie-basierte Mutationen bleiben

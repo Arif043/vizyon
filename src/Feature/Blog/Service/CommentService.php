@@ -24,14 +24,16 @@ final class CommentService
         return ['enabled' => $scope['enabled'], 'moderationRequired' => $scope['post']->commentMode() !== 'direct', ...$list];
     }
     /** Applies the current per-post policy under the shared lock, including idempotent retries. */
-    public function submit(string $key, ?string $locale, string $id, mixed $body, string $address): array
+    public function submit(string $key, ?string $locale, string $id, mixed $body, string $address, ?User $actor = null): array
     {
+        if ($actor !== null) $this->scope->authorize($actor);
         $scope = $this->scope->read($key, $locale, $id, true); $this->scope->enabled($scope);
         $input = CommentInput::fromInput($body);
         if ($existing = $this->duplicate($scope['post'], $input)) return $this->receipt($existing);
         $this->limiter->consume($address);
-        $comment = $this->manager->wrapInTransaction(function () use ($key, $locale, $id, $input, $scope): BlogComment {
+        $comment = $this->manager->wrapInTransaction(function () use ($key, $locale, $id, $input, $scope, $actor): BlogComment {
             $this->lock(); $this->manager->refresh($scope['post']);
+            if ($actor !== null) { $this->manager->refresh($actor); $this->scope->authorize($actor); }
             $current = $this->scope->read($key, $locale, $id, true); $this->scope->enabled($current);
             $comment = $this->duplicate($current['post'], $input);
             if ($comment === null) { $comment = new BlogComment($current['post'], $input); $this->manager->persist($comment); }

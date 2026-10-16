@@ -22,11 +22,11 @@ final class BlogService
     public function __construct(private EntityManagerInterface $manager, private ContentService $content,
         private SectionMedia $media, private MediaCleanup $cleanup, private BlogPaths $paths) {}
     /** Lists summaries with stable pagination, without manufacturing posts. */
-    public function overview(User $actor, string $key, ?string $locale, int $offset): array
+    public function overview(User $actor, string $key, ?string $locale, int $offset, string $query = ''): array
     {
         $page = $this->context($actor, $key, $locale);
         return [...$this->metadata($page), ...$this->manager->getRepository(BlogPost::class)
-            ->listing($key, $page['blog']['topic'], $page['locale'], $offset)];
+            ->listing($key, $page['blog']['topic'], $page['locale'], $offset, $query)];
     }
     /** Loads a draft only within its current configured scope. */
     public function detail(User $actor, string $key, ?string $locale, string $id): array

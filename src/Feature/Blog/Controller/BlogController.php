@@ -19,7 +19,7 @@ final class BlogController
     {
         $offset = $request->getQueryParams()['offset'] ?? '0';
         if (!is_string($offset) || !preg_match('/\A\d{1,7}\z/', $offset)) throw new ApiException(422, 'invalid_offset', 'Ungültige Seitennummer.');
-        return $this->json->respond($response, ['data' => $this->blog->overview($this->auth->requireUser(), $args['key'], $this->locale($request), (int) $offset)]);
+        return $this->json->respond($response, ['data' => $this->blog->overview($this->auth->requireUser(), $args['key'], $this->locale($request), (int) $offset, $this->search($request))]);
     }
     /** Reads only the selected scoped draft. */
     public function detail(Request $request, Response $response, array $args): Response
@@ -58,5 +58,14 @@ final class BlogController
         $locale = $request->getQueryParams()['locale'] ?? null;
         if ($locale !== null && (!is_string($locale) || strlen($locale) > 12)) throw new ApiException(422, 'invalid_locale', 'Bitte eine gültige Inhaltssprache auswählen.');
         return $locale;
+    }
+
+    private function search(Request $request): string
+    {
+        $query = $request->getQueryParams()['q'] ?? '';
+        if (!is_string($query) || strlen($query) > 800 || !preg_match('/\A[^\p{C}]{0,200}\z/u', $query)) {
+            throw new ApiException(422, 'invalid_blog_search', 'Bitte einen Suchtext mit maximal 200 Zeichen eingeben.', ['q' => 'Maximal 200 Zeichen ohne Steuerzeichen.']);
+        }
+        return trim($query);
     }
 }

@@ -26,6 +26,12 @@ final class CommentController
         return $this->json->respond($response, ['data' => $this->comments->submit($args['key'], $this->locale($request), $args['id'],
             $this->body($request), $request->getServerParams()['REMOTE_ADDR'] ?? '')]);
     }
+    /** Accepts integrations under the same CMS identity and per-post submission policy. */
+    public function create(Request $request, Response $response, array $args): Response
+    {
+        return $this->json->respond($response, ['data' => $this->comments->submit($args['key'], $this->locale($request), $args['id'],
+            $this->body($request), $request->getServerParams()['REMOTE_ADDR'] ?? '', $this->auth->requireUser())]);
+    }
     /** Lists retained comments for every CMS group, including moderators. */
     public function overview(Request $request, Response $response, array $args): Response
     {
