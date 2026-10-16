@@ -18,6 +18,7 @@ import { snackbar } from './snackbar.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
+    snackbar.mount(root.querySelector('#cms-snackbar'));
     new MobileNavigation(root);
     const areaFromHash = hash => root.dataset.adminAccess === 'false' ? 'content' : requestedArea(hash);
     const api = new AuthApi(root.dataset.basePath);

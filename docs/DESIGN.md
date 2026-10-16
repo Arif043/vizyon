@@ -207,8 +207,13 @@ Es erscheint jeweils eine Meldung, maximal drei weitere warten; identische
 Meldungen werden während ihrer Anzeige nicht mehrfach eingereiht.
 Die neutrale dunkle Fläche verwendet Theme-Tokens, steht mobil mit Safe-Area-
 Abstand unten und ab Tablet unten rechts. Text darf umbrechen; der Schließen-
-Button hat mindestens 48 Pixel. Nach fünf Sekunden wird ausgeblendet, bei
+Button hat mindestens 48 Pixel. Nach drei Sekunden beginnt das Ausblenden, bei
 Hover, Tastaturfokus oder verstecktem Browser-Tab pausiert die Restzeit.
+Einblenden kombiniert Opazität und ein dezentes Hochgleiten mit Skalierung;
+Ausblenden verwendet dieselben Eigenschaften und den kürzeren Bewegungstoken.
+Die nächste Meldung wartet auf das Ende der Ausblendung. Bei reduzierter
+Bewegung entfallen Übergänge; Abmeldung entfernt Meldungen sofort und bricht
+laufende Animationen ab.
 Snackbars stehlen keinen Fokus, werden höflich vorgelesen und bleiben auch in
 nativen Dialogen bedienbar. Schließen per Tastatur gibt den Fokus zurück.
 Erfolgstexte im Formular bleiben als dauerhafte Referenz sichtbar, werden aber

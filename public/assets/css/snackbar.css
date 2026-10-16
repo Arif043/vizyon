@@ -17,6 +17,20 @@
   box-shadow: var(--shadow-card);
   font: var(--font-size-body)/var(--line-height-body) var(--font-body);
   z-index: 10;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity var(--duration-normal) var(--ease-standard), transform var(--duration-normal) var(--ease-standard);
+}
+@starting-style {
+  .snackbar { opacity: 0; transform: translateY(var(--space-3)) scale(0.98); }
+}
+.snackbar[data-closing="true"] {
+  opacity: 0;
+  transform: translateY(var(--space-3)) scale(0.98);
+  transition-duration: var(--duration-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  .snackbar { transition: none; }
 }
 .snackbar[hidden] {
   display: none;
