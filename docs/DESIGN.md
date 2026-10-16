@@ -21,8 +21,15 @@ Schließen/Neuladen des Browser-Tabs nutzt weiterhin den vom Browser vorgegebene
 `beforeunload`-Hinweis; dort sind eigene Dialoge technisch nicht möglich.
 
 Die CMS-Oberfläche ist minimalistisch: oben Benutzeranzeige, Abmeldung und bei
-mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar. Auf kleinen
-Bildschirmen dürfen die Tabs mittig umbrechen. Der aktive Bereich erhält eine
+mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar.
+Unter 64rem ersetzt eine kompakte Bereichsauswahl die mehrzeilige TabBar:
+Der aktive Bereich bleibt sichtbar, ein beschrifteter Button öffnet dieselben
+berechtigten Navigationslinks als vertikale Liste. Kein horizontales Scrollen.
+Die Liste liegt über dem Inhalt, ist bei geringer Höhe separat scrollbar und
+schließt bei Auswahl, Escape, Außenklick oder Verlassen per Tastatur. Escape
+gibt den Fokus zum Auslöser zurück; ein Größenwechsel lässt keinen Fokus in
+ausgeblendeten Bedienelementen zurück. Desktop bleibt zentriert mit Tabs.
+Der aktive Bereich erhält auf dem Desktop eine
 rote Unterlinie; Seitentitel sind kompakt. Keine Seitenleiste, Werbetexte,
 Hero-Banner, dekorativen Karten, Symbole oder Slogan-Footer. Inhaltsbereiche
 zeigen ausschließlich Funktionen und notwendige Statushinweise.

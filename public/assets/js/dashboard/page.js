@@ -13,9 +13,11 @@ import { ContentBrowser } from './content.js';
 import { Statistics } from './statistics.js';
 import { GeneralContent } from './general-content.js';
 import { Campaigns } from './campaigns.js';
+import { MobileNavigation } from './mobile-navigation.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
+    new MobileNavigation(root);
     const areaFromHash = hash => root.dataset.adminAccess === 'false' ? 'content' : requestedArea(hash);
     const api = new AuthApi(root.dataset.basePath);
     const get = id => root.querySelector(`#${id}`);

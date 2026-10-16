@@ -24,11 +24,17 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
 <div class="cms-shell" data-dashboard data-base-path="<?= $escape($basePath) ?>">
     <header class="cms-appbar">
         <div class="cms-topbar"><div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div></div>
-        <nav class="cms-nav" aria-label="Hauptnavigation">
+        <div class="cms-navigation">
+        <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="cms-navigation" aria-label="Bereich wechseln. Aktuell: Allgemein" hidden>
+            <span class="mobile-nav-caption">Bereich</span><span id="mobile-nav-label">Allgemein</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <nav id="cms-navigation" class="cms-nav" aria-label="Hauptnavigation">
             <?php foreach ($areas as $key => $label): ?>
             <a href="#<?= $escape($key) ?>" data-area="<?= $escape($key) ?>" <?= $key === 'general' ? 'aria-current="page"' : '' ?>><?= $escape($label) ?></a>
             <?php endforeach; ?>
         </nav>
+        </div>
     </header>
         <main id="main" class="cms-main">
             <h1 id="area-title" tabindex="-1">Allgemein</h1>
