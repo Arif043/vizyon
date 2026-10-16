@@ -30,7 +30,3 @@
     </div>
     <?php require __DIR__ . '/user-creation.php'; ?>
 </section>
-<section data-panel="settings" aria-labelledby="area-title" hidden>
-    <?php require __DIR__ . '/robots.php'; ?>
-    <p class="muted">Der Import der Inhaltskonfiguration ist noch nicht implementiert.</p>
-</section>

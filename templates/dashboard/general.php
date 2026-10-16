@@ -46,5 +46,6 @@
     </section>
     <?php require __DIR__ . '/seo.php'; ?>
     <?php require __DIR__ . '/preferences.php'; ?>
+    <?php require __DIR__ . '/robots.php'; ?>
     <?php require __DIR__ . '/general-content.php'; ?>
 </div>

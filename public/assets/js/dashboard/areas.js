@@ -4,7 +4,6 @@ export const areas = {
     popups: 'Popups',
     statistics: 'Statistik',
     users: 'Benutzer und Gruppen',
-    settings: 'Einstellungen',
 };
 
 export function areaFromHash(hash) {

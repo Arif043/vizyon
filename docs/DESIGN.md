@@ -7,7 +7,7 @@ Bereits angemeldete Nutzer werden von der Anmeldeseite ebenfalls weitergeleitet.
 Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
 Nach erfolgreicher Abmeldung öffnet sich direkt die Anmeldung, ohne Zwischenseite.
 
-„Einstellungen“ zeigt robots.txt als kompakte Einstellungszeile mit Dialog.
+„Allgemein“ zeigt robots.txt als kompakte Einstellungszeile mit Dialog.
 Der Dialog verwendet sichtbare Labels, verknüpfte Feldfehler, Ladezustand und
 Snackbar; Speichern wirkt sofort. Eine leere Datei und die Standardvorlage
 werden ausdrücklich erklärt. Schließen erhält lokale Änderungen.

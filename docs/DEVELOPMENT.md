@@ -109,7 +109,7 @@ werden derzeit nicht automatisch geladen.
 
 ## Einstiegspunkte und Apache
 
-Die öffentliche `/robots.txt` und deren Administrationsdialog unter „Einstellungen“
+Die öffentliche `/robots.txt` und deren Administrationsdialog unter „Allgemein“
 sind in [ROBOTS.md](ROBOTS.md) beschrieben. `composer test:robots` prüft Routen,
 Validierung, Rechte, CSRF und die additive Datenbankmigration.
 

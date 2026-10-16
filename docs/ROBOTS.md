@@ -1,6 +1,6 @@
 # robots.txt
 
-Administratoren bearbeiten unter **Einstellungen → robots.txt → Regeln bearbeiten**
+Administratoren bearbeiten unter **Allgemein → robots.txt → Regeln bearbeiten**
 die Crawling-Regeln in einem kompakten Dialog. Speichern wirkt sofort, unabhängig
 von Inhaltsentwürfen, und gilt für alle Website-Sprachen. Änderungen werden per
 AJAX gespeichert; Ladezustand, Feldfehler mit Wiederholung und Snackbar nutzen

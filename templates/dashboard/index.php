@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups', 'statistics' => 'Statistik', 'users' => 'Benutzer und Gruppen', 'settings' => 'Einstellungen'];
+$areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups', 'statistics' => 'Statistik', 'users' => 'Benutzer und Gruppen'];
 ?>
 <!DOCTYPE html>
 <html lang="de">
