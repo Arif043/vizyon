@@ -27,11 +27,13 @@
         </dl>
         <h2 id="statistics-pages-heading">Seitenübersicht</h2>
         <p class="general-hint">Die 50 meistaufgerufenen Seiten; Sprachvarianten und Blog-Beiträge sind eigene Pfade.</p>
-        <div class="statistics-table-scroll" tabindex="0" role="region" aria-labelledby="statistics-pages-heading">
+        <ul id="statistics-pages-mobile" class="statistics-mobile-list" aria-labelledby="statistics-pages-heading" role="list"></ul>
+        <div class="statistics-table-scroll statistics-desktop" tabindex="0" role="region" aria-labelledby="statistics-pages-heading">
             <table class="statistics-table"><thead><tr><th scope="col">Seite</th><th scope="col">Aufrufe</th><th scope="col">Besuche</th><th scope="col">Ø Zeit</th><th scope="col">Ø Scrolltiefe</th></tr></thead><tbody id="statistics-pages"></tbody></table>
         </div>
         <details><summary>Tagesverlauf anzeigen</summary>
-            <div class="statistics-table-scroll" tabindex="0" role="region" aria-label="Tagesverlauf">
+            <ul id="statistics-daily-mobile" class="statistics-mobile-list" aria-label="Tagesverlauf (UTC)" role="list"></ul>
+            <div class="statistics-table-scroll statistics-desktop" tabindex="0" role="region" aria-label="Tagesverlauf">
                 <table class="statistics-table"><thead><tr><th scope="col">Tag (UTC)</th><th scope="col">Seitenaufrufe</th><th scope="col">Besuche</th></tr></thead><tbody id="statistics-daily"></tbody></table>
             </div>
         </details>

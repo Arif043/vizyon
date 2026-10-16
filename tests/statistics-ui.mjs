@@ -23,6 +23,32 @@ test('statistics path columns retain a readable minimum width and headings never
     assert.match(css, /\.statistics-table-scroll\s*\{[^}]*overflow-x:\s*auto/);
 });
 
+test('statistics uses mobile lists and only shows tables from tablet width', async () => {
+    const css = await readFile(new URL('../public/assets/css/statistics.css', import.meta.url), 'utf8');
+    const template = await readFile(new URL('../templates/dashboard/statistics.php', import.meta.url), 'utf8');
+    assert.match(css, /\.statistics-desktop\s*\{\s*display:\s*none/);
+    assert.match(css, /@media \(min-width: 48rem\)[\s\S]*\.statistics-desktop\s*\{\s*display:\s*block/);
+    assert.match(css, /@media \(min-width: 48rem\)[\s\S]*\.statistics-mobile-list\s*\{\s*display:\s*none/);
+    assert.match(css, /\.statistics-mobile-list dl\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    for (const name of ['pages', 'daily']) assert.match(template, new RegExp(`<ul id="statistics-${name}-mobile"`));
+});
+
+test('mobile statistics safely renders all labeled metrics and replaces stale entries', async () => {
+    const { root, nodes } = fixture(); let requests = 0;
+    const ui = new Statistics(root, { request: async () => { requests++; return report(); } });
+    await ui.load(); assert.equal(requests, 1);
+    const page = nodes['statistics-pages-mobile'].children[0];
+    assert.equal(page.tagName, 'LI'); assert.equal(page.children[0].textContent, '<literal>');
+    assert.deepEqual(page.children[1].children.map(group => group.children.map(cell => cell.textContent)),
+        [['Aufrufe', '3'], ['Besuche', '2'], ['Ø Zeit', '1 min 10 s'], ['Ø Scrolltiefe', '73,3 %']]);
+    const day = nodes['statistics-daily-mobile'].children[0];
+    assert.equal(day.children[0].textContent, '2026-10-15');
+    assert.deepEqual(day.children[1].children.map(group => group.children.map(cell => cell.textContent)), [['Seitenaufrufe', '3'], ['Besuche', '2']]);
+    ui.render({ ...report(), pages: [], daily: [] });
+    assert.equal(nodes['statistics-pages-mobile'].children.length, 0);
+    assert.equal(nodes['statistics-daily-mobile'].children.length, 0);
+});
+
 test('statistics dashboard exposes loading, success, empty and retry and safely renders paths', async () => {
     const { root, nodes } = fixture(); let finish;
     const api = { request: () => new Promise(resolve => { finish = resolve; }) }; const ui = new Statistics(root, api);

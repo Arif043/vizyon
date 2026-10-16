@@ -34,18 +34,32 @@ export class Statistics {
             this.get(name).textContent = name.endsWith('Seconds') ? this.duration(value)
                 : this.number(value) + (name === 'scrollDepth' ? ' %' : '');
         }
-        this.rows('pages', data.pages.map(page => [page.path, this.number(page.pageViews), this.number(page.visits), this.duration(Number(page.averageMs) / 1000), this.number(page.scrollDepth) + ' %']));
-        this.rows('daily', data.daily.map(day => [day.day, this.number(day.pageViews), this.number(day.visits)]));
+        this.rows('pages', data.pages.map(page => [page.path, this.number(page.pageViews), this.number(page.visits), this.duration(Number(page.averageMs) / 1000), this.number(page.scrollDepth) + ' %']), ['Aufrufe', 'Besuche', 'Ø Zeit', 'Ø Scrolltiefe']);
+        this.rows('daily', data.daily.map(day => [day.day, this.number(day.pageViews), this.number(day.visits)]), ['Seitenaufrufe', 'Besuche']);
         this.get('success').textContent = `Zeitraum: ${data.from} bis ${data.to} (UTC). Statistik aktualisiert.`;
         this.get('success').hidden = false;
     }
-    rows(name, rows) {
+    rows(name, rows, labels) {
         this.get(name).replaceChildren();
+        this.get(`${name}-mobile`).replaceChildren();
         for (const values of rows) {
             const row = document.createElement('tr');
             for (const value of values) { const cell = document.createElement('td'); cell.textContent = value; row.append(cell); }
             this.get(name).append(row);
+            this.get(`${name}-mobile`).append(this.mobileRow(values, labels));
         }
+    }
+    mobileRow([title, ...values], labels) {
+        const item = document.createElement('li'); const heading = document.createElement('h3');
+        heading.textContent = title; item.append(heading);
+        const metrics = document.createElement('dl');
+        values.forEach((value, index) => {
+            const group = document.createElement('div'); const label = document.createElement('dt');
+            const result = document.createElement('dd');
+            label.textContent = labels[index]; result.textContent = value;
+            group.append(label, result); metrics.append(group);
+        });
+        item.append(metrics); return item;
     }
     number(value) { return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(Number(value)); }
     duration(value) {
