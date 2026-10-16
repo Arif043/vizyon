@@ -1,5 +1,6 @@
 import { userRow } from './user-row.js';
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Handles paginated membership management with explicit asynchronous states. */
 export class UserManagement {
@@ -77,6 +78,7 @@ export class UserManagement {
             await this.api.request(`/api/v1/admin/users/${form.dataset.userId}`, { fullName, group });
             this.get('users-success').textContent = 'Benutzer gespeichert.';
             this.get('users-success').hidden = false;
+            snackbar.show('Benutzer gespeichert.', this.get('users-success'));
             await this.onChange();
         }, () => this.save(form));
     }
@@ -89,6 +91,7 @@ export class UserManagement {
             form.remove();
             this.get('users-success').textContent = 'Benutzer gelöscht.';
             this.get('users-success').hidden = false;
+            snackbar.show('Benutzer gelöscht.', this.get('users-success'));
             await this.onChange();
         }, () => this.delete(form));
         if (this.get('users-error').hidden && !this.root.hidden) await this.load();

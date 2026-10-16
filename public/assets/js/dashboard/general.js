@@ -1,4 +1,5 @@
 import { ImageUpload } from '../images/upload.js';
+import { snackbar } from './snackbar.js';
 
 /** Owns AJAX website defaults; optional editing stays separate from automatic optimization. */
 export class GeneralSettings {
@@ -120,6 +121,7 @@ export class GeneralSettings {
             this.get('remove-favicon').checked = false;
             this.imageUpload.refresh();
             this.get('general-success').hidden = false;
+            snackbar.show('Website-Einstellungen gespeichert.', this.get('general-success'));
         }, () => this.save());
     }
 }

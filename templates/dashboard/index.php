@@ -11,6 +11,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
     <title>Startseite · Vizyon CMS</title>
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/dashboard.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/snackbar.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/vendor/quill/quill.core.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/blog-editor.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/comments.css">
@@ -49,6 +50,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
     <?php require __DIR__ . '/image-editor.php'; ?>
     <?php require __DIR__ . '/api-tokens.php'; ?>
     <?php require __DIR__ . '/action-dialog.php'; ?>
+    <?php require __DIR__ . '/snackbar.php'; ?>
 </div>
 </body>
 </html>

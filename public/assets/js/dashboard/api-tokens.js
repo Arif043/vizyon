@@ -1,4 +1,5 @@
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Administrator token lifecycle with one-time secret display and no credential persistence. */
 export class ApiTokens {
@@ -99,6 +100,7 @@ export class ApiTokens {
             if (!current()) return;
             this.data.tokens.unshift(issued.token); this.render(); this.get('name').value = '';
             this.get('secret').value = issued.plainToken; this.get('issued').hidden = false; this.get('secret').focus();
+            snackbar.show('API-Zugang erstellt. Token jetzt sicher aufbewahren.');
         }, true);
     }
     async revoke(token) {
@@ -108,6 +110,7 @@ export class ApiTokens {
             const data = await this.api.request(`${this.path()}/${token.id}/revoke`, {});
             if (!current()) return;
             this.data = data; this.render(); this.clearSecret(); this.get('success').hidden = false;
+            snackbar.show('API-Zugang widerrufen.', this.get('success'));
         }, true);
     }
 }

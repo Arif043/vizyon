@@ -1,4 +1,5 @@
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Independent async form lifecycle, retaining drafts and accessible validation errors. */
 export class SettingsSection {
@@ -128,6 +129,7 @@ export class SettingsSection {
         await this.run(async () => {
             this.render(await this.api.request(this.route, payload));
             this.get('success').hidden = false;
+            snackbar.show(this.key === 'social' ? 'Social-Media-Profile gespeichert.' : 'Sprache und Darstellung gespeichert.', this.get('success'));
         }, () => this.save(), true);
     }
 }

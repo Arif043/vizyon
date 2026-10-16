@@ -11,6 +11,12 @@ gebaut (Node.js ab Version 20). Das fertige lokale Worker-Bundle wird versionier
 der PHP-Server benötigt kein Node.js. `npm test` prüft die JavaScript-Module.
 Details und isolierte Browser-Fixture: [IMAGE-EDITOR.md](IMAGE-EDITOR.md).
 
+Snackbars lassen sich ohne Datenbankänderungen mit
+`php -S 127.0.0.1:8897 tests/fixtures/snackbar-router.php` prüfen. Die isolierte
+Fixture liefert nur ihre explizit freigegebenen Assets; nach der Prüfung den
+Server beenden. `node --test tests/snackbar.mjs` prüft Timer, Fokus, Warteschlange,
+Dialoge und die Benachrichtigung bei Blog-Aktionen.
+
 ```sh
 composer install
 composer validate

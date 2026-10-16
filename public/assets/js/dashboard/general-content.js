@@ -1,5 +1,6 @@
 import { ElementForm } from './element-form.js';
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Uses the same typed controls and multipart staging as page sections. */
 export class GeneralContent {
@@ -55,6 +56,7 @@ export class GeneralContent {
             if (generation !== this.generation) return;
             this.data = data; this.dirty = false; this.render();
             this.get('success').textContent = 'Allgemeine Inhalte gespeichert.'; this.get('success').hidden = false;
+            snackbar.show('Allgemeine Inhalte gespeichert.', this.get('success'));
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {});
             if (generation === this.generation) this.error(error);

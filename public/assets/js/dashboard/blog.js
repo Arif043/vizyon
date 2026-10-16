@@ -2,6 +2,7 @@ import { BlogRichText } from './blog-richtext.js';
 import { dialogs } from './action-dialog.js';
 import { ElementForm } from './element-form.js';
 import { CommentModeration } from './comment-moderation.js';
+import { snackbar } from './snackbar.js';
 
 /** Uses the shared AJAX navigation, status region and unsaved-change protection. */
 export class BlogEditor {
@@ -109,6 +110,7 @@ export class BlogEditor {
             this.post = data.post; browser.loaded = false; this.status();
             browser.get('success').textContent = publish ? 'Beitrag veröffentlicht.' : 'Veröffentlichung zurückgezogen. Der Entwurf bleibt gespeichert.';
             browser.get('success').hidden = false;
+            snackbar.show(publish ? 'Beitrag veröffentlicht.' : 'Beitrag zurückgezogen.', browser.get('success'));
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await browser.api.session().catch(() => {});
             if (generation === browser.generation) browser.error(error);
@@ -158,6 +160,7 @@ export class BlogEditor {
                 browser.hash = this.hash(this.page, this.post.id); history.replaceState(null, '', browser.hash);
                 browser.get('success').hidden = false;
                 browser.get('success').textContent = 'Entwurf gespeichert. Die veröffentlichte Fassung wurde nicht verändert.';
+                snackbar.show('Beitragsentwurf gespeichert.', browser.get('success'));
                 this.status();
             }
         } catch (error) {
@@ -166,6 +169,6 @@ export class BlogEditor {
                 browser.error(error);
             }
         } finally { browser.saving = false; if (generation === browser.generation) { browser.finish(); this.access(false); } }
-        if (deleted) { history.replaceState(null, '', this.hash(this.page)); await browser.load(location.hash, true); }
+        if (deleted) { snackbar.show('Beitrag gelöscht.'); history.replaceState(null, '', this.hash(this.page)); await browser.load(location.hash, true); }
     }
 }

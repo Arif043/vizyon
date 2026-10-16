@@ -1,4 +1,5 @@
 import { headPreview, previewNotes } from './seo-preview.js';
+import { snackbar } from './snackbar.js';
 export { headPreview } from './seo-preview.js';
 import { fields, localized } from './seo-validation.js';
 import { SeoFeedback } from './seo-feedback.js';
@@ -180,6 +181,7 @@ export class SeoSettings {
             }
             this.preview();
             this.get('seo-success').hidden = false;
+            snackbar.show('SEO-Einstellungen gespeichert.', this.get('seo-success'));
         }, () => this.save(), true);
     }
 

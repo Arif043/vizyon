@@ -1,3 +1,5 @@
+import { snackbar } from './snackbar.js';
+
 /** Creates team accounts in the dashboard without changing the current route. */
 export class UserCreation {
     constructor(root, api, onChange) {
@@ -93,6 +95,7 @@ export class UserCreation {
             this.get('dialog').close();
             this.root.querySelector('#users-success').textContent = `Benutzer ${user.username} angelegt.`;
             this.root.querySelector('#users-success').hidden = false;
+            snackbar.show('Benutzer angelegt.', this.root.querySelector('#users-success'));
             created = true;
         } catch (error) {
             if (generation !== this.generation) return;

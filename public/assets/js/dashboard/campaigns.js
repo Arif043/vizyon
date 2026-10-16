@@ -2,6 +2,7 @@ import { ElementForm } from './element-form.js';
 import { elementNode } from './element-core.js';
 import { CampaignForm, campaignStates } from './campaign-form.js';
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Versioned AJAX navigation, four states and protected local drafts for popup campaigns. */
 export class Campaigns {
@@ -89,6 +90,7 @@ export class Campaigns {
             this.hash = this.campaign ? `#popups/${this.campaign.id}` : '#popups'; history.replaceState(null, '', this.hash);
             if (this.campaign) this.form.render(data, this.campaign); else this.overview();
             this.get('success').textContent = message; this.get('success').hidden = false;
+            snackbar.show(message, this.get('success'));
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {});
             if (generation === this.generation) this.error(error);

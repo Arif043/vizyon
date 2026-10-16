@@ -1,5 +1,6 @@
 import { commentItem, actionButton } from '../comments/view.js';
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Keeps moderation feedback and pending requests separate from unsaved editor content. */
 export class CommentModeration {
@@ -73,6 +74,7 @@ export class CommentModeration {
             this.policyDirty = browser.dirty = false; this.data = data; this.offset = 0; this.get('filter').value = '';
             this.render(data); this.get('success').textContent = 'Kommentarfunktion gespeichert. Die Einstellung gilt ab sofort.';
             this.get('success').hidden = false;
+            snackbar.show('Kommentarfunktion gespeichert.', this.get('success'));
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await browser.api.session().catch(() => {});
             if (generation === browser.generation) this.error(error);
@@ -89,6 +91,7 @@ export class CommentModeration {
             await browser.api.request(this.path(`/${comment.id}/${action}`), { version: comment.version, schemaHash: this.data.schemaHash });
             if (generation !== browser.generation) return;
             this.busy = false; this.retry = () => this.load();
+            snackbar.show({ approve: 'Kommentar freigegeben.', hide: 'Kommentar ausgeblendet.', delete: 'Kommentar gelöscht.' }[action], this.get('success'));
             if (await this.load()) { this.get('success').textContent = 'Kommentar aktualisiert.'; this.get('success').hidden = false; }
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await browser.api.session().catch(() => {});

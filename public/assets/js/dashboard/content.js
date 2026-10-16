@@ -4,6 +4,7 @@ import { ContentSeoDialog } from './content-seo-dialog.js';
 import { ElementForm } from './element-form.js';
 import { BlogEditor } from './blog.js';
 import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -152,6 +153,7 @@ export class ContentBrowser {
             if (generation !== this.generation) return;
             this.data = data; this.dirty = false; this.form.render(data); this.view.detail(data);
             this.get('success').hidden = false;
+            snackbar.show('Seiteneinstellungen als Entwurf gespeichert.', this.get('success'));
         } catch (error) { if (generation === this.generation) { if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {}); this.error(error); } }
         finally { this.saving = false; if (generation === this.generation) this.finish(); }
     }
@@ -170,6 +172,7 @@ export class ContentBrowser {
             const section = page.sections.find(item => item.key === sectionKey);
             this.elements.render(section.definitions, page.canEdit, section.values, page.media || []);
             this.get('success').hidden = false; this.get('element-status').textContent = 'Abschnitt gespeichert.';
+            snackbar.show('Abschnitt gespeichert.', this.get('success'));
         } catch (error) { if (generation === this.generation) { if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {}); this.error(error); } }
         finally { this.saving = false; if (generation === this.generation) this.finish(); }
     }

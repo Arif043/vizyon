@@ -200,6 +200,23 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 
 ## Asynchrone Zustände
 
+Abgeschlossene Schreibaktionen melden Erfolg zusätzlich über eine zentrale
+Snackbar: Speichern, Veröffentlichen/Zurückziehen, Löschen, Benutzerverwaltung,
+API-Zugänge und Kommentarmoderation. Normales Laden erzeugt keine Snackbar.
+Es erscheint jeweils eine Meldung, maximal drei weitere warten; identische
+Meldungen werden während ihrer Anzeige nicht mehrfach eingereiht.
+Die neutrale dunkle Fläche verwendet Theme-Tokens, steht mobil mit Safe-Area-
+Abstand unten und ab Tablet unten rechts. Text darf umbrechen; der Schließen-
+Button hat mindestens 48 Pixel. Nach fünf Sekunden wird ausgeblendet, bei
+Hover, Tastaturfokus oder verstecktem Browser-Tab pausiert die Restzeit.
+Snackbars stehlen keinen Fokus, werden höflich vorgelesen und bleiben auch in
+nativen Dialogen bedienbar. Schließen per Tastatur gibt den Fokus zurück.
+Erfolgstexte im Formular bleiben als dauerhafte Referenz sichtbar, werden aber
+nicht zusätzlich als Live-Meldung angekündigt. Fehler mit Wiederholen und
+Feldvalidierung bleiben unmittelbar im Formular, niemals nur in einer Snackbar.
+Abmeldung und Verlassen des Dashboards entfernen Meldungen und Timer; vor
+erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
+
 „Popups“ zeigt eine schlichte Kampagnenliste mit Zustand und Zielseiten, eine
 Anlegen-Aktion und eigene Detailnavigation. Kein zusätzlicher Marketing-Dashboard.
 Kampagnenname, Vorlage, Zielseiten, UTC-Zeitraum, Priorität und Verzögerung sind

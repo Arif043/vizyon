@@ -14,6 +14,7 @@ import { Statistics } from './statistics.js';
 import { GeneralContent } from './general-content.js';
 import { Campaigns } from './campaigns.js';
 import { MobileNavigation } from './mobile-navigation.js';
+import { snackbar } from './snackbar.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -40,6 +41,7 @@ export function startDashboard(root) {
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
     function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }
     function guest() {
+        snackbar.enable(false);
         applyAccess(root, null);
         userCreation.setAccess(false);
         apiTokens.setAccess(false);
@@ -82,6 +84,7 @@ export function startDashboard(root) {
         }
     }
     function showAccount(data) {
+        snackbar.enable(true);
         applyAccess(root, data.user);
         renderArea(root, areaFromHash(location.hash));
         get('account-username').textContent = data.user.fullName || data.user.username;
@@ -173,7 +176,7 @@ export function startDashboard(root) {
     window.addEventListener('beforeunload', event => { if (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { controller.abort(); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
+    root.addEventListener('pageleave', () => { snackbar.destroy(); controller.abort(); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash));
