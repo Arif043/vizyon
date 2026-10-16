@@ -1,8 +1,8 @@
 .auth-shell { min-height: 100svh; display: grid; }
 .brand-panel { background: var(--color-primary); color: var(--color-on-primary); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-12); }
 .brand { display: inline-flex; width: fit-content; align-items: center; gap: var(--space-3); min-height: var(--touch-target); color: inherit; text-decoration: none; font-size: var(--font-size-h2); font-weight: var(--font-weight-bold); letter-spacing: -0.04em; }
-.brand-mark { display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); background: var(--color-on-primary); color: var(--color-primary); border-radius: var(--radius-control); }
-.brand-mark img { display: block; width: var(--space-8); height: var(--space-8); }
+.brand-logo { display: grid; place-items: center; min-height: var(--touch-target); padding: var(--space-2); background: var(--color-on-primary); border-radius: var(--radius-control); }
+.brand-logo img { display: block; width: auto; height: var(--space-8); }
 .brand-caption { font-size: var(--font-size-small); letter-spacing: 0.12em; font-weight: var(--font-weight-medium); }
 .brand-story, .brand-footer { display: none; }
 .eyebrow { font-size: var(--font-size-small); font-weight: var(--font-weight-bold); letter-spacing: 0.12em; }

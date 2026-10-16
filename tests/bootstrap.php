@@ -29,6 +29,7 @@ foreach (['/admin/login', '/admin/register'] as $path) {
     check(str_contains($response->getHeaderLine('Content-Type'), 'text/html'), 'Auth pages must return HTML.');
     $html = (string) $response->getBody();
     check(str_contains($html, 'data-auth-page'), 'Auth page must include its feature entrypoint.');
+    check(str_contains($html, '<img src="' . $prefix . '/assets/images/vizyon-logo.svg"'), 'Login and registration must use the full SVG logo.');
     check(str_contains($html, 'type="image/svg+xml" sizes="any" href="' . $prefix . '/assets/images/vizyon-mark.svg"'), 'Auth pages must use the Vizyon SVG favicon.');
     check(str_contains($html, $prefix . '/assets/js/auth/bootstrap.js'), 'Assets must respect the base path.');
     check(!str_contains($html, 'style="'), 'Templates must not contain inline styles.');
@@ -38,6 +39,7 @@ $home = $app->handle($factory->createServerRequest('GET', $prefix . '/admin'));
 check($home->getStatusCode() === 200, 'CMS shell must render independently of database availability.');
 $html = (string) $home->getBody();
 check(str_contains($html, 'data-dashboard'), '/admin must serve the CMS homepage.');
+check(str_contains($html, '<span class="cms-brand-caption">CMS</span>'), 'The dashboard logo must include its CMS caption.');
 check(str_contains($html, 'href="' . $prefix . '/admin/login"'), 'CMS links must point to admin routes.');
 check(str_contains($html, 'aria-controls="create-user-dialog"'), 'User creation must remain inside the dashboard dialog.');
 check(str_contains($html, $prefix . '/assets/js/dashboard/bootstrap.js'), 'CMS assets must respect the base path.');

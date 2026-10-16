@@ -43,7 +43,7 @@ try {
             $html = (string) $response->getBody();
             authCheck(str_contains($html, $prefix . '/assets/vizyon/'), 'Installed package assets must use their dedicated namespace.');
             authCheck(str_contains($html, 'type="image/svg+xml" sizes="any" href="' . $prefix . '/assets/vizyon/images/vizyon-mark.svg"'), 'CMS favicon must resolve through the installed asset path.');
-            authCheck(str_contains($html, '<img src="' . $prefix . '/assets/vizyon/images/vizyon-mark.svg"'), 'Dashboard and auth branding must use the shared SVG mark.');
+            authCheck(str_contains($html, '<img src="' . $prefix . '/assets/vizyon/images/vizyon-logo.svg"'), 'Dashboard and auth pages must use the full SVG logo.');
             authCheck(!str_contains($html, 'WEBSITE MUST NOT OVERRIDE'), 'Website templates must not shadow admin/auth views.');
         }
         $container->extend(WebsiteService::class)->setConcrete(new WebsiteService($pages,

@@ -33,7 +33,7 @@ auf die Entscheidung, bevor sie lokale Entwürfe verwirft. Nur der Schutz beim
 Schließen/Neuladen des Browser-Tabs nutzt weiterhin den vom Browser vorgegebenen
 `beforeunload`-Hinweis; dort sind eigene Dialoge technisch nicht möglich.
 
-Die CMS-Oberfläche ist minimalistisch: oben links das kompakte Vizyon-SVG-Zeichen
+Die CMS-Oberfläche ist minimalistisch: oben links die vollständige Vizyon-SVG-Wortmarke mit „CMS“-Caption
 als Startseitenlink, rechts Benutzeranzeige, Abmeldung und bei
 mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar.
 Unter 64rem ersetzt eine kompakte Bereichsauswahl die mehrzeilige TabBar:

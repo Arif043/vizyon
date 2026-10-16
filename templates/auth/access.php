@@ -15,7 +15,7 @@
 <a class="skip-link" href="#main">Zum Inhalt</a>
 <div class="auth-shell">
     <aside class="brand-panel" aria-label="Vizyon CMS">
-        <a class="brand" href="<?= $escape($adminPath) ?>/login"><span class="brand-mark" aria-hidden="true"><img src="<?= $escape($assetsPath) ?>/images/vizyon-mark.svg" alt="" width="40" height="40"></span>vizyon<span class="brand-caption">CMS</span></a>
+        <a class="brand" href="<?= $escape($adminPath) ?>/login" aria-label="Vizyon CMS – Anmeldung"><span class="brand-logo" aria-hidden="true"><img src="<?= $escape($assetsPath) ?>/images/vizyon-logo.svg" alt="" width="560" height="144"></span><span class="brand-caption">CMS</span></a>
         <div class="brand-story">
             <p class="eyebrow">DEIN RAUM FÜR INHALTE</p>
             <h2>Eine klare Struktur.<br>Deine eigene Stimme.</h2>
