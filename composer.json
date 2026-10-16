@@ -27,6 +27,7 @@
         "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/example", "/.git", "/.github"]
     },
     "scripts": {
+        "analyse": "phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M",
         "start": "php -d upload_max_filesize=100M -d post_max_size=105M -d memory_limit=256M -S 127.0.0.1:8080 -t public public/router.php",
         "test:bootstrap": "php tests/bootstrap.php",
         "test:content": "php tests/content.php",
@@ -80,5 +81,9 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": false
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-doctrine": "^2.0"
     }
 }

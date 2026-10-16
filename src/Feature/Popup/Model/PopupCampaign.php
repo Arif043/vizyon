@@ -38,6 +38,7 @@ final class PopupCampaign
     private ?DateTimeImmutable $endsAt = null;
     #[ORM\Column(type: 'integer')]
     private int $priority = 0;
+    /** @var Collection<int, Media> */
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_popup_campaign_media')]
     #[ORM\JoinColumn(name: 'campaign_id', referencedColumnName: 'id', onDelete: 'CASCADE')]

@@ -19,6 +19,7 @@ final class ElementValue
             'number' => self::number($value, $rules, $path),
             'date' => self::date($value, $rules, $path),
             'link' => self::link($value, $rules, $path),
+            default => self::fail($path, 'Dieser Elementtyp unterstützt keinen einfachen Eingabewert.'),
         };
     }
     /** Uses the same bounded Unicode/plain-text rules as configured metadata. */

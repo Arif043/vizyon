@@ -19,6 +19,7 @@ final class GeneralContent
     private array $elements = [];
     #[ORM\Version, ORM\Column(type: 'integer')]
     private int $version = 1;
+    /** @var Collection<int, Media> */
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_general_content_media')]
     #[ORM\JoinColumn(name: 'content_id', referencedColumnName: 'id', onDelete: 'CASCADE')]

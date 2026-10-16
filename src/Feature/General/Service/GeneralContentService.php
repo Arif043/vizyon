@@ -28,7 +28,7 @@ final class GeneralContentService
         $locale = $requested ?: $policy['language'];
         if ($locale !== null && !in_array($locale, $policy['languages'], true)) throw new ApiException(422, 'invalid_locale', 'Bitte eine aktive Inhaltssprache auswählen.');
         $record = $locale === null ? null : $this->manager->find(GeneralContent::class, $locale);
-        return ['schemaHash' => $catalog['hash'], 'locale' => $locale, 'canEdit' => $locale !== null && $actor?->isActive() && $actor?->isAdmin(),
+        return ['schemaHash' => $catalog['hash'], 'locale' => $locale, 'canEdit' => $locale !== null && $actor?->isActive() && $actor->isAdmin(),
             'definitions' => (object) $catalog['general'], 'values' => ['version' => $record?->version() ?? 0],
             'elements' => (object) ($record?->elements() ?? SectionDefaults::values($catalog['general'], 'general@' . $locale)),
             'media' => array_map(static fn (Media $item) => $item->toArray(), $record?->media() ?? [])];

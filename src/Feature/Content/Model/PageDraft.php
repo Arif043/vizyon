@@ -26,6 +26,7 @@ final class PageDraft
     private array $seo = [];
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $sections = null;
+    /** @var Collection<int, Media> */
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_page_draft_media')]
     #[ORM\JoinColumn(name: 'draft_id', referencedColumnName: 'id', onDelete: 'CASCADE')]

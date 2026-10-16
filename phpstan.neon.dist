@@ -1,0 +1,21 @@
+includes:
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-doctrine/rules.neon
+
+parameters:
+    level: 5
+    phpVersion: 80400
+    tmpDir: var/phpstan
+    paths:
+        - src
+        - config
+        - migrations
+        - bin
+        - bin/vizyon
+        - tools
+        - bootstrap.php
+        - public/index.php
+        - public/router.php
+    reportUnmatchedIgnoredErrors: true
+    doctrine:
+        objectManagerLoader: tools/phpstan-doctrine.php

@@ -9,6 +9,7 @@ use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Localization\Service\RoutingPublicationService;
 
 require_once $GLOBALS['_composer_autoload_path'] ?? dirname(__DIR__) . '/vendor/autoload.php';
+$argv ??= [];
 $command = $argv[1] ?? 'help';
 try {
     if ($command === 'assets') {

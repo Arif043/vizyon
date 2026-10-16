@@ -45,11 +45,13 @@ final class BlogPost
     private ?string $publishedSlug = null;
     #[ORM\Column(length: 16, options: ['default' => 'moderated'])]
     private string $commentMode = 'moderated';
+    /** @var Collection<int, Media> */
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_blog_post_media')]
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\InverseJoinColumn(name: 'media_id', referencedColumnName: 'id')]
     private Collection $media;
+    /** @var Collection<int, BlogComment> */
     #[ORM\OneToMany(targetEntity: BlogComment::class, mappedBy: 'post', cascade: ['remove'], fetch: 'EXTRA_LAZY')]
     private Collection $comments;
     #[ORM\Column(type: 'datetime_immutable')]

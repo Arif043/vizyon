@@ -21,6 +21,32 @@ PHP ist mit `^8.4` als Basisanforderung angegeben; die tatsächlich notwendigen
 Versionen und Erweiterungen ergeben sich zusätzlich aus den gesperrten Paketen.
 Die Erstinstallation wurde mit PHP 8.5 durchgeführt.
 
+## Statische Analyse
+
+```sh
+composer analyse
+```
+
+PHPStan 2 prüft mit Level 5 und PHP 8.4 als Zielversion. Die versionierte
+`phpstan.neon.dist` erfasst `src/`, `config/`, `migrations/`, `bin/`, `tools/`
+sowie Bootstrap und öffentliche PHP-Einstiegspunkte. Vendor-Dateien, Beispiel-
+und Starterprojekte, Tests und dynamisch versorgte PHP-Templates sind nicht Teil
+dieser Analyse. Die ausführbaren Tests bleiben zusätzlich erforderlich.
+
+Die Doctrine-Erweiterung prüft Entitäten, Relations-Typen und DQL/QueryBuilder.
+`tools/phpstan-doctrine.php` stellt ausschließlich Metadaten bereit; eine feste
+Plattformversion verhindert Datenbankerkennung. Es werden weder Zugangsdaten
+noch Anwendungs-Bootstrap, Sessions oder Migrationen geladen. Eine laufende
+Datenbank oder `.env` ist für die Analyse nicht erforderlich.
+
+Der Cache liegt im bereits ignorierten `var/phpstan/`. Es gibt keine Baseline
+und keine unterdrückten Bestandsfehler. Neue Meldungen beheben, nicht pauschal
+ausblenden. Composer installiert das Werkzeug nur als Entwicklungsabhängigkeit;
+Produktivinstallationen verwenden `composer install --no-dev`.
+
+Dokumentation: [PHPStan-Konfiguration](https://phpstan.org/config-reference)
+und [Doctrine-Erweiterung](https://github.com/phpstan/phpstan-doctrine).
+
 ## Pakete und Autoloading
 
 - `slim/slim`: HTTP-Framework.

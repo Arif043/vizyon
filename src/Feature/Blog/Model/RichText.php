@@ -37,6 +37,7 @@ final class RichText
                 'bold', 'italic', 'underline', 'strike', 'blockquote' => $value === true,
                 'header' => in_array($value, [2, 3], true), 'list' => in_array($value, ['ordered', 'bullet'], true),
                 'link' => is_string($value) && self::link($value),
+                default => false,
             };
             if (!$valid) self::fail();
         }

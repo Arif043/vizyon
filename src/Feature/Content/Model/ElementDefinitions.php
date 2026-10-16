@@ -70,6 +70,7 @@ final class ElementDefinitions
             'text' => ['minLength', 'maxLength', 'allowedValues', 'format'], 'number' => ['minimum', 'maximum', 'integer'],
             'date' => ['minimum', 'maximum'], 'image' => ['maxBytes', 'maxWidth', 'maxHeight'],
             'video' => ['maxBytes', 'maxDuration'], 'image_series' => ['minItems', 'maxItems'], 'link' => ['schemes', 'allowRelative'],
+            default => self::fail(),
         };
         if (array_diff(array_keys($rules), $allowed)) self::fail();
         if ($type === 'text') ContentText::definition($definition);

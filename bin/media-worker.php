@@ -11,7 +11,7 @@ $container = ApplicationFactory::container(getcwd());
 $lock = $container->get(MediaStorage::class)->workerLock();
 $worker = $container->get(MediaWorker::class);
 $worker->recover();
-$once = in_array('--once', $argv, true);
+$once = in_array('--once', $argv ?? [], true);
 $running = true;
 if (function_exists('pcntl_async_signals')) {
     pcntl_async_signals(true);

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Slim\App;
+use Slim\Handlers\ErrorHandler;
 
 return static function (App $app): void {
     $settings = $app->getContainer()->get('settings');
@@ -10,5 +11,6 @@ return static function (App $app): void {
     $app->add(\Vizyon\Feature\ApiAccess\Middleware\BearerAuthentication::class);
     $app->addRoutingMiddleware();
     $errors = $app->addErrorMiddleware($settings['debug'], true, true);
-    $errors->getDefaultErrorHandler()->forceContentType('application/json');
+    $handler = $errors->getDefaultErrorHandler();
+    if ($handler instanceof ErrorHandler) $handler->forceContentType('application/json');
 };

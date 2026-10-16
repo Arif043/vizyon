@@ -17,7 +17,7 @@ final class WebsiteBlogRouter
     public function resolve(WebsiteRouter $router, string $path): ?array
     {
         $trimmed = rtrim($path, '/'); $slash = strrpos($trimmed, '/');
-        if ($slash === false || $trimmed === '') return null;
+        if ($slash === false) return null;
         $parent = $router->resolve(substr($trimmed, 0, $slash) ?: '/');
         if ($parent === null) return null;
         $definition = $this->catalog->read()['pages'][$parent['pageKey']] ?? null;
