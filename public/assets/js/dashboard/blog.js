@@ -36,9 +36,10 @@ export class BlogEditor {
         this.page = page; this.post = data.post || null;
         this.browser.get('blog').hidden = false;
         this.get('heading').textContent = comments ? `Kommentare zu „${this.post.title}“` : id ? id === 'new' ? 'Neuer Beitrag' : 'Beitrag bearbeiten' : page.blog.label;
-        this.get('context').textContent = `${page.label} · Thema: ${page.blog.topic} · Inhaltssprache: ${page.locale}`;
+        this.get('context').textContent = `Inhaltssprache: ${page.locale}`;
         this.browser.get('page-back').textContent = page.label;
         this.browser.get('current').textContent = page.blog.label;
+        this.browser.get('page-back').hidden = this.browser.get('current').hidden = !id;
         this.get('readonly').hidden = comments || page.canEdit;
         this.get('draft-hint').hidden = comments;
         this.get('list').hidden = !!id; this.get('form').hidden = comments || !id;

@@ -10,6 +10,21 @@ const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Gar
 const post = () => ({ id, version: 1, title: 'Gartenpflege', elements: { title: 'Gartenpflege', excerpt: 'Einleitung' }, body: 'Text' });
 const listing = posts => ({ ...page(), posts, total: posts.length, offset: 0, limit: 50 });
 
+test('blog overview shows its name only in the heading and restores deeper navigation', async () => {
+    const data = { ...page(), label: 'Gartenjournal', blog: { ...page().blog, label: 'Gartenjournal' } };
+    const { browser, nodes } = fixture(async url => url.includes('/blog?') ? listing([]) : data);
+    await browser.load(hash);
+    assert.equal(nodes['content-blog-heading'].textContent, 'Gartenjournal');
+    assert.equal(nodes['content-blog-context'].textContent, 'Inhaltssprache: de-DE');
+    assert.equal(nodes['content-page-back'].hidden, true); assert.equal(nodes['content-current'].hidden, true);
+    assert.equal(nodes['content-breadcrumb'].hidden, false);
+    await browser.load(hash + '/posts/new');
+    assert.equal(nodes['content-page-back'].hidden, false); assert.equal(nodes['content-current'].hidden, false);
+    assert.equal(nodes['content-blog-back'].href, hash);
+    await browser.load(hash);
+    assert.equal(nodes['content-page-back'].hidden, true); assert.equal(nodes['content-current'].hidden, true);
+});
+
 test('blog has independent deep links and its own area below sections', async () => {
     assert.deepEqual(contentRoute(hash + '/posts/' + id), { key: 'journal', section: '', blog: true, post: id });
     assert.deepEqual(contentRoute(hash + '/posts/new'), { key: 'journal', section: '', blog: true, post: 'new' });

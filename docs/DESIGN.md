@@ -235,8 +235,11 @@ nach Zustimmung und bietet jederzeit Widerruf sowie sichtbaren Versandstatus.
 „Abschnitte“ und „Blog“ sind eigenständige Bereiche der Seitendetailansicht.
 Der konfigurierte Blog steht als eigene Section direkt unterhalb von „Abschnitte“,
 niemals als Eintrag in der Abschnittsliste. Der Einstieg öffnet eine kompakte
-Beitragsliste mit Anlegen-Aktion und Pagination. Leere
-Listen erklären den nächsten Schritt; schreibgeschützte Zugänge erhalten einen
+Beitragsliste mit Anlegen-Aktion und Pagination.
+Die Blog-Übersicht zeigt den Blognamen nur als Überschrift und darunter die
+Inhaltssprache. In ihrer Navigation bleibt nur „Zur Seitenübersicht“ sichtbar;
+zusätzliche Rückwege erscheinen erst im Beitragseditor oder der Kommentaransicht.
+Leere Listen erklären den nächsten Schritt; schreibgeschützte Zugänge erhalten einen
 passenden Hinweis. Ausschließlich Quill ist ein fest eingebauter Bestandteil des
 Beitragseditors. Zusätzliche Felder kommen aus `blog.elements` und verwenden die
 gleichen rekursiven Eingabemasken wie Abschnitte; ohne Definitionen bleibt der
