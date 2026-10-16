@@ -12,6 +12,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
     <title>Startseite · Vizyon CMS</title>
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/dashboard.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/api-tokens.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/snackbar.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/vendor/quill/quill.core.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/blog-editor.css">

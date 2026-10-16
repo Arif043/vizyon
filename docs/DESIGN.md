@@ -125,6 +125,7 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
 
     /* Typografie */
     --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --font-size-small: 0.875rem;
     --font-size-body: 1rem;
     --font-size-lead: 1.125rem;
@@ -450,6 +451,15 @@ zeigt Status, Ablauf, letzte Verwendung und einen bestätigungspflichtigen Wider
 Laden, Fehler mit Listenaktualisierung, Leerzustand und Erfolg sind eigene DOM-
 Bereiche. Nach Erstellung erscheint der Token einmalig in einem beschrifteten,
 schreibgeschützten Textfeld; Schließen, Abmeldung und Seitenwechsel entfernen ihn.
+Der Tokenbereich nutzt die volle Dialogbreite, dezente rote Hervorhebung und eine
+gut lesbare Monospace-Schrift. „Token kopieren“ bietet Lade- und Erfolgsfeedback;
+bei blockierter Zwischenablage wird der Text zur manuellen Übernahme markiert.
+Die AppBar mit Schließen bleibt beim Scrollen sichtbar. Name und Ablaufdatum
+stehen ab Tablet nebeneinander, mobil untereinander; Erstellen und vorhandene
+Zugänge sind durch dezente Linien getrennt. Nach Erstellung klappt das Formular
+ein, damit Token und Zugangsliste im Fokus bleiben; es lässt sich wieder öffnen.
+Status und lesbare UTC-Daten stehen
+direkt am Zugang, Widerrufen daneben beziehungsweise mobil darunter.
 Während Schreibvorgängen sind Schließen und doppelte Aktionen gesperrt. Unsichere
 Erstellungsfehler bieten Listenaktualisierung statt automatischer Wiederholung.
 

@@ -14,7 +14,7 @@ function fixture(request = async () => ({ user, tokens: [] })) {
         setAttribute(key, value) { this[key] = value; }, removeAttribute(key) { delete this[key]; },
         showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); },
         querySelectorAll() { return this.children.flatMap(item => item.children).filter(item => item.type === 'button'); },
-        focus() { this.focused = true; }, reset() {}, reportValidity() { return true; },
+        focus() { this.focused = true; }, select() { this.selected = true; }, reset() {}, reportValidity() { return true; },
     });
     const get = key => { if (!nodes.has(key)) nodes.set(key, element()); return nodes.get(key); };
     const root = { querySelector: selector => get(selector.slice(1)), addEventListener() {} };
@@ -60,10 +60,14 @@ test('creation submits the user-bound payload once, prevents close and shows a o
     assert.equal(app.get('secret').value, 'one-time-test-secret');
     assert.equal(app.get('issued').hidden, false);
     assert.equal(app.get('secret').focused, true);
+    assert.equal(app.get('create-section').open, false);
     app.view.close();
     assert.equal(app.get('secret').value, '');
     assert.equal(app.get('issued').hidden, true);
     assert.equal(app.trigger.focused, true);
+    app.api.request = async () => ({ user, tokens: [token] });
+    await app.view.open('7', app.trigger);
+    assert.equal(app.get('create-section').open, true);
 });
 
 test('failed creation keeps corrected inputs; retry reloads instead of duplicating credentials', async () => {
@@ -122,4 +126,43 @@ test('lost administrator access clears secrets and does not offer an ineffective
     assert.equal(app.get('error').hidden, false);
     assert.equal(app.get('retry').hidden, true);
     assert.equal(app.get('close').disabled, false);
+});
+
+test('copy requires an issued token, reports success and does not persist the secret', async () => {
+    const app = fixture(); await app.view.open('7', app.trigger);
+    const copied = [];
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async value => copied.push(value) } } });
+    await app.view.copySecret(); assert.equal(copied.length, 0);
+    app.get('secret').value = 'test-only-secret'; app.get('issued').hidden = false;
+    await app.get('copy').events.click();
+    assert.deepEqual(copied, ['test-only-secret']);
+    assert.match(app.get('copy-status').textContent, /Token kopiert/);
+    assert.equal(app.get('copy-status').hidden, false);
+    assert.equal(app.get('copy').disabled, false);
+    app.view.close();
+    assert.equal(app.get('copy').disabled, true);
+    assert.equal(app.get('copy-status').textContent, '');
+});
+
+test('denied clipboard access selects the token and offers manual copy or retry', async () => {
+    const app = fixture(); await app.view.open('7', app.trigger);
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
+    app.get('secret').value = 'test-only-secret'; app.get('issued').hidden = false;
+    await app.view.copySecret();
+    assert.equal(app.get('secret').selected, true);
+    assert.match(app.get('copy-status').textContent, /manuell kopieren/);
+    assert.equal(app.get('copy').disabled, false);
+});
+
+test('closing during a pending clipboard operation cannot restore the secret or stale feedback', async () => {
+    const app = fixture(); await app.view.open('7', app.trigger);
+    let complete;
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: () => new Promise(resolve => { complete = resolve; }) } } });
+    app.get('secret').value = 'test-only-secret'; app.get('issued').hidden = false;
+    const copying = app.view.copySecret();
+    assert.equal(app.get('copy').disabled, true);
+    app.view.close(); complete(); await copying;
+    assert.equal(app.get('secret').value, '');
+    assert.equal(app.get('copy-status').hidden, true);
+    assert.equal(app.get('copy').disabled, true);
 });

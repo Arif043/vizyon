@@ -1,4 +1,5 @@
 :root {
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --color-primary: #b91c1c;
     --color-primary-hover: #991b1b;
     --color-primary-active: #7f1d1d;

@@ -36,7 +36,7 @@ fetch --header 'Authorization: Bearer invalid' "$origin/api/v1/integration/blogs
 php -r '$data=json_decode(file_get_contents($argv[1]),true); if (($data["error"]["code"]??null)!=="invalid_api_token") exit(1);' "$test_directory/body"
 fetch --fail "$origin/assets/vizyon/images/vizyon-logo.svg"
 rg -q '<svg' "$test_directory/body"
-for asset in public/assets/vendor/quill/quill.js public/assets/vendor/quill/quill.core.css public/assets/vendor/jimp/editor-worker.js; do
+for asset in public/assets/vendor/quill/quill.js public/assets/vendor/quill/quill.core.css public/assets/vendor/jimp/editor-worker.js public/assets/css/api-tokens.css; do
     fetch --fail "$origin/assets/vizyon/${asset#public/assets/}"
     cmp "$asset" "$test_directory/body"
 done

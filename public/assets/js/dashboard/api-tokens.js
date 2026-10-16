@@ -15,11 +15,35 @@ export class ApiTokens {
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.create(); });
         this.get('form').addEventListener('input', () => this.clearErrors());
         this.get('retry').addEventListener('click', () => this.load());
+        this.get('copy').addEventListener('click', () => this.copySecret());
     }
     get(key) { return this.root.querySelector(`#api-tokens-${key}`); }
     path() { return `/api/v1/admin/users/${this.userId}/tokens`; }
     setAccess(admin) { this.admin = admin; if (!admin) this.reset(); }
-    clearSecret() { this.get('secret').value = ''; this.get('issued').hidden = true; }
+    clearSecret() {
+        this.get('secret').value = ''; this.get('issued').hidden = true; this.copying = false;
+        this.get('copy').disabled = true; this.get('copy').textContent = 'Token kopieren';
+        this.get('copy-status').textContent = ''; this.get('copy-status').hidden = true;
+    }
+    async copySecret() {
+        if (!this.admin || this.busy || this.copying || this.get('issued').hidden || !this.get('secret').value) return;
+        const generation = this.generation;
+        this.copying = true; this.get('copy').disabled = true; this.get('copy').textContent = 'Wird kopiert …';
+        this.get('copy-status').hidden = true;
+        try {
+            await navigator.clipboard.writeText(this.get('secret').value);
+            if (generation !== this.generation) return;
+            this.get('copy-status').textContent = 'Token kopiert. Jetzt im Fremdsystem hinterlegen.';
+        } catch {
+            if (generation !== this.generation) return;
+            this.get('secret').focus(); this.get('secret').select();
+            this.get('copy-status').textContent = 'Kopieren nicht möglich. Der Token ist markiert – bitte manuell kopieren oder erneut versuchen.';
+        } finally {
+            if (generation === this.generation) {
+                this.copying = false; this.get('copy').textContent = 'Token kopieren'; this.get('copy-status').hidden = false; this.controls(this.busy);
+            }
+        }
+    }
     clearErrors() {
         for (const key of ['name', 'expiresAt']) { this.get(key).removeAttribute('aria-invalid'); this.get(`${key}-error`).hidden = true; }
     }
@@ -35,6 +59,7 @@ export class ApiTokens {
     async open(userId, trigger) {
         if (!this.admin || this.busy) return;
         this.trigger = trigger; this.userId = userId; this.data = null; this.clearSecret(); this.clearErrors();
+        this.get('create-section').open = true;
         this.get('form').reset(); this.get('content').hidden = true; this.get('success').hidden = true;
         const now = Date.now(); const day = 86400000;
         this.get('expiresAt').value = new Date(now + 90 * day).toISOString().slice(0, 10);
@@ -45,6 +70,7 @@ export class ApiTokens {
     controls(busy) {
         this.get('fields').disabled = busy || !this.admin;
         this.get('close').disabled = this.writing; this.get('retry').disabled = busy;
+        this.get('copy').disabled = busy || this.copying || !this.get('secret').value;
         this.get('list').querySelectorAll('button').forEach(button => { button.disabled = busy; });
         this.get('loading').hidden = !busy; this.get('dialog').setAttribute('aria-busy', String(busy));
     }
@@ -81,8 +107,14 @@ export class ApiTokens {
         this.get('list').replaceChildren();
         for (const token of this.data.tokens) {
             const item = document.createElement('li'); const name = document.createElement('p'); const metadata = document.createElement('p');
-            name.textContent = token.name; metadata.className = 'general-hint';
-            metadata.textContent = `${{ active: 'Aktiv', revoked: 'Widerrufen', expired: 'Abgelaufen' }[token.status]} · Ablauf: ${token.expiresAt.slice(0, 10)} · Zuletzt genutzt: ${token.lastUsedAt || 'Noch nie'}`;
+            name.textContent = token.name; metadata.className = 'general-hint api-token-metadata';
+            const status = document.createElement('span'); status.className = 'api-token-status'; status.setAttribute('data-status', token.status);
+            status.textContent = { active: 'Aktiv', revoked: 'Widerrufen', expired: 'Abgelaufen' }[token.status];
+            const expiry = document.createElement('span'); const used = document.createElement('span');
+            const date = value => new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
+            expiry.textContent = `Gültig bis ${date(token.expiresAt)} (UTC)`;
+            used.textContent = `Zuletzt genutzt: ${token.lastUsedAt ? date(token.lastUsedAt) + ' (UTC)' : 'Noch nie'}`;
+            metadata.append(status, expiry, used);
             item.append(name, metadata);
             if (token.status !== 'revoked') {
                 const button = document.createElement('button'); button.type = 'button'; button.className = 'button button-secondary';
@@ -99,6 +131,7 @@ export class ApiTokens {
             const issued = await this.api.request(this.path(), payload);
             if (!current()) return;
             this.data.tokens.unshift(issued.token); this.render(); this.get('name').value = '';
+            this.get('create-section').open = false;
             this.get('secret').value = issued.plainToken; this.get('issued').hidden = false; this.get('secret').focus();
             snackbar.show('API-Zugang erstellt. Token jetzt sicher aufbewahren.');
         }, true);
