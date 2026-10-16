@@ -13,6 +13,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 
 return static function (Container $container): void {
+    $container->addShared(\Vizyon\Feature\General\Service\RobotsService::class)->addArguments([GeneralService::class, 'settings']);
+    $container->addShared(\Vizyon\Feature\General\Controller\RobotsController::class)->addArguments([
+        \Vizyon\Feature\General\Service\RobotsService::class, AuthService::class, JsonResponder::class]);
     $container->addShared(\Vizyon\Feature\General\Service\GeneralContentService::class)->addArguments([EntityManagerInterface::class,
         \Vizyon\Feature\Content\Service\ContentCatalog::class, GeneralService::class, \Vizyon\Feature\Content\Service\SectionMedia::class, MediaCleanup::class]);
     $container->addShared(\Vizyon\Feature\General\Controller\GeneralContentController::class)->addArguments([\Vizyon\Feature\General\Service\GeneralContentService::class, AuthService::class, JsonResponder::class]);

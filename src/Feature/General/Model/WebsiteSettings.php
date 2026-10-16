@@ -25,6 +25,8 @@ final class WebsiteSettings
     private ?array $socialProfiles = null;
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $presentation = null;
+    #[ORM\Column(name: 'robots_txt', type: 'text', nullable: true)]
+    private ?string $robotsTxt = null;
     #[ORM\ManyToOne(targetEntity: Media::class)]
     #[ORM\JoinColumn(name: 'seo_preview_id', nullable: true)]
     private ?Media $seoPreview = null;
@@ -49,6 +51,11 @@ final class WebsiteSettings
     public function setPresentation(PresentationSettings $settings): void { $this->presentation = $settings->values; }
     /** Preserves unset values on older installations. */
     public function presentation(): array { return WebsiteLanguages::normalize($this->presentation ?? PresentationSettings::emptyValues()); }
+
+    /** Null uses the deployment-aware default; an empty string explicitly allows crawling. */
+    public function robotsTxt(): ?string { return $this->robotsTxt; }
+    /** Stores validated crawler instructions independently of website metadata. */
+    public function setRobotsTxt(?string $content): void { $this->robotsTxt = $content; }
 
     /** Replaces website-wide head metadata without changing title or favicon. */
     public function setSeo(SeoSettings $seo): void { $this->seo = $seo->values; }

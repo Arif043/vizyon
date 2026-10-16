@@ -8,6 +8,10 @@ use Vizyon\Shared\Http\ApiExceptionMiddleware;
 use Slim\App;
 
 return static function (App $app): void {
+    $app->get('/api/v1/admin/settings/robots', [\Vizyon\Feature\General\Controller\RobotsController::class, 'read'])
+        ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+    $app->post('/api/v1/admin/settings/robots', [\Vizyon\Feature\General\Controller\RobotsController::class, 'save'])
+        ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->get('/api/v1/admin/general/content', [\Vizyon\Feature\General\Controller\GeneralContentController::class, 'read'])
         ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->post('/api/v1/admin/general/content', [\Vizyon\Feature\General\Controller\GeneralContentController::class, 'save'])

@@ -129,7 +129,7 @@ export class SettingsSection {
         await this.run(async () => {
             this.render(await this.api.request(this.route, payload));
             this.get('success').hidden = false;
-            snackbar.show(this.key === 'social' ? 'Social-Media-Profile gespeichert.' : 'Sprache und Darstellung gespeichert.', this.get('success'));
+            snackbar.show(this.successMessage ?? (this.key === 'social' ? 'Social-Media-Profile gespeichert.' : 'Sprache und Darstellung gespeichert.'), this.get('success'));
         }, () => this.save(), true);
     }
 }

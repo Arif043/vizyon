@@ -15,6 +15,7 @@ import { GeneralContent } from './general-content.js';
 import { Campaigns } from './campaigns.js';
 import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
+import { RobotsSettings } from './robots.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -27,6 +28,7 @@ export function startDashboard(root) {
     const users = new UserManagement(get('user-management'), api, load);
     const userCreation = new UserCreation(root, api, load);
     const apiTokens = new ApiTokens(root, api);
+    const robots = new RobotsSettings(get('robots-settings'), api);
     const general = new GeneralSettings(get('general-settings'), api);
     const seo = new SeoSettings(get('general-settings'), api);
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
@@ -46,6 +48,8 @@ export function startDashboard(root) {
         applyAccess(root, null);
         userCreation.setAccess(false);
         apiTokens.setAccess(false);
+        robots.setAccess(false);
+        robots.close();
         state('dashboard-guest');
         contentLanguage.reset();
         content.reset();
@@ -96,6 +100,7 @@ export function startDashboard(root) {
         get('add-user').hidden = !data.user.admin;
         userCreation.setAccess(data.user.admin);
         apiTokens.setAccess(data.user.admin);
+        robots.setAccess(data.user.admin);
         get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;
         state('dashboard-content');

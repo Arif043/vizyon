@@ -1,0 +1,40 @@
+<?php declare(strict_types=1); ?>
+<section id="robots-settings" class="general-preferences" aria-labelledby="robots-title">
+    <div class="general-field">
+        <h2 id="robots-title">robots.txt</h2>
+        <p class="general-hint">Crawling-Regeln für die gesamte Website und alle Sprachen.</p>
+    </div>
+    <button id="robots-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="robots-dialog">Regeln bearbeiten</button>
+    <dialog id="robots-dialog" class="seo-dialog preferences-dialog" aria-labelledby="robots-dialog-title" aria-describedby="robots-description">
+        <header class="seo-header">
+            <h2 id="robots-dialog-title">robots.txt bearbeiten</h2>
+            <button id="robots-close" type="button" class="button button-secondary">Schließen</button>
+        </header>
+        <p id="robots-description" class="general-hint">Speichern aktualisiert sofort die öffentliche robots.txt. Diese Regeln steuern Crawling, nicht die Indexierung. Sie sind kein Zugriffsschutz und ersetzen kein noindex.</p>
+        <a id="robots-public" class="button button-secondary" href="<?= $escape($basePath) ?>/robots.txt" target="_blank" rel="noopener">Öffentliche robots.txt öffnen (neuer Tab)</a>
+        <p id="robots-loading" class="cms-notice" role="status" hidden>Regeln werden geladen …</p>
+        <div id="robots-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
+            <p id="robots-error-message"></p>
+            <ul id="robots-error-links"></ul>
+            <button id="robots-retry" type="button" class="button button-secondary">Erneut versuchen</button>
+        </div>
+        <p id="robots-success" class="general-success" role="status" hidden>robots.txt gespeichert.</p>
+        <p id="robots-readonly" class="muted" hidden>Nur Administratoren können diese Einstellungen ändern.</p>
+        <form id="robots-form" hidden>
+            <fieldset id="robots-fields">
+                <legend class="sr-only">Crawler-Regeln</legend>
+                <p id="robots-empty" class="general-hint" role="status"></p>
+                <div class="general-field">
+                    <label for="robots-content">Inhalt der robots.txt</label>
+                    <textarea id="robots-content" name="content" rows="12" maxlength="65535" spellcheck="false" autocomplete="off" autocapitalize="off" data-field="content" aria-describedby="robots-content-hint robots-content-error"></textarea>
+                    <p id="robots-content-hint" class="general-hint">UTF-8-Text, maximal 65.535 Bytes. Leerer Inhalt erlaubt Crawling. Beispiel: User-agent: * und in der nächsten Zeile Disallow: /intern/. Sitemap-URLs müssen vollständig sein.</p>
+                    <p id="robots-content-error" class="field-error" hidden></p>
+                </div>
+                <div class="preferences-actions">
+                    <button id="robots-default" type="button" class="button button-secondary">Standardvorlage einsetzen</button>
+                    <button id="robots-save" type="submit" class="button button-primary">robots.txt speichern</button>
+                </div>
+            </fieldset>
+        </form>
+    </dialog>
+</section>

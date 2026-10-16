@@ -62,6 +62,7 @@
         "test:general-content": "php tests/general-content.php",
         "test:general-content-migration": "php tests/general-content-migration.php",
         "test:seo": "php tests/seo.php",
+        "test:robots": "php tests/robots.php",
         "test:seo-extensions": "php tests/seo-extensions.php",
         "test:seo-validation": "php tests/seo-validation.php",
         "test:general-preferences": "php tests/general-preferences.php",

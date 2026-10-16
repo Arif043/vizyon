@@ -50,6 +50,12 @@ final class GeneralService
         return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setSeo($seo));
     }
 
+    /** Commits validated crawler instructions under the installation settings lock. */
+    public function saveRobots(User $actor, ?string $content): WebsiteSettings
+    {
+        return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setRobotsTxt($content));
+    }
+
     /** Coordinates validated SEO/media updates under the same installation lock as other settings. */
     public function updateSeo(User $actor, callable $update): WebsiteSettings
     {

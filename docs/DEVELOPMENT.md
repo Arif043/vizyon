@@ -109,6 +109,10 @@ werden derzeit nicht automatisch geladen.
 
 ## Einstiegspunkte und Apache
 
+Die öffentliche `/robots.txt` und deren Administrationsdialog unter „Einstellungen“
+sind in [ROBOTS.md](ROBOTS.md) beschrieben. `composer test:robots` prüft Routen,
+Validierung, Rechte, CSRF und die additive Datenbankmigration.
+
 - `public/index.php`: Frontcontroller; lädt Bootstrap und startet Slim.
 - `bootstrap.php`: Composer-Autoloading, DI, App, Routen und Middleware.
 - `config/container.php`: gemeinsame Dienste und Einbindung der Feature-DI.
