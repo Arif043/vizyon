@@ -47,11 +47,15 @@ try {
     $request = (new ServerRequestFactory())->createServerRequest('GET', '/', ['REMOTE_ADDR' => '127.0.0.1']);
     $response = $app->handle($request);
     authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), 'Example2 test title'), 'The website must render CMS settings through the public integration.');
+    authCheck($response->getHeaderLine('X-Robots-Tag') === '', 'The CMS must not add noindex to the operator website.');
+    authCheck($response->getHeaderLine('Cache-Control') === 'public, max-age=300', 'The public website uses regular caching, not CMS no-store.');
     $response = $app->handle($request->withUri($request->getUri()->withPath('/api/v1/auth/session')));
     $registration = json_decode((string) $response->getBody(), true)['data']['registration'];
     authCheck($registration['setupAvailable'] && $registration['tablePrefix'] === 'example2_' && !$registration['tablePrefixLocked'], 'First-admin setup suggests an editable installation prefix.');
     $response = $app->handle($request->withUri($request->getUri()->withPath('/admin/register')));
     authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), 'table-prefix-field'), 'Registration must render normally.');
+    authCheck(str_contains((string) $response->getBody(), '<meta name="robots" content="noindex, nofollow">')
+        && !$response->hasHeader('X-Robots-Tag'), 'CMS indexing restrictions belong to the HTML template, not a middleware header.');
     $response = $app->handle((new ServerRequestFactory())->createServerRequest('GET', '/', ['REMOTE_ADDR' => '203.0.113.10']));
     authCheck($response->getStatusCode() === 403, 'The local demo must not accidentally become a public deployment.');
     try { new NativeSession(['session_name' => 'invalid-cookie-name']); throw new LogicException('Invalid cookie name accepted.'); }

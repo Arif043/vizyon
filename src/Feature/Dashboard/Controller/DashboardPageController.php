@@ -19,7 +19,7 @@ final class DashboardPageController
     /** Does not embed protected data; the client requests it after authentication. */
     public function index(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        return $this->view->render($response, 'dashboard/index', [
+        return $this->view->render($response->withHeader('Cache-Control', 'no-store'), 'dashboard/index', [
             'basePath' => $this->settings['base_path'],
             'websiteOrigin' => $this->settings['website_origin'],
             'adminPath' => $this->settings['base_path'] . '/admin',

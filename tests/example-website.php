@@ -67,8 +67,8 @@ try {
         'Connected websites must render the generated icon set once through the shared head partial.');
     authCheck(!str_contains($html, '<script>alert(1)</script>') && !str_contains($html, 'javascript:')
         && !str_contains($html, 'DO NOT SHOW'), 'Escape values, reject unsafe links and hide removed sections.');
-    authCheck($response->getHeaderLine('X-Robots-Tag') === 'noindex, nofollow'
-        && $response->getHeaderLine('Cache-Control') === 'no-store', 'Draft preview must not be indexed or cached.');
+    authCheck($response->getHeaderLine('X-Robots-Tag') === ''
+        && $response->getHeaderLine('Cache-Control') === 'public, max-age=300', 'The website uses regular caching without CMS indexing restrictions.');
     authCheck($app->handle($request('/unknown'))->getStatusCode() === 404, 'Unknown pages remain 404.');
     foreach (['/leistungen', '/journal', '/kontakt', '/impressum', '/admin/login', '/health'] as $path) {
         authCheck($app->handle($request($path))->getStatusCode() === 200, 'Copied starter routes work: ' . $path);

@@ -12,6 +12,6 @@ $app = ApplicationFactory::create(__DIR__);
 $app->add(function ($request, $handler) {
     $address = $request->getServerParams()['REMOTE_ADDR'] ?? '';
     $response = in_array($address, ['127.0.0.1', '::1'], true) ? $handler->handle($request) : new Response(403);
-    return $response->withHeader('X-Robots-Tag', 'noindex, nofollow')->withHeader('Cache-Control', 'no-store');
+    return $response;
 });
 return $app;

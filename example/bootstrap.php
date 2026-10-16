@@ -21,6 +21,6 @@ $app->add(function ($request, $handler) {
     } else {
         $response = $handler->handle($request);
     }
-    return $response->withHeader('X-Robots-Tag', 'noindex, nofollow')->withHeader('Cache-Control', 'no-store');
+    return $response;
 });
 return $app;

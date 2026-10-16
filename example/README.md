@@ -76,9 +76,12 @@ zum neuen Namen. Entwürfe besitzen keine erreichbare Beitragsseite.
 
 Seitenabschnitte haben noch keinen Veröffentlichungsworkflow. `PreviewService` liest
 dort ausdrücklich **Entwürfe** über Doctrine, für Blogs dagegen nur Snapshots
-über den Core-Service `PublishedBlog`. Ein sichtbarer Hinweis, `no-store`,
-`X-Robots-Tag: noindex, nofollow` und eine Loopback-Zugriffssperre schützen diese
-lokale Demo. Nicht produktiv hinter einem Reverse-Proxy betreiben: Dieser kann
+über den Core-Service `PublishedBlog`. Ein sichtbarer Hinweis
+und eine Loopback-Zugriffssperre schützen diese lokale Demo. Die Website erhält
+standardmäßig `Cache-Control: public, max-age=300` (fünf Minuten), sofern sie keine
+eigene Cache-Vorgabe setzt. CMS-Seiten und geschützte APIs nutzen `no-store`. Der Meta-Tag
+`robots: noindex, nofollow` steht nur in den CMS-Templates; die Website behält ihre
+eigenen SEO-Regeln. Nicht produktiv hinter einem Reverse-Proxy betreiben: Dieser kann
 externe Aufrufe als lokale Verbindungen weiterreichen.
 
 Die Core-Standardkonfiguration veröffentlicht weiterhin keine Entwürfe.

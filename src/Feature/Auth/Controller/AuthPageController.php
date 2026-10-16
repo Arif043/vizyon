@@ -30,7 +30,7 @@ final class AuthPageController
 
     private function page(ResponseInterface $response, string $mode): ResponseInterface
     {
-        return $this->view->render($response, 'auth/access', [
+        return $this->view->render($response->withHeader('Cache-Control', 'no-store'), 'auth/access', [
             'mode' => $mode, 'basePath' => $this->settings['base_path'],
             'adminPath' => $this->settings['base_path'] . '/admin',
             'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],

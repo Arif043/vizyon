@@ -40,7 +40,10 @@ try {
         foreach (['/admin', '/admin/login', '/admin/register'] as $path) {
             $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
             authCheck($response->getStatusCode() === 200, 'Installed core shells must render without a database.');
+            authCheck($response->getHeaderLine('Cache-Control') === 'no-store', 'CMS pages must not be cached.');
             $html = (string) $response->getBody();
+            authCheck(str_contains($html, '<meta name="robots" content="noindex, nofollow">')
+                && !$response->hasHeader('X-Robots-Tag'), 'Only CMS templates declare noindex; no middleware header is added.');
             authCheck(str_contains($html, $prefix . '/assets/vizyon/'), 'Installed package assets must use their dedicated namespace.');
             authCheck(str_contains($html, 'type="image/svg+xml" sizes="any" href="' . $prefix . '/assets/vizyon/images/vizyon-mark.svg"'), 'CMS favicon must resolve through the installed asset path.');
             authCheck(str_contains($html, '<img src="' . $prefix . '/assets/vizyon/images/vizyon-logo.svg"'), 'Dashboard and auth pages must use the full SVG logo.');
@@ -51,6 +54,17 @@ try {
             fn () => ['defaultTitle' => $name, 'headTags' => []], $prefix));
         $response = $app->handle($factory->createServerRequest('GET', $prefix . '/'));
         authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), '<title>' . $name . '</title>'), 'Render website-owned templates through installed core.');
+        authCheck($response->getHeaderLine('Cache-Control') === 'public, max-age=300', 'Public website HTML uses a five-minute cache instead of the CMS no-store policy.');
+        $cached = $container->get(\Vizyon\Shared\View\PhpRenderer::class)->render(
+            (new \Slim\Psr7\Response())->withHeader('Cache-Control', 'public, max-age=300'), 'website/page',
+            ['locale' => 'de-DE', 'general' => ['defaultTitle' => $name], 'pageKey' => 'home', 'basePath' => $prefix,
+                'websiteRouter' => new WebsiteRouter(['language' => 'de-DE', 'languages' => ['de-DE']], $pages)]);
+        authCheck($cached->getHeaderLine('Cache-Control') === 'public, max-age=300', 'The renderer must preserve the website owner cache policy.');
+        $template = $project . '/templates/website/page.php';
+        file_put_contents($template, str_replace('declare(strict_types=1);',
+            'declare(strict_types=1); $response = $response->withHeader("Cache-Control", "private, no-store");', file_get_contents($template)));
+        $response = $app->handle($factory->createServerRequest('GET', $prefix . '/'));
+        authCheck($response->getHeaderLine('Cache-Control') === 'private, no-store', 'The public controller must respect a website-specific cache policy.');
         mkdir($project . '/public/assets', 0755, true);
         file_put_contents($project . '/public/assets/website.css', 'website-owned');
         $publisher = new AssetPublisher();

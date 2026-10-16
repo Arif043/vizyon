@@ -31,6 +31,6 @@ final class PhpRenderer
         }
         $response->getBody()->write($html);
 
-        return $response->withHeader('Content-Type', 'text/html; charset=utf-8')->withHeader('Cache-Control', 'no-store');
+        return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
     }
 }

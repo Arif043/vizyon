@@ -9,6 +9,8 @@ Vizyon-Core als Composer-Path-Paket, nicht eine Kopie des CMS-Quellcodes.
 - Sitzung: eigener Cookie-Name `vizyon_example2_session`, da Cookies nicht nach Port getrennt sind.
 - Medien, Routing und Pepper: ausschließlich unter `example2/var/`.
 - Zugriff: lokal auf `127.0.0.1`/`::1`, nicht für öffentliche Deployments gedacht.
+- Indexierung: `noindex, nofollow` steht in den CMS-HTML-Templates, nicht auf der Website.
+- Caching: öffentliche HTML-Seiten verwenden standardmäßig `public, max-age=300` (fünf Minuten); eigene Cache-Vorgaben haben Vorrang. CMS-Seiten und geschützte APIs verwenden `no-store`.
 
 ## Vorbereitung
 
