@@ -10,6 +10,7 @@
 .statistics-metrics > div { min-width: 0; padding: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
 .statistics-metrics dt { color: var(--color-text-muted); }
 .statistics-metrics dd { margin: var(--space-1) var(--space-0); font-size: var(--font-size-h2); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
+#statistics-pages-heading { margin-top: var(--space-8); }
 .statistics-table-scroll { max-width: 100%; overflow-x: auto; }
 .statistics-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .statistics-table th, .statistics-table td { text-align: start; vertical-align: top; padding: var(--space-3); border-bottom: var(--border-width) solid var(--color-border); }
