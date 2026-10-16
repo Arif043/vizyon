@@ -10,7 +10,7 @@ return static function (string $projectDirectory, int $port): void {
     if (is_file($file)) {
         $values = @parse_ini_file($file, false, INI_SCANNER_RAW);
         if ($values === false) throw new RuntimeException('Die lokale .env konnte nicht gelesen werden.');
-        foreach (['DATABASE_URL', 'MEDIA_DIRECTORY', 'WEBSITE_ORIGIN', 'AUTH_COOKIE_SECURE',
+        foreach (['DATABASE_URL', 'DATABASE_READ_URL', 'MEDIA_DIRECTORY', 'WEBSITE_ORIGIN', 'AUTH_COOKIE_SECURE',
             'APP_DEBUG', 'APP_BASE_PATH', 'FFMPEG_BINARY', 'FFPROBE_BINARY'] as $key) {
             if (getenv($key) !== false || !isset($values[$key])) continue;
             $value = $values[$key];

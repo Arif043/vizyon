@@ -17,6 +17,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [ELEMENT-FORMS.md](ELEMENT-FORMS.md) | Rekursive Eingabemasken, Abschnittsentwürfe und atomare Medienübernahme |
 | [STATISTICS.md](STATISTICS.md) | Website-Erfassung, sechs Kennzahlen, Einwilligung und Statistikansicht |
 | [API.md](API.md) | Vorgeschlagener Vertrag zwischen Frontend und CMS |
+| [CMS-READ-API.md](CMS-READ-API.md) | Implementierte PHP-Lese-API, Website-Grenze und Read-only-Datenbankzugriff |
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |

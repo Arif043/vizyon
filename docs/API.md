@@ -2,6 +2,10 @@
 
 ## Status und Verantwortung
 
+Die implementierte serverseitige Anbindung läuft über `Vizyon\Api\CmsReader`.
+Website-Code greift niemals direkt auf Doctrine oder die Datenbank zu. Vertrag,
+Preview-Abgrenzung und Read-only-Verbindungen: [CMS-READ-API.md](CMS-READ-API.md).
+
 Das Website-Frontend liest freigegebene Werte und rendert eigene Komponenten.
 Es adressiert Inhalte über dieselben technischen Schlüssel und dasselbe Nesting
 wie die Config; Labels sind nur CMS-Anzeigenamen. Website-Pfade benötigen einen

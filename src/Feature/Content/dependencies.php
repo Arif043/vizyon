@@ -12,6 +12,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 
 return static function (Container $container): void {
+    $container->addShared(\Vizyon\Feature\Content\Service\CmsReadService::class, fn () => new \Vizyon\Feature\Content\Service\CmsReadService(
+        fn () => $container->get(EntityManagerInterface::class), $container->get(ContentCatalog::class), fn () => $container->get(GeneralService::class),
+        fn () => $container->get(\Vizyon\Feature\General\Service\GeneralContentService::class), fn () => $container->get(\Vizyon\Feature\Blog\Service\PublishedBlog::class),
+        $container->get('settings')['base_path']));
+    $container->addShared(\Vizyon\Api\CmsReader::class, fn () => $container->get(\Vizyon\Feature\Content\Service\CmsReadService::class));
+    $container->addShared(\Vizyon\Api\PreviewReader::class, fn () => $container->get(\Vizyon\Feature\Content\Service\CmsReadService::class));
     $container->addShared(ContentCatalog::class, fn () => new ContentCatalog($container->get('settings')['content_config']));
     $container->addShared(ContentService::class)->addArguments([ContentCatalog::class, EntityManagerInterface::class, GeneralService::class]);
     $container->addShared(MediaRules::class, fn () => new MediaRules($container->get(MediaStorage::class), $container->get('settings')['ffprobe_binary']));

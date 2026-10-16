@@ -131,6 +131,9 @@ und `error.message`; allgemeine Routingfehler verwenden weiterhin Slims Format.
 MySQL wird über `DATABASE_URL` konfiguriert und bei Bedarf durch Doctrine ORM
 verbunden. Schemaänderungen laufen mit `composer migrate`. Einrichtung und
 Auth-Endpunkte sind in [AUTH.md](AUTH.md) dokumentiert.
+Reine Lesezugriffe laufen über geschützte Read-only-Sitzungen;
+`DATABASE_READ_URL` erlaubt zusätzlich einen SELECT-only-Benutzer. Website-Code
+verwendet ausschließlich die [CMS-Lese-API](CMS-READ-API.md).
 
 ## Noch nicht eingerichtet
 

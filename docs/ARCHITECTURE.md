@@ -12,6 +12,11 @@ HTML, CSS und modulares Vanilla JavaScript bilden die CMS-Oberfläche.
 
 ## Verantwortlichkeiten
 
+Website-Integrationen beziehen Inhalte ausschließlich über die CMS-Verträge in
+`src/Api/`, nicht über Doctrine. Die gemeinsame CMS-Persistenz trennt geschützte
+Leseverbindungen von Schreibtransaktionen. Details und bewusste Konsistenz-
+Ausnahmen: [CMS-READ-API.md](CMS-READ-API.md).
+
 | Bereich | Aufgabe | Vorgesehener Ort |
 | --- | --- | --- |
 | Model | Entities, Repositories und Value Objects | `src/Feature/<Feature>/Model/` |
