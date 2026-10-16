@@ -220,7 +220,10 @@ Bedienziele verwenden die bestehenden Theme-Tokens.
 dekorativer Karten, einen beschrifteten Von-/Bis-Datumsfilter und eine
 Seitenübersicht. Tagesverlauf und Messdefinitionen sind aufklappbar. Tabellen
 haben beschriftete, tastaturbedienbare Scrollbereiche; kleine Ansichten bleiben
-ohne Seitenüberlauf. Zeitraum, UTC-Zuordnung, aktive Zeit und Messlücken werden
+ohne Seitenüberlauf. Die erste Tabellenspalte behält mindestens 16 Zeichenbreiten;
+Überschriften bleiben ungebrochen. Lange Pfade dürfen innerhalb der lesbaren
+Spalte umbrechen; bei Platzmangel scrollt nur der Tabellenbereich seitlich.
+Zeitraum, UTC-Zuordnung, aktive Zeit und Messlücken werden
 verständlich erklärt. Laden, Fehler mit Wiederholung, Leerzustand mit
 „Website öffnen“ und erfolgreiche Auswertung sind eigene DOM-Zustände.
 Filterwechsel benötigen keinen Seitenreload. Abmeldung entfernt Ergebnisse

@@ -13,6 +13,8 @@
 .statistics-table-scroll { max-width: 100%; overflow-x: auto; }
 .statistics-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .statistics-table th, .statistics-table td { text-align: start; vertical-align: top; padding: var(--space-3); border-bottom: var(--border-width) solid var(--color-border); }
+.statistics-table th { white-space: nowrap; }
+.statistics-table th:first-child, .statistics-table td:first-child { min-width: 16ch; max-width: 40ch; }
 .statistics-table th:not(:first-child), .statistics-table td:not(:first-child) { white-space: nowrap; }
 .statistics-table td:first-child { overflow-wrap: anywhere; }
 .statistics-consent { margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-small); }
