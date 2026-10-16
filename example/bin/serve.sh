@@ -12,6 +12,7 @@ elif [[ -f ../.env && -z "${DATABASE_URL:-}" ]]; then
     source ../.env
     set +a
     export MEDIA_DIRECTORY="${MEDIA_DIRECTORY:-$(cd .. && pwd)/var/media}"
+    export AUTH_PEPPER_DIRECTORY="${AUTH_PEPPER_DIRECTORY:-$(cd .. && pwd)/var/secrets}"
 fi
 : "${DATABASE_URL:?Set DATABASE_URL or create example/.env before starting.}"
 export AUTH_COOKIE_SECURE=false

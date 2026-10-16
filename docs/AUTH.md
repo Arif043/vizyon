@@ -140,7 +140,10 @@ Benutzerantworten enthalten `username`, `fullName`, `group`, `groupLabel` und ei
 - Auf einer leeren Installation kann jeder mit Zugriff auf das CMS den ersten
   Administrator anlegen. Die Ersteinrichtung vor öffentlicher Freigabe durchführen
   oder den Zugriff bis dahin auf ein vertrauenswürdiges Netz beschränken.
-- Passwörter werden mit PHP `password_hash` gespeichert und bei Bedarf neu gehasht.
+- Passwörter verwenden `password_hash` mit individuellem Salt und einem
+  [installationsbezogenen Pepper](PASSWORD-PEPPER.md). Bestehende Hashes werden
+  nach erfolgreichem Login automatisch umgestellt; die private Schlüsseldatei
+  muss separat gesichert werden.
 - Login und Logout wechseln die Session-ID und den CSRF-Token; Cookies sind
   HttpOnly und SameSite=Lax. Nach 30 Minuten Inaktivität verfällt die Anmeldung.
 - Rechte werden aus dem Benutzer in der Datenbank geprüft, nicht aus Clientfeldern.

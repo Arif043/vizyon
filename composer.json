@@ -24,7 +24,7 @@
     },
     "bin": ["bin/vizyon"],
     "archive": {
-        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/example", "/.git", "/.github"]
+        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/example", "/example2", "/.git", "/.github"]
     },
     "scripts": {
         "analyse": "phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M",
@@ -50,6 +50,8 @@
         "test:section-migration": "php tests/section-migration.php",
         "test:section-values": "php tests/section-values.php",
         "test:auth": "php tests/auth.php",
+        "test:password-pepper": "php tests/password-pepper.php",
+        "test:password-pepper-http": "php tests/password-pepper-http.php",
         "test:table-prefix": "php tests/table-prefix.php",
         "test:groups": "php tests/groups.php",
         "test:users": "php tests/users.php",
@@ -70,6 +72,7 @@
         "test:website-routing": "php tests/website-routing.php",
         "test:website-http": "php tests/website-http.php",
         "test:example-website": "php tests/example-website.php",
+        "test:example2": "php tests/example2.php",
         "test:example-environment": "php tests/example-environment.php",
         "test:website-languages": "php tests/website-languages.php",
         "test:package": "php tests/package.php",

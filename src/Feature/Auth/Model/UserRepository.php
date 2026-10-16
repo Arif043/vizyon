@@ -26,4 +26,11 @@ final class UserRepository extends EntityRepository
     {
         return $this->count([]) > 0;
     }
+
+    /** Prevents replacing a lost secret even while other accounts still have legacy hashes. */
+    public function hasPepperedPasswords(): bool
+    {
+        return $this->createQueryBuilder('u')->select('u.id')->where('u.passwordHash LIKE :format')
+            ->setParameter('format', 'vzp%')->setMaxResults(1)->getQuery()->getOneOrNullResult() !== null;
+    }
 }

@@ -10,7 +10,12 @@ use RuntimeException;
 final class NativeSession implements SessionStore
 {
     /** Receives cookie security and application base-path settings. */
-    public function __construct(private array $settings) {}
+    public function __construct(private array $settings)
+    {
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/D', $settings['session_name'] ?? 'vizyon_session')) {
+            throw new RuntimeException('Invalid session cookie name.');
+        }
+    }
 
     /** Opens a session with strict IDs and HTTP-only same-site cookies. */
     public function start(): void
@@ -18,7 +23,7 @@ final class NativeSession implements SessionStore
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        session_name('vizyon_session');
+        session_name($this->settings['session_name'] ?? 'vizyon_session');
         if (!session_start([
             'use_strict_mode' => 1,
             'use_only_cookies' => 1,

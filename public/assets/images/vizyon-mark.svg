@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" role="img" aria-labelledby="title">
+  <title id="title">Vizyon Zeichen</title>
+  <path fill="#b91c1c" d="M72 8c-7 0-13 4-16 11L9 111c-7 13 3 29 18 29h90c15 0 25-16 18-29L88 19C85 12 79 8 72 8Zm0 38 32 64H40l32-64Z"/>
+  <circle cx="72" cy="81" r="10" fill="#fff"/>
+</svg>

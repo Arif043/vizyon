@@ -27,7 +27,15 @@ use League\Container\Container;
 return static function (Container $container): void {
     $container->addShared(AuthPageController::class)->addArguments([PhpRenderer::class, 'settings']);
     $container->addShared(UserRepository::class, fn () => $container->get(EntityManagerInterface::class)->getRepository(User::class));
-    $container->addShared(PasswordHasher::class);
+    $container->addShared(\Vizyon\Feature\Auth\Service\PasswordPepper::class, function () use ($container) {
+        $settings = $container->get('settings');
+        return new \Vizyon\Feature\Auth\Service\PasswordPepper($settings['auth_pepper_directory'], function () use ($container): bool {
+            $connection = $container->get(EntityManagerInterface::class)->getConnection();
+            if ($connection instanceof \Doctrine\DBAL\Connections\PrimaryReadReplicaConnection) $connection->ensureConnectedToPrimary();
+            return !$container->get(UserRepository::class)->hasPepperedPasswords();
+        }, $settings['project_directory'] . '/public');
+    });
+    $container->addShared(PasswordHasher::class)->addArgument(\Vizyon\Feature\Auth\Service\PasswordPepper::class);
     $container->addShared(RequestIdentity::class);
     $container->addShared(SessionStore::class, NativeSession::class)->addArgument('settings');
     $container->addShared(LoginRateLimiter::class, fn () => new LoginRateLimiter($container->get('settings')['auth_limits_directory']));

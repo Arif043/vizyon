@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
+require_once __DIR__ . '/isolate-pepper.php';
+
 /** Makes assertions independent of the zend.assertions setting. */
 function authCheck(bool $condition, string $message): void
 {

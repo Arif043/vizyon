@@ -81,7 +81,7 @@ userScenario(function ($app, $manager): void {
     $otherSession->set('user_id', $id);
     $otherSession->set('last_activity', time());
     $otherAuth = new Vizyon\Feature\Auth\Service\AuthService($manager->getRepository(User::class),
-        new Vizyon\Feature\Auth\Service\PasswordHasher(), $otherSession, $manager);
+        $app->getContainer()->get(Vizyon\Feature\Auth\Service\PasswordHasher::class), $otherSession, $manager);
     [$status] = authRequest($app, 'POST', '/api/v1/admin/users/' . $id . '/delete', [], $csrf);
     authCheck($status === 200 && $manager->find(User::class, $id) === null, 'Deletion must remove the ORM entity.');
     authCheck($otherAuth->currentUser() === null, 'Deleted accounts must lose existing session access.');

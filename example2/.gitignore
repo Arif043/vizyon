@@ -1,0 +1,7 @@
+/vendor/
+/var/
+/auth.json
+/.env
+/.env.*
+!/.env.example
+/public/assets/vizyon/

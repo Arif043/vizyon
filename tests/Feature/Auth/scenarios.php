@@ -44,7 +44,8 @@ authCheck($status === 403, 'Old CSRF tokens must fail after login.');
 authCheck($status === 201 && !$body['data']['admin'], 'Caller must not be able to grant admin rights.');
 authCheck($body['data']['group'] === 'editor', 'New users default to the editor group.');
 $user = $manager->find(User::class, $body['data']['id']);
-authCheck(password_verify($regularInput['password'], $user->getPasswordHash()), 'Passwords must be securely hashed.');
+authCheck($container->get(\Vizyon\Feature\Auth\Service\PasswordHasher::class)->verify($regularInput['password'], $user->getPasswordHash())
+    && !password_verify($regularInput['password'], $user->getPasswordHash()), 'Passwords must require the installation pepper.');
 [$status] = authRequest($app, 'POST', '/api/v1/auth/logout', [], $freshCsrf);
 authCheck($status === 200 && $session->get('user_id') === null && $session->rotations === 2, 'Logout must invalidate identity.');
 [$status, $body] = authRequest($app, 'GET', '/api/v1/auth/session');

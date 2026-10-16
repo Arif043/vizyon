@@ -36,7 +36,8 @@ try {
         });
         NamespaceLock::run($competitor, new TablePrefix($prefix), static fn () => true);
     } finally { $competitor->close(); }
-    $passwords = new PasswordHasher();
+    $pepper = new \Vizyon\Feature\Auth\Service\PasswordPepper($directory, fn () => !$manager->getRepository(User::class)->hasPepperedPasswords());
+    $passwords = new PasswordHasher($pepper);
     $accounts = new AccountService($manager, $manager->getRepository(User::class), $passwords);
     $store = new PrefixStore($directory);
     $setup = new PrefixSetup($accounts, $manager, $passwords, $store, $settings);
