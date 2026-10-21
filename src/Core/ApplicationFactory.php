@@ -11,7 +11,7 @@ use Slim\Factory\AppFactory;
 /** Boots the shared core inside an independently configured website project. */
 final class ApplicationFactory
 {
-    /** Creates an application without running it or loading deployment credentials from files. */
+    /** Creates an application using project-local settings without running it. */
     public static function create(string $projectDirectory): App
     {
         $container = self::container($projectDirectory);
@@ -27,6 +27,7 @@ final class ApplicationFactory
     {
         $projectDirectory = realpath($projectDirectory);
         if ($projectDirectory === false) throw new \InvalidArgumentException('Website project directory does not exist.');
+        Environment::load($projectDirectory);
         $settings = require self::directory() . '/config/settings.php';
         return require self::directory() . '/config/container.php';
     }

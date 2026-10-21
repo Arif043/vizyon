@@ -19,12 +19,13 @@ authCheck(str_ends_with(parse_url($url, PHP_URL_PATH) ?: '', '_test'), 'Use an i
 authCheck(function_exists('pcntl_fork'), 'Concurrency testing requires pcntl.');
 $settings = require dirname(__DIR__) . '/config/settings.php';
 $settings['database_url'] = $url;
+$settings['database_read_url'] = '';
+$settings['auth_pepper_directory'] = getenv('AUTH_PEPPER_DIRECTORY');
+$settings['table_prefix'] = 'race_' . bin2hex(random_bytes(4)) . '_';
 $manager = EntityManagerFactory::create($settings);
-$database = 'vizyon_auth_race_' . bin2hex(random_bytes(6)) . '_test';
-$manager->getConnection()->createSchemaManager()->createDatabase($database);
-$manager->getConnection()->close();
-$settings['database_url'] = str_replace(parse_url($url, PHP_URL_PATH), '/' . $database, $url);
-$manager = EntityManagerFactory::create($settings);
+foreach ($manager->getConnection()->createSchemaManager()->listTableNames() as $table) {
+    if (str_starts_with($table, $settings['table_prefix'])) throw new RuntimeException('Race fixture namespace collision.');
+}
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $manager->getConnection()->close();
 $start = microtime(true) + 0.5;
@@ -51,7 +52,7 @@ try {
     authCheck($manager->getRepository(User::class)->findOneBy([])->isAdmin(), 'Race winner must be admin.');
     authCheck($manager->find(SetupClaim::class, 1) !== null, 'Race winner must claim setup.');
 } finally {
-    $manager->getConnection()->createSchemaManager()->dropDatabase($database);
+    (new SchemaTool($manager))->dropSchema($manager->getMetadataFactory()->getAllMetadata());
     $manager->getConnection()->close();
 }
 echo "MySQL first-admin concurrency checks passed.\n";

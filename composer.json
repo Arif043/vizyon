@@ -27,6 +27,13 @@
         "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/deploy", "/.git", "/.github"]
     },
     "scripts": {
+        "release:check": "@php bin/check-release.php",
+        "release:build": "@php bin/build-release.php",
+        "release:verify": "@php bin/verify-release.php",
+        "test:environment-file": "php tests/environment-file.php",
+        "test:admin-recovery": "php tests/admin-recovery.php",
+        "test:page-publication": "php tests/page-publication.php",
+        "test:release-upgrade-restore": "php tests/release-upgrade-restore.php",
         "analyse": "phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M",
         "test:read-access": "php tests/read-access.php",
         "test:environment-settings": "php tests/environment-settings.php",

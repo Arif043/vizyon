@@ -57,7 +57,13 @@ Editor oder Einstellungen zur Kommentarannahme. Seitenfelder und Abschnitte
 bleiben außerhalb der Administratorgruppe verborgen; APIs prüfen Rechte separat.
 
 „Inhalt“ verwendet eine schlichte, durchsuchbare Seitenliste und eine eigene
-Detailansicht mit Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
+Detailansicht mit einer kompakten Veröffentlichungszeile: textlicher Status,
+„Veröffentlichen“ und bei öffentlicher Fassung „Zurückziehen“. Gespeicherte neuere
+Änderungen erhalten einen eigenen Hinweis und können erneut veröffentlicht
+werden. Keine Aktion veröffentlicht ungespeicherte Eingaben. Ladezustand,
+Versionskonflikt mit Neuladen, verlinkte Abschnittsfehler und Snackbar entsprechen
+dem Beitragsablauf. Die Freigabe gilt für die vollständige Seite und eine Sprache.
+Die Detailansicht enthält einen Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
 verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfsstatus
 und Nur-Lesen-Zustand werden textlich erklärt. Abschnittszeilen sind als ganze
 Zeile per Link bedienbar und öffnen eine eigene Ansicht mit Elementübersicht.

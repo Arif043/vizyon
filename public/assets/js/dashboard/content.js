@@ -5,6 +5,7 @@ import { ElementForm } from './element-form.js';
 import { BlogEditor } from './blog.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
+import { PagePublication } from './page-publication.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -31,6 +32,7 @@ export class ContentBrowser {
         this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Ungespeicherte Änderungen.'; });
         this.elements.basePath = api.basePath;
         this.blog = new BlogEditor(this);
+        this.publication = new PagePublication(this);
         this.get('section-form').addEventListener('submit', event => { event.preventDefault(); this.saveSection(); });
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());
@@ -121,6 +123,7 @@ export class ContentBrowser {
             this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
         }
         this.form.access(this.data?.canEdit || false, true);
+        this.publication.render(this.data, true);
         this.form.errors();
         this.elements.access(saving); this.elements.errors();
         this.blog.elements.errors();
@@ -130,6 +133,7 @@ export class ContentBrowser {
         this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
         this.form.access(this.data?.canEdit || false, false);
         this.elements.access(false);
+        this.publication.render(this.data);
     }
     error(error) {
         this.get('error-message').textContent = error.code === 'content_config_invalid'
@@ -137,11 +141,12 @@ export class ContentBrowser {
             : error.message;
         if (this.data?.blogView) this.blog.errors(error.fields);
         else if (this.data?.sectionKey) this.elements.errors(error.fields); else this.form.errors(error.fields);
+        this.publication.errors(error.fields);
         this.get('error').hidden = false;
         this.get('retry').hidden = error.status === 422 || error.status === 409 || error.status === 403;
         this.get('reload').hidden = error.status !== 409;
         const paths = Object.keys(error.fields || {});
-        if (paths.length && !this.data?.sectionKey && !this.data?.blogView) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
+        if (paths.some(path => path === 'title' || path.startsWith('seo.')) && !this.data?.sectionKey && !this.data?.blogView) this.dialog.reveal(paths.includes('title') ? 'title' : paths[0]);
         this.get('error').focus();
     }
     async save() {

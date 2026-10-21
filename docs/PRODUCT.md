@@ -42,10 +42,10 @@ Zugriffsregeln und Statistikdefinitionen benötigen eigene Systemmodelle.
 
 ## Navigation
 
-Die Startseite bietet die Tabs **Allgemein**, **Seiten**, **Statistik**,
-**Benutzer und Gruppen** und **Einstellungen**. Unter Seiten führt die Auswahl
+Die Startseite bietet die Tabs **Allgemein**, **Inhalt**, **Popups**, **Statistik**
+und **Benutzer und Gruppen**. Unter Inhalt führt die Auswahl
 einer Seite in ihre Detailansicht: Titel und SEO erscheinen, wenn konfiguriert,
-neben **Sections** und dem optional freigegebenen Tab **Beiträge**.
+neben den Bereichen **Abschnitte** und dem optionalen **Blog**.
 Sections führen zu den konfigurierten editierbaren Elementen; Beiträge führen
 zum Texteditor. Der Link „Kommentare“ rechts in der Beitragsliste führt zur
 eigenen Kommentarverwaltung; öffentliche Kommentare benötigen eine Freigabe.
@@ -88,17 +88,16 @@ Auslieferung. Kommentare werden unabhängig vom Beitragsstatus moderiert.
 - Laden, Fehler mit Wiederholung, leere Ergebnisse und Erfolg sind sichtbar;
   die CMS-Oberfläche folgt [DESIGN.md](DESIGN.md).
 
-## Offene Entscheidungen
+## Release-Grenzen
 
-- Bereitstellung/Aktivierung des vereinbarten JSON-Vertrags v1.
-- Beitragseditor, Entwürfe/Veröffentlichung und Kommentarannahme.
-- Inhalt des Tabs Einstellungen und Platzierung von Glossar und FAQ.
-- Wiederverwendbare Definitionen/Referenzen über mehrere Config-Pfade;
-  v1 verwendet verschachtelte Definitionen mit getrennten Werten.
-- Frontend-Zugriff: öffentlich, authentifiziert oder eine Kombination.
-- Kommentarautoren: angemeldete Benutzer oder auch Gäste; Moderationsregeln.
-- Statistik: Inhaltszahlen, Seitenaufrufe oder beides; Erfassung und Aufbewahrung.
-- Bedarf an Mehrsprachigkeit, Medienverwaltung, Revisionen und mehreren Websites.
+Der aktuelle Kandidat implementiert Veröffentlichung für Seiten, Beiträge und
+Popups, Gastkommentare mit konfigurierbarer Moderation, Mehrsprachigkeit,
+Medienoptimierung, Statistik und benutzergebundene API-Tokens. Admin-Recovery
+erfolgt lokal über einen Betreiberbefehl. Die Config definiert acht Elementtypen;
+FAQ und Glossar können darüber als wiederholbare Container modelliert werden.
 
-Diese zusätzlichen Funktionen sind noch nicht zugesagt. Die Auswahl der
-Statistikdaten und die Art der Kommentarautoren beeinflussen das Datenmodell.
+Nicht enthalten sind ein öffentlicher E-Mail-Passwort-Reset, eine Revisionshistorie
+mit beliebigen Rücksprüngen, wiederverwendbare Config-Referenzen oder eigene
+Glossar-/FAQ-Modulansichten. Pro Website bleiben Konfiguration und privates `var/`
+getrennt; eine gemeinsame Datenbank verwendet getrennte Tabellenpräfixe.
+Release-Status und Betriebsablauf stehen in [RELEASE.md](RELEASE.md).

@@ -25,6 +25,9 @@ final class User
     #[ORM\Column(length: 255)]
     private string $passwordHash;
 
+    #[ORM\Column(type: 'integer', options: ['default' => 1])]
+    private int $credentialVersion = 1;
+
     #[ORM\Column(name: 'userGroup', length: 32, enumType: UserGroup::class)]
     private UserGroup $group;
 
@@ -57,6 +60,11 @@ final class User
     {
         $this->passwordHash = $hash;
     }
+
+    /** Invalidates previously issued sessions when an operator replaces credentials. */
+    public function resetPassword(string $hash): void { $this->passwordHash = $hash; $this->credentialVersion++; }
+    /** Returns a non-secret session revocation counter. */
+    public function credentialVersion(): int { return $this->credentialVersion; }
 
     /** Reports whether this identity may access the CMS. */
     public function isActive(): bool

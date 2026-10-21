@@ -9,6 +9,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 
 | Dokument | Inhalt |
 | --- | --- |
+| [RELEASE.md](RELEASE.md) | Release-Kandidat, vollständige Prüfungen, Installation, Upgrade, Backup/Restore und Admin-Recovery |
 | [PRODUCT.md](PRODUCT.md) | Produktziel, Module, Arbeitsabläufe und offene Entscheidungen |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | MVC, Dienste, Datenhaltung und Verantwortlichkeiten |
 | [CONFIGURATION.md](CONFIGURATION.md) | Deklarative Strukturdefinition und deren Lebenszyklus |

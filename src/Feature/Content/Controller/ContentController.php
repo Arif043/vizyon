@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Content\Controller;
 
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Feature\Content\Service\{ContentService, SectionService};
+use Vizyon\Feature\Content\Service\{ContentService, SectionService, PagePublication};
 use Vizyon\Shared\Http\{ApiException, JsonResponder};
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 
@@ -13,7 +13,14 @@ use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as R
 final class ContentController
 {
     /** Receives identity, application service and response rendering. */
-    public function __construct(private AuthService $auth, private ContentService $content, private JsonResponder $json, private SectionService $sections) {}
+    public function __construct(private AuthService $auth, private ContentService $content, private JsonResponder $json, private SectionService $sections, private PagePublication $publication) {}
+    /** Publishes only a saved snapshot, with no additional content or uploaded files. */
+    public function publication(Request $request, Response $response, array $arguments): Response
+    {
+        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_page', 'Bitte Dateien zuerst im Entwurf speichern.');
+        return $this->json->respond($response, ['data' => $this->publication->change($this->auth->requireUser(), $arguments['key'],
+            $this->locale($request), $request->getParsedBody(), $arguments['action'] === 'publish')]);
+    }
     /** Accepts JSON metadata plus bounded multipart files; services own validation and transactions. */
     public function saveSection(Request $request, Response $response, array $arguments): Response
     {

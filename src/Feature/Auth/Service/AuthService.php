@@ -39,6 +39,7 @@ final class AuthService
         }
         $this->session->regenerate();
         $this->session->set('user_id', $user->getId());
+        $this->session->set('credential_version', $user->credentialVersion());
         $this->session->set('csrf_token', bin2hex(random_bytes(32)));
         $this->session->set('last_activity', time());
 
@@ -61,6 +62,9 @@ final class AuthService
             if (!$this->schema->isEmpty()) throw $error;
             $this->session->clear();
             return null;
+        }
+        if ($user && (int) ($this->session->get('credential_version') ?? 1) !== $user->credentialVersion()) {
+            $this->session->clear(); return null;
         }
         if ($user?->isActive()) {
             $this->session->set('last_activity', time());

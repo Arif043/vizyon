@@ -15,6 +15,8 @@ try {
     if ($command === 'assets') {
         $count = (new AssetPublisher())->publish(getcwd());
         fwrite(STDOUT, "Published {$count} core assets to public/assets/vizyon.\n");
+    } elseif ($command === 'admin:recover') {
+        \Vizyon\Core\RecoveryCommand::run($argv);
     } elseif ($command === 'routing:publish') {
         $container = ApplicationFactory::container(getcwd());
         $container->get(RoutingPublicationService::class)->rebuild(
@@ -27,7 +29,7 @@ try {
         $_SERVER['argc'] = $argc;
         require __DIR__ . ($command === 'migrations' ? '/migrations.php' : '/media-worker.php');
     } elseif ($command === 'help') {
-        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\n");
+        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\nvizyon admin:recover USERNAME [--password-stdin]\n");
     } else {
         throw new InvalidArgumentException('Unknown Vizyon command. Run vizyon help.');
     }

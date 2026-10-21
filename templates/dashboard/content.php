@@ -38,6 +38,13 @@
             <p id="content-language" class="general-hint"></p>
         </header>
         <p id="content-readonly" class="cms-notice" hidden>Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.</p>
+        <section id="content-publication" class="content-setting-row" aria-label="Veröffentlichung" hidden>
+            <div class="general-field"><h3>Veröffentlichung</h3><p id="content-publication-status" class="general-hint" role="status"></p></div>
+            <div class="preferences-actions">
+                <button id="content-publish" class="button button-primary" type="button">Veröffentlichen</button>
+                <button id="content-unpublish" class="button button-secondary" type="button" hidden>Zurückziehen</button>
+            </div>
+        </section>
         <form id="content-form" novalidate>
             <section class="content-setting-row" aria-labelledby="content-title-setting-title">
                 <div class="general-field">

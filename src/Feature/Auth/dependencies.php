@@ -36,6 +36,7 @@ return static function (Container $container): void {
         }, $settings['project_directory'] . '/public');
     });
     $container->addShared(PasswordHasher::class)->addArgument(\Vizyon\Feature\Auth\Service\PasswordPepper::class);
+    $container->addShared(\Vizyon\Feature\Auth\Service\AdminRecovery::class)->addArguments([EntityManagerInterface::class, PasswordHasher::class]);
     $container->addShared(RequestIdentity::class);
     $container->addShared(SessionStore::class, NativeSession::class)->addArgument('settings');
     $container->addShared(LoginRateLimiter::class, fn () => new LoginRateLimiter($container->get('settings')['auth_limits_directory']));

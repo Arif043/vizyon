@@ -136,7 +136,7 @@ test('content template exposes a named responsive SEO dialog without inline styl
     assert.match(template, /<dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title"/);
     assert.match(template, /aria-haspopup="dialog" aria-controls="content-seo-dialog"/);
     assert.match(template, /aria-haspopup="dialog" aria-controls="content-title-dialog"/);
-    assert.equal((template.match(/class="content-setting-row"/g) || []).length, 2);
+    assert.equal((template.match(/class="content-setting-row"/g) || []).length, 3);
     assert.doesNotMatch(template, /\sstyle=/);
 });
 

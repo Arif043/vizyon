@@ -32,6 +32,18 @@ final class CmsReadService implements CmsReader, PreviewReader
     {
         return $this->catalog->read()['general'] === [] ? ['elements' => [], 'media' => []] : ($this->custom)()->publicValues($locale);
     }
+    /** Public reads use the protected reader and include only snapshot-owned media. */
+    public function page(string $key, string $locale): ?array
+    {
+        $page = $this->catalog->read()['pages'][$key] ?? null;
+        if (!$page || !in_array($locale, ($this->settings)()->get()->presentation()['languages'], true)
+            || (isset($page['paths']) && !isset($page['paths'][$locale]))) return null;
+        $draft = ($this->manager)()->find(PageDraft::class, PageDraft::identity($key, $locale));
+        $document = $draft?->publication(); if ($document === null) return null;
+        $ids = \Vizyon\Feature\Content\Model\SectionDefaults::mediaIds($document['sections']); $media = [];
+        foreach ($draft->media() as $item) if (isset($ids[$item->id()]) && $item->ready()) $media[$item->id()] = $item->toArray($this->basePath);
+        return ['key' => $key, 'locale' => $locale, ...$document, 'media' => $media];
+    }
     /** Returns published snapshots through the CMS publication policy. */
     public function posts(string $key, string $locale, int $offset = 0, int $limit = 50): array
     {

@@ -7,7 +7,8 @@ Dieses Repository ist die Composer-Bibliothek `vizyon/core`, mit Namespace
 öffentlichen Packagist veröffentlicht. Ein privates Git-Repository begrenzt
 den Download auf berechtigte Entwickler und Build-Systeme. Lokal ist die
 Paketintegration bereits testbar; eine private Remote-URL und Release-Tags
-sind noch nicht eingerichtet.
+sind noch nicht eingerichtet. Der lokale Release-Kandidat steht in `VERSION`;
+der geprüfte Build-Ablauf ist in [RELEASE.md](RELEASE.md) beschrieben.
 
 Der Core enthält Features, CMS-Views, Assets und Doctrine-Migrationen.
 Das Website-Projekt besitzt Frontcontroller, `config/website.php`,
@@ -72,8 +73,9 @@ für Deployments ein frisches Build-Verzeichnis verwenden.
 
 Die fertige Anwendung einschließlich `vendor/` und veröffentlichter Assets
 wird deployt. DocumentRoot ist ausschließlich `public/`. Laufzeitvariablen
-werden vom Hosting gesetzt; `.env` wird nicht automatisch eingelesen.
-Pro Website eine eigene MySQL-Datenbank; bestehende Medien/`var/` bei Updates
+werden aus der projektlokalen `.env` geladen; Prozessvariablen haben Vorrang.
+Es werden keine Elternverzeichnisse oder Core-`.env`-Dateien eingelesen.
+Pro Website ein eigenes Tabellenpräfix oder eine eigene Datenbank; Medien/`var/` bei Updates
 erhalten. Migrationen nach Backup gezielt mit `composer migrate` ausführen.
 Nach Einrichtung bzw. Pfad-/Config-Änderungen das angemeldete CMS öffnen:
 Das Dashboard veröffentlicht Routing automatisch; der Website-Router liest nur

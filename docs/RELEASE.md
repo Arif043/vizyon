@@ -1,0 +1,110 @@
+# Release und Wiederherstellung
+
+## Release-Kandidat
+
+`VERSION` definiert `0.1.0-rc.1`. Das ist ein lokaler Release-Kandidat, kein
+veröffentlichtes Git-Tag und keine Zusage einer produktiven 1.0. Der Core bleibt
+privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
+
+```sh
+composer install --no-interaction
+npm ci
+composer release:check
+composer release:build
+composer release:verify
+```
+
+Die Prüfung führt PHPStan, sämtliche isolierten PHP-Tests, JavaScript-Tests,
+Manifestprüfung und beide Dependency-Audits aus. Protokolle liegen geschützt in
+`var/release-checks/`. MariaDB-Präfixmigrationen und der parallele First-Admin-Test
+laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
+Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
+Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
+
+Der Build erzeugt `var/releases/vizyon-core-0.1.0-rc.1.zip` und `.zip.sha256`.
+Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
+Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
+Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
+Entwicklungsvorlage; für Kundenprojekte den Core aus einem privaten VCS-Tag oder
+einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
+Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
+
+## Installation
+
+PHP 8.4, PDO MySQL, GD mit WebP, Fileinfo und Sessions sind erforderlich.
+Videoverarbeitung benötigt lokale `ffmpeg`- und `ffprobe`-Programme. ZIP und Node
+werden nur für die Release-Prüfung beziehungsweise den Paketbau benötigt.
+DocumentRoot ist `public/`; `var/`, `.env`, Datenbank und Secrets dürfen nicht
+öffentlich liegen. Für Produktionsbetrieb HTTPS und `AUTH_COOKIE_SECURE=true`.
+
+Die projektlokale `.env` wird von HTTP, Worker, Migrationen und Recovery geladen.
+Prozessvariablen haben Vorrang, auch leere Werte. Werte bleiben literal: keine
+Shell- oder Variablenexpansion. Fehlende `.env` ist bei Prozesskonfiguration
+zulässig. Verzeichnisse und Tabellenpräfix werden nicht daraus konfiguriert.
+Der erste Administrator wählt das Präfix im CMS; erst dann werden Tabellen
+angelegt. Eine zusätzliche Read-only-Verbindung ist empfohlen.
+
+## Update
+
+1. CMS-/API-Schreibzugriffe und Medienworker anhalten.
+2. Vollständige Sicherung erstellen: Datenbank, `.env`, `config/`, Website-Code,
+   `composer.json`/`composer.lock` und **gesamtes** `var/`. Das umfasst Medien,
+   Pepper, Tabellenpräfix und Routingdatei. Zugriffsrechte `0700`/`0600` erhalten.
+3. Neues Build-Verzeichnis mit festem Core-Stand und Lockdatei installieren;
+   `composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction`.
+   Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
+4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
+   anschließend `composer assets`. Neue Migration: `Version20261031090000`.
+5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
+   Entwurf/Bearbeitung, Veröffentlichung und Medienabruf prüfen.
+
+Die additive Migration veröffentlicht keine vorhandenen Entwürfe. Tabellenpräfixe,
+Benutzerpasswörter und bestehende Sessions bleiben erhalten. Pages erhalten eine
+separate Veröffentlichung, Benutzer einen Session-Widerrufszähler.
+
+## Backup und Restore
+
+Während der Sicherung dürfen CMS und Worker nichts schreiben. MariaDB-Zugangsdaten
+über eine private Client-Konfigurationsdatei bereitstellen, nicht als Passwort-
+Argument. Beispiel für eine eigene Datenbank und ein bereits angelegtes Backup-Ziel:
+
+```sh
+umask 077
+mariadb-dump --defaults-extra-file=/private/vizyon-db.cnf --single-transaction --quick vizyon > /private/backup/database.sql
+tar -C /srv/website -czf /private/backup/site.tar.gz .env config var composer.json composer.lock templates public
+```
+
+Zusätzlich das verwendete Website-/Core-Build archivieren. Bei geteilter Datenbank
+das Backup niemals über die gemeinsame aktive Datenbank zurückspielen: in eine
+neue leere Restore-Datenbank importieren und nur die betroffene Installation
+darauf umstellen. Andere Installationen bleiben unberührt.
+
+Restore zuerst in einem getrennten Verzeichnis und einer leeren Datenbank prüfen:
+Dump importieren, **passendes** Build samt Konfiguration/privatem `var/` einsetzen,
+DB-Verbindungen auf das Restore-Ziel anpassen, Besitz/Rechte wiederherstellen.
+Danach Login, Pepper, Präfix, veröffentlichte Inhalte und Medienabruf prüfen.
+Ein fehlender Pepper wird nicht ersetzt. Erst nach Prüfung auf das Restore-Ziel
+umschalten. Das Original und das Backup bis zur Abnahme erhalten.
+
+Rollback: vorheriges Build **und** dessen vollständige Vor-Update-Sicherung
+wiederherstellen. Keine destruktive Down-Migration für Veröffentlichungsdaten.
+`tests/release-upgrade-restore.php` prüft Upgrade vom vorherigen Migrationsstand,
+wiederholte Migration, Daten-/Medien-/Pepper-/Präfix-Restore und den ursprünglichen
+Schema-Stand der Rollback-Sicherung isoliert mit SQLite. Die MariaDB-Migration
+wird zusätzlich separat geprüft; dies ersetzt keinen Restore-Test beim Hosting.
+
+## Administrator-Wiederherstellung
+
+Im Website-Projekt mit dem Betriebssystemzugang des Betreibers:
+
+```sh
+php vendor/bin/vizyon admin:recover BENUTZERNAME
+```
+
+Die verdeckte Eingabe wird wiederholt. Für Automatisierung `--password-stdin`
+verwenden und das Passwort über einen geschützten Pipe-/Secret-Stream zuführen.
+Keine Passwörter in Argumenten oder Shell-History. Es wird nur ein vorhandener
+aktiver Administrator zurückgesetzt, keine Rolle geändert und kein Benutzer
+angelegt. Normale Passwortregeln und der bestehende Installations-Pepper gelten.
+Alle Sitzungen und API-Tokens dieses Kontos werden widerrufen. Das ist kein
+öffentlicher Passwort-Reset-Endpunkt und funktioniert nicht ohne den Pepper.

@@ -16,7 +16,8 @@ final class PageView
         return ['key' => $key, 'label' => $page['label'], 'path' => isset($page['paths']) ? ($page['paths'][$locale ?? ''] ?? null) : $page['path'],
             'title' => $values['title'] !== '' ? $values['title'] : $defaultTitle, 'hasDraft' => $draft !== null, 'version' => $values['version'],
             'sectionCount' => count($page['sections']),
-            'postsEnabled' => BlogDefinition::forPage($key, $page) !== null];
+            'postsEnabled' => BlogDefinition::forPage($key, $page) !== null,
+            ...($draft?->publicationStatus() ?? ['status' => 'draft', 'publishedAt' => null, 'hasUnpublishedChanges' => false])];
     }
 
     /** Exposes only supported editable fields plus an explicit section inventory. */

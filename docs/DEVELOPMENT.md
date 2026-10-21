@@ -92,8 +92,8 @@ ohne angebundene Website-Seiten liefert es 404. Siehe [WEBSITE-ROUTING.md](WEBSI
 Die Startseite lädt geschützte Übersichtsdaten über `/api/v1/dashboard` nach.
 Ohne Anmeldung zeigt sie einen Zugangshinweis. Die fünf Bereiche verwenden
 Hash-URLs (z. B. `/admin#pages`); Bereichswechsel und Wechsel zu den Zugangsansichten
-erfolgen ohne Dokument-Neuladen. Inhaltskonfiguration und Statistik
-sind ausdrücklich als noch nicht angebunden gekennzeichnet.
+erfolgen ohne Dokument-Neuladen. Inhaltskonfiguration, Veröffentlichungen,
+Popup-Kampagnen und Statistik sind angebunden.
 Benutzergruppen und ihre Verwaltung sind in [AUTH.md](AUTH.md) dokumentiert.
 `/health` liefert den JSON-Status der HTTP-Anwendung, keinen Datenbankcheck.
 Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
@@ -159,4 +159,4 @@ werden. Views verwenden raw PHP unter `templates/<feature>/`; Ausgabe wird
 über einen gemeinsamen Renderer escaped. PHPUnit und ein PSR-6-Cache sind noch nicht eingerichtet.
 Die vorhandenen ausführbaren Tests benötigen kein zusätzliches Testframework.
 
-Die Lizenz des Projekts ist noch nicht festgelegt; Composer weist darauf hin.
+Die Composer-Lizenz ist `proprietary`; Release-Prüfung und Betrieb: [RELEASE.md](RELEASE.md).

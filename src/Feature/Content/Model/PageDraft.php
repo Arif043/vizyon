@@ -7,6 +7,8 @@ namespace Vizyon\Feature\Content\Model;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\{ArrayCollection, Collection};
 use Vizyon\Feature\Media\Model\Media;
+use DateTimeImmutable;
+use DateTimeZone;
 
 /** Language-specific page metadata draft; it is never implicitly published to the website. */
 #[ORM\Entity(repositoryClass: PageDraftRepository::class)]
@@ -26,6 +28,10 @@ final class PageDraft
     private array $seo = [];
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $sections = null;
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $publication = null;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $publishedAt = null;
     /** @var Collection<int, Media> */
     #[ORM\ManyToMany(targetEntity: Media::class)]
     #[ORM\JoinTable(name: 'cms_page_draft_media')]
@@ -60,9 +66,34 @@ final class PageDraft
     {
         $this->sections ??= [];
         $this->sections[$key] = $values;
-        foreach ($this->media->toArray() as $item) if (!isset($media[$item->id()])) $this->media->removeElement($item);
+        $published = SectionDefaults::mediaIds($this->publication['sections'] ?? []);
+        foreach ($this->media->toArray() as $item) if (!isset($media[$item->id()]) && !isset($published[$item->id()])) $this->media->removeElement($item);
         foreach ($media as $item) if (!$this->media->contains($item)) $this->media->add($item);
     }
     /** Provides existing references, not an arbitrary public media library. */
     public function media(): array { return $this->media->toArray(); }
+    /** Publishes one complete language-specific snapshot without exposing future edits. */
+    public function publish(array $sections): void
+    {
+        $this->sections = $sections;
+        $this->publication = $this->document();
+        $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->retainMedia();
+    }
+    /** Withdraws public content while preserving the draft. */
+    public function unpublish(): void { $this->publication = null; $this->publishedAt = null; $this->retainMedia(); }
+    /** Returns only the explicitly approved document. */
+    public function publication(): ?array { return $this->publication; }
+    /** Exposes publication state without disclosing snapshot content to the editor. */
+    public function publicationStatus(): array
+    {
+        return ['status' => $this->publication === null ? 'draft' : 'published', 'publishedAt' => $this->publishedAt?->format(DATE_ATOM),
+            'hasUnpublishedChanges' => $this->publication !== null && $this->publication !== $this->document()];
+    }
+    private function document(): array { return ['title' => $this->title, 'seo' => $this->seo, 'sections' => $this->sections()]; }
+    private function retainMedia(): void
+    {
+        $ids = SectionDefaults::mediaIds($this->sections()) + SectionDefaults::mediaIds($this->publication['sections'] ?? []);
+        foreach ($this->media->toArray() as $item) if (!isset($ids[$item->id()])) $this->media->removeElement($item);
+    }
 }

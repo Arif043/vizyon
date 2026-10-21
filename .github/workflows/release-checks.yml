@@ -1,0 +1,39 @@
+name: Release checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    services:
+      database:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: vizyon_ci_test
+          MARIADB_ROOT_PASSWORD: ci-only-password
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_sqlite, gd, zip, pcntl
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm ci
+      - run: composer release:check
+      - run: php tests/table-prefix-mariadb.php
+        env:
+          DATABASE_WRITE_URL: mysql://root:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+      - run: php tests/auth-race.php
+        env:
+          TEST_DATABASE_URL: mysql://root:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+      - run: composer release:build
+      - run: composer release:verify

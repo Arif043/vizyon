@@ -31,8 +31,8 @@ und Sortieren werden nur entsprechend `allowAdd`, `allowDelete`, `sortable`
 und `maxInstances` angeboten. Sortieren hat Tastaturbuttons, Löschen eine
 Bestätigung. Einzellisten und Untercontainer gehören zur jeweiligen Instanz.
 Leere Pflichtwerte sind für Entwürfe erlaubt; `required` wird als
-Veröffentlichungsanforderung erklärt. Mindestanzahlen werden noch nicht als
-Veröffentlichungskontrolle geprüft.
+Veröffentlichungsanforderung erklärt. Pflichtfelder und Mindestanzahlen werden
+bei der Veröffentlichung der vollständigen Seite geprüft.
 
 ## Validierung und Grenzen
 

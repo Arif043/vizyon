@@ -2,19 +2,20 @@
 
 ## Status und Hauptbereiche
 
-Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Inhalt, Statistik,
-Benutzer und Gruppen, Einstellungen. Implementierte Hash-URLs:
-`/admin#general`, `/admin#content`, `/admin#statistics`, `/admin#users`, `/admin#settings`.
+Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Inhalt, Popups, Statistik,
+Benutzer und Gruppen. Implementierte Hash-URLs:
+`/admin#general`, `/admin#content`, `/admin#popups`, `/admin#statistics`, `/admin#users`.
 `#pages` bleibt ein kompatibler Alias. Seitendetails liegen unter `#content/<pageKey>`.
 Abschnitte öffnen `#content/<pageKey>/sections/<sectionKey>` mit Breadcrumb
 zur Seite und zur Übersicht. Die Ansicht zeigt zunächst die konfigurierten
-Elemente, noch keine Bearbeitungsmaske.
+Elemente mit den zugehörigen Bearbeitungsmasken.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
 Standardtitel/Favicon, allgemeines SEO, Social-Media-Profile, Sprache/Darstellung
 und Benutzerverwaltung sind implementiert. „Inhalt“ bietet Seitenübersicht,
 Suche, konfigurierte Titel-/SEO-Textentwürfe und Abschnittsübersicht, siehe
-[CONTENT.md](CONTENT.md). Die folgenden Element-/Container- und Beitragsansichten
-bleiben Zielverhalten, nicht bereits fertige Editoren.
+[CONTENT.md](CONTENT.md). Element-/Container-Masken, Beitragseditor und
+Kommentarverwaltung sind implementiert. Seiten lassen sich in ihrer
+Detailansicht ausdrücklich veröffentlichen oder zurückziehen.
 
 ```text
 Allgemein

@@ -14,7 +14,9 @@ Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
 Benutzer kann nur ein angemeldeter Admin anlegen und einer Gruppe zuweisen.
 Ein übermitteltes `admin`-Feld hat keinen Einfluss. Vollständige Namen sind bei
 Registrierung und Benutzeranlage Pflicht (1–200 Unicode-Zeichen). Anmeldung
-erfordert nur Benutzername und Passwort. Passwort-Reset ist noch nicht implementiert.
+erfordert nur Benutzername und Passwort. Betreiber können bestehende Administratoren
+mit `vizyon admin:recover BENUTZERNAME` lokal wiederherstellen. Alte Sitzungen und
+API-Tokens werden widerrufen; Ablauf und Grenzen: [RELEASE.md](RELEASE.md).
 
 Bei der Erstregistrierung kann ein optionaler [Tabellenpräfix](TABLE-PREFIX.md)
 festgelegt werden. Er gilt auch für Verknüpfungstabellen und die Migrationshistorie.
@@ -57,7 +59,7 @@ Jeder Benutzer gehört genau einer festen Gruppe an:
 Die Session-API liefert die Rechte für die Oberfläche, die API prüft unabhängig
 davon die aktuelle Datenbankgruppe. Änderungen wirken ohne erneute Anmeldung.
 Nur Administratoren verwalten Seiten, Abschnitte, allgemeine Inhalte, Kampagnen,
-Statistik, Benutzer und Einstellungen. Andere Gruppen sehen unter „Inhalt“ nur
+Statistik, Benutzer und Popups. Andere Gruppen sehen unter „Inhalt“ nur
 Blog-Themen; Moderatoren erhalten Beitragskontext ohne Editorinhalt oder Medien.
 Unter „Benutzer und Gruppen“ sehen Administratoren eine paginierte Benutzerliste
 mit Namensfeld, Gruppenauswahl und AJAX-Speichern. Namen und Gruppen werden
@@ -88,8 +90,8 @@ composer start
 ```
 
 Sonderzeichen in URL-Zugangsdaten müssen URL-kodiert werden. Geheimnisse gehören
-in die Deployment-Umgebung. `.env.example` dokumentiert die Variablen, wird aber
-nicht automatisch eingelesen. Für lokales HTTP ausdrücklich
+in die Deployment-Umgebung oder private projektlokale `.env`. Diese wird automatisch
+geladen; bereits gesetzte Prozessvariablen haben Vorrang. Für lokales HTTP ausdrücklich
 `AUTH_COOKIE_SECURE=false` setzen; produktiv HTTPS und Secure-Cookies verwenden.
 
 ## API-Ablauf

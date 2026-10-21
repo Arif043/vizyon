@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+/** Installs the actual private archive in an isolated website and exercises first-admin setup. */
+$root = dirname(__DIR__); $version = trim(file_get_contents($root . '/VERSION'));
+$file = $root . '/var/releases/vizyon-core-' . $version . '.zip';
+if (!is_file($file)) throw new RuntimeException('Run composer release:build first.');
+$temporary = sys_get_temp_dir() . '/vizyon-artifact-' . bin2hex(random_bytes(8)); mkdir($temporary, 0700);
+$copy = function (string $from, string $to) use (&$copy): void {
+    if (is_dir($from)) {
+        if (!is_dir($to)) mkdir($to, 0700, true);
+        foreach (new DirectoryIterator($from) as $entry) if (!$entry->isDot() && !in_array($entry->getFilename(), ['vendor', 'var', '.env', 'composer.lock'], true)) $copy($entry->getPathname(), $to . '/' . $entry->getFilename());
+    } else copy($from, $to);
+};
+$run = static function (array $command, string $cwd): void {
+    $environment = getenv(); unset($environment['DATABASE_WRITE_URL'], $environment['DATABASE_READ_URL'], $environment['APP_BASE_PATH']);
+    $log = tmpfile(); if ($log === false) throw new RuntimeException('Cannot create installation log.');
+    $process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => $log, 2 => $log], $pipes, $cwd, $environment);
+    $status = proc_close($process); rewind($log); $output = stream_get_contents($log); fclose($log);
+    if ($status !== 0) throw new RuntimeException($output);
+};
+try {
+    $zip = new ZipArchive(); if ($zip->open($file) !== true) throw new RuntimeException('Cannot inspect release archive.');
+    for ($index = 0; $index < $zip->numFiles; $index++) {
+        $name = $zip->getNameIndex($index);
+        if (str_starts_with($name, '/') || str_contains($name, '\\') || in_array('..', explode('/', $name), true)) throw new RuntimeException('Unsafe archive path.');
+    }
+    $zip->extractTo($temporary . '/core'); $zip->close();
+    $site = $temporary . '/site'; $copy($root . '/starter', $site);
+    $manifest = json_decode(file_get_contents($site . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+    $manifest['repositories'][0] = ['type' => 'path', 'url' => $temporary . '/core', 'options' => ['symlink' => false, 'versions' => ['vizyon/core' => $version]]];
+    $manifest['require']['vizyon/core'] = $version;
+    file_put_contents($site . '/composer.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+    mkdir($site . '/var', 0700);
+    file_put_contents($site . '/.env', 'DATABASE_WRITE_URL=sqlite:///' . $site . "/var/database.sqlite\nDATABASE_READ_URL=\nAUTH_COOKIE_SECURE=false\nAPP_BASE_PATH=\n"); chmod($site . '/.env', 0600);
+    $run(['composer', 'install', '--no-dev', '--no-interaction', '--prefer-dist'], $site);
+    $script = <<<'PHP'
+        $app = require getcwd() . '/bootstrap.php';
+        $send = static function ($app, $path, $body = null, $csrf = null) {
+            $request = (new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest($body === null ? 'GET' : 'POST', $path)->withHeader('Content-Type', 'application/json');
+            if ($csrf) $request = $request->withHeader('X-CSRF-Token', $csrf);
+            if ($body !== null) $request->getBody()->write(json_encode($body));
+            $response = $app->handle($request);
+            return [$response->getStatusCode(), json_decode((string) $response->getBody(), true)];
+        };
+        [$status, $session] = $send($app, '/api/v1/auth/session');
+        if ($status !== 200 || !$session['data']['registration']['setupAvailable']) throw new RuntimeException('Archive first-admin form failed.');
+        $credentials = ['username' => 'artifact-admin', 'fullName' => 'Archive Admin', 'password' => 'artifact-test-password'];
+        [$status] = $send($app, '/api/v1/auth/setup', [...$credentials, 'tablePrefix' => 'artifact_'], $session['data']['csrfToken']);
+        if ($status !== 201) throw new RuntimeException('Archive migration/setup failed.');
+        $app = require getcwd() . '/bootstrap.php';
+        [$status, $login] = $send($app, '/api/v1/auth/login', $credentials, $session['data']['csrfToken']);
+        if ($status !== 200 || !$login['data']['user']['admin']) throw new RuntimeException('Installed archive login failed.');
+        foreach (['vendor/quill/quill.js', 'vendor/jimp/editor-worker.js', 'js/dashboard/page-publication.js'] as $asset) {
+            if (!is_file(getcwd() . '/public/assets/vizyon/' . $asset)) throw new RuntimeException('Installed editor assets missing.');
+        }
+        PHP;
+    $run([PHP_BINARY, '-r', $script], $site);
+    fwrite(STDOUT, "Release archive installed: migrations, .env, first administrator, prefixed login and published assets passed.\n");
+} finally {
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($iterator as $entry) { if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname()); } rmdir($temporary);
+}

@@ -24,14 +24,20 @@ final class JournalService
 
 Der CMS-Container stellt den Vertrag bereit. `general()` liefert die feste
 Website-Basis, `generalContent($locale)` konfigurierte globale Werte,
+`page($key, $locale)` eine veröffentlichte Seite oder `null`,
 `posts($key, $locale, $offset, $limit)` veröffentlichte Beiträge und
 `post($key, $locale, $slug)` einen veröffentlichten Beitrag oder `null`.
 Ergebnisse sind Datendokumente, keine verwalteten Doctrine-Objekte.
 
-Die lokale Beispielwebsite verwendet zusätzlich den ausdrücklich getrennten
-`PreviewReader::previewPage()` für Abschnittsentwürfe. Dieser Vertrag ist kein
-öffentlicher HTTP-Endpunkt und keine Seitenveröffentlichung. Die bestehende
-Localhost-Beschränkung und `noindex`-Header der Vorschau bleiben erhalten.
+`page()` liefert `title`, `seo`, `sections` und ausschließlich die Medien der
+freigegebenen Fassung. Desktop-/Mobile-Referenzen bleiben erhalten. Speichern
+eines neueren Entwurfs verändert diese Ausgabe nicht. Fehlende Veröffentlichungen,
+entfernte Seiten und inaktive Sprachen ergeben `null`. Der Website-Dienst bindet
+diese Werte nach der Routenauflösung automatisch ins Template ein; eine statisch
+registrierte Route bleibt auch ohne CMS-Veröffentlichung registriert.
+`PreviewReader::previewPage()` ist der ausdrücklich getrennte Vertrag für
+authentifizierte Vorschauwerkzeuge. Websites dürfen ihn nicht zur öffentlichen
+Auslieferung verwenden; er ist kein öffentlicher HTTP-Endpunkt.
 Routing und Sprachpräfixe bleiben dateibasiert im CMS-Router.
 
 ## Verbindungswahl innerhalb des CMS

@@ -1,4 +1,4 @@
-# Inhalt – Seitenübersicht und Metadaten-Entwürfe
+# Inhalt – Seiten, Abschnitte und Veröffentlichung
 
 ## Implementierter Umfang
 
@@ -25,8 +25,19 @@ Leere oder entfernte Abschnitte zeigen Hinweise und einen Weg zurück zur Seite.
 Die Navigation lädt die bestehenden Seitendetails per Fetch; deren `sections`
 enthalten `elements`-Zusammenfassungen, rekursive `definitions` und `values`.
 Ein eigener Abschnitts-Schreibendpunkt speichert mit Versions-/Config-Prüfung.
-Beitragseditor, Kommentare und Veröffentlichung sind noch nicht implementiert.
-Gespeicherte Metadaten sind ausschließlich Entwürfe, keine öffentlichen Inhalte.
+Beiträge und Kommentare besitzen eigene implementierte Abläufe, siehe [BLOG.md](BLOG.md)
+und [COMMENTS.md](COMMENTS.md). Speichern erzeugt immer einen Entwurf.
+„Veröffentlichen“ in der Seitendetailansicht übernimmt Titel, SEO und sämtliche
+Abschnitte gemeinsam für die gewählte Sprache. Pflichtfelder und Medien werden
+erneut validiert. „Zurückziehen“ entfernt die öffentliche Fassung und erhält
+den Entwurf. Eine neuere gespeicherte Änderung kann erneut veröffentlicht werden.
+Es gibt keinen gesonderten Button „Veröffentlichung aktualisieren“.
+
+Öffentliche Websites lesen ausschließlich `CmsReader::page($key, $locale)`.
+Unveröffentlichte Seiten ergeben `null`. Die Website-Routen bleiben separat
+definiert; die CMS-Veröffentlichung legt keine neuen PHP-Templates oder Routen an.
+Veröffentlichte Medien bleiben während Entwurfsänderungen geschützt. Erst wenn
+keine Entwurfs- oder öffentliche Fassung sie mehr referenziert, werden sie gelöscht.
 
 ## Konfiguration
 
@@ -57,8 +68,8 @@ Website-Starter beginnt weiterhin leer. Minimalbeispiel:
 
 Der Katalog prüft Dateiformat, Seitenpfade, Schlüssel, Reihenfolgen und
 unterstützte Metadaten-Definitionen; maximal 1 MiB und 1.000 Seiten.
-Dies ist noch kein vollständiger rekursiver Schema-/Elementinterpreter.
-Der Zielvertrag steht in [CONFIGURATION.md](CONFIGURATION.md).
+Der rekursive Elementinterpreter und der Wertvertrag stehen in
+[CONFIGURATION.md](CONFIGURATION.md).
 `config/website.php` bleibt die separate Registrierung öffentlicher Routen und
 Templates. Änderungen an `cms.json` veröffentlichen keine Website-Routen.
 
@@ -80,6 +91,13 @@ Die Rechteprüfung erfolgt serverseitig, Schreibzugriffe benötigen CSRF.
 - `GET /api/v1/admin/content/{key}?locale=de-DE`: Seitendetails.
 - `POST /api/v1/admin/content/{key}?locale=de-DE`: Entwurf speichern.
 - `POST /api/v1/admin/content/{key}/sections/{section}?locale=de-DE`: Abschnitt mit Medien speichern.
+- `POST /api/v1/admin/content/{key}/publish?locale=de-DE`: gespeicherte Seite veröffentlichen.
+- `POST /api/v1/admin/content/{key}/unpublish?locale=de-DE`: öffentliche Fassung zurückziehen.
+
+Veröffentlichungsaktionen akzeptieren nur `{version, schemaHash}`; Inhalte und
+Dateien müssen vorher gespeichert werden. Die Oberfläche schützt ungespeicherte
+Eingaben, bestätigt Aktionen und zeigt Lade-/Fehler-/Erfolgszustände. Fehler in
+Abschnitten verlinken die zugehörige Bearbeitungsansicht.
 
 Der JSON-Schreibvertrag enthält `title`, `seo`, `version` und `schemaHash`.
 Veraltete Entwürfe oder eine geänderte Config ergeben HTTP 409, ungültige Werte
