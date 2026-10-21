@@ -61,7 +61,7 @@ try {
     $invalid = EntityManagerFactory::create([...$settings, 'database_read_url' => 'sqlite:////unavailable-vizyon/db.sqlite']);
     try { $invalid->find(WebsiteSettings::class, 1); throw new RuntimeException('Broken reader silently used writer.'); }
     catch (Exception) { /* Fail closed, never silently use the writer. */ }
-    foreach (['example/config/dependencies.php', 'example/src/Feature/Preview/Service/PreviewService.php'] as $path) {
+    foreach (['starter/bootstrap.php', 'starter/config/website.php'] as $path) {
         authCheck(!preg_match('/Doctrine\\\\|EntityManager|PageDraft|PDO|PublishedBlog/', file_get_contents(dirname(__DIR__) . '/' . $path)), 'Website must depend only on CMS API contracts: ' . $path);
     }
     echo "CMS API boundary, read-only ORM sessions, rejected writes, transactions, reconnect and fail-closed routing passed.\n";

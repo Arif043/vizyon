@@ -126,8 +126,8 @@ optimiert und nach denselben Regeln validiert. Maximal zwei neue Videos und
 insgesamt 100 MB Uploads sind pro Speichervorgang erlaubt.
 
 Die CMS-Lese-API liefert beide Referenzen sowie deren Metadaten in `media`.
-Die Website entscheidet über den Breakpoint. Die Beispielwebsite verwendet
-unter 48rem bei Bildern `<picture><source media="(width < 48rem)" …>` und bei
+Die Website entscheidet über den Breakpoint. Für einen Wechsel unter 48rem
+verwende bei Bildern `<picture><source media="(width < 48rem)" …>` und bei
 Videos einen entsprechenden `<source>` vor der Desktop-Quelle. Ein Bild verwendet
 den Desktop-Alt-Text als gemeinsame Beschreibung; beide Varianten sollten
 denselben Inhalt zeigen. Bei Videos wird die Quelle beim Laden ausgewählt.

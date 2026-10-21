@@ -1,3 +1,0 @@
-.example-page { width: min(100% - var(--space-8), var(--text-max)); margin-inline: auto; padding-block: var(--space-12); }
-.example-page nav { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-8); }
-.example-page nav a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-control); }

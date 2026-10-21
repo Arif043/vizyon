@@ -81,5 +81,4 @@ HTTP-Anbindung ohne Datenbank-Zugangsdaten im Website-Prozess.
 
 `composer test:read-access` prüft geschützte ORM-Lesezugriffe, abgewiesene Writes,
 Writer-Transaktionen, Read-after-write, Reconnect, Reader-Ausfall und die
-Datenbankfreiheit des Website-Adapters. Zusätzlich: `composer analyse` und
-`composer test:example-website`.
+Datenbankfreiheit der Website-Vorlage. Zusätzlich: `composer analyse`.

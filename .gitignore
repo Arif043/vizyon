@@ -14,10 +14,3 @@
 /starter/.env.*
 !/starter/.env.example
 /starter/public/assets/vizyon/
-/example/vendor/
-/example/var/
-/example/auth.json
-/example/.env
-/example/.env.*
-!/example/.env.example
-/example/public/assets/vizyon/

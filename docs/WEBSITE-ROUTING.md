@@ -1,15 +1,13 @@
 # Gemeinsamer Document Root für CMS und Website
 
-Eine lauffähige lokale Starter-Kopie liegt unter [`example/`](../example/README.md).
-Sie demonstriert die Anbindung gespeicherter CMS-Entwürfe, ohne diese im Core
-automatisch öffentlich zu machen.
+Die Vorlage für neue Website-Projekte liegt unter [`starter/`](../starter/).
 
 `WebsiteService` akzeptiert optional einen projektspezifischen Inhaltsprovider
 (`readContent`). Er erhält Seiten-Key, Locale und bei Beitragsseiten die veröffentlichte
 `?array $post`-Fassung erst nach erfolgreicher Routenauflösung. Seine `title`-/`seo`-Werte ergänzen die Head-Erzeugung; weitere
 Werte stehen dem Website-Template zur Verfügung. Ohne Provider bleiben
 CMS-Entwürfe unverändert privat. Ein produktiver Provider muss ausschließlich
-freigegebene Inhalte lesen; die lokale Demo ist ausdrücklich eine Vorschau.
+freigegebene Inhalte lesen.
 
 ## Installation und reservierte Pfade
 
