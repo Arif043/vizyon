@@ -53,10 +53,11 @@ Bereits gesetzte Prozessvariablen haben Vorrang. Zugangsdaten werden nicht
 versioniert. `.env.example` dokumentiert die benötigten Werte. Die Verzeichnisse
 sind im PHP-Code festgelegt: `var/media`, `var/secrets` und `var/comment-limits`.
 `WEBSITE_ORIGIN` muss zum verwendeten Serverport passen.
-`example2_` ist als editierbarer Vorschlag vorbelegt, damit die bestehenden Konten
-in `auth_users` nicht mit dieser Installation verwechselt werden. Eine explizite
-Vorgabe über `DATABASE_TABLE_PREFIX` sperrt das Feld. Den Präfix nach der Einrichtung
-nicht ändern. Wiederholte Migrationen behalten die vorhandenen Daten.
+Das Präfixfeld bei der Erstregistrierung ist leer und editierbar. Wähle dort
+beispielsweise `example2_`, wenn mehrere Installationen dieselbe Datenbank nutzen.
+Die `.env` enthält keine Präfixvorgabe. Die Auswahl wird privat in
+`var/database/prefix.json` gespeichert und nach der Einrichtung nicht mehr geändert.
+Wiederholte Migrationen behalten die vorhandenen Daten.
 
 Die kleine Startseite erhält Standardtitel, SEO und Favicons über die CMS-
 Website-Integration, ohne eigene Datenbankzugriffe. Inhaltselemente können später

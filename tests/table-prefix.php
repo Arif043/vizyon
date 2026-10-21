@@ -80,8 +80,7 @@ try {
         }
     }
     putenv('DATABASE_TABLE_PREFIX=conflict_');
-    try { PrefixStore::configured($directory); throw new LogicException('A conflicting environment was accepted.'); }
-    catch (RuntimeException $error) { authCheck(str_contains($error->getMessage(), 'conflicts'), 'Configuration conflicts must fail closed.'); }
+    authCheck(PrefixStore::configured($directory) === 'site_', 'Legacy environment values cannot override the saved UI choice.');
     putenv('DATABASE_TABLE_PREFIX');
     foreach (['', 'a', 'test_123'] as $value) authCheck((new TablePrefix($value))->value === $value, 'Portable prefixes are valid.');
 } finally {

@@ -32,12 +32,7 @@ final readonly class PrefixStore
     public static function configured(string $project): string
     {
         $saved = (new self($project . '/var/database'))->read();
-        $environment = getenv('DATABASE_TABLE_PREFIX');
-        $default = getenv('DATABASE_TABLE_PREFIX_DEFAULT') ?: '';
-        $prefix = ($saved['state'] ?? null) === 'ready' ? $saved['prefix'] : ($environment === false ? $default : $environment);
-        if (($saved['state'] ?? null) === 'ready' && $environment !== false && $prefix !== $environment) {
-            throw new RuntimeException('DATABASE_TABLE_PREFIX conflicts with the saved installation prefix.');
-        }
+        $prefix = ($saved['state'] ?? null) === 'ready' ? $saved['prefix'] : '';
         return (new TablePrefix($prefix))->value;
     }
 

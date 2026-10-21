@@ -21,7 +21,7 @@ final class PrefixSetup
     {
         $saved = $this->store->read();
         return ['tablePrefix' => $saved['prefix'] ?? $this->settings['table_prefix'],
-            'tablePrefixLocked' => $saved !== null || getenv('DATABASE_TABLE_PREFIX') !== false];
+            'tablePrefixLocked' => $saved !== null];
     }
 
     /** Legacy clients without this optional field keep their existing setup behavior. */
@@ -41,8 +41,7 @@ final class PrefixSetup
         $connection = $this->manager->getConnection();
         if ($connection instanceof \Doctrine\DBAL\Connections\PrimaryReadReplicaConnection) $connection->ensureConnectedToPrimary();
         if (!$this->accounts->registrationStatus()['setupAvailable']) $this->completed();
-        if (($saved !== null && $saved['prefix'] !== $prefix->value)
-            || (getenv('DATABASE_TABLE_PREFIX') !== false && getenv('DATABASE_TABLE_PREFIX') !== $prefix->value)) {
+        if ($saved !== null && $saved['prefix'] !== $prefix->value) {
             throw new ApiException(409, 'table_prefix_locked', 'Der Tabellenpräfix wurde bereits festgelegt. Bitte die Seite neu laden.');
         }
         if ($prefix->value === $this->settings['table_prefix']) {

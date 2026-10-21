@@ -35,7 +35,7 @@ $container->extend(SessionStore::class)->setConcrete(new MemorySession());
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 try {
-    authCheck($settings['table_prefix'] === 'example2_', 'Example2 must use separate CMS tables.');
+    authCheck($settings['table_prefix'] === '', 'A prepared example must let the first administrator choose the prefix.');
     authCheck($settings['session_name'] === 'vizyon_example2_session', 'Ports must not share their session cookie.');
     authCheck($settings['auth_pepper_directory'] === getenv('AUTH_PEPPER_DIRECTORY')
         && $settings['media_directory'] === $directory . '/media', 'Explicit isolated runtime paths must override .env.');
@@ -51,7 +51,7 @@ try {
     authCheck($response->getHeaderLine('Cache-Control') === 'public, max-age=300', 'The public website uses regular caching, not CMS no-store.');
     $response = $app->handle($request->withUri($request->getUri()->withPath('/api/v1/auth/session')));
     $registration = json_decode((string) $response->getBody(), true)['data']['registration'];
-    authCheck($registration['setupAvailable'] && $registration['tablePrefix'] === 'example2_' && !$registration['tablePrefixLocked'], 'First-admin setup suggests an editable installation prefix.');
+    authCheck($registration['setupAvailable'] && $registration['tablePrefix'] === '' && !$registration['tablePrefixLocked'], 'First-admin setup must offer an empty editable prefix.');
     $response = $app->handle($request->withUri($request->getUri()->withPath('/admin/register')));
     authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), 'table-prefix-field'), 'Registration must render normally.');
     authCheck(str_contains((string) $response->getBody(), '<meta name="robots" content="noindex, nofollow">')

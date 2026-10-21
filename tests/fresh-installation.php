@@ -36,8 +36,8 @@ try {
         $session->set('last_activity', time());
         [$status, $data] = authRequest($app, 'GET', '/api/v1/auth/session');
         authCheck($status === 200 && $data['data']['user'] === null && $data['data']['registration']['setupAvailable'], 'Fresh installations must expose setup without querying absent tables.');
-        authCheck($data['data']['registration']['tablePrefixLocked'] === ($configured !== null), 'Only explicit configuration may lock the initial selection.');
-        authCheck($data['data']['registration']['tablePrefix'] === ($configured ?? 'suggested_'), 'Editable defaults must be prefilled without being enforced.');
+        authCheck($data['data']['registration']['tablePrefixLocked'] === false, 'Environment values cannot lock the initial selection.');
+        authCheck($data['data']['registration']['tablePrefix'] === '', 'The first registration must offer an empty prefix regardless of environment values.');
         authCheck($before === $manager->getConnection()->createSchemaManager()->listTableNames(), 'GET session must not create tables.');
         $csrf = ['X-CSRF-Token' => $data['data']['csrfToken']];
         [$status] = authRequest($app, 'POST', '/api/v1/auth/setup', [...$body, 'password' => 'short', 'tablePrefix' => $prefix], $csrf);

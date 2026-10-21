@@ -16,27 +16,21 @@ putenv('DATABASE_TABLE_PREFIX_DEFAULT');
 
 try {
     $environment($directory);
-    authCheck(getenv('DATABASE_TABLE_PREFIX') === false, 'The example prefix must be a suggestion, not an explicit locked setting.');
+    authCheck(getenv('DATABASE_TABLE_PREFIX') === false && getenv('DATABASE_TABLE_PREFIX_DEFAULT') === false, 'The example environment must not configure a prefix.');
     authCheck(getenv('AUTH_SESSION_NAME') === 'vizyon_example2_session', 'Installation values must be loaded from .env.');
-    authCheck(PrefixStore::configured($directory) === 'example2_', 'A fresh example must still query its own namespace.');
+    authCheck(PrefixStore::configured($directory) === '', 'A fresh installation must not preselect a prefix.');
+    putenv('DATABASE_TABLE_PREFIX=forced_'); putenv('DATABASE_TABLE_PREFIX_DEFAULT=suggested_');
+    authCheck(PrefixStore::configured($directory) === '', 'Old environment variables must not preselect a prefix.');
     $store = new PrefixStore($directory . '/var/database');
     $store->write(new TablePrefix('chosen_'), 'ready');
     $environment($directory);
-    authCheck(PrefixStore::configured($directory) === 'chosen_', 'A saved selection must override the suggestion after restart.');
-    putenv('DATABASE_TABLE_PREFIX=forced_');
-    $environment($directory);
-    authCheck(getenv('DATABASE_TABLE_PREFIX') === 'forced_', 'Explicit deployment configuration must not be overwritten.');
-    try {
-        PrefixStore::configured($directory);
-        throw new LogicException('A conflicting explicit prefix was accepted.');
-    } catch (RuntimeException $error) {
-        authCheck(str_contains($error->getMessage(), 'conflicts'), 'Explicit prefixes remain locked against saved configuration.');
-    }
+    authCheck(PrefixStore::configured($directory) === 'chosen_', 'Only the saved UI selection determines the installation namespace.');
 } finally {
+    putenv('DATABASE_TABLE_PREFIX'); putenv('DATABASE_TABLE_PREFIX_DEFAULT');
     foreach (['prefix.json', 'setup.lock'] as $file) if (is_file($directory . '/var/database/' . $file)) unlink($directory . '/var/database/' . $file);
     if (is_dir($directory . '/var/database')) rmdir($directory . '/var/database');
     if (is_dir($directory . '/var')) rmdir($directory . '/var');
     unlink($directory . '/.env');
     rmdir($directory);
 }
-echo "Prefix suggestion, saved selection and explicit deployment locking passed.\n";
+echo "UI-owned prefix selection, empty initial value and ignored legacy environment variables passed.\n";

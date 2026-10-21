@@ -9,7 +9,6 @@ x-application: &application
   environment:
     DATABASE_WRITE_URL: ${DATABASE_WRITE_URL:?Configure deploy/docker/.env}
     DATABASE_READ_URL: ${DATABASE_READ_URL:-}
-    DATABASE_TABLE_PREFIX_DEFAULT: ${DATABASE_TABLE_PREFIX_DEFAULT:?Configure .env}
     AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:?Configure .env}
     AUTH_SESSION_NAME: ${AUTH_SESSION_NAME:?Configure .env}
     APP_DEBUG: ${APP_DEBUG:?Configure .env}

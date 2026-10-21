@@ -7,7 +7,8 @@ Bereits angemeldete Nutzer werden von der Anmeldeseite ebenfalls weitergeleitet.
 Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
 Nach erfolgreicher Abmeldung öffnet sich direkt die Anmeldung, ohne Zwischenseite.
 Nur die Erstregistrierung zeigt ein optionales Tabellenpräfix-Feld mit Beispiel
-und verknüpftem Feldfehler. Vorab konfigurierte Werte bleiben schreibgeschützt;
+und verknüpftem Feldfehler. Das Feld startet leer und editierbar, ohne Vorgabe
+aus der `.env`. Erst ein bereits gespeicherter Installationspräfix ist gesperrt;
 Anmeldung und spätere Benutzeranlage enthalten diese Installationsauswahl nicht.
 
 „Allgemein“ zeigt robots.txt als kompakte Einstellungszeile mit Dialog.
