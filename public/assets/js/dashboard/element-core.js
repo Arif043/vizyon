@@ -9,6 +9,7 @@ export function elementState(definitions, budget = { count: 0 }) {
     for (const [key, definition] of Object.entries(definitions)) {
         if (++budget.count > 500) throw new Error('Maximal 500 Formularfelder gleichzeitig. Bitte zuerst andere Instanzen entfernen.');
         const entry = { id: crypto.randomUUID(), value: '', alt: '', file: null, items: [] };
+        if (['image', 'video'].includes(definition.type)) entry.mobile = { id: crypto.randomUUID(), alt: '', file: null };
         if (definition.type === 'container') {
             const seeds = definition.repeatable ? definition.initialInstances || [] : ['single'];
             entry.instances = seeds.map(seed => {

@@ -45,7 +45,9 @@ final class ElementView
     {
         $item = $media[$value['mediaId'] ?? ''] ?? null;
         if (!$item || $item['status'] !== 'ready' || $item['kind'] !== $kind || !$item['url']) return null;
-        return ['url' => $item['url'], 'alt' => $value['alt'] ?? ''];
+        $mobile = $media[$value['mobile']['mediaId'] ?? ''] ?? null;
+        $mobileUrl = $mobile && $mobile['status'] === 'ready' && $mobile['kind'] === $kind ? $mobile['url'] : null;
+        return ['url' => $item['url'], 'alt' => $value['alt'] ?? '', 'mobileUrl' => $mobileUrl];
     }
 
     private function gallery(array $values, array $media): ?array

@@ -5,8 +5,15 @@ import { editImage } from '../images/editor.js';
 export class ElementMedia {
     constructor(editor) { this.editor = editor; }
     render(host, definition, entry) {
+        if (definition.type !== 'image_series') {
+            this.single(host, definition, entry, 'Desktop-Datei');
+            this.mobile(host, definition, entry); return;
+        }
+        this.single(host, definition, entry, 'Bilder auswählen');
+    }
+    single(host, definition, entry, label) {
         const series = definition.type === 'image_series'; const video = definition.type === 'video';
-        const { input, error } = this.editor.fields.field(host, entry, 'file', series ? 'Bilder auswählen' : 'Datei auswählen', {
+        const { input, error } = this.editor.fields.field(host, entry, 'file', label, {
             type: 'file', multiple: series, accept: video ? 'video/mp4,video/quicktime,video/webm' : 'image/png,image/jpeg,image/webp',
             help: `${definition.help || ''} ${video ? 'MP4, MOV oder WebM, maximal 100 MB.' : 'PNG, JPEG oder WebP, maximal 20 MB pro Bild.'} Übernahme erst beim Speichern.` });
         input.addEventListener('change', () => this.select(definition, entry, input, error));
@@ -19,6 +26,18 @@ export class ElementMedia {
             if (entry.file || entry.mediaId) host.append(this.editor.button('Datei entfernen', () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
             if (!video && !definition.decorative) this.alt(host, entry);
         }
+    }
+    mobile(host, definition, entry) {
+        entry.mobile ??= { id: crypto.randomUUID(), alt: '', file: null };
+        entry.mobile.path = `${entry.path}.mobile`; entry.mobile.kind = definition.type;
+        const details = elementNode('details', '', 'element-mobile-variant');
+        const present = !!(entry.mobile.file || entry.mobile.mediaId);
+        details.open = present;
+        details.append(elementNode('summary', present ? 'Mobile-Variante' : 'Mobile-Variante hinzufügen (optional)'));
+        const fields = elementNode('div', '', 'element-mobile-fields');
+        fields.append(elementNode('p', 'Ohne eigene Mobile-Datei wird die Desktop-Datei verwendet.', 'general-hint'));
+        this.single(fields, definition, entry.mobile, 'Mobile-Datei');
+        details.append(fields); host.append(details);
     }
     select(definition, entry, input, error) {
         if (!this.editor.canEdit) return;
@@ -46,10 +65,12 @@ export class ElementMedia {
         if (!entry.items.length) host.append(elementNode('p', 'Noch keine Bilder ausgewählt. Wähle Bilder für die Serie aus.', 'general-hint'));
         const list = elementNode('ol', '', 'element-instances'); host.append(list);
         entry.items.forEach((item, index) => {
+            item.path = `${entry.path}.${item.id}`; item.kind = 'image';
             const row = elementNode('li', '', 'element-instance');
             row.append(elementNode('p', `${index + 1}. ${item.file?.name || 'Gespeichertes Bild'}`)); this.savedLink(row, item);
             if (item.file || item.media?.url) row.append(this.editButton(item));
             if (!definition.decorative) this.alt(row, item);
+            this.mobile(row, { type: 'image', decorative: definition.decorative }, item);
             row.append(this.editor.actions(entry.items, item, { sortable: true, allowDelete: true }, row)); list.append(row);
         });
     }

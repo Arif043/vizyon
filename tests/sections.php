@@ -86,6 +86,7 @@ try {
     $input = $payload($body['data']); $input['elements']['gallery'] = [];
     [$status, $body] = $send($input, [], $csrf); authCheck($status === 200 && !is_file($storage->path($image['mediaId'], 'webp')), 'Last reference removal must delete media.');
     $input = $payload($body['data']);
+    require __DIR__ . '/Feature/Content/responsive-media.php';
     $beforeFiles = glob($directory . '/media/*') ?: [];
     $bad = [...$input, 'elements' => [...$input['elements'], 'image' => ['upload' => 'f0', 'alt' => ''], 'video' => ['upload' => 'f1']]];
     file_put_contents($directory . '/bad-video', 'not a video');
@@ -94,11 +95,15 @@ try {
     $videoFile = $directory . '/video.mp4';
     exec(escapeshellarg($container->get('settings')['ffmpeg_binary']) . ' -nostdin -v error -y -f lavfi -i color=c=red:s=32x32:d=0.2 -an -c:v libx264 ' . escapeshellarg($videoFile), $out, $exit);
     authCheck($exit === 0, 'Video fixture generation failed.');
-    $input['elements']['video'] = ['upload' => 'f0'];
-    [$status, $body] = $send($input, ['f0' => new UploadedFile($videoFile, 'video.mp4', 'video/mp4', filesize($videoFile))], $csrf);
+    $mobileVideo = $directory . '/mobile.mp4'; copy($videoFile, $mobileVideo);
+    $input['elements']['video'] = ['upload' => 'f0', 'mobile' => ['upload' => 'f1']];
+    [$status, $body] = $send($input, ['f0' => new UploadedFile($videoFile, 'video.mp4', 'video/mp4', filesize($videoFile)),
+        'f1' => new UploadedFile($mobileVideo, 'mobile.mp4', 'video/mp4', filesize($mobileVideo))], $csrf);
     authCheck($status === 200, 'Video must be optimized synchronously: ' . json_encode($body));
     $input = $payload($body['data']); $video = $input['elements']['video']['mediaId'];
     authCheck(!is_file($storage->path($video, 'source')) && is_file($storage->path($video, 'mp4')), 'Video originals must be removed before content commit.');
+    $mobileId = $input['elements']['video']['mobile']['mediaId'];
+    authCheck($video !== $mobileId && is_file($storage->path($mobileId, 'mp4')) && !is_file($storage->path($mobileId, 'source')), 'Both video variants must be optimized before commit.');
     [$status] = $send([...$input, 'version' => 0], [], $csrf); authCheck($status === 409, 'Stale writes must fail before staging.');
     $moderator = ['username' => 'moderator-sections', 'password' => 'sections-password-123', 'fullName' => 'Moderator', 'group' => 'moderator'];
     $editor = [...$moderator, 'username' => 'editor-sections', 'group' => 'editor'];

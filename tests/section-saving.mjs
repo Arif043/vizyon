@@ -68,3 +68,37 @@ test('new uploads are encoded with metadata in the same request while saved IDs 
     assert.equal(form.get('f0').size, image.size);
     assert.equal(payload.elements.gallery[0].mediaId, 'media1');
 });
+
+test('responsive media round-trips saved variants and stages independent desktop/mobile uploads', async () => {
+    const data = page();
+    data.media.push({ id: 'mobile1', url: '/media/mobile1/file' });
+    data.sections[0].values.image.mobile = { mediaId: 'mobile1', alt: 'Mobiler Garten' };
+    const { browser, nodes } = fixture(async () => data); await browser.load('#content/home/sections/hero');
+    const image = browser.elements.state.image;
+    assert.equal(image.mobile.media.url, '/media/mobile1/file');
+    assert.equal(image.mobile.alt, 'Mobiler Garten');
+    assert.ok(nodes[`element-${image.mobile.id}-file`]);
+    const encode = () => JSON.parse(browser.elements.payload(browser.data).get('payload')).elements.image;
+    assert.deepEqual(encode().mobile, { mediaId: 'mobile1', alt: 'Mobiler Garten' });
+    image.mobile.file = new Blob(['mobile'], { type: 'image/png' });
+    assert.equal(encode().mediaId, 'media1'); assert.equal(encode().mobile.upload, 'f0');
+    image.file = new Blob(['desktop'], { type: 'image/png' });
+    const both = encode(); assert.notEqual(both.upload, both.mobile.upload);
+    const form = browser.elements.payload(browser.data);
+    assert.equal(form.get(both.upload).size, image.file.size);
+    assert.equal(form.get(both.mobile.upload).size, image.mobile.file.size);
+    image.mobile.file = null; image.mobile.mediaId = null;
+    assert.equal(encode().mobile, undefined);
+    image.file = null; image.mediaId = null; image.mobile.mediaId = 'mobile1';
+    assert.throws(encode, /Desktop-Datei/);
+});
+
+test('mobile image errors map to their own input and preserve the desktop selection', async () => {
+    const { browser, nodes, api } = fixture(async () => page()); await browser.load('#content/home/sections/hero');
+    const image = browser.elements.state.image;
+    api.request = async () => { throw Object.assign(new Error('Mobile-Datei prüfen'), { status: 422, fields: { 'elements.image.mobile': 'Ungültiges Bild' } }); };
+    await browser.saveSection();
+    assert.equal(nodes[`element-${image.mobile.id}-file`].attributes['aria-invalid'], 'true');
+    assert.equal(nodes[`element-${image.id}-file`].attributes['aria-invalid'], undefined);
+    assert.equal(image.mediaId, 'media1');
+});

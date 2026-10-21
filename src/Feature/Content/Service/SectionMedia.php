@@ -26,6 +26,14 @@ final class SectionMedia
     public function accept(array $definition, mixed $value, string $path): ?array
     {
         if ($value === null) return null;
+        if (!is_array($value)) ElementValue::fail($path, 'Bitte eine gültige Datei auswählen.');
+        $mobile = $value['mobile'] ?? null; unset($value['mobile']);
+        $result = $this->acceptOne($definition, $value, $path);
+        if ($mobile !== null) $result['mobile'] = $this->acceptOne($definition, $mobile, $path . '.mobile');
+        return $result;
+    }
+    private function acceptOne(array $definition, mixed $value, string $path): array
+    {
         if (!is_array($value) || array_diff(array_keys($value), ['mediaId', 'upload', 'alt'])
             || isset($value['mediaId']) === isset($value['upload'])) ElementValue::fail($path, 'Bitte eine gültige Datei auswählen.');
         $result = $definition['type'] === 'image' ? ['alt' => ElementValue::text($value['alt'] ?? '', [], $path . '.alt')] : [];
@@ -47,7 +55,7 @@ final class SectionMedia
         if (count($this->files) > 20 || array_diff(array_keys($this->files), array_keys($this->used))) ElementValue::fail('elements', 'Maximal 20 eindeutig zugeordnete Dateien pro Speichervorgang erlaubt.');
         $bytes = 0; $videos = 0;
         foreach ($this->requests as $token => [$definition]) { $bytes += $this->files[$token]->getSize() ?? 104857601; if ($definition['type'] === 'video') $videos++; }
-        if ($bytes > 104857600 || $videos > 1) ElementValue::fail('elements', 'Pro Speichervorgang maximal 100 MB Uploads und ein neues Video erlaubt.');
+        if ($bytes > 104857600 || $videos > 2) ElementValue::fail('elements', 'Pro Speichervorgang maximal 100 MB Uploads und zwei neue Videos erlaubt.');
         foreach ($this->requests as $token => [$definition, $path]) {
             try {
                 $item = $this->media->prepare($this->files[$token]); $this->prepared[$token] = $item;
@@ -75,6 +83,7 @@ final class SectionMedia
     private function reference(array $value): array
     {
         if (isset($value['upload'])) { $value['mediaId'] = $this->prepared[$value['upload']]->id(); unset($value['upload']); }
+        if (isset($value['mobile'])) $value['mobile'] = $this->reference($value['mobile']);
         return $value;
     }
     /** Supplies staged ORM entities for the atomic draft commit. */

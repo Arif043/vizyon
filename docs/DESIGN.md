@@ -346,6 +346,12 @@ verweist auf den vorhandenen Zuschnitt; ICO-, PNG-, Apple- und Manifest-Variante
 entstehen automatisch ohne technische Auswahlfelder. Uploadfehler stehen direkt
 am verknüpften Dateifeld und erhalten Titel und Dateiauswahl. Vorschau und Bearbeitung
 verwenden getrennte Größen, damit erneutes Bearbeiten die Auflösung nicht reduziert.
+Bild- und Videofelder zeigen eine Desktop-Dateiauswahl; darunter öffnet
+„Mobile-Variante hinzufügen (optional)“ die zweite Dateiauswahl samt eigener
+Bildbearbeitung und Alternativtext. Vorhandene Mobile-Varianten bleiben geöffnet.
+Ein kurzer Hinweis erklärt die Desktop-Datei als Fallback. Entfernen einer
+Variante bleibt lokal bis zum Speichern; eine Mobile-Datei benötigt eine
+Desktop-Datei. Fehler öffnen die betroffene Variantengruppe automatisch.
 Bildfelder bieten eine optionale Bearbeitung im gemeinsamen nativen Dialog:
 AppBar mit Abbrechen/Fertig, große Bildfläche und Werkzeugnavigation unten
 („Filter“, „Anpassen“, „Format“), wie eine mobile Foto-App. Keine Desktop-Seitenleiste

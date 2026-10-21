@@ -30,14 +30,15 @@ $manager->persist($settings);
 $image = new Media('image', true);
 $image->markFaviconSet();
 $image->complete();
+$mobileImage = new Media('image', true); $mobileImage->complete(); $manager->persist($mobileImage);
 $settings->favicon($image);
 $manager->persist($image);
 $draft = new PageDraft('home', 'de-DE');
 $draft->replace('CMS title', ['description' => 'Specific description']);
 $draft->section('hero', ['headline' => '<script>alert(1)</script>', 'intro' => 'Saved introduction',
-    'image' => ['mediaId' => $image->id(), 'alt' => 'Garden'],
-    'action' => ['url' => 'javascript:alert(1)', 'label' => 'Unsafe link']], [$image->id() => $image]);
-$draft->section('obsolete', ['text' => 'DO NOT SHOW'], [$image->id() => $image]);
+    'image' => ['mediaId' => $image->id(), 'alt' => 'Garden', 'mobile' => ['mediaId' => $mobileImage->id(), 'alt' => 'Garden mobile']],
+    'action' => ['url' => 'javascript:alert(1)', 'label' => 'Unsafe link']], [$image->id() => $image, $mobileImage->id() => $mobileImage]);
+$draft->section('obsolete', ['text' => 'DO NOT SHOW'], [$image->id() => $image, $mobileImage->id() => $mobileImage]);
 $manager->persist($draft);
 $post = new BlogPost('journal', 'gartenjournal', 'de-DE');
 $post->replace('Aus dem Garten', 'Blog-Vorschau', "Erster Absatz\nZweiter Absatz", ['ops' => [
@@ -67,6 +68,8 @@ try {
         'Connected websites must render the generated icon set once through the shared head partial.');
     authCheck(!str_contains($html, '<script>alert(1)</script>') && !str_contains($html, 'javascript:')
         && !str_contains($html, 'DO NOT SHOW'), 'Escape values, reject unsafe links and hide removed sections.');
+    authCheck(str_contains($html, '<picture>') && str_contains($html, 'media="(width < 48rem)" srcset="/media/' . $mobileImage->id() . '/file"'),
+        'The example must render a mobile picture source and desktop fallback.');
     authCheck($response->getHeaderLine('X-Robots-Tag') === ''
         && $response->getHeaderLine('Cache-Control') === 'public, max-age=300', 'The website uses regular caching without CMS indexing restrictions.');
     authCheck($app->handle($request('/unknown'))->getStatusCode() === 404, 'Unknown pages remain 404.');

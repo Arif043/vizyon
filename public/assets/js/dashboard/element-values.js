@@ -12,12 +12,17 @@ function hydrate(definitions, values = {}, media) {
         if (value === undefined || value === null) continue;
         if (definition.type === 'container') {
             entry.instances = (definition.repeatable ? value : [value]).map(instance => ({ id: instance.id, fields: hydrate(definition.elements, instance.elements, media) }));
-        } else if (definition.type === 'image_series') entry.items = value.map(item => ({ id: item.id, file: null, media: media.get(item.mediaId), mediaId: item.mediaId, alt: item.alt || '' }));
-        else if (definition.type === 'image' || definition.type === 'video') { entry.mediaId = value.mediaId; entry.media = media.get(value.mediaId); entry.alt = value.alt || ''; }
+        } else if (definition.type === 'image_series') entry.items = value.map(item => hydrateMedium({ id: item.id, file: null }, item, media));
+        else if (definition.type === 'image' || definition.type === 'video') hydrateMedium(entry, value, media);
         else if (definition.type === 'link') { entry.value = value.url; entry.label = value.label; }
         else entry.value = String(value);
     }
     return state;
+}
+function hydrateMedium(entry, value, media) {
+    entry.mediaId = value.mediaId; entry.media = media.get(value.mediaId); entry.alt = value.alt || '';
+    entry.mobile = { id: crypto.randomUUID(), file: null, alt: value.mobile?.alt || '', mediaId: value.mobile?.mediaId, media: media.get(value.mobile?.mediaId) };
+    return entry;
 }
 
 /** Serializes files and scalar values together; no media is uploaded outside the save transaction. */
@@ -44,6 +49,14 @@ function encode(definitions, state, files) {
     return values;
 }
 function image(entry, definition, files) {
+    const mobile = entry.mobile && source(entry.mobile, definition, files);
+    if (!entry.file && !entry.mediaId) {
+        if (mobile) throw new Error('Bitte zu jeder Mobile-Variante auch eine Desktop-Datei auswählen.');
+        return null;
+    }
+    return { ...source(entry, definition, files), ...(mobile ? { mobile } : {}) };
+}
+function source(entry, definition, files) {
     if (!entry.file && !entry.mediaId) return null;
     const source = entry.file ? { upload: `f${files.push(entry.file) - 1}` } : { mediaId: entry.mediaId };
     return definition.type === 'video' ? source : { ...source, alt: definition.decorative ? '' : entry.alt || '' };

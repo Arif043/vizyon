@@ -101,6 +101,37 @@ Mehrzeiliger Text ist `text` mit `multiline: true`; Auswahlfelder verwenden
 | `link` | `{url, label}` | Textlabel; erlaubte URL-Schemata und interne Pfade |
 | `container` | Einzelinstanz oder geordnete Instanzliste | Rekursive Prüfung, IDs, Anzahl und Aktionen |
 
+### Desktop- und Mobile-Medien
+
+Bild- und Videoelemente bieten unabhängig von der Config eine Desktop-Datei und
+eine optionale Mobile-Datei. Das gilt auch für einzelne Bilder einer Bilderserie
+und für Medien in Containern, allgemeinen Inhalten, Beiträgen und Popups.
+Die bestehenden `mediaId`-/`alt`-Felder bleiben die Desktop- und Standardvariante;
+eine Mobile-Variante ergänzt `mobile`. Bestehende Werte funktionieren unverändert:
+
+```json
+{
+  "mediaId": "desktop-media-id",
+  "alt": "Garten im Sommer",
+  "mobile": { "mediaId": "mobile-media-id", "alt": "Garten im Sommer" }
+}
+```
+
+Bei Videos entfallen die Alt-Texte. In Upload-Anfragen ersetzt `upload: "f0"`
+jeweils die `mediaId`; Desktop und Mobile benötigen eigene Upload-Tokens.
+Ohne Mobile-Datei verwendet das Frontend die Desktop-Datei. Mobile ohne Desktop
+ist ungültig. Mit `mobile: null` beziehungsweise ohne `mobile` wird die Mobile-
+Zuordnung entfernt. Beide Varianten werden vor der gemeinsamen Speicherung
+optimiert und nach denselben Regeln validiert. Maximal zwei neue Videos und
+insgesamt 100 MB Uploads sind pro Speichervorgang erlaubt.
+
+Die CMS-Lese-API liefert beide Referenzen sowie deren Metadaten in `media`.
+Die Website entscheidet über den Breakpoint. Die Beispielwebsite verwendet
+unter 48rem bei Bildern `<picture><source media="(width < 48rem)" …>` und bei
+Videos einen entsprechenden `<source>` vor der Desktop-Quelle. Ein Bild verwendet
+den Desktop-Alt-Text als gemeinsame Beschreibung; beide Varianten sollten
+denselben Inhalt zeigen. Bei Videos wird die Quelle beim Laden ausgewählt.
+
 Fehlende optionale Werte werden als `null` geliefert; leere Bilderserien und
 wiederholbare Container als `[]`. Einzelcontainer sind immer Objekte mit `id`
 und `elements`. Pflichttext, Linklabel und Alt-Text sind nach Trimmen nicht leer;

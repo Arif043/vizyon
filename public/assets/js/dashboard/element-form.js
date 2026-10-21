@@ -120,6 +120,7 @@ export class ElementForm {
         for (const [path, message] of Object.entries(fields)) {
             const control = this.controls.get(path) || this.controls.get(path + '.url');
             if (!control) { list.append(elementNode('li', message)); continue; }
+            const details = control.input.closest?.('details'); if (details) details.open = true;
             this.fields.error(control.input, control.error, message);
             const row = elementNode('li'); const link = elementNode('a', `${control.label}: ${message}`); link.href = `#${control.input.id}`;
             link.addEventListener('click', event => { event.preventDefault(); control.input.focus(); }); row.append(link); list.append(row);
