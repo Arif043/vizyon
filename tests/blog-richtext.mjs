@@ -8,7 +8,7 @@ const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Gar
 const delta = { ops: [{ insert: 'Fett', attributes: { bold: true } }, { insert: '\n' }] };
 
 test('mobile editor uses fluid touch-sized tools and a viewport-aware growing writing surface', async () => {
-    const css = await readFile(new URL('../public/assets/css/blog-editor.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../resources/css/blog-editor.css', import.meta.url), 'utf8');
     assert.match(css, /\.blog-toolbar\s*\{[^}]*repeat\(auto-fit, minmax\(var\(--touch-target\), 1fr\)\)/);
     assert.match(css, /\.blog-toolbar-group\s*\{\s*display: contents/);
     assert.match(css, /\.blog-toolbar select\s*\{[^}]*grid-column: span 2/);

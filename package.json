@@ -6,6 +6,9 @@
     "node": ">=20"
   },
   "scripts": {
+    "build": "npm run build:css && npm run build:images",
+    "build:css": "node bin/build-css.mjs",
+    "check:css": "node bin/build-css.mjs --check",
     "build:images": "node bin/build-images.mjs",
     "test": "node --test tests/*.mjs"
   },
@@ -19,6 +22,7 @@
     "@jimp/plugin-rotate": "1.6.1",
     "buffer": "6.0.3",
     "esbuild": "0.28.2",
-    "jimp": "1.6.1"
+    "jimp": "1.6.1",
+    "lightningcss": "1.33.0"
   }
 }

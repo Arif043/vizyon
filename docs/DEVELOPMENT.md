@@ -10,10 +10,22 @@ Das Projekt verwendet Composer. `composer.json` definiert die Abhängigkeiten,
 `composer.lock` fixiert die installierten Versionen und wird mit versioniert.
 `vendor/` wird nicht eingecheckt.
 
+Eigene CSS-Quellen liegen unter `resources/css/`. Nach Änderungen `npm run build:css`
+ausführen: Lightning CSS minifiziert und ergänzt nötige Browser-Anpassungen nach
+`public/assets/css/`. Diese generierten Dateien werden mit versioniert; nicht
+direkt bearbeiten. Die URLs und die Reihenfolge der Stylesheets bleiben erhalten.
+Zielversionen: Chrome/Edge 109, Firefox 115 und Safari/iOS 15.6 oder neuer.
+`npm run check:css` erkennt fehlende oder veraltete Ausgaben ohne Änderungen.
+CI und Docker bauen CSS; der Release-Build erzeugt es vor der Archivierung neu.
+Fremdbibliotheken unter `public/assets/vendor/` werden nicht umgeschrieben.
+
 Der optionale Jimp-Bildeditor wird mit `npm ci` und `npm run build:images`
 gebaut (Node.js ab Version 20). Das fertige lokale Worker-Bundle wird versioniert;
 der PHP-Server benötigt kein Node.js. `npm test` prüft die JavaScript-Module.
 Details und isolierte Browser-Fixture: [IMAGE-EDITOR.md](IMAGE-EDITOR.md).
+`npm run build` baut CSS und Bildeditor gemeinsam. Node.js und Lightning CSS
+werden nur beim Build benötigt, nicht auf dem PHP-Webspace oder beim
+Asset-Publishing einer installierten Website.
 
 Snackbars lassen sich ohne Datenbankänderungen mit
 `php -S 127.0.0.1:8897 tests/fixtures/snackbar-router.php` prüfen. Die isolierte

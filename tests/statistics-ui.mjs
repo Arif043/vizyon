@@ -17,14 +17,14 @@ const report = () => ({ from: '2026-10-01', to: '2026-10-15', summary: { pageVie
     pages: [{ path: '<literal>', pageViews: 3, visits: 2, averageMs: 70000, scrollDepth: 73.3 }], daily: [{ day: '2026-10-15', pageViews: 3, visits: 2 }] });
 
 test('statistics path columns retain a readable minimum width and headings never split into letters', async () => {
-    const css = await readFile(new URL('../public/assets/css/statistics.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../resources/css/statistics.css', import.meta.url), 'utf8');
     assert.match(css, /\.statistics-table th:first-child,\s*\.statistics-table td:first-child\s*\{[^}]*min-width:\s*16ch/);
     assert.match(css, /\.statistics-table th\s*\{[^}]*white-space:\s*nowrap/);
     assert.match(css, /\.statistics-table-scroll\s*\{[^}]*overflow-x:\s*auto/);
 });
 
 test('statistics uses mobile lists and only shows tables from tablet width', async () => {
-    const css = await readFile(new URL('../public/assets/css/statistics.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../resources/css/statistics.css', import.meta.url), 'utf8');
     const template = await readFile(new URL('../templates/dashboard/statistics.php', import.meta.url), 'utf8');
     assert.match(css, /\.statistics-desktop\s*\{\s*display:\s*none/);
     assert.match(css, /@media \(min-width: 48rem\)[\s\S]*\.statistics-desktop\s*\{\s*display:\s*block/);

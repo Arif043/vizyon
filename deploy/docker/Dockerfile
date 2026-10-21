@@ -1,4 +1,12 @@
 FROM composer:2 AS composer
+FROM node:24-bookworm-slim AS styles
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY resources/css ./resources/css
+COPY bin/build-css.mjs ./bin/build-css.mjs
+RUN npm run build:css
+
 FROM php:8.4-apache
 
 RUN apt-get update \
@@ -16,6 +24,7 @@ COPY config ./config
 COPY migrations ./migrations
 COPY templates ./templates
 COPY public/assets ./public/assets
+COPY --from=styles /build/public/assets/css ./public/assets/css
 COPY bin ./bin
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 

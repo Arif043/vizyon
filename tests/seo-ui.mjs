@@ -240,7 +240,7 @@ test('file size checks happen before uploading and network errors still offer re
 
 test('dialog uses native semantics, visible labels and token-driven responsive styling', async () => {
     const html = await readFile(new URL('../templates/dashboard/seo.php', import.meta.url), 'utf8');
-    const css = await readFile(new URL('../public/assets/css/dashboard.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../resources/css/dashboard.css', import.meta.url), 'utf8');
     assert.match(html, /<dialog[^>]+aria-labelledby="seo-title"/);
     assert.match(html, /label for="seo-description-field"/);
     assert.equal(html.includes('seo-twitter'), false);

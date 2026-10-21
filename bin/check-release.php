@@ -6,7 +6,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__); chdir($root);
 $logs = $root . '/var/release-checks';
 if (!is_dir($logs) && !mkdir($logs, 0700, true)) throw new RuntimeException('Cannot create release check logs.');
-$commands = [['composer', 'validate', '--strict', '--no-check-publish'], ['composer', 'analyse'], ['npm', 'test']];
+$commands = [['composer', 'validate', '--strict', '--no-check-publish'], ['npm', 'run', 'check:css'], ['composer', 'analyse'], ['npm', 'test']];
 foreach (glob($root . '/tests/*.php') as $test) {
     if (!in_array(basename($test), ['table-prefix-mariadb.php', 'auth-race.php'], true)) $commands[] = [PHP_BINARY, $test];
 }

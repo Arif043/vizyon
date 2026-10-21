@@ -43,6 +43,6 @@ test('dashboard code has no native browser alert, confirm or prompt calls', asyn
         const source = await readFile(new URL(file, folder), 'utf8');
         assert.doesNotMatch(source, /(?:window\.(?:alert|confirm|prompt)|(?<![\w.])(?:alert|confirm|prompt))\s*\(/, file);
     }
-    const styles = await readFile(new URL('../public/assets/css/dashboard.css', import.meta.url), 'utf8');
+    const styles = await readFile(new URL('../resources/css/dashboard.css', import.meta.url), 'utf8');
     assert.match(styles, /data-area="content"/); assert.match(styles, /--cms-gutter/);
 });

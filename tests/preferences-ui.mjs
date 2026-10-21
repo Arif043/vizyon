@@ -142,7 +142,7 @@ test('templates provide labels, native controls, retry, empty and success states
     assert.match(html, /aria-haspopup="dialog"/);
     assert.match(html, /preferences-dialog/);
     assert.equal(html.includes('style="'), false);
-    const css = await readFile(new URL('../public/assets/css/dashboard.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../resources/css/dashboard.css', import.meta.url), 'utf8');
     assert.match(css, /height: fit-content/);
 });
 

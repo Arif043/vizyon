@@ -96,7 +96,8 @@ werden weiterhin gemeinsam als Metadaten-Entwurf gespeichert.
 
 Diese Datei ist die verbindliche Grundlage für neue Oberflächen. Die folgenden
 Tokens werden bei der Frontend-Implementierung zentral in
-`public/assets/css/theme.css` definiert. Keine Inline-Styles oder individuellen
+`resources/css/theme.css` definiert und durch Lightning CSS nach
+`public/assets/css/theme.css` gebaut. Keine Inline-Styles oder individuellen
 Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
 
 ## Zentrale Tokens

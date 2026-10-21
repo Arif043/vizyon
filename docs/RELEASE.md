@@ -9,13 +9,17 @@ privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
 ```sh
 composer install --no-interaction
 npm ci
+npm run build:css
 composer release:check
 composer release:build
 composer release:verify
 ```
 
 Die Prüfung führt PHPStan, sämtliche isolierten PHP-Tests, JavaScript-Tests,
-Manifestprüfung und beide Dependency-Audits aus. Protokolle liegen geschützt in
+Manifestprüfung, Aktualitätsprüfung der kompilierten CSS-Dateien und beide
+Dependency-Audits aus. Der Release-Build baut CSS mit Lightning CSS vor der
+Archivierung neu; Website-Installationen benötigen dafür kein Node.js.
+Protokolle liegen geschützt in
 `var/release-checks/`. MariaDB-Präfixmigrationen und der parallele First-Admin-Test
 laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.

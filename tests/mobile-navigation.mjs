@@ -49,7 +49,7 @@ test('area changes update the visible current selection without duplicating navi
     assert.match(toggle.attributes['aria-label'], /Aktuell: Statistik/);
 });
 test('mobile styles constrain the menu, keep touch targets and restore desktop tabs', async () => {
-    const source = await readFile(new URL('../public/assets/css/dashboard.css', import.meta.url), 'utf8');
+    const source = await readFile(new URL('../resources/css/dashboard.css', import.meta.url), 'utf8');
     assert.match(source, /\.mobile-nav-toggle[^}]*min-height: var\(--touch-target\)/);
     assert.match(source, /data-mobile-navigation[^}]*overflow-y: auto/);
     assert.match(source, /@media \(min-width: 64rem\)/);

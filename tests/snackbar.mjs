@@ -120,7 +120,7 @@ test('blog publication and withdrawal notify only after success, never after fai
 
 test('snackbar template and theme expose accessible mobile controls without inline styles', async () => {
     const template = await readFile(new URL('../templates/dashboard/snackbar.php', import.meta.url), 'utf8');
-    const css = await readFile(new URL('../public/assets/css/snackbar.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../resources/css/snackbar.css', import.meta.url), 'utf8');
     assert.match(template, /aria-live="polite"/); assert.match(template, /aria-atomic="true"/);
     assert.match(template, /aria-label="Benachrichtigung schließen"/); assert.doesNotMatch(template, /style=/);
     assert.match(css, /env\(safe-area-inset-bottom\)/); assert.match(css, /min-height: var\(--touch-target\)/);
