@@ -7,7 +7,7 @@ Repositories, Services und Middleware. Die Datenbank ist MySQL; Geschäftsabfrag
 und Schreiboperationen laufen ausschließlich über Doctrine ORM.
 Es gibt JSON-Endpunkte und responsive PHP-Views unter `/admin/login` und `/admin/register`.
 `/admin` zeigt die CMS-Startseite. Alte `/login`-/`/register`-Links leiten mit 301 um.
-Nach Anmeldung und Erstregistrierung öffnet sich direkt das Dashboard;
+Nach Anmeldung öffnet sich bei eingerichteter Website direkt das Dashboard;
 Administratoren können dort weitere Benutzer anlegen.
 
 Der erste Benutzer wird bei der Ersteinrichtung automatisch Admin. Weitere
@@ -120,8 +120,20 @@ Zuerst Session und CSRF-Token abrufen. Cookies bei Folgeanfragen mitsenden.
 Alle POST-Anfragen benötigen `X-CSRF-Token`.
 Nach Login und Logout den neuen CSRF-Token verwenden. Setup meldet nicht
 automatisch an: Die Registrierungsoberfläche meldet den neuen Administrator
-anschließend über den Login-Endpunkt an. Erfolgreiche Anmeldung und Registrierung
-führen direkt nach `/admin`, ohne Erfolgs-Zwischenseite. Bei der Benutzeranlage
+anschließend über den Login-Endpunkt an. Session und Login liefern für angemeldete
+Administratoren `onboardingRequired`, solange keine Standardsprache gespeichert
+ist. Anonyme Sitzungen und andere Gruppen erhalten `false`; vor der Einrichtung
+werden dafür keine noch fehlenden Einstellungstabellen gelesen.
+
+Nach der Erstregistrierung folgt eine zweite Slide mit Standardsprache,
+Zeitzone, Datums- und Uhrzeitformat. `POST /api/v1/admin/general/initialize`
+verlangt alle vier Werte sowie optional die aktive Sprachliste; wie bei
+Darstellungsänderungen werden die Einstellungen zusammen gespeichert und das
+Routing automatisch veröffentlicht. Administratorrechte und CSRF sind Pflicht.
+Erst danach führt die Oberfläche nach `/admin`. Unterbrochene Einrichtungen
+werden nach Login oder Reload fortgesetzt, ohne ein neues Konto anzulegen.
+Bestehende Installationen mit Standardsprache öffnen weiterhin sofort das
+Dashboard. Bei der Benutzeranlage
 durch einen Admin bleibt dessen Sitzung erhalten. Scheitert die automatische
 Anmeldung nach dem Setup, führt die Wiederholung zur Anmeldung, nicht zur erneuten
 Benutzeranlage. Setup, Login und Benutzeranlage akzeptieren JSON mit `username`

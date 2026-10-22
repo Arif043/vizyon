@@ -30,6 +30,10 @@
                 <a href="<?= $escape($adminPath) ?>/login" <?= $mode === 'login' ? 'aria-current="page"' : '' ?>>Anmelden</a>
                 <a href="<?= $escape($adminPath) ?>/register" <?= $mode === 'register' ? 'aria-current="page"' : '' ?>>Registrieren</a>
             </nav>
+            <ol id="setup-progress" class="setup-progress" aria-label="Einrichtungsschritte" hidden>
+                <li id="setup-step-account" aria-current="step">1 · Zugang</li>
+                <li id="setup-step-presentation">2 · Website</li>
+            </ol>
             <header class="access-heading">
                 <p class="eyebrow">WILLKOMMEN BEI VIZYON</p>
                 <h1 id="page-title" tabindex="-1"><?= $mode === 'login' ? 'Schön, dass du da bist.' : 'Dein Zugang beginnt hier.' ?></h1>
@@ -52,6 +56,7 @@
                 <button id="another-user-button" class="button button-secondary" type="button" hidden>Weiteren Benutzer anlegen</button>
             </section>
             <?php require __DIR__ . '/form.php'; ?>
+            <?php require __DIR__ . '/presentation.php'; ?>
             <noscript><p class="notice notice-error">Bitte aktiviere JavaScript, um dich anzumelden oder einen Zugang einzurichten.</p></noscript>
             <footer class="access-footer"><span class="footer-rule" aria-hidden="true"></span>Deine Inhalte. Dein Vizyon.</footer>
         </div>

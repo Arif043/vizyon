@@ -34,6 +34,16 @@ final readonly class PresentationSettings
         return array_fill_keys(['language', 'timezone', 'dateFormat', 'timeFormat'], null);
     }
 
+    /** Requires explicit initial choices without changing optional legacy update semantics. */
+    public static function forSetup(mixed $input): self
+    {
+        $settings = self::fromInput($input);
+        foreach (array_keys(self::emptyValues()) as $field) {
+            if ($settings->values[$field] === null) self::invalid($field, 'Bitte diesen Wert für die Ersteinrichtung auswählen.');
+        }
+        return $settings;
+    }
+
     /** Validates a complete update against supported languages, zones and format IDs. */
     public static function fromInput(mixed $input): self
     {

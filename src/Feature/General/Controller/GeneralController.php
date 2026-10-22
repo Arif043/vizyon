@@ -65,6 +65,13 @@ final class GeneralController
         return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
     }
 
+    /** Completes the initial website choices through the existing atomic routing publication. */
+    public function initialize(Request $request, Response $response): Response
+    {
+        $settings = $this->general->savePresentation($this->auth->requireUser(), PresentationSettings::forSetup($request->getParsedBody()));
+        return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
+    }
+
     /** Validates JSON/multipart settings, leaving business rules to the service. */
     public function save(Request $request, Response $response): Response
     {

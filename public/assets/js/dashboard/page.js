@@ -122,6 +122,7 @@ export function startDashboard(root) {
                 return window.location.replace(`${api.basePath}/admin/register`);
             }
             if (!session.user) return guest();
+            if (session.user.admin && session.onboardingRequired) return window.location.replace(`${api.basePath}/admin/register`);
             showAccount(await api.request('/api/v1/dashboard'));
         }, load);
     }

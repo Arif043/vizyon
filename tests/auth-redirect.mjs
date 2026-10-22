@@ -8,8 +8,9 @@ const { presentSession } = await import(`data:text/javascript;base64,${Buffer.fr
 const tick = () => new Promise(resolve => setImmediate(resolve));
 let sequence = 0;
 
-async function fixture({ mode = 'login', user = null, setup = false, basePath = '', fail } = {}) {
-    const calls = [], redirects = [], errors = [], nodes = new Map();
+async function fixture({ mode = 'login', user = null, setup = false, onboardingRequired = false, basePath = '', fail } = {}) {
+    const calls = [], redirects = [], errors = [], slides = [], nodes = new Map();
+    let completeSetup;
     const node = id => {
         if (!nodes.has(id)) nodes.set(id, { value: '', firstChild: {}, handlers: {},
             addEventListener(name, callback) { this.handlers[name] = callback; },
@@ -20,18 +21,18 @@ async function fixture({ mode = 'login', user = null, setup = false, basePath = 
     form.reportValidity = () => true;
     form.reset = () => { for (const field of nodes.values()) field.value = ''; };
     const view = { form, get: node,
-        reset() { form.hidden = true; }, loading() {}, ready() {},
+        reset() { form.hidden = true; }, resetValidation() {}, loading() {}, ready() {},
         showForm() { form.hidden = false; },
         empty(...args) { form.hidden = true; this.emptyState = args; },
         error(error) { errors.push(error.message); },
         success() { assert.fail('Successful authentication must not render an interstitial.'); },
     };
     const api = { basePath,
-        async session() { return { user, registration: { setupAvailable: setup } }; },
+        async session() { return { user, onboardingRequired, registration: { setupAvailable: setup } }; },
         async request(path, payload) {
             calls.push({ path, payload: { ...payload } });
             if (fail?.(path)) throw new Error('Verbindung fehlgeschlagen.');
-            return { user: { username: payload.username } };
+            return { user: { username: payload.username }, onboardingRequired };
         },
     };
     const root = { dataset: { mode, basePath }, querySelector: () => node('toggle'), addEventListener() {} };
@@ -39,14 +40,19 @@ async function fixture({ mode = 'login', user = null, setup = false, basePath = 
     const key = `__authRedirectFixture${sequence++}`;
     globalThis[key] = { AuthApi: class { constructor() { return api; } },
         AuthView: class { constructor() { return view; } }, presentSession,
+        InstallationPresentation: class {
+            constructor(root, api, complete) { completeSetup = complete; }
+            async open() { this.active = true; form.hidden = true; slides.push('presentation'); }
+            dispose() {}
+        },
         installNavigation: () => () => {}, installPageNavigation() {} };
     const moduleSource = source.replace(/^import .*;\n/gm, '')
-        .replace('export function startAuthPage', `const { AuthApi, AuthView, presentSession, installNavigation, installPageNavigation } = globalThis.${key};\nexport function startAuthPage`);
+        .replace('export function startAuthPage', `const { AuthApi, AuthView, presentSession, InstallationPresentation, installNavigation, installPageNavigation } = globalThis.${key};\nexport function startAuthPage`);
     const { startAuthPage } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
     delete globalThis[key];
     startAuthPage(root);
     await tick();
-    return { calls, redirects, errors, view, node,
+    return { calls, redirects, errors, slides, view, node, completeSetup: () => completeSetup(),
         async submit() {
             node('username').value = 'test-account';
             node('password').value = 'test-password-long';
@@ -74,7 +80,7 @@ test('an authenticated visitor leaves the login page immediately', async () => {
     assert.equal(app.calls.length, 0);
 });
 
-test('first registration signs in the new administrator before redirecting', async () => {
+test('first registration signs in the administrator and opens the website slide before the dashboard', async () => {
     const app = await fixture({ mode: 'register', setup: true });
     await app.submit();
     assert.deepEqual(app.calls.map(call => call.path), ['/api/v1/auth/setup', '/api/v1/auth/login']);
@@ -82,8 +88,24 @@ test('first registration signs in the new administrator before redirecting', asy
     assert.equal(app.calls[1].payload.password, app.calls[0].payload.password);
     assert.equal(app.calls[0].payload.tablePrefix, 'test_');
     assert.equal(Object.hasOwn(app.calls[1].payload, 'tablePrefix'), false);
-    assert.deepEqual(app.redirects, ['/admin']);
+    assert.deepEqual(app.redirects, []);
+    assert.deepEqual(app.slides, ['presentation']);
     assert.equal(app.node('password').value, '');
+    app.completeSetup();
+    assert.deepEqual(app.redirects, ['/admin']);
+});
+
+test('an interrupted installation resumes after reload or a new login, without creating another account', async () => {
+    for (const mode of ['login', 'register']) {
+        const app = await fixture({ mode, user: { admin: true }, onboardingRequired: true });
+        assert.deepEqual(app.slides, ['presentation']);
+        assert.deepEqual(app.redirects, []);
+        assert.equal(app.calls.length, 0);
+    }
+    const app = await fixture({ onboardingRequired: true });
+    await app.submit();
+    assert.deepEqual(app.slides, ['presentation']);
+    assert.deepEqual(app.redirects, []);
 });
 
 test('admin user creation preserves the existing session without another login', async () => {

@@ -16,15 +16,18 @@ final class AuthController
 {
     /** Receives identity workflows and HTTP rendering dependencies. */
     public function __construct(private AuthService $auth, private AccountService $accounts, private JsonResponder $json,
-        private \Vizyon\Feature\Auth\Service\PrefixSetup $prefixSetup)
+        private \Vizyon\Feature\Auth\Service\PrefixSetup $prefixSetup,
+        private \Vizyon\Feature\General\Service\GeneralService $general)
     {
     }
 
     /** Returns current identity and a CSRF token, including before login. */
     public function session(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
+        $user = $this->auth->currentUser();
         return $this->json->respond($response, ['data' => [
-            'user' => $this->auth->currentUser()?->toArray(), 'csrfToken' => $this->auth->csrfToken(),
+            'user' => $user?->toArray(), 'csrfToken' => $this->auth->csrfToken(),
+            'onboardingRequired' => $user?->isAdmin() && $this->general->requiresSetup(),
             'registration' => [...$this->accounts->registrationStatus(), ...$this->prefixSetup->status()],
         ]]);
     }
@@ -45,6 +48,7 @@ final class AuthController
 
         return $this->json->respond($response, ['data' => [
             'user' => $user->toArray(), 'csrfToken' => $this->auth->csrfToken(),
+            'onboardingRequired' => $user->isAdmin() && $this->general->requiresSetup(),
         ]]);
     }
 

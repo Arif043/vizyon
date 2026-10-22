@@ -51,7 +51,8 @@ return static function (Container $container): void {
     $container->addShared(\Vizyon\Feature\Auth\Service\InstallationSchema::class)->addArguments([EntityManagerInterface::class, \Vizyon\Shared\Persistence\PrefixStore::class]);
     $container->addShared(\Vizyon\Feature\Auth\Service\PrefixSetup::class)->addArguments([AccountService::class, EntityManagerInterface::class,
         \Vizyon\Shared\Persistence\PrefixStore::class, 'settings']);
-    $container->addShared(AuthController::class)->addArguments([AuthService::class, AccountService::class, JsonResponder::class, \Vizyon\Feature\Auth\Service\PrefixSetup::class]);
+    $container->addShared(AuthController::class)->addArguments([AuthService::class, AccountService::class, JsonResponder::class,
+        \Vizyon\Feature\Auth\Service\PrefixSetup::class, \Vizyon\Feature\General\Service\GeneralService::class]);
     $container->addShared(UserManagementService::class)->addArguments([EntityManagerInterface::class, UserRepository::class]);
     $container->addShared(UserController::class)->addArguments([
         AccountService::class, AuthService::class, JsonResponder::class, UserManagementService::class,

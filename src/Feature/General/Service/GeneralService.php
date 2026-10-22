@@ -34,6 +34,12 @@ final class GeneralService
         return $this->manager->find(WebsiteSettings::class, 1) ?? new WebsiteSettings();
     }
 
+    /** An unset website language identifies an incomplete installation, without manufacturing defaults. */
+    public function requiresSetup(): bool
+    {
+        return $this->get()->presentation()['language'] === null;
+    }
+
     /** Initializes or repairs derived routing on authenticated CMS entry, never on website requests. */
     public function synchronizeRouting(): void
     {

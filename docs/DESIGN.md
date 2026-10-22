@@ -2,8 +2,20 @@
 
 ## Gestaltungsziel
 
-Nach erfolgreicher Anmeldung oder Registrierung öffnet sich direkt das Dashboard.
-Bereits angemeldete Nutzer werden von der Anmeldeseite ebenfalls weitergeleitet.
+Nach erfolgreicher Anmeldung öffnet sich direkt das Dashboard, sofern die
+Website bereits eingerichtet ist. Die Erstregistrierung hat zwei Schritte:
+Administratorkonto mit optionalem Tabellenpräfix, danach Standardsprache,
+Zeitzone, Datums- und Uhrzeitformat. Ein kompakter Schrittindikator kennzeichnet
+den Fortschritt. Der zweite Schritt ersetzt das Kontenformular mit dezenter
+Slide-/Opacity-Animation; bei reduzierter Bewegung entfällt sie. Auswahlwerte
+kommen vom Server, alle vier Felder sind Pflicht. Die Überschrift erhält Fokus,
+Fehler stehen an den Feldern und in einer fokussierbaren Übersicht. Laden,
+fehlende Auswahlwerte, Fehler mit Wiederholung und Erfolg sind eigene Zustände.
+Fehler erhalten die Auswahl und wiederholen niemals die Kontoanlage. Erst nach
+Speichern samt Routing-Veröffentlichung öffnet sich das Dashboard. Ein Reload
+oder erneutes Anmelden setzt eine noch fehlende Website-Sprache im zweiten
+Schritt fort. Weitere Sprachen bleiben unter „Allgemein“ konfigurierbar.
+Bereits angemeldete Nutzer werden von der Anmeldeseite entsprechend weitergeleitet.
 Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
 Nach erfolgreicher Abmeldung öffnet sich direkt die Anmeldung, ohne Zwischenseite.
 Nur die Erstregistrierung zeigt ein optionales Tabellenpräfix-Feld mit Beispiel

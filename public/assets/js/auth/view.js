@@ -66,6 +66,7 @@ export class AuthView {
         ['error-state', 'empty-state', 'success-state', 'success-login', 'create-user-link', 'open-cms',
             'logout-button', 'another-user-button'].forEach(id => { this.get(id).hidden = true; });
         this.form.hidden = true;
+        this.get('setup-progress').hidden = true;
     }
 
     error(error) {
