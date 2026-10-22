@@ -1,9 +1,9 @@
 # Release und Wiederherstellung
 
-## Release-Kandidat
+## Version 1.0.0
 
-`VERSION` definiert `0.1.0-rc.1`. Das ist ein lokaler Release-Kandidat, kein
-veröffentlichtes Git-Tag und keine Zusage einer produktiven 1.0. Der Core bleibt
+`VERSION` definiert `1.0.0`. Der Build erzeugt ein lokales Release-Archiv, kein
+veröffentlichtes Git-Tag und keinen Remote-Release. Der Core bleibt
 privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
 
 ```sh
@@ -25,7 +25,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-0.1.0-rc.1.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-1.0.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
@@ -47,6 +47,8 @@ Shell- oder Variablenexpansion. Fehlende `.env` ist bei Prozesskonfiguration
 zulässig. Verzeichnisse und Tabellenpräfix werden nicht daraus konfiguriert.
 Der erste Administrator wählt das Präfix im CMS; erst dann werden Tabellen
 angelegt. Eine zusätzliche Read-only-Verbindung ist empfohlen.
+Anschließend legt er im zweiten Einrichtungsschritt Sprache, Zeitzone sowie
+Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
 
 ## Update
 

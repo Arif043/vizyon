@@ -20,7 +20,8 @@ authCheck(function_exists('pcntl_fork'), 'Concurrency testing requires pcntl.');
 $settings = require dirname(__DIR__) . '/config/settings.php';
 $settings['database_url'] = $url;
 $settings['database_read_url'] = '';
-$settings['auth_pepper_directory'] = getenv('AUTH_PEPPER_DIRECTORY');
+$settings['auth_pepper_directory'] = sys_get_temp_dir() . '/vizyon-auth-race-' . bin2hex(random_bytes(8));
+mkdir($settings['auth_pepper_directory'], 0700);
 $settings['table_prefix'] = 'race_' . bin2hex(random_bytes(4)) . '_';
 $manager = EntityManagerFactory::create($settings);
 foreach ($manager->getConnection()->createSchemaManager()->listTableNames() as $table) {
@@ -54,6 +55,9 @@ try {
 } finally {
     (new SchemaTool($manager))->dropSchema($manager->getMetadataFactory()->getAllMetadata());
     $manager->getConnection()->close();
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($settings['auth_pepper_directory'], FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($files as $file) { if ($file->isDir()) rmdir($file->getPathname()); else unlink($file->getPathname()); }
+    rmdir($settings['auth_pepper_directory']);
 }
 echo "MySQL first-admin concurrency checks passed.\n";
 

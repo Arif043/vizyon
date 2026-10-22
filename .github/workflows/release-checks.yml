@@ -5,14 +5,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    services:
-      database:
-        image: mariadb:11.4
-        env:
-          MARIADB_DATABASE: vizyon_ci_test
-          MARIADB_ROOT_PASSWORD: ci-only-password
-        ports: ['3306:3306']
-        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
@@ -25,16 +17,21 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install native MariaDB and media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg mariadb-server
+          sudo systemctl start mariadb
+          sudo mariadb --protocol=socket --execute "CREATE DATABASE vizyon_ci_test; CREATE USER 'vizyon_ci'@'127.0.0.1' IDENTIFIED BY 'ci-only-password'; GRANT ALL PRIVILEGES ON vizyon_ci_test.* TO 'vizyon_ci'@'127.0.0.1';"
       - run: composer install --no-interaction --prefer-dist
       - run: npm ci
       - run: npm run build:css
       - run: composer release:check
       - run: php tests/table-prefix-mariadb.php
         env:
-          DATABASE_WRITE_URL: mysql://root:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+          DATABASE_WRITE_URL: mysql://vizyon_ci:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
       - run: php tests/auth-race.php
         env:
-          TEST_DATABASE_URL: mysql://root:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+          TEST_DATABASE_URL: mysql://vizyon_ci:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
       - run: composer release:build
       - run: composer release:verify

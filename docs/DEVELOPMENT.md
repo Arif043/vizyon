@@ -16,7 +16,7 @@ ausführen: Lightning CSS minifiziert und ergänzt nötige Browser-Anpassungen n
 direkt bearbeiten. Die URLs und die Reihenfolge der Stylesheets bleiben erhalten.
 Zielversionen: Chrome/Edge 109, Firefox 115 und Safari/iOS 15.6 oder neuer.
 `npm run check:css` erkennt fehlende oder veraltete Ausgaben ohne Änderungen.
-CI und Docker bauen CSS; der Release-Build erzeugt es vor der Archivierung neu.
+CI baut CSS; der Release-Build erzeugt es vor der Archivierung neu.
 Apache lässt CMS-Assets durch `Cache-Control: no-cache` vor Wiederverwendung
 prüfen; bei Nginx dieselbe Regel ausschließlich für `/assets/vizyon/` setzen.
 `no-cache` erlaubt Speichern mit Revalidierung, ohne Website-eigene Assets oder
@@ -117,16 +117,18 @@ Der Smoke-Test prüft DI, Statusrouten sowie 404- und 405-Antworten ohne Server.
 Der JavaScript-Test benötigt Node.js (ab Version 18) und prüft die native
 AJAX-Navigation inklusive Browser-History, Unterverzeichnissen und Link-Ausnahmen.
 Anmeldung, Registrierung und Abmeldung verwenden `fetch` mit JSON und CSRF-Token.
-Nach erfolgreicher Anmeldung oder Registrierung wird das Dashboard direkt mit
+Nach erfolgreicher Anmeldung wird das Dashboard direkt mit
 `location.replace` geöffnet; die Anmeldung bleibt nicht als Zwischenseite im Verlauf.
+Der erste Administrator legt nach der Registrierung zunächst Sprache, Zeitzone
+und Anzeigeformate fest; eine unterbrochene Einrichtung wird fortgesetzt.
 Die Navigation innerhalb des Dashboards bleibt AJAX-basiert.
 Wechsel zwischen den Zugangsansichten laden den Session-Status per Fetch nach,
 aktualisieren DOM und URL über die History-API und laden das Dokument nicht neu.
 Während laufender Anfragen wird die zuletzt gewählte Ansicht vorgemerkt;
 Mutationen werden nicht durch Navigation abgebrochen oder doppelt gestartet.
 Für lokale Fehlerdetails: `APP_DEBUG=true composer start`; standardmäßig sind
-Details deaktiviert. Umgebungsvariablen werden direkt gelesen; `.env`-Dateien
-werden derzeit nicht automatisch geladen.
+Details deaktiviert. Die projektlokale `.env` wird automatisch geladen;
+bereits gesetzte Prozessvariablen haben Vorrang.
 
 ## Einstiegspunkte und Apache
 

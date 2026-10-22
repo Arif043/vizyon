@@ -3,17 +3,54 @@
 Dieses Projekt enthält ausschließlich die Website-spezifischen Dateien.
 Der private Vizyon-Core wird über Composer eingebunden.
 
-Innerhalb des Core-Repositorys:
+## Neues Website-Projekt
+
+Die Composer-Konfiguration bezieht `vizyon/core` direkt aus dem privaten
+GitHub-Repository `Arif043/vizyon`. Voraussetzung: Zugriff auf dieses Repository
+und ein veröffentlichter stabiler `v1.0.0`-Tag. Eine lokale ZIP-Datei oder ein
+benachbarter Core-Ordner sind nicht nötig.
+
+[`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter) als
+GitHub-Template über „Use this template“ für eine neue Website verwenden,
+das neue Website-Repository klonen und in dessen Ordner wechseln.
+Bei manueller Übernahme keine `vendor/`, `var/`, `.env` oder alte Lockdatei kopieren.
+
+## Privaten Composer-Zugang einrichten
+
+Für HTTPS einen GitHub-Token mit Leserechten auf das Core-Repository über
+Composers globale Authentifizierung oder als CI-Secret `COMPOSER_AUTH`
+bereitstellen. Ein Fine-grained Token benötigt Zugriff auf das Repository
+und `Contents: read`. Niemals Tokens in `composer.json`, Git oder Befehle mit
+Klartext-Token eintragen. Alternativ einen berechtigten SSH-Zugang verwenden
+und die Repository-URL auf `git@github.com:Arif043/vizyon.git` umstellen.
+
+Die Anmeldung bei `gh` allein konfiguriert noch keinen Composer-API-Token.
+
+## Installieren und starten
 
 ```sh
 composer install
+cp .env.example .env
+```
+
+In `.env` eigene Schreib-/Read-only-DB-Zugänge und `WEBSITE_ORIGIN` setzen.
+Für lokalen HTTP-Betrieb:
+
+```sh
 AUTH_COOKIE_SECURE=false composer start
 ```
 
-Die lokale Repository-URL `..` mit Symlink ist nur für Entwicklung. Für ein
-eigenständiges Projekt ersetzen: zunächst durch den tatsächlichen Core-Pfad,
-später durch die private Git-URL und eine veröffentlichte Release-Version.
-Dann eine eigene `composer.lock` erstellen und versionieren.
+`http://127.0.0.1:8080/admin/register` öffnen, Administrator und Tabellenpräfix
+anlegen und anschließend Sprache, Zeitzone und Anzeigeformate wählen.
+Vorher keine Migration starten. Eine eigene `composer.lock` versionieren.
+
+Composer installiert den Core nach `vendor/vizyon/core/` und
+veröffentlicht die CMS-Assets automatisch. Die `composer.json` muss dafür nicht
+bearbeitet werden. `^1.0` erlaubt kompatible 1.x-Versionen; die Lockdatei hält
+die tatsächlich installierte Version fest. Updates bewusst mit
+`composer update vizyon/core --with-dependencies` durchführen.
+Produktions-Builds verwenden `composer install --no-dev --prefer-dist --optimize-autoloader`.
+Ein fertiges Deployment inklusive `vendor/` benötigt keine GitHub-Zugangsdaten.
 
 `/admin` öffnet das CMS, `/admin/login` die Anmeldung. Website-Seiten werden
 in `config/website.php` mit Templates unter `templates/website/` angebunden.
@@ -21,13 +58,13 @@ Ohne Seiten ist `/` absichtlich 404. Eigene PHP-Klassen nutzen `Website\`.
 
 `config/cms.json` definiert separat den CMS-Seitenkatalog unter „Inhalt“ und
 ist zunächst leer. Titel-/SEO-Entwürfe werden sprachabhängig in der Datenbank
-gespeichert, aber noch nicht veröffentlicht. Details im Core unter `docs/CONTENT.md`.
+gespeichert und erst durch „Veröffentlichen“ sichtbar. Details im Core unter `docs/CONTENT.md`.
 
 `composer assets` veröffentlicht CMS-Assets nach `public/assets/vizyon`.
 `composer migrate` führt Doctrine-Migrationen für die konfigurierte Datenbank
 aus; `composer media:worker` startet den Medienworker. Vor Migrationen Backup
-erstellen. Keine Zugangsdaten in Git; `.env.example` ist nur eine Vorlage und
-wird nicht automatisch geladen.
+erstellen. Keine Zugangsdaten in Git; `.env.example` nach `.env` kopieren und
+anpassen. Die projektlokale `.env` wird automatisch geladen; Prozessvariablen haben Vorrang.
 Das angemeldete Dashboard erzeugt und aktualisiert `var/website/routing.json`
 automatisch, auch nach Änderungen der Seitenpfade. Sprachänderungen im CMS
 veröffentlichen sie sofort; das Frontend liest sie ohne Routing-Abfragen an die DB.

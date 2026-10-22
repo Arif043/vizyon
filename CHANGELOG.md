@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+First stable release, distributed as a private Composer archive.
+
+- Two-step first-administrator setup with language, timezone and display formats.
+- Compact general settings, consistent dialog actions and responsive dashboard navigation.
+- Locally bundled Quill and Jimp editors; compiled and minified CSS using Lightning CSS.
+- Published CMS assets revalidate independently of public website caching.
+- Removed local Docker deployment environments; CI retains native MariaDB integration checks.
+
 ## 0.1.0-rc.1
 
 First release candidate for controlled website deployments.

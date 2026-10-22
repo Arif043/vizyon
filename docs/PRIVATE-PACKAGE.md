@@ -5,9 +5,11 @@
 Dieses Repository ist die Composer-Bibliothek `vizyon/core`, mit Namespace
 `Vizyon\` und deklarierter proprietärer Lizenz. Es wird **nicht** auf dem
 öffentlichen Packagist veröffentlicht. Ein privates Git-Repository begrenzt
-den Download auf berechtigte Entwickler und Build-Systeme. Lokal ist die
-Paketintegration bereits testbar; eine private Remote-URL und Release-Tags
-sind noch nicht eingerichtet. Der lokale Release-Kandidat steht in `VERSION`;
+den Download auf berechtigte Entwickler und Build-Systeme. Der Starter verwendet
+das vorhandene Core-Remote `https://github.com/Arif043/vizyon.git`.
+Vor der ersten Remote-Installation Repository-Sichtbarkeit und Zugang prüfen
+und den geprüften Release-Commit als `v1.0.0` veröffentlichen.
+Die lokale Release-Version steht in `VERSION`;
 der geprüfte Build-Ablauf ist in [RELEASE.md](RELEASE.md) beschrieben.
 
 Der Core enthält Features, CMS-Views, Assets und Doctrine-Migrationen.
@@ -19,39 +21,45 @@ damit Doctrine bereits ausgeführte Migrationen nicht erneut ausführt.
 
 ## Lokaler Starter
 
-`starter/` enthält ein minimales Website-Projekt. Innerhalb dieses Repositorys:
+`starter/` enthält die Vorlage für das private GitHub-Template-Repository
+[`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter).
+Neue Website daraus erstellen und klonen. Voraussetzung ist ein berechtigter
+Composer-Zugang zum Core und dessen veröffentlichter `v1.0.0`-Tag.
+Im neuen Website-Ordner:
 
 ```sh
-composer install --working-dir=starter
-cd starter
+composer install
+cp .env.example .env
+# Eigene DB-Zugänge und WEBSITE_ORIGIN in .env konfigurieren.
 AUTH_COOKIE_SECURE=false composer start
 ```
 
-Der lokale Path-Eintrag `..` bindet den Core mit `dev-main` per Symlink ein.
-Das ist nur für Entwicklung, **kein deploybares Release**. Wird der Starter
-in ein anderes Verzeichnis übernommen, muss die Path-URL auf den Core zeigen.
+Der vorbereitete VCS-Eintrag lädt `vizyon/core` mit `^1.0` von GitHub.
+Keine benachbarten Core-Ordner und keine Manifeständerungen pro Website nötig.
 Website-Seiten sind zunächst leer; `/admin` funktioniert, `/` liefert 404.
 Der Starter ist kein weiteres Kundenprojekt und gehört nicht ins Core-Release.
 
 ## Privates Repository einbinden
 
-Nach Bereitstellung eines privaten Repositories und eines tatsächlichen Tags
-`v1.0.0` ersetzt das Website-Projekt den Path-Eintrag beispielsweise durch:
+Im Starter bereits vorbereitet; der Tag `v1.0.0` muss auf GitHub existieren:
 
 ```json
 {
   "repositories": [
-    { "type": "vcs", "url": "git@github.com:ORGANISATION/vizyon-core.git" }
+    { "type": "vcs", "url": "https://github.com/Arif043/vizyon.git" }
   ],
   "require": { "vizyon/core": "^1.0" }
 }
 ```
 
-Die URL ist ein Platzhalter. Keine Remote, Veröffentlichung oder Tags werden
-automatisch erstellt. Versionswechsel erfolgen bewusst im Website-Projekt mit
+Composer-Authentifizierung separat einrichten: GitHub-Token mit Lesezugriff
+global in Composer oder über `COMPOSER_AUTH` im Build bereitstellen.
+Die GitHub-CLI-Anmeldung ersetzt diese Konfiguration nicht. Keine Tokens in
+Manifest oder Git. Alternativ ist ein berechtigter Git-/SSH-Zugang möglich.
+Versionswechsel erfolgen bewusst im Website-Projekt mit
 `composer update vizyon/core --with-dependencies`; dessen `composer.lock`
 wird eingecheckt. Builds verwenden `composer install`, nicht ungeprüfte Updates.
-Der Core-Starter selbst verwendet lokal eine ignorierte Entwicklungs-Lockdatei.
+Das konkrete Website-Projekt versioniert seine eigene Lockdatei.
 
 ## Build und Deployment
 
@@ -96,6 +104,10 @@ Personen mit Dateizugriff auf den Webspace.
 `composer test:package` prüft separate Projekte, Storage, Template-Zuständigkeit
 und sichere Asset-Veröffentlichung; `composer test:package-cli` prüft die
 Argumentweiterleitung an Doctrine. Die bisherigen Feature-Tests bleiben gültig.
+Nach Veröffentlichung des Tags prüft `composer release:verify -- --github`
+die unveränderte Starter-Konfiguration mit der echten privaten Paketquelle,
+Versionsvergleich, Assets und vollständiger Ersteinrichtung in einem temporären
+Website-Projekt. Dafür ist ein Composer-Zugang zum Core erforderlich.
 [Composer: private Repositories](https://getcomposer.org/doc/05-repositories.md#using-private-repositories),
 [Authentifizierung](https://getcomposer.org/doc/articles/authentication-for-private-packages.md)
 und [Scripts](https://getcomposer.org/doc/articles/scripts.md) beschreiben die Grundlage.

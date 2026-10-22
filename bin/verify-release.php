@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-/** Installs the actual private archive in an isolated website and exercises first-admin setup. */
+/** Installs the private archive or GitHub release in an isolated website and exercises setup. */
 $root = dirname(__DIR__); $version = trim(file_get_contents($root . '/VERSION'));
+$github = in_array('--github', $argv ?? [], true);
 $file = $root . '/var/releases/vizyon-core-' . $version . '.zip';
-if (!is_file($file)) throw new RuntimeException('Run composer release:build first.');
+if (!$github && !is_file($file)) throw new RuntimeException('Run composer release:build first.');
 $temporary = sys_get_temp_dir() . '/vizyon-artifact-' . bin2hex(random_bytes(8)); mkdir($temporary, 0700);
 $copy = function (string $from, string $to) use (&$copy): void {
     if (is_dir($from)) {
@@ -21,20 +22,24 @@ $run = static function (array $command, string $cwd): void {
     if ($status !== 0) throw new RuntimeException($output);
 };
 try {
-    $zip = new ZipArchive(); if ($zip->open($file) !== true) throw new RuntimeException('Cannot inspect release archive.');
-    for ($index = 0; $index < $zip->numFiles; $index++) {
-        $name = $zip->getNameIndex($index);
-        if (str_starts_with($name, '/') || str_contains($name, '\\') || in_array('..', explode('/', $name), true)) throw new RuntimeException('Unsafe archive path.');
+    if (!$github) {
+        $zip = new ZipArchive(); if ($zip->open($file) !== true) throw new RuntimeException('Cannot inspect release archive.');
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $name = $zip->getNameIndex($index);
+            if (str_starts_with($name, '/') || str_contains($name, '\\') || in_array('..', explode('/', $name), true)) throw new RuntimeException('Unsafe archive path.');
+        }
+        $zip->extractTo($temporary . '/vizyon-core'); $zip->close();
     }
-    $zip->extractTo($temporary . '/core'); $zip->close();
     $site = $temporary . '/site'; $copy($root . '/starter', $site);
-    $manifest = json_decode(file_get_contents($site . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-    $manifest['repositories'][0] = ['type' => 'path', 'url' => $temporary . '/core', 'options' => ['symlink' => false, 'versions' => ['vizyon/core' => $version]]];
-    $manifest['require']['vizyon/core'] = $version;
-    file_put_contents($site . '/composer.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+    if (!$github) {
+        $manifest = json_decode(file_get_contents($site . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+        $manifest['repositories'] = [['type' => 'path', 'url' => '../vizyon-core', 'options' => ['symlink' => false, 'versions' => ['vizyon/core' => $version]]]];
+        file_put_contents($site . '/composer.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+    }
     mkdir($site . '/var', 0700);
     file_put_contents($site . '/.env', 'DATABASE_WRITE_URL=sqlite:///' . $site . "/var/database.sqlite\nDATABASE_READ_URL=\nAUTH_COOKIE_SECURE=false\nAPP_BASE_PATH=\n"); chmod($site . '/.env', 0600);
     $run(['composer', 'install', '--no-dev', '--no-interaction', '--prefer-dist'], $site);
+    if (trim(file_get_contents($site . '/vendor/vizyon/core/VERSION')) !== $version) throw new RuntimeException('Installed core version differs from the release under test.');
     $script = <<<'PHP'
         $app = require getcwd() . '/bootstrap.php';
         $send = static function ($app, $path, $body = null, $csrf = null) {
@@ -52,12 +57,20 @@ try {
         $app = require getcwd() . '/bootstrap.php';
         [$status, $login] = $send($app, '/api/v1/auth/login', $credentials, $session['data']['csrfToken']);
         if ($status !== 200 || !$login['data']['user']['admin']) throw new RuntimeException('Installed archive login failed.');
+        if (!$login['data']['onboardingRequired']) throw new RuntimeException('Installed archive must require initial display settings.');
+        $presentation = ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => 'Europe/Berlin', 'dateFormat' => 'day_month_year', 'timeFormat' => '24h'];
+        [$status] = $send($app, '/api/v1/admin/general/initialize', $presentation, $login['data']['csrfToken']);
+        if ($status !== 200) throw new RuntimeException('Installed archive display setup failed.');
+        [$status, $session] = $send($app, '/api/v1/auth/session');
+        if ($status !== 200 || $session['data']['onboardingRequired']) throw new RuntimeException('Installed archive setup did not complete.');
+        if (!is_file(getcwd() . '/var/website/routing.json')) throw new RuntimeException('Installed archive routing missing.');
         foreach (['vendor/quill/quill.js', 'vendor/jimp/editor-worker.js', 'js/dashboard/page-publication.js'] as $asset) {
             if (!is_file(getcwd() . '/public/assets/vizyon/' . $asset)) throw new RuntimeException('Installed editor assets missing.');
         }
         PHP;
     $run([PHP_BINARY, '-r', $script], $site);
-    fwrite(STDOUT, "Release archive installed: migrations, .env, first administrator, prefixed login and published assets passed.\n");
+    $source = $github ? 'private GitHub release with unchanged starter manifest' : 'archive with a local test repository (GitHub access not tested)';
+    fwrite(STDOUT, "Starter installed {$source}: version, migrations, .env, first administrator, prefixed login, display setup, routing and assets passed.\n");
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($iterator as $entry) { if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname()); } rmdir($temporary);
