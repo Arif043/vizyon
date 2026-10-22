@@ -7,12 +7,17 @@ import { resolve, join } from 'node:path';
 
 // Isolated real templates and assets; no installation accounts or database writes.
 const root = resolve(new URL('../..', import.meta.url).pathname);
-const template = execFileSync('php', ['-r', 'require "vendor/autoload.php"; $basePath=""; $assetsPath="/assets"; $websiteOrigin=""; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/general.php";'], { cwd: root, encoding: 'utf8' });
-const html = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/assets/css/theme.css"><link rel="stylesheet" href="/assets/css/dashboard.css">
-<body><div class="cms-shell" data-area="general"><main class="cms-main"><h1>Allgemein</h1>${template}</main></div></body></html>`;
+const html = execFileSync('php', ['-r', 'require "vendor/autoload.php"; $basePath=""; $adminPath="/admin"; $assetsPath="/assets"; $websiteOrigin=""; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/index.php";'], { cwd: root, encoding: 'utf8' });
 const server = createServer(async (request, response) => {
     if (request.url === '/') return response.end(html);
+    if (request.url.startsWith('/api/')) {
+        const user = { admin: true, username: 'fixture', fullName: 'Fixture Admin', groupLabel: 'Administrator' };
+        let data = { defaultTitle: 'Softwareentwicklung bei Arif', favicon: null, routing: { defaultLocale: 'de-DE', languages: [{ locale: 'de-DE', label: 'Deutsch' }] } };
+        if (request.url.endsWith('/auth/session')) data = { user, csrfToken: 'fixture-csrf', registration: { setupAvailable: false } };
+        if (request.url.endsWith('/dashboard')) data = { user, userCount: 1 };
+        if (request.url.includes('/general/content')) data = { definitions: {}, locale: 'de-DE', canEdit: true, elements: {}, media: [], values: { version: 0 } };
+        response.setHeader('Content-Type', 'application/json'); return response.end(JSON.stringify({ data }));
+    }
     if (!/^\/assets\/[\w/.-]+$/.test(request.url) || request.url.includes('..')) { response.writeHead(404); return response.end(); }
     try {
         response.setHeader('Content-Type', request.url.endsWith('.css') ? 'text/css' : 'text/javascript');
@@ -42,22 +47,27 @@ try {
     const call = (method, params = {}) => new Promise((resolve, reject) => { const id = ++sequence; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
     const evaluate = async expression => { const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
         if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails)); return result.result.value; };
+    const wait = async expression => { for (let attempt = 0; attempt < 80; attempt++) { if (await evaluate(expression)) return;
+        await new Promise(resolve => setTimeout(resolve, 50)); } throw new Error('Timed out: ' + expression); };
     await call('Page.enable');
     await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
     for (let attempt = 0; attempt < 50; attempt++) {
         if (await evaluate('!!document.getElementById("general-dialog")')) break;
         await new Promise(resolve => setTimeout(resolve, 50));
     }
-    await evaluate(`(async () => { const { GeneralSettings } = await import('/assets/js/dashboard/general.js');
-        window.general = new GeneralSettings(document.getElementById('general-settings'), { request: async () => ({defaultTitle:'Softwareentwicklung bei Arif',favicon:null}) }); general.setAccess(true); })()`);
+    await wait('!!document.getElementById("dashboard-content") && !document.getElementById("dashboard-content").hidden');
     await mkdir(join(root, 'var/ui-tests'), { recursive: true });
     for (const width of [320, 375, 768, 1440]) {
         await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
         assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth + 1'), false);
+        const widths = await evaluate(`[...document.querySelectorAll('.general-seo > button, .general-preferences > button')].map(button => button.getBoundingClientRect().width)`);
+        assert.equal(widths.length, 5);
+        assert.ok(widths.every(width => Math.abs(width - widths[0]) < 1), 'All five setting buttons must have equal widths.');
         assert.equal(await evaluate('document.getElementById("default-title").getBoundingClientRect().width'), 0);
         let screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
         await writeFile(join(root, `var/ui-tests/general-compact-${width}.png`), Buffer.from(screenshot.data, 'base64'));
-        await evaluate('general.open()');
+        await evaluate('document.getElementById("general-open").click()');
+        await wait('document.getElementById("general-dialog").open && document.getElementById("general-loading").hidden');
         const dialog = await evaluate(`(() => { const node=document.getElementById('general-dialog'); return {
             open:node.open, overflow:node.scrollWidth>node.clientWidth+1,
             touch:document.getElementById('general-close').getBoundingClientRect().height,
@@ -65,10 +75,10 @@ try {
         assert.equal(dialog.open, true); assert.equal(dialog.overflow, false); assert.ok(dialog.touch >= 48); assert.equal(dialog.focus, true);
         screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
         await writeFile(join(root, `var/ui-tests/general-dialog-${width}.png`), Buffer.from(screenshot.data, 'base64'));
-        await evaluate(`document.getElementById('default-title').value='Nicht verlieren'; general.close()`);
+        await evaluate(`document.getElementById('default-title').value='Nicht verlieren'; document.getElementById('general-close').click()`);
         await new Promise(resolve => setTimeout(resolve, 25));
         assert.equal(await evaluate('document.activeElement.id'), 'general-open');
-        await evaluate('general.open()');
+        await evaluate('document.getElementById("general-open").click()');
         assert.equal(await evaluate('document.getElementById("default-title").value'), 'Nicht verlieren');
         await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
         await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });

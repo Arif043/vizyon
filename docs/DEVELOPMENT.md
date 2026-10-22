@@ -17,6 +17,11 @@ direkt bearbeiten. Die URLs und die Reihenfolge der Stylesheets bleiben erhalten
 Zielversionen: Chrome/Edge 109, Firefox 115 und Safari/iOS 15.6 oder neuer.
 `npm run check:css` erkennt fehlende oder veraltete Ausgaben ohne Änderungen.
 CI und Docker bauen CSS; der Release-Build erzeugt es vor der Archivierung neu.
+Apache lässt CMS-Assets durch `Cache-Control: no-cache` vor Wiederverwendung
+prüfen; bei Nginx dieselbe Regel ausschließlich für `/assets/vizyon/` setzen.
+`no-cache` erlaubt Speichern mit Revalidierung, ohne Website-eigene Assets oder
+öffentliche Seiten auf `no-store` zu setzen. Nach Updates bereits zuvor
+gecachter, unversionierter Skripte einmal vollständig neu laden.
 Fremdbibliotheken unter `public/assets/vendor/` werden nicht umgeschrieben.
 
 Der optionale Jimp-Bildeditor wird mit `npm ci` und `npm run build:images`

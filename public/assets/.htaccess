@@ -1,0 +1,4 @@
+<IfModule mod_headers.c>
+    # CMS assets keep their stable URLs; revalidate after application updates.
+    Header set Cache-Control "no-cache"
+</IfModule>

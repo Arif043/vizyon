@@ -71,6 +71,7 @@ try {
         authCheck($publisher->publish($project) > 0, 'Publish core assets.');
         authCheck($publisher->publish($project) > 0, 'Asset publication must be repeatable.');
         authCheck(file_get_contents($project . '/public/assets/website.css') === 'website-owned', 'Do not overwrite website assets.');
+        authCheck(str_contains(file_get_contents($project . '/public/assets/vizyon/.htaccess'), 'Cache-Control "no-cache"'), 'Published CMS assets must revalidate without changing website-owned cache policies.');
         authCheck(hash_file('sha256', $project . '/public/assets/vizyon/js/auth/bootstrap.js')
             === hash_file('sha256', dirname(__DIR__) . '/public/assets/js/auth/bootstrap.js'), 'Publish exact release assets.');
     }

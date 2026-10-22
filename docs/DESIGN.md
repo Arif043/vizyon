@@ -179,6 +179,7 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --container-max: 75rem;
     --text-max: 65ch;
     --auth-content-max: 30rem;
+    --settings-action-width: 13rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
     --color-overlay: rgb(24 24 27 / 40%);
     --dialog-max: 44rem;
@@ -358,6 +359,9 @@ keine Kommentare als HTML; alle Flächen, Abstände und 48-Pixel-Bedienziele ver
 das bestehende Theme.
 
 „Allgemein“ zeigt Standardtitel und Favicon wie SEO und Sprache als kompakte
+Zeile. Alle fünf Einstellungsbuttons verwenden `--settings-action-width`,
+begrenzt auf die verfügbare Breite; Dialogaktionen behalten ihre eigenen Größen.
+Standardtitel und Favicon erscheinen in der
 Zeile „Titel und Favicon“ mit Beschreibung und „Bearbeiten“-Button. Das
 einspaltige Formular öffnet sich im gleichen responsiven nativen Dialog wie
 die übrigen Einstellungen. Daten werden beim ersten Öffnen geladen;
