@@ -56,6 +56,12 @@ try {
         await new Promise(resolve => setTimeout(resolve, 50));
     }
     await wait('!!document.getElementById("dashboard-content") && !document.getElementById("dashboard-content").hidden');
+    const actions = await evaluate(`['general-dialog','seo-dialog','social-dialog','presentation-dialog','robots-dialog','content-title-dialog','content-seo-dialog','create-user-dialog'].map(id => {
+        const dialog=document.getElementById(id), footer=dialog.querySelector('.dialog-actions');
+        const buttons=[...footer.querySelectorAll('button')];
+        return {id, count:buttons.length, close:buttons[0].type==='button', submit:buttons[1].type==='submit',
+            form:!!buttons[1].form, headerClose:!!dialog.querySelector('header button')}; })`);
+    for (const action of actions) assert.deepEqual(action, {id:action.id,count:2,close:true,submit:true,form:true,headerClose:false});
     await mkdir(join(root, 'var/ui-tests'), { recursive: true });
     for (const width of [320, 375, 768, 1440]) {
         await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -73,6 +79,9 @@ try {
             touch:document.getElementById('general-close').getBoundingClientRect().height,
             focus:node.contains(document.activeElement) }; })()`);
         assert.equal(dialog.open, true); assert.equal(dialog.overflow, false); assert.ok(dialog.touch >= 48); assert.equal(dialog.focus, true);
+        const pair = await evaluate(`['general-close','general-save'].map(id => {const r=document.getElementById(id).getBoundingClientRect();return {top:r.top,width:r.width};})`);
+        assert.ok(Math.abs(pair[0].top-pair[1].top)<1, 'Close and save must share one row.');
+        assert.ok(Math.abs(pair[0].width-pair[1].width)<1, 'Dialog actions must have equal widths.');
         screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
         await writeFile(join(root, `var/ui-tests/general-dialog-${width}.png`), Buffer.from(screenshot.data, 'base64'));
         await evaluate(`document.getElementById('default-title').value='Nicht verlieren'; document.getElementById('general-close').click()`);

@@ -25,7 +25,7 @@ export class UserCreation {
     get(key) { return this.root.querySelector(`#create-user-${key}`); }
     fields() { return this.root.querySelectorAll('#create-user-form input, #create-user-form select'); }
     setAccess(admin) { this.admin = admin; if (!admin) this.reset(); }
-    open() { if (this.admin && !this.busy) { this.get('dialog').showModal(); this.get('fullName').focus(); } }
+    open() { if (this.admin && !this.busy) { this.controls(false); this.get('dialog').showModal(); this.get('fullName').focus(); } }
     close() { if (!this.busy) this.get('dialog').close(); }
 
     reset() {
@@ -41,6 +41,7 @@ export class UserCreation {
 
     controls(disabled) {
         this.get('fields').disabled = disabled;
+        this.get('save').disabled = disabled || !this.admin;
         this.get('close').disabled = disabled;
         this.get('retry').disabled = disabled;
         this.get('loading').hidden = !disabled;

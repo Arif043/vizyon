@@ -1,8 +1,7 @@
 <?php declare(strict_types=1); ?>
 <dialog id="seo-dialog" class="seo-dialog" aria-labelledby="seo-title" aria-describedby="seo-description">
     <header class="seo-header">
-        <h2 id="seo-title">Allgemeines SEO</h2>
-        <button id="seo-close" type="button" class="button button-secondary">Schließen</button>
+        <h2 id="seo-title" tabindex="-1">Allgemeines SEO</h2>
     </header>
     <p id="seo-description" class="general-hint">Diese Tags gelten websiteweit. SEO wird unabhängig von Standardtitel und Favicon gespeichert.</p>
     <p id="seo-readonly" class="general-hint" hidden>Nur Administratoren können SEO-Einstellungen ändern.</p>
@@ -64,6 +63,9 @@
             <p id="seo-preview-notes" class="general-hint"></p>
             <pre><code id="seo-tags" aria-describedby="seo-preview-notes"></code></pre>
         </details>
-        <div class="seo-actions"><button id="seo-save" type="submit" class="button button-primary">SEO speichern</button></div>
     </form>
+    <footer class="dialog-actions">
+        <button id="seo-close" type="button" class="button button-secondary">Schließen</button>
+        <button id="seo-save" type="submit" form="seo-form" class="button button-primary" disabled>Speichern</button>
+    </footer>
 </dialog>

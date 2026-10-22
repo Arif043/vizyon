@@ -36,7 +36,7 @@ export class GeneralSettings {
 
     async open() {
         if (!this.get('general-dialog').open) this.get('general-dialog').showModal();
-        this.get('general-close').focus();
+        this.get('general-dialog-title').focus();
         await this.load();
     }
 
@@ -48,6 +48,7 @@ export class GeneralSettings {
         this.admin = admin;
         this.get('general-readonly').hidden = admin;
         this.get('general-save').hidden = !admin;
+        this.get('general-save').disabled = this.busy || !admin || !this.loaded;
         this.get('general-fields').disabled = this.busy || !admin;
         this.get('general-close').disabled = this.saving;
         this.imageUpload?.refresh();

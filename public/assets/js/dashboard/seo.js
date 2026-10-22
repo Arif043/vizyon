@@ -45,14 +45,14 @@ export class SeoSettings {
         this.admin = admin;
         this.get('seo-fields').disabled = this.busy || !admin;
         this.get('seo-save').hidden = !admin;
-        this.get('seo-save').disabled = this.busy;
+        this.get('seo-save').disabled = this.busy || !admin || !this.loaded;
         this.get('seo-readonly').hidden = admin;
         this.get('seo-close').disabled = this.saving;
         this.imageUploads?.forEach(upload => upload.refresh());
     }
     async open() {
         this.get('seo-dialog').showModal();
-        this.get('seo-close').focus();
+        this.get('seo-title').focus();
         if (!this.loaded) await this.load();
     }
 

@@ -8,8 +8,7 @@
     <button id="<?= $key ?>-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="<?= $key ?>-dialog"><?= $key === 'social' ? 'Profile verwalten' : 'Spracheinstellungen' ?></button>
     <dialog id="<?= $key ?>-dialog" class="seo-dialog preferences-dialog" aria-labelledby="<?= $key ?>-dialog-title" aria-describedby="<?= $key ?>-description">
     <header class="seo-header">
-        <h2 id="<?= $key ?>-dialog-title"><?= $title ?></h2>
-        <button id="<?= $key ?>-close" type="button" class="button button-secondary">Schließen</button>
+        <h2 id="<?= $key ?>-dialog-title" tabindex="-1"><?= $title ?></h2>
     </header>
     <p id="<?= $key ?>-description" class="general-hint">Diese Einstellungen gelten websiteweit und werden unabhängig von Titel, Favicon und SEO gespeichert.</p>
     <p id="<?= $key ?>-loading" class="cms-notice" role="status" hidden>Einstellungen werden geladen …</p>
@@ -29,7 +28,6 @@
                 <div id="social-list" class="social-list"></div>
                 <div class="preferences-actions">
                     <button id="social-add" type="button" class="button button-secondary">Profil hinzufügen</button>
-                    <button id="social-save" type="submit" class="button button-primary">Profile speichern</button>
                 </div>
             <?php else: ?>
                 <p class="general-hint">Vorgaben für die angebundene Website, nicht für die Sprache der Verwaltung.</p>
@@ -47,10 +45,13 @@
                         <p id="presentation-<?= $field ?>-error" class="field-error" hidden></p>
                     </div>
                 <?php endforeach; ?>
-                <button id="presentation-save" type="submit" class="button button-primary">Darstellung speichern</button>
             <?php endif; ?>
         </fieldset>
     </form>
+    <footer class="dialog-actions">
+        <button id="<?= $key ?>-close" type="button" class="button button-secondary">Schließen</button>
+        <button id="<?= $key ?>-save" type="submit" form="<?= $key ?>-form" class="button button-primary" disabled>Speichern</button>
+    </footer>
     </dialog>
 </section>
 <?php endforeach; ?>

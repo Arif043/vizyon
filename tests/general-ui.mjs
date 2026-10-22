@@ -66,7 +66,7 @@ test('compact website row opens a lazy dialog, preserves drafts and returns focu
     assert.equal(requests, 0);
     await general.open();
     assert.equal(nodes['general-dialog'].open, true);
-    assert.equal(nodes['general-close'].focused, true);
+    assert.equal(nodes['general-dialog-title'].focused, true);
     nodes['default-title'].value = 'Ungespeicherter Titel';
     general.close();
     assert.equal(nodes['general-dialog'].open, false);

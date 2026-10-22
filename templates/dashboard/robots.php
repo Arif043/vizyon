@@ -7,8 +7,7 @@
     <button id="robots-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="robots-dialog">Regeln bearbeiten</button>
     <dialog id="robots-dialog" class="seo-dialog preferences-dialog" aria-labelledby="robots-dialog-title" aria-describedby="robots-description">
         <header class="seo-header">
-            <h2 id="robots-dialog-title">robots.txt bearbeiten</h2>
-            <button id="robots-close" type="button" class="button button-secondary">Schließen</button>
+            <h2 id="robots-dialog-title" tabindex="-1">robots.txt bearbeiten</h2>
         </header>
         <p id="robots-description" class="general-hint">Speichern aktualisiert sofort die öffentliche robots.txt. Diese Regeln steuern Crawling, nicht die Indexierung. Sie sind kein Zugriffsschutz und ersetzen kein noindex.</p>
         <a id="robots-public" class="button button-secondary" href="<?= $escape($basePath) ?>/robots.txt" target="_blank" rel="noopener">Öffentliche robots.txt öffnen (neuer Tab)</a>
@@ -32,9 +31,12 @@
                 </div>
                 <div class="preferences-actions">
                     <button id="robots-default" type="button" class="button button-secondary">Standardvorlage einsetzen</button>
-                    <button id="robots-save" type="submit" class="button button-primary">robots.txt speichern</button>
                 </div>
             </fieldset>
         </form>
+        <footer class="dialog-actions">
+            <button id="robots-close" type="button" class="button button-secondary">Schließen</button>
+            <button id="robots-save" type="submit" form="robots-form" class="button button-primary" disabled>Speichern</button>
+        </footer>
     </dialog>
 </section>

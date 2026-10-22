@@ -55,14 +55,16 @@
             </section>
             <dialog id="content-title-dialog" class="seo-dialog content-settings-dialog" aria-labelledby="content-title-dialog-title" aria-describedby="content-title-description">
                 <header class="seo-header">
-                    <h2 id="content-title-dialog-title">Seitentitel</h2>
-                    <button id="content-title-close" type="button" class="button button-secondary">Schließen</button>
+                    <h2 id="content-title-dialog-title" tabindex="-1">Seitentitel</h2>
                 </header>
                 <p id="content-title-description" class="general-hint">Leer lassen, um den Website-Standardtitel zu verwenden. Speichern sichert Titel und SEO gemeinsam als Entwurf, ohne Veröffentlichung.</p>
                 <div id="content-title-status"></div>
                 <p id="content-title-readonly" class="cms-notice" hidden>Die Einstellungen können nur angesehen werden.</p>
                 <fieldset id="content-fields"><legend class="sr-only">Seitentitel</legend></fieldset>
-                <button id="content-save" class="button button-primary" type="submit">Entwurf speichern</button>
+                <footer class="dialog-actions">
+                    <button id="content-title-close" type="button" class="button button-secondary">Schließen</button>
+                    <button id="content-save" class="button button-primary" type="submit" form="content-form">Entwurf speichern</button>
+                </footer>
             </dialog>
             <section class="content-setting-row" aria-labelledby="content-seo-title">
                 <div class="general-field">
@@ -73,14 +75,16 @@
             </section>
             <dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title" aria-describedby="content-seo-description">
                 <header class="seo-header">
-                    <h2 id="content-seo-dialog-title">Seitenspezifisches SEO</h2>
-                    <button id="content-seo-close" type="button" class="button button-secondary">Schließen</button>
+                    <h2 id="content-seo-dialog-title" tabindex="-1">Seitenspezifisches SEO</h2>
                 </header>
                 <p id="content-seo-description" class="general-hint">Gilt für diese Seite und die ausgewählte Inhaltssprache. Speichern sichert Titel und SEO gemeinsam als Entwurf, ohne Veröffentlichung.</p>
                 <div id="content-seo-status"></div>
                 <p id="content-seo-readonly" class="cms-notice" hidden>Die Einstellungen können nur angesehen werden.</p>
                 <fieldset id="content-seo-fields"><legend class="sr-only">SEO-Einstellungen</legend></fieldset>
-                <button id="content-seo-save" class="button button-primary" type="submit">Entwurf speichern</button>
+                <footer class="dialog-actions">
+                    <button id="content-seo-close" type="button" class="button button-secondary">Schließen</button>
+                    <button id="content-seo-save" class="button button-primary" type="submit" form="content-form">Entwurf speichern</button>
+                </footer>
             </dialog>
         </form>
         <p id="content-draft-hint" class="general-hint content-draft-hint">Entwürfe werden nicht auf der Website veröffentlicht.</p>

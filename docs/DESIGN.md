@@ -106,8 +106,16 @@ Schließen und sperren Schließen/Escape während des Speicherns. Lade-, Fehler-
 und Erfolgsmeldungen stehen immer im aktiven Editor. Titel und Seiten-SEO
 werden weiterhin gemeinsam als Metadaten-Entwurf gespeichert.
 
-Diese Datei ist die verbindliche Grundlage für neue Oberflächen. Die folgenden
-Tokens werden bei der Frontend-Implementierung zentral in
+Diese Datei ist die verbindliche Grundlage für neue Oberflächen.
+Speicherbare Dialoge bündeln ihre Aktionen am Ende: „Schließen“ links und
+„Speichern“ beziehungsweise die Erstellaktion rechts, gleich breit und auch
+mobil nebeneinander. Die Aktionszeile bleibt außerhalb ausblendbarer Formulare
+erreichbar; externe Submit-Buttons sind ihrem Formular ausdrücklich zugeordnet.
+Laden und Speichern sperren die jeweilige Speicheraktion, Speichern zusätzlich
+das Schließen. Beim Öffnen erhält die Dialogüberschrift den Fokus, damit die
+Ansicht nicht zur unteren Schließen-Aktion springt.
+
+Die folgenden Tokens werden bei der Frontend-Implementierung zentral in
 `resources/css/theme.css` definiert und durch Lightning CSS nach
 `public/assets/css/theme.css` gebaut. Keine Inline-Styles oder individuellen
 Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.

@@ -9,8 +9,7 @@
     </section>
     <dialog id="general-dialog" class="seo-dialog" aria-labelledby="general-dialog-title">
         <header class="seo-header">
-            <h2 id="general-dialog-title">Titel und Favicon</h2>
-            <button id="general-close" type="button" class="button button-secondary">Schließen</button>
+            <h2 id="general-dialog-title" tabindex="-1">Titel und Favicon</h2>
         </header>
     <p id="general-loading" class="cms-notice" role="status">Einstellungen werden geladen …</p>
     <div id="general-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
@@ -46,9 +45,12 @@
                     <input id="remove-favicon" name="removeFavicon" type="checkbox"> Favicon entfernen
                 </label>
             </div>
-            <button id="general-save" class="button button-primary" type="submit">Speichern</button>
         </fieldset>
     </form>
+        <footer class="dialog-actions">
+            <button id="general-close" type="button" class="button button-secondary">Schließen</button>
+            <button id="general-save" class="button button-primary" type="submit" form="general-form" disabled>Speichern</button>
+        </footer>
     </dialog>
     <section class="general-seo" aria-labelledby="general-seo-title">
         <div class="general-field">

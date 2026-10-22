@@ -27,7 +27,7 @@ export class SettingsSection {
 
     async open() {
         this.get('dialog').showModal();
-        this.get('close').focus();
+        this.get('dialog-title').focus();
         await this.load();
     }
 
@@ -39,6 +39,7 @@ export class SettingsSection {
         this.admin = admin;
         this.get('readonly').hidden = admin;
         this.get('save').hidden = !admin;
+        this.get('save').disabled = this.busy || !admin || !this.loaded;
         this.get('fields').disabled = this.busy || !admin;
         this.get('close').disabled = this.saving;
     }

@@ -17,7 +17,7 @@ export class ContentSeoDialog {
         if (this.get(`${kind}-dialog`).open) return;
         this.close(true);
         this.feedback(this.get(`${kind}-status`));
-        this.get(`${kind}-dialog`).showModal(); this.get(`${kind}-close`).focus();
+        this.get(`${kind}-dialog`).showModal(); this.get(`${kind}-dialog-title`).focus();
     }
     close(force = false) {
         if (this.busy && !force) return;

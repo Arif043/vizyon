@@ -2,7 +2,6 @@
 <dialog id="create-user-dialog" class="seo-dialog preferences-dialog" aria-labelledby="create-user-title" aria-describedby="create-user-description">
     <header class="seo-header">
         <h2 id="create-user-title">Benutzer anlegen</h2>
-        <button id="create-user-close" type="button" class="button button-secondary">Schließen</button>
     </header>
     <p id="create-user-description" class="general-hint">Lege einen neuen Zugang für dein Team an. Die Gruppe bestimmt den Zugriff.</p>
     <p id="create-user-loading" class="cms-notice" role="status" hidden>Benutzer wird angelegt …</p>
@@ -36,7 +35,10 @@
                 </select>
                 <p id="create-user-group-error" class="field-error" hidden></p>
             </div>
-            <button type="submit" class="button button-primary">Benutzer anlegen</button>
         </fieldset>
     </form>
+    <footer class="dialog-actions">
+        <button id="create-user-close" type="button" class="button button-secondary">Schließen</button>
+        <button id="create-user-save" type="submit" form="create-user-form" class="button button-primary">Benutzer anlegen</button>
+    </footer>
 </dialog>

@@ -102,6 +102,8 @@ body:has(.seo-dialog[open]) { overflow: hidden; }
 .seo-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
 .seo-header h2 { min-width: 0; }
 .seo-header .button { flex-shrink: 0; }
+.dialog-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--space-2); margin-top: var(--space-6); }
+.dialog-actions > .button { width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .seo-dialog > p, .seo-dialog > div { margin-bottom: var(--space-4); }
 #seo-form { display: grid; gap: var(--space-6); }
 .seo-grid { display: grid; align-items: start; gap: var(--space-6); min-width: 0; }
