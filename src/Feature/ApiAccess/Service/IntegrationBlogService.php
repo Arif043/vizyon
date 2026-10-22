@@ -50,7 +50,7 @@ final readonly class IntegrationBlogService
         return [...$scope, ...$this->document($data['post'])];
     }
 
-    /** Creates a draft with server-owned config/version tokens, never an implicit publication. */
+    /** Creates an immediately visible post with server-owned config/version tokens. */
     public function create(User $actor, array $input): array
     {
         $page = $this->content->detail($actor, $input['pageKey'], $input['locale'] ?? null);

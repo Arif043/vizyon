@@ -57,6 +57,23 @@ final class PageDraft
     public function version(): int { return $this->version; }
     /** Stores only server-validated page metadata. */
     public function replace(string $title, array $seo): void { $this->title = $title; $this->seo = $seo; }
+    /** Makes only the explicitly saved metadata live, preserving other public sections. */
+    public function saveMetadata(string $title, array $seo): void
+    {
+        $this->replace($title, $seo);
+        $this->publication ??= ['title' => '', 'seo' => [], 'sections' => []];
+        $this->publication['title'] = $title; $this->publication['seo'] = $seo;
+        $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    }
+    /** Makes one saved section live without publishing unrelated legacy editing values. */
+    public function saveSection(string $key, array $values, array $media): void
+    {
+        $this->section($key, $values, $media);
+        $this->publication ??= ['title' => '', 'seo' => [], 'sections' => []];
+        $this->publication['sections'][$key] = $values;
+        $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->retainMedia();
+    }
     /** Returns persisted draft values, never public content. */
     public function values(): array { return ['title' => $this->title, 'seo' => $this->seo, 'version' => $this->version]; }
     /** Returns section values without inventing persisted defaults. */

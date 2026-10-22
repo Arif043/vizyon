@@ -52,7 +52,7 @@ try {
     [$status] = $publish($page, true, []); authCheck($status === 403, 'CSRF is required for publication.');
     [$status, $error] = $publish($page); authCheck($status === 422 && isset($error['error']['fields']['sections.hero.elements.headline']), 'An initial publication must validate default values, not require an artificial metadata save.');
     [$status, $data] = authRequest($app, 'POST', '/api/v1/admin/content/home?locale=de-DE', [...$tokens($page), 'title' => 'Live title', 'seo' => []], $csrf);
-    authCheck($status === 200, 'Metadata save failed.'); $page = $data['data'];
+    authCheck($status === 200 && $publicPage()['title'] === 'Live title', 'Metadata must be visible immediately after saving.'); $page = $data['data'];
     [$status, $error] = $publish($page); authCheck($status === 422 && isset($error['error']['fields']['sections.hero.elements.headline']), 'Publication must validate required sections with addressable errors.');
     [$status, $page] = $saveSection($page, ['headline' => 'Visible', 'image' => ['upload' => 'f0', 'alt' => 'Garden', 'mobile' => ['upload' => 'f1', 'alt' => 'Garden mobile']]], ['f0' => $upload('desktop.png'), 'f1' => $upload('mobile.png')]);
     authCheck($status === 200, 'Section save failed.');
@@ -61,10 +61,10 @@ try {
     authCheck($publicPage()['sections']['hero']['headline'] === 'Visible' && count($publicPage()['media']) === 2, 'Published snapshot must expose both responsive media variants.');
     [$status] = $publish($oldVersion); authCheck($status === 409, 'Stale publication requests must fail.');
     [$status, $page] = $saveSection($page, ['headline' => 'Private draft', 'image' => ['upload' => 'f0', 'alt' => 'New']], ['f0' => $upload('replacement.png')]);
-    authCheck($status === 200 && $page['hasUnpublishedChanges'], 'New edits must remain drafts.');
-    authCheck($publicPage()['sections']['hero']['headline'] === 'Visible', 'A draft edit must not replace the live snapshot.');
+    authCheck($status === 200 && !$page['hasUnpublishedChanges'], 'Saved edits must have no separate unpublished revision.');
+    authCheck($publicPage()['sections']['hero']['headline'] === 'Private draft', 'Saving must immediately update the public section.');
     $storage = $app->getContainer()->get(MediaStorage::class);
-    authCheck(is_file($storage->path($old['mediaId'], 'webp')) && is_file($storage->path($old['mobile']['mediaId'], 'webp')), 'Published media must survive draft replacement.');
+    authCheck(!is_file($storage->path($old['mediaId'], 'webp')) && !is_file($storage->path($old['mobile']['mediaId'], 'webp')), 'Superseded desktop and mobile files must be removed on save.');
     $reader = ApplicationFactory::container($directory); authCheck($reader->get(CmsReader::class)->page('home', 'en-GB') === null, 'Publication must remain locale-scoped.'); $reader->get(EntityManagerInterface::class)->getConnection()->close();
     [$status, $data] = $publish($page); authCheck($status === 200 && $publicPage()['sections']['hero']['headline'] === 'Private draft', 'A saved newer snapshot must be publishable.'); $page = $data['data'];
     authCheck(!is_file($storage->path($old['mediaId'], 'webp')) && !is_file($storage->path($old['mobile']['mediaId'], 'webp')), 'Replaced live-only media must be fully removed after republishing.');

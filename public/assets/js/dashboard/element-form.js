@@ -11,6 +11,7 @@ export class ElementForm {
         this.root = root; this.changed = changed; this.fields = new ElementFields(this); this.media = new ElementMedia(this);
         this.controls = new Map();
         this.sorting = new ElementSorting(this); this.busy = false;
+        this.live = true;
         this.prefix = prefix;
     }
     get(name) { return this.root.querySelector(`#${this.prefix}-${name}`); }
@@ -21,6 +22,7 @@ export class ElementForm {
         this.get('readonly').hidden = canEdit;
     }
     redraw(focusId) {
+        this.media.dispose();
         this.sorting.cancel();
         this.controls.clear();
         const host = this.get('fields'); host.replaceChildren(); host.disabled = this.busy || !this.canEdit;
@@ -32,6 +34,7 @@ export class ElementForm {
         }
     }
     clear() {
+        this.media.dispose();
         this.sorting.cancel();
         this.controls.clear();
         this.state = null; this.definitions = null;

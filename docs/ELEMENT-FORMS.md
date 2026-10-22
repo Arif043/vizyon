@@ -6,10 +6,10 @@ Ein Abschnitt unter `#content/<page>/sections/<section>` zeigt jetzt Formulare
 für alle acht Elementtypen. `label`, `help`, `order` und Eingaberegeln kommen
 aus der Config; technische Feldnamen erscheinen nicht als Beschriftung.
 
-„Abschnitt speichern“ übernimmt Werte sprachabhängig als Datenbank-Entwurf.
+„Abschnitt speichern“ übernimmt Werte sprachabhängig direkt auf die Website.
 Bis dahin bleiben Änderungen und ausgewählte Dateien im Browser. Beim Verlassen
 wird vor dem Verwerfen gewarnt; während des Speicherns ist Navigation gesperrt.
-Speichern veröffentlicht die Website nicht. Titel, SEO und Abschnitte teilen
+Dateiauswahl allein ändert die Website nicht. Titel, SEO und Abschnitte teilen
 den Versionszähler der Seite und Sprache. Ein Abschnittsschreibzugriff verändert
 keine Titel-/SEO-Werte und keine anderen Abschnitte.
 
@@ -30,9 +30,10 @@ Wiederholbare Container übernehmen `initialInstances`. Hinzufügen, Entfernen
 und Sortieren werden nur entsprechend `allowAdd`, `allowDelete`, `sortable`
 und `maxInstances` angeboten. Sortieren hat Tastaturbuttons, Löschen eine
 Bestätigung. Einzellisten und Untercontainer gehören zur jeweiligen Instanz.
-Leere Pflichtwerte sind für Entwürfe erlaubt; `required` wird als
-Veröffentlichungsanforderung erklärt. Pflichtfelder und Mindestanzahlen werden
-bei der Veröffentlichung der vollständigen Seite geprüft.
+Pflichtfelder und Mindestanzahlen werden beim Speichern des gewählten Bereichs
+geprüft. Noch nicht bearbeitete Abschnitte blockieren dessen Speicherung nicht.
+Bildfelder und Bilderserien zeigen kleine Vorschauen für vorhandene und neue
+Dateien; statt des leeren nativen Dateinamens erscheint eine beschriftete Aktion.
 
 ## Validierung und Grenzen
 

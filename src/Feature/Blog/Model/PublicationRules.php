@@ -13,8 +13,8 @@ final class PublicationRules
     /** Empty drafts remain valid; live posts need text and all required configured values. */
     public static function check(array $definitions, array $values, string $body): void
     {
-        $errors = trim($body) === '' ? ['body' => 'Bitte vor der Veröffentlichung einen Beitragstext eingeben.'] : [];
-        $errors += ElementCompleteness::errors($definitions, $values, 'Dieses Feld ist bei Veröffentlichung erforderlich.');
-        if ($errors) throw new ApiException(422, 'blog_incomplete', 'Bitte die Pflichtfelder vor der Veröffentlichung ergänzen.', $errors);
+        $errors = trim($body) === '' ? ['body' => 'Bitte einen Beitragstext eingeben.'] : [];
+        $errors += ElementCompleteness::errors($definitions, $values);
+        if ($errors) throw new ApiException(422, 'blog_incomplete', 'Bitte die markierten Pflichtfelder ergänzen.', $errors);
     }
 }

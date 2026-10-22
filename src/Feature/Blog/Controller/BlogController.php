@@ -21,12 +21,12 @@ final class BlogController
         if (!is_string($offset) || !preg_match('/\A\d{1,7}\z/', $offset)) throw new ApiException(422, 'invalid_offset', 'Ungültige Seitennummer.');
         return $this->json->respond($response, ['data' => $this->blog->overview($this->auth->requireUser(), $args['key'], $this->locale($request), (int) $offset, $this->search($request))]);
     }
-    /** Reads only the selected scoped draft. */
+    /** Reads only the selected scoped post. */
     public function detail(Request $request, Response $response, array $args): Response
     {
         return $this->json->respond($response, ['data' => $this->blog->detail($this->auth->requireUser(), $args['key'], $this->locale($request), $args['id'])]);
     }
-    /** Creates, updates or deletes a CSRF-protected draft. */
+    /** Saves directly visible posts or deletes them, protected by CSRF. */
     public function save(Request $request, Response $response, array $args): Response
     {
         return $this->json->respond($response, ['data' => $this->blog->save($this->auth->requireUser(), $args['key'],
@@ -49,7 +49,7 @@ final class BlogController
     /** Changes publication visibility without accepting unsaved editor data or uploads. */
     public function publication(Request $request, Response $response, array $args): Response
     {
-        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_blog', 'Bitte Dateien zuerst als Entwurf speichern.');
+        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_blog', 'Bitte Dateien über das Beitragsformular speichern.');
         return $this->json->respond($response, ['data' => $this->blog->publication($this->auth->requireUser(), $args['key'],
             $this->locale($request), $args['id'], $this->body($request), $args['action'] === 'publish')]);
     }

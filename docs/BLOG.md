@@ -79,19 +79,17 @@ Version und Config-Hash verhindern versehentliches Überschreiben bei Konflikten
 
 ## Veröffentlichung
 
-„Entwurf speichern“ verändert niemals die bereits sichtbare Fassung.
-Nach dem Speichern übernimmt „Veröffentlichen“ einen separaten Snapshot von
-Editorinhalt und konfigurierten Elementen in der ausgewählten Sprache.
-„Veröffentlichung aktualisieren“ ersetzt diesen Snapshot ausdrücklich;
-„Zurückziehen“ entfernt die öffentliche Fassung und behält den Entwurf.
-Alle drei Aktionen erfordern Bestätigung, Administrator-/Redakteurzugang,
-CSRF-, Versions- und Config-Token. Ungespeicherte Änderungen zuerst speichern.
+„Speichern“ übernimmt Editorinhalt und konfigurierte Elemente unmittelbar auf die
+Website, ausschließlich für die ausgewählte Sprache. Neue Beiträge sind nach
+erfolgreichem Speichern sichtbar; spätere Speicherungen aktualisieren sie direkt.
+„Ausblenden“ und „Anzeigen“ bleiben bestätigte Sichtbarkeitsaktionen. Die alten
+`publish`-/`unpublish`-Endpunkte bleiben kompatibel, sind aber kein Pflichtschritt.
+Administrator-/Redakteurzugang, CSRF-, Versions- und Config-Prüfung bleiben bestehen.
 
-Veröffentlichung verlangt nichtleeren Editorinhalt, `required`-Felder,
-`minInstances` und `validation.minItems` gemäß Config. Feldfehler erhalten den
-Entwurf und die alte Veröffentlichung. Veröffentlichte Medien bleiben geschützt,
-wenn sie im Entwurf ersetzt werden; vollständig unreferenzierte Dateien werden
-nach Aktualisieren, Zurückziehen oder Löschen entfernt.
+Speichern verlangt nichtleeren Editorinhalt, `required`-Felder, `minInstances`
+und `validation.minItems` gemäß Config. Optimierungen erfolgen vor der atomaren
+Übernahme. Fehler erhalten Eingaben und den bisherigen öffentlichen Stand.
+Ersetzte, nicht mehr referenzierte Medien werden nach erfolgreichem Speichern gelöscht.
 
 Website-Integrationen injizieren `Vizyon\Feature\Blog\Service\PublishedBlog`
 und verwenden `posts($pageKey, $locale, $offset = 0, $limit = 50)` nach der
@@ -109,12 +107,12 @@ Der `topic`-Key identifiziert Inhalte; der öffentliche Elternpfad stammt aus
 dem Frontend-Router. `WebsiteRouter::postUrl($pageKey, $slug, $locale)` erzeugt
 die URL einschließlich des dynamischen Sprachpräfixes, aber ohne Deployment-Basispfad.
 
-Der Titel wird beim Veröffentlichen in einen sicheren ASCII-Slug umgewandelt:
+Der Titel wird beim Speichern in einen sicheren ASCII-Slug umgewandelt:
 Leerzeichen/Sonderzeichen werden Bindestriche, Umlaute `ae`/`oe`/`ue`, `ß` wird `ss`.
 Gleiche Titel innerhalb einer Seite/Sprache erhalten `-2`, `-3` usw.
 Konfigurierte Unterseiten, Infrastrukturpfade und Sprachwurzel-Aliasse bleiben frei.
-Eine Titeländerung im Entwurf verändert keine Live-URL. Nach erneuter
-Veröffentlichung leiten frühere Slugs mit HTTP 301 direkt auf den aktuellen Slug.
+Nach dem Speichern einer Titeländerung leiten frühere Slugs mit HTTP 301 direkt
+auf den aktuellen Slug weiter. Unspeicherte Eingaben verändern keine URL.
 Zurückziehen deaktiviert alle Beitrags-URLs; Löschen entfernt auch die URL-Historie.
 
 `PublishedBlog::post($pageKey, $locale, $slug)` lädt nur die veröffentlichte

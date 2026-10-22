@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Content\Service;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Vizyon\Feature\Auth\Model\{SetupClaim, User};
-use Vizyon\Feature\Content\Model\{PageDraft, SectionDefaults, SectionInput};
+use Vizyon\Feature\Content\Model\{PageDraft, SectionDefaults, SectionInput, ElementCompleteness};
 use Vizyon\Feature\Media\Model\Media;
 use Vizyon\Feature\Media\Service\MediaCleanup;
 use Vizyon\Shared\Http\ApiException;
@@ -30,6 +30,8 @@ final class SectionService
         $batch = $this->media->batch($files, SectionDefaults::mediaIds($section['values']));
         try {
             $values = (new SectionInput($batch->accept(...)))->values((array) $section['definitions'], $input['elements'], $section['values']);
+            $errors = ElementCompleteness::errors((array) $section['definitions'], $values);
+            if ($errors) throw new ApiException(422, 'section_incomplete', 'Bitte die markierten Pflichtfelder ergänzen.', $errors);
             $values = $batch->prepare($values, (array) $section['definitions']);
             $old = $this->manager->wrapInTransaction(fn () => $this->commit($actor, $page, $sectionKey, $input, $values, $batch->items()));
         } catch (Throwable $error) { $batch->discard(); if ($error instanceof OptimisticLockException) throw $this->conflict(); throw $error; }
@@ -57,7 +59,7 @@ final class SectionService
         $previous = $draft->media(); $sections = $draft->sections(); $sections[$section] = $values;
         $entities = []; foreach ($prepared as $media) { $this->manager->persist($media); $entities[$media->id()] = $media; }
         $refs = []; foreach (SectionDefaults::mediaIds($sections) as $id) $refs[$id] = $entities[$id] ?? $this->manager->find(Media::class, $id) ?? throw $this->conflict();
-        $draft->section($section, $values, $refs); $this->manager->persist($draft); $this->manager->flush();
+        $draft->saveSection($section, $values, $refs); $this->manager->persist($draft); $this->manager->flush();
         foreach ($previous as $media) if (!isset($refs[$media->id()])) $this->cleanup->schedule($media);
         return $previous;
     }

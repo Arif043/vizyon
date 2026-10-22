@@ -37,6 +37,7 @@ final class SectionMedia
         if (!is_array($value) || array_diff(array_keys($value), ['mediaId', 'upload', 'alt'])
             || isset($value['mediaId']) === isset($value['upload'])) ElementValue::fail($path, 'Bitte eine gültige Datei auswählen.');
         $result = $definition['type'] === 'image' ? ['alt' => ElementValue::text($value['alt'] ?? '', [], $path . '.alt')] : [];
+        if ($definition['type'] === 'image' && !($definition['decorative'] ?? false) && trim($result['alt']) === '') ElementValue::fail($path . '.alt', 'Bitte einen Alternativtext eingeben.');
         if (($definition['decorative'] ?? false) && ($result['alt'] ?? '') !== '') ElementValue::fail($path . '.alt', 'Dekorative Bilder benötigen einen leeren Alternativtext.');
         if (isset($value['upload'])) {
             $token = $value['upload'];

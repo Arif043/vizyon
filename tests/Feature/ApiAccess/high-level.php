@@ -19,8 +19,8 @@ authCheck($status === 200 && count($data['data']['blogs']) === 2 && $data['data'
     && !isset($data['data']['schemaHash']), 'Discovery must expose blog identifiers and fields without config tokens.');
 $payload = ['pageKey' => 'journal', 'body' => 'High-level article without internal tokens'];
 [$status, $created, $response] = $send('POST', $high . '/posts', $payload, $tokens['editor']);
-authCheck($status === 201 && $created['data']['body'] === $payload['body'] && $created['data']['status'] === 'draft'
-    && !isset($created['data']['version'], $created['data']['schemaHash']), 'Integrations create drafts with only pageKey and content.');
+authCheck($status === 201 && $created['data']['body'] === $payload['body'] && $created['data']['status'] === 'published'
+    && !isset($created['data']['version'], $created['data']['schemaHash']), 'Integration-created posts become visible immediately.');
 $highId = $created['data']['id'];
 [$status, $detail] = $send('GET', $high . '/posts/' . $highId, null, $tokens['editor']);
 authCheck($status === 200 && $detail['data']['pageKey'] === 'journal' && $detail['data']['locale'] === 'de-DE', 'Post IDs must resolve page and language automatically.');
@@ -43,7 +43,7 @@ foreach (['?q[]=bad&pageKey=journal', '?pageKey=journal&offset=-1', '?pageKey=jo
 [$status] = $send('GET', $high . '/posts/' . str_repeat('0', 32), null, $tokens['editor']);
 authCheck($status === 404, 'Unknown IDs must not expose another scope.');
 [$status] = $send('POST', $high . '/posts/' . $highId . '/comments', ['body' => 'Draft comment'], $tokens['editor']);
-authCheck($status === 404, 'The high-level API must not accept visitor comments on drafts.');
+authCheck($status === 200, 'Saved posts accept comments according to the CMS policy immediately.');
 
 $publicationUrl = $high . '/posts/' . $highId . '/publish';
 [$status] = $send('POST', $publicationUrl);
@@ -61,11 +61,10 @@ authCheck($status === 200 && $live['data']['status'] === 'published' && $live['d
 [, $english] = $send('POST', $high . '/posts', [...$payload, 'locale' => 'en-GB'], $tokens['administrator']);
 [$status, $live] = $send('POST', $high . '/posts/' . $english['data']['id'] . '/publish', [], $tokens['administrator']);
 authCheck($status === 200 && $live['data']['locale'] === 'en-GB' && $live['data']['status'] === 'published', 'Admin publication resolves the saved locale rather than the website default.');
-[, $empty] = $send('POST', $high . '/posts', ['pageKey' => 'journal', 'body' => ''], $tokens['editor']);
-[$status] = $send('POST', $high . '/posts/' . $empty['data']['id'] . '/publish', null, $tokens['editor']);
-authCheck($status === 422, 'Publication must enforce the normal required-content rules.');
-[, $empty] = $send('GET', $high . '/posts/' . $empty['data']['id'], null, $tokens['editor']);
-authCheck($empty['data']['status'] === 'draft', 'Failed publication must leave the draft unpublished.');
+$before = $manager->getRepository(BlogPost::class)->count([]);
+[$status] = $send('POST', $high . '/posts', ['pageKey' => 'journal', 'body' => ''], $tokens['editor']);
+authCheck($status === 422, 'Saving must enforce required-content rules.');
+authCheck($manager->getRepository(BlogPost::class)->count([]) === $before, 'Invalid content must not create partial posts.');
 
 // Use the fixture's published post; keep moderation policy, rather than auto-approving tokens.
 [, $queue] = $send('GET', $comments, null, $tokens['editor']);

@@ -4,7 +4,7 @@
         <h2 id="content-blog-heading" tabindex="-1">Blog</h2>
         <p id="content-blog-context" class="general-hint"></p>
     </header>
-    <p id="content-blog-draft-hint" class="general-hint">Speichern sichert einen Entwurf. Erst „Veröffentlichen“ übernimmt ihn auf die Website – nur für die ausgewählte Inhaltssprache.</p>
+    <p id="content-blog-draft-hint" class="general-hint">Speichern übernimmt den Beitrag direkt auf die Website – für die ausgewählte Inhaltssprache.</p>
     <p id="content-blog-readonly" class="cms-notice" hidden>Deine Gruppe darf Beiträge ansehen, aber nicht bearbeiten.</p>
     <div id="content-blog-list" hidden>
         <a id="content-blog-create" class="button button-primary" href="#content" data-content-page="">Beitrag anlegen</a>
@@ -60,9 +60,9 @@
             </div>
         </fieldset>
         <div class="preferences-actions">
-            <button id="content-blog-save" class="button button-primary" type="submit">Entwurf speichern</button>
-            <button id="content-blog-publish" class="button button-secondary" type="button" hidden>Veröffentlichen</button>
-            <button id="content-blog-unpublish" class="button button-secondary" type="button" hidden>Zurückziehen</button>
+            <button id="content-blog-save" class="button button-primary" type="submit">Speichern</button>
+            <button id="content-blog-publish" class="button button-secondary" type="button" hidden>Anzeigen</button>
+            <button id="content-blog-unpublish" class="button button-secondary" type="button" hidden>Ausblenden</button>
             <button id="content-blog-delete" class="button button-secondary" type="button" hidden>Beitrag löschen</button>
         </div>
     </form>

@@ -63,7 +63,7 @@ export class Campaigns {
         this.get('count').textContent = `${rows.length} Kampagnen · ${data.locale}`;
         this.get('list').replaceChildren(...rows.map(campaign => {
             const item = elementNode('li'); const link = elementNode('a', campaign.name); link.href = `#popups/${campaign.id}`; link.dataset.campaignLink = '';
-            link.append(elementNode('span', `${campaignStates[campaign.status]}${campaign.hasUnpublishedChanges ? ' · Entwurfsänderungen' : ''}${campaign.templateChanged ? ' · Vorlage prüfen, Auslieferung angehalten' : ''} · ${campaign.pageKeys.length ? campaign.pageKeys.map(key => data.pages[key]?.label || key).join(', ') : 'Alle Seiten'}`));
+            link.append(elementNode('span', `${campaignStates[campaign.status]}${campaign.templateChanged ? ' · Vorlage prüfen, Auslieferung angehalten' : ''} · ${campaign.pageKeys.length ? campaign.pageKeys.map(key => data.pages[key]?.label || key).join(', ') : 'Alle Seiten'}`));
             item.append(link); return item;
         }));
     }
@@ -71,12 +71,12 @@ export class Campaigns {
         if (this.saving || !this.data?.canEdit || !this.get('form').reportValidity()) return;
         const fields = this.elements.validate(); if (Object.keys(fields).length) return this.error(Object.assign(new Error('Bitte die markierten Elemente korrigieren.'), { fields, status: 422 }));
         let payload; try { payload = this.form.payload(); } catch (error) { return this.error(error); }
-        await this.write(this.path(this.campaign?.id), payload, 'Entwurf gespeichert. Veröffentlichung unverändert.', () => this.save());
+        await this.write(this.path(this.campaign?.id), payload, 'Kampagne gespeichert. Die Änderungen gelten im eingestellten Zeitraum.', () => this.save());
     }
     async transition(action) {
         if (this.saving || !this.data?.canEdit || !this.campaign) return;
         if (this.dirty) return this.error(Object.assign(new Error('Bitte Änderungen zuerst speichern oder verwerfen.'), { status: 422 }));
-        const labels = { publish: 'Diese gespeicherte Kampagne für ihren Zeitraum freigeben?', unpublish: 'Diese Kampagne sofort zurückziehen?', delete: 'Diese Kampagne samt Entwurf und Veröffentlichung endgültig löschen?' };
+        const labels = { publish: 'Diese Kampagne wieder für ihren Zeitraum aktivieren?', unpublish: 'Diese Kampagne sofort deaktivieren?', delete: 'Diese Kampagne endgültig löschen?' };
         const generation = this.generation;
         if (!await dialogs.confirm(labels[action]) || this.saving || generation !== this.generation) return;
         await this.write(this.path(this.campaign.id, action), { version: this.campaign.version, schemaHash: this.data.schemaHash }, action === 'publish' ? 'Kampagne für den gespeicherten Zeitraum freigegeben.' : action === 'delete' ? 'Kampagne gelöscht.' : 'Kampagne zurückgezogen.', () => this.transition(action));

@@ -11,7 +11,7 @@ use Vizyon\Shared\Http\ApiException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 
-/** Owns the initial authenticated page catalog and metadata draft workflow. */
+/** Owns the authenticated page catalog and immediately effective metadata saves. */
 final class ContentService
 {
     /** Receives project definitions and Doctrine persistence through DI. */
@@ -50,7 +50,7 @@ final class ContentService
         return $data;
     }
 
-    /** Saves a metadata draft, never publishes routes, pages or body content implicitly. */
+    /** Atomically saves public metadata without changing other sections or website routes. */
     public function save(User $actor, string $key, ?string $requestedLocale, mixed $body): array
     {
         if (!$this->canEdit($actor)) throw new ApiException(403, 'content_forbidden', 'Nur Administratoren können Seiten und Abschnitte bearbeiten.');
@@ -73,7 +73,7 @@ final class ContentService
         if ($draft !== null) $this->manager->refresh($draft);
         if (($draft?->version() ?? 0) !== $input->version) throw $this->conflict();
         $draft ??= new PageDraft($key, $locale);
-        $draft->replace($input->title, $input->seo);
+        $draft->saveMetadata($input->title, $input->seo);
         $this->manager->persist($draft);
     }
 
@@ -92,5 +92,5 @@ final class ContentService
     }
 
     private function canEdit(User $actor): bool { return $actor->can('manageWebsite'); }
-    private function conflict(): ApiException { return new ApiException(409, 'content_conflict', 'Die Seite wurde zwischenzeitlich gespeichert. Bitte neu laden und Änderungen abgleichen; dein Entwurf wurde nicht überschrieben.'); }
+    private function conflict(): ApiException { return new ApiException(409, 'content_conflict', 'Die Seite wurde zwischenzeitlich gespeichert. Bitte neu laden und Änderungen abgleichen; deine Eingaben wurden nicht überschrieben.'); }
 }

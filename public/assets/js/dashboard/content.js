@@ -109,11 +109,11 @@ export class ContentBrowser {
         finally { if (generation === this.generation) this.finish(); }
     }
     begin(saving) {
-        this.get('success').textContent = 'Entwurf gespeichert. Die Website wurde nicht veröffentlicht.';
+        this.get('success').textContent = 'Gespeichert. Die Änderungen sind auf der Website sichtbar.';
         this.dialog.setBusy(saving);
         if (!saving) this.dialog.close();
         this.get('error').hidden = this.get('success').hidden = true;
-        this.get('loading').textContent = saving ? 'Entwurf wird gespeichert …' : 'Inhalte werden geladen …';
+        this.get('loading').textContent = saving ? 'Änderungen werden gespeichert …' : 'Inhalte werden geladen …';
         this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true');
         this.get('retry').hidden = false; this.get('reload').hidden = true;
         if (!saving) {
@@ -158,7 +158,7 @@ export class ContentBrowser {
             if (generation !== this.generation) return;
             this.data = data; this.dirty = false; this.form.render(data); this.view.detail(data);
             this.get('success').hidden = false;
-            snackbar.show('Seiteneinstellungen als Entwurf gespeichert.', this.get('success'));
+            snackbar.show('Seiteneinstellungen gespeichert.', this.get('success'));
         } catch (error) { if (generation === this.generation) { if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {}); this.error(error); } }
         finally { this.saving = false; if (generation === this.generation) this.finish(); }
     }

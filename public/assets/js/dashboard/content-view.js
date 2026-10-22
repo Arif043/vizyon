@@ -20,7 +20,7 @@ export class ContentView {
             const name = document.createElement('span'); name.className = 'content-page-name'; name.textContent = page.label;
             const info = document.createElement('span'); info.className = 'general-hint';
             info.textContent = this.restricted ? `${page.path || 'Kein Pfad in dieser Sprache'} · Blog`
-                : `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte · ${page.hasDraft ? 'Metadaten-Entwurf vorhanden' : 'Noch kein Metadaten-Entwurf'}`;
+                : `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte`;
             link.append(name, info); item.append(link); this.get('pages').append(item);
         }
         this.get('count').textContent = `${pages.length} von ${this.pages.length} Seiten`;

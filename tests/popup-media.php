@@ -49,8 +49,8 @@ try {
     authCheck(!file_exists($storage->path($first, 'source')) && is_file($storage->path($first, 'webp')), 'Only optimized images are retained.');
     [, $data] = authRequest($app, 'POST', "$url/$id/publish", $token(), $csrf); $campaign = $data['data']['campaign'];
     [$status, $data] = $send("$url/$id", [...$input, ...$token()], ['f0' => $upload('second.png')], $csrf); authCheck($status === 200, json_encode($data)); $campaign = $data['data']['campaign'];
-    $second = $campaign['elements']['image']['mediaId']; $cleanup = $container->get(MediaCleanup::class); $old = $manager->find(Media::class, $first); $cleanup->schedule($old);
-    authCheck($old->ready() && is_file($storage->path($first, 'webp')), 'Published image survives draft replacement and cleanup.');
+    $second = $campaign['elements']['image']['mediaId'];
+    authCheck($manager->find(Media::class, $first) === null && !is_file($storage->path($first, 'webp')), 'Saving immediately replaces and removes the previous campaign image.');
     [, $data] = authRequest($app, 'POST', "$url/$id/publish", $token(), $csrf); $campaign = $data['data']['campaign'];
     authCheck($manager->find(Media::class, $first) === null && !is_dir($directory . '/media/' . $first), 'Superseded publication media is completely removed.');
     $before = glob($directory . '/media/*');

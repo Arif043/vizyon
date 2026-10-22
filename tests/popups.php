@@ -42,18 +42,18 @@ try {
     $input = ['version' => 0, 'schemaHash' => $hash, 'template' => 'notice', 'name' => 'Internal campaign name', 'pageKeys' => ['home'],
         'startsAt' => null, 'endsAt' => null, 'priority' => 10, 'delay' => 0, 'elements' => $values];
     [$status] = authRequest($app, 'POST', $url, $input); authCheck($status === 403, 'CSRF is mandatory.');
-    [$status, $data] = authRequest($app, 'POST', $url, [...$input, 'elements' => [...$values, 'headline' => null]], $csrf); authCheck($status === 200, json_encode($data)); $campaign = $data['data']['campaign']; $id = $campaign['id'];
+    [$status, $data] = authRequest($app, 'POST', $url, [...$input, 'elements' => [...$values, 'headline' => null]], $csrf); authCheck($status === 422 && isset($data['error']['fields']['elements.headline']), 'Saving enforces required content.');
+    [$status, $data] = authRequest($app, 'POST', $url, $input, $csrf); authCheck($status === 200, json_encode($data)); $campaign = $data['data']['campaign']; $id = $campaign['id'];
     $token = static function () use (&$campaign, $hash): array { return ['version' => $campaign['version'], 'schemaHash' => $hash]; };
-    authCheck($campaign['status'] === 'draft' && $feed->forPage('home', 'de-DE') === null, 'Drafts never leak publicly.');
-    [$status, $error] = authRequest($app, 'POST', "$url/$id/publish", $token(), $csrf); authCheck($status === 422 && isset($error['error']['fields']['elements.headline']), 'Publication enforces configured required content.');
+    authCheck($campaign['status'] === 'active' && $feed->forPage('home', 'de-DE') !== null, 'Saving immediately activates the configured campaign.');
     [, $data] = authRequest($app, 'POST', "$url/$id", [...$input, ...$token()], $csrf); $campaign = $data['data']['campaign'];
     [, $data] = authRequest($app, 'POST', "$url/$id/publish", $token(), $csrf); $campaign = $data['data']['campaign'];
     $live = $feed->forPage('home', 'de-DE');
     authCheck($live !== null && (array) $live['elements'] === $values && !isset($live['name']) && !isset($live['version']), 'Only the approved snapshot is public.');
     authCheck($feed->forPage('home', 'en-GB') === null && $feed->forPage('other', 'de-DE') === null && $feed->forPage('unknown', 'de-DE') === null, 'Language and page targeting are isolated.');
     [, $data] = authRequest($app, 'POST', "$url/$id", [...$input, ...$token(), 'pageKeys' => ['other'], 'startsAt' => '2090-01-01T00:00:00Z', 'elements' => [...$values, 'headline' => 'Private edit']], $csrf); $campaign = $data['data']['campaign'];
-    authCheck($campaign['hasUnpublishedChanges'] && ((array) $feed->forPage('home', 'de-DE')['elements'])['headline'] === 'Public heading', 'Draft saves preserve live content.');
-    authCheck($feed->forPage('other', 'de-DE') === null, 'Draft targets and time windows do not change approved delivery.');
+    authCheck(!$campaign['hasUnpublishedChanges'] && $feed->forPage('home', 'de-DE') === null, 'Saving immediately applies the changed targeting and time window.');
+    authCheck($feed->forPage('other', 'de-DE') === null && $campaign['status'] === 'scheduled', 'Future campaigns remain invisible until their scheduled start.');
     foreach (['publish', 'unpublish', 'delete'] as $action) {
         [$status] = authRequest($app, 'POST', "$url/$id/$action", $token()); authCheck($status === 403, 'Every lifecycle action requires CSRF.');
     }

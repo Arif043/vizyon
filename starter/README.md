@@ -7,7 +7,7 @@ Der private Vizyon-Core wird über Composer eingebunden.
 
 Die Composer-Konfiguration bezieht `vizyon/core` direkt aus dem privaten
 GitHub-Repository `Arif043/vizyon`. Voraussetzung: Zugriff auf dieses Repository
-und ein veröffentlichter stabiler `v1.0.0`-Tag. Eine lokale ZIP-Datei oder ein
+und ein veröffentlichter stabiler `v2.0.0`-Tag. Eine lokale ZIP-Datei oder ein
 benachbarter Core-Ordner sind nicht nötig.
 
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter) als
@@ -46,7 +46,7 @@ Vorher keine Migration starten. Eine eigene `composer.lock` versionieren.
 
 Composer installiert den Core nach `vendor/vizyon/core/` und
 veröffentlicht die CMS-Assets automatisch. Die `composer.json` muss dafür nicht
-bearbeitet werden. `^1.0` erlaubt kompatible 1.x-Versionen; die Lockdatei hält
+bearbeitet werden. `^2.0` erlaubt kompatible 2.x-Versionen; die Lockdatei hält
 die tatsächlich installierte Version fest. Updates bewusst mit
 `composer update vizyon/core --with-dependencies` durchführen.
 Produktions-Builds verwenden `composer install --no-dev --prefer-dist --optimize-autoloader`.
@@ -57,8 +57,14 @@ in `config/website.php` mit Templates unter `templates/website/` angebunden.
 Ohne Seiten ist `/` absichtlich 404. Eigene PHP-Klassen nutzen `Website\`.
 
 `config/cms.json` definiert separat den CMS-Seitenkatalog unter „Inhalt“ und
-ist zunächst leer. Titel-/SEO-Entwürfe werden sprachabhängig in der Datenbank
-gespeichert und erst durch „Veröffentlichen“ sichtbar. Details im Core unter `docs/CONTENT.md`.
+ist zunächst leer. Inhalte werden sprachabhängig in der Datenbank gespeichert.
+Seit Version 2.0 sind gespeicherte Änderungen sofort auf der Website sichtbar;
+einen separaten Entwurf-/Veröffentlichungsschritt gibt es nicht mehr.
+Details im jeweils installierten Core unter `docs/CONTENT.md`.
+
+Bestehende 1.x-Websites wechseln erst nach Backup und Prüfung ihrer Integrationen
+mit `composer require vizyon/core:^2.0 --with-all-dependencies` auf diesen Ablauf.
+Für diesen Versionswechsel ist keine zusätzliche Datenbankmigration erforderlich.
 
 `composer assets` veröffentlicht CMS-Assets nach `public/assets/vizyon`.
 `composer migrate` führt Doctrine-Migrationen für die konfigurierte Datenbank

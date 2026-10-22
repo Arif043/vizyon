@@ -65,7 +65,7 @@ export class BlogEditor {
             const item = document.createElement('li'); const link = document.createElement('a');
             item.className = 'blog-post-row';
             link.className = 'content-page-link'; link.href = this.hash(this.page, post.id); link.dataset.contentPage = this.page.key;
-            link.textContent = `${post.title} · ${post.status === 'published' ? 'Veröffentlicht' : 'Entwurf'}`;
+            link.textContent = `${post.title}${post.status === 'published' ? '' : ' · Ausgeblendet'}`;
             const comments = document.createElement('a');
             comments.className = 'blog-comments-link'; comments.href = `${link.href}/comments`; comments.dataset.contentPage = this.page.key;
             comments.textContent = 'Kommentare'; comments.setAttribute('aria-label', `Kommentare zu ${post.title}`);
@@ -89,28 +89,27 @@ export class BlogEditor {
         this.comments.access();
     }
     status() {
-        this.get('publication-status').textContent = this.post?.status === 'published'
-            ? this.post.hasUnpublishedChanges ? 'Veröffentlicht · Neuere Änderungen sind nur im Entwurf gespeichert.' : 'Veröffentlicht · Der gespeicherte Stand ist auf der Website sichtbar.'
-            : 'Entwurf · Dieser Beitrag ist nicht auf der Website sichtbar.';
+        this.get('publication-status').textContent = !this.post?.id ? 'Speichern macht den Beitrag auf der Website sichtbar.'
+            : this.post.status === 'published' ? 'Der gespeicherte Beitrag ist auf der Website sichtbar.' : 'Der Beitrag ist ausgeblendet. Speichern macht ihn wieder sichtbar.';
     }
     async publication(publish) {
         const browser = this.browser;
         if (browser.saving || !this.page?.canEdit || !this.post?.id) return;
         if (browser.dirty && publish) {
-            browser.error(new Error('Bitte deine Änderungen zuerst als Entwurf speichern. Danach kannst du diesen Stand veröffentlichen.')); return;
+            browser.error(new Error('Bitte deine Änderungen zuerst speichern.')); return;
         }
         const generation = browser.generation;
-        if (!await dialogs.confirm(publish ? 'Den gespeicherten Stand in dieser Sprache auf der Website veröffentlichen?' : 'Diesen Beitrag von der Website zurückziehen? Der Entwurf bleibt erhalten.') || browser.saving || generation !== browser.generation) return;
+        if (!await dialogs.confirm(publish ? 'Diesen Beitrag wieder auf der Website anzeigen?' : 'Diesen Beitrag auf der Website ausblenden? Gespeicherte Inhalte bleiben erhalten.') || browser.saving || generation !== browser.generation) return;
         browser.saving = true; browser.begin(true); this.access(true);
-        browser.get('loading').textContent = publish ? 'Beitrag wird veröffentlicht …' : 'Veröffentlichung wird zurückgezogen …';
+        browser.get('loading').textContent = 'Sichtbarkeit wird geändert …';
         browser.retry = () => this.publication(publish);
         try {
             const data = await browser.api.request(this.path(this.page, `/${this.post.id}/${publish ? 'publish' : 'unpublish'}`), { version: this.post.version, schemaHash: this.page.schemaHash });
             if (generation !== browser.generation) return;
             this.post = data.post; browser.loaded = false; this.status();
-            browser.get('success').textContent = publish ? 'Beitrag veröffentlicht.' : 'Veröffentlichung zurückgezogen. Der Entwurf bleibt gespeichert.';
+            browser.get('success').textContent = publish ? 'Beitrag eingeblendet.' : 'Beitrag ausgeblendet.';
             browser.get('success').hidden = false;
-            snackbar.show(publish ? 'Beitrag veröffentlicht.' : 'Beitrag zurückgezogen.', browser.get('success'));
+            snackbar.show(publish ? 'Beitrag eingeblendet.' : 'Beitrag ausgeblendet.', browser.get('success'));
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await browser.api.session().catch(() => {});
             if (generation === browser.generation) browser.error(error);
@@ -159,8 +158,8 @@ export class BlogEditor {
                 this.elements.render(this.page.blog.elements || {}, this.page.canEdit, this.post.elements, this.post.media || []);
                 browser.hash = this.hash(this.page, this.post.id); history.replaceState(null, '', browser.hash);
                 browser.get('success').hidden = false;
-                browser.get('success').textContent = 'Entwurf gespeichert. Die veröffentlichte Fassung wurde nicht verändert.';
-                snackbar.show('Beitragsentwurf gespeichert.', browser.get('success'));
+                browser.get('success').textContent = 'Beitrag gespeichert. Die Änderungen sind auf der Website sichtbar.';
+                snackbar.show('Beitrag gespeichert.', browser.get('success'));
                 this.status();
             }
         } catch (error) {

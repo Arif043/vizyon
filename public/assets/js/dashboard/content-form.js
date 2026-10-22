@@ -38,7 +38,7 @@ export class ContentForm {
         this.get('title-summary').textContent = data.values.title || `Website-Standardtitel: ${data.defaultTitle || 'Nicht festgelegt'}`;
         const fields = Object.keys(data.seoFields);
         const filled = fields.filter(key => (data.values.seo[key] || '').trim() !== '').length;
-        this.get('seo-summary').textContent = fields.length ? `${filled} von ${fields.length} SEO-Feldern im gespeicherten Entwurf ausgefüllt.` : 'Keine editierbaren SEO-Textfelder konfiguriert.';
+        this.get('seo-summary').textContent = fields.length ? `${filled} von ${fields.length} SEO-Feldern ausgefüllt.` : 'Keine editierbaren SEO-Textfelder konfiguriert.';
         this.get('seo-open').hidden = fields.length === 0 && !data.additionalSeoFields;
     }
 
@@ -61,7 +61,7 @@ export class ContentForm {
         const error = document.createElement('p'); error.id = `${id}-error`; error.className = 'field-error'; error.hidden = true;
         field.setAttribute('aria-describedby', `${id}-hint ${error.id}`);
         const hint = document.createElement('p'); hint.id = `${id}-hint`; hint.className = 'general-hint';
-        hint.textContent = definition.help || (path === 'title' ? `Leer lassen, um den Website-Standardtitel zu verwenden.` : 'Leere Entwurfswerte sind erlaubt.');
+        hint.textContent = definition.help || (path === 'title' ? `Leer lassen, um den Website-Standardtitel zu verwenden.` : 'Änderungen gelten nach dem Speichern.');
         wrapper.append(label, field, hint, error);
         this.get(path.startsWith('seo.') ? 'seo-fields' : 'fields').append(wrapper);
         this.controls.set(path, { field, error, label: definition.label });

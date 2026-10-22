@@ -41,7 +41,7 @@ try {
     [, $saved] = $send('POST', $base, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Published post'], $csrf); $post = $saved['data']['post'];
     $public = '/api/v1/content/journal/blog/' . $post['id'] . '/comments?locale=de-DE';
     $moderation = $base . '/' . $post['id'] . '/comments';
-    [$status] = $send('GET', $public); authCheck($status === 404, 'Unpublished posts must not expose comment endpoints.');
+    [$status] = $send('GET', $public); authCheck($status === 200, 'Saved posts expose their configured comment endpoint immediately.');
     [, $saved] = $send('POST', $base . '/' . $post['id'] . '/publish', ['version' => $post['version'], 'schemaHash' => $hash], $csrf); $post = $saved['data']['post'];
     $moderator = [...$admin, 'username' => 'comment-mod', 'group' => 'moderator'];
     $send('POST', '/api/v1/admin/users', $moderator, $csrf);

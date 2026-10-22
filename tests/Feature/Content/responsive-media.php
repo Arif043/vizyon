@@ -12,12 +12,12 @@ foreach ([$responsive['mediaId'], $responsive['mobile']['mediaId']] as $id) {
     authCheck(is_file($storage->path($id, 'webp')) && !is_file($storage->path($id, 'source')), 'Every variant keeps only its optimized derivative.');
 }
 foreach ([['mediaId' => str_repeat('f', 32)], ['upload' => 'f0'], ['mediaId' => $responsive['mediaId'], 'mobile' => $responsive['mobile']]] as $invalid) {
-    $bad = $input; $bad['elements']['image']['mobile'] = $invalid;
+    $bad = $input; $bad['elements']['image']['mobile'] = [...$invalid, 'alt' => 'Mobile Variante'];
     [$status, $error] = $send($bad, [], $csrf);
     authCheck($status === 422 && isset($error['error']['fields']['elements.image.mobile']), 'Forged, missing and nested variant references must fail on the mobile field.');
 }
 $beforeFiles = glob($directory . '/media/*') ?: [];
-$bad = $input; $bad['elements']['image'] = ['upload' => 'f0', 'alt' => 'New', 'mobile' => ['upload' => 'f1']];
+$bad = $input; $bad['elements']['image'] = ['upload' => 'f0', 'alt' => 'New', 'mobile' => ['upload' => 'f1', 'alt' => 'Mobile Variante']];
 file_put_contents($directory . '/invalid-mobile', 'invalid image');
 [$status] = $send($bad, ['f0' => $upload('responsive-rollback.png'),
     'f1' => new \Slim\Psr7\UploadedFile($directory . '/invalid-mobile', 'bad.png', 'image/png', 13)], $csrf);

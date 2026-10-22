@@ -24,7 +24,7 @@
     },
     "bin": ["bin/vizyon"],
     "archive": {
-        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/tests", "/starter", "/deploy", "/.git", "/.github"]
+        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/.DS_Store", "/**/.DS_Store", "/tests", "/starter", "/deploy", "/.git", "/.github"]
     },
     "scripts": {
         "release:check": "@php bin/check-release.php",

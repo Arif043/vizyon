@@ -22,9 +22,9 @@ test('publication is confirmed, CSRF API uses versioned AJAX and prevents duplic
     dialogs.confirm = () => true;
     const pending = browser.blog.publication(true); await browser.blog.publication(true);
     assert.equal(calls, 1); assert.equal(nodes['content-blog-publish'].disabled, true);
-    assert.match(nodes['content-loading'].textContent, /veröffentlicht/);
+    assert.match(nodes['content-loading'].textContent, /Sichtbarkeit/);
     finish({ ...page(), post: { ...draft(), status: 'published', version: 2 } }); await pending;
-    assert.equal(nodes['content-success'].textContent, 'Beitrag veröffentlicht.');
+    assert.equal(nodes['content-success'].textContent, 'Beitrag eingeblendet.');
     assert.equal(nodes['content-blog-unpublish'].hidden, false);
     assert.equal(nodes['content-blog-publish'].hidden, true);
     assert.equal(browser.blog.post.version, 2);
@@ -46,7 +46,7 @@ test('unsaved edits cannot be published and publication errors preserve text and
     await browser.load(hash); browser.dirty = true;
     let calls = 0; api.request = async () => { calls++; };
     await browser.blog.publication(true);
-    assert.equal(calls, 0); assert.match(nodes['content-error-message'].textContent, /zuerst als Entwurf speichern/);
+    assert.equal(calls, 0); assert.match(nodes['content-error-message'].textContent, /zuerst speichern/);
     browser.dirty = false;
     api.request = async () => { throw Object.assign(new Error('Pflichtfeld fehlt'), { status: 422, fields: { body: 'Text ergänzen' } }); };
     await browser.blog.publication(true);

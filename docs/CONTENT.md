@@ -18,26 +18,26 @@ Dialog und verlinken das betroffene Feld; Meldungen bleiben im aktiven Editor.
 Abschnitte sind anklickbar und öffnen `#content/<pageKey>/sections/<sectionKey>`.
 Die Abschnittsansicht erzeugt die Eingabemasken rekursiv nach `order`, mit Labels,
 Hilfetexten und konfigurierten Regeln; siehe [ELEMENT-FORMS.md](ELEMENT-FORMS.md).
-„Abschnitt speichern“ übernimmt Werte und fertig optimierte Medien als
-sprachabhängigen Entwurf in der Datenbank, ohne Veröffentlichung.
+„Abschnitt speichern“ übernimmt Werte und fertig optimierte Medien sofort auf
+die Website, ausschließlich für den gewählten Abschnitt und die Inhaltssprache.
 Breadcrumb, Browser-Zurück und direkte Links erhalten die Inhaltssprache.
 Leere oder entfernte Abschnitte zeigen Hinweise und einen Weg zurück zur Seite.
 Die Navigation lädt die bestehenden Seitendetails per Fetch; deren `sections`
 enthalten `elements`-Zusammenfassungen, rekursive `definitions` und `values`.
 Ein eigener Abschnitts-Schreibendpunkt speichert mit Versions-/Config-Prüfung.
 Beiträge und Kommentare besitzen eigene implementierte Abläufe, siehe [BLOG.md](BLOG.md)
-und [COMMENTS.md](COMMENTS.md). Speichern erzeugt immer einen Entwurf.
-„Veröffentlichen“ in der Seitendetailansicht übernimmt Titel, SEO und sämtliche
+und [COMMENTS.md](COMMENTS.md). Speichern übernimmt Änderungen direkt.
+Die bisherigen Veröffentlichungsendpunkte bleiben als Kompatibilitäts- und
+Sichtbarkeitsaktionen verfügbar. „Anzeigen“ übernimmt Titel, SEO und sämtliche
 Abschnitte gemeinsam für die gewählte Sprache. Pflichtfelder und Medien werden
-erneut validiert. „Zurückziehen“ entfernt die öffentliche Fassung und erhält
-den Entwurf. Eine neuere gespeicherte Änderung kann erneut veröffentlicht werden.
-Es gibt keinen gesonderten Button „Veröffentlichung aktualisieren“.
+erneut validiert. „Ausblenden“ entfernt die öffentliche Fassung und erhält
+die gespeicherten Werte. Es gibt keinen getrennten Veröffentlichungs-Workflow.
 
 Öffentliche Websites lesen ausschließlich `CmsReader::page($key, $locale)`.
 Unveröffentlichte Seiten ergeben `null`. Die Website-Routen bleiben separat
 definiert; die CMS-Veröffentlichung legt keine neuen PHP-Templates oder Routen an.
-Veröffentlichte Medien bleiben während Entwurfsänderungen geschützt. Erst wenn
-keine Entwurfs- oder öffentliche Fassung sie mehr referenziert, werden sie gelöscht.
+Überschriebene Medien werden nach erfolgreicher Übernahme vollständig gelöscht,
+sofern keine anderen gespeicherten Inhalte sie noch referenzieren.
 
 ## Konfiguration
 
@@ -76,8 +76,11 @@ Templates. Änderungen an `cms.json` veröffentlichen keine Website-Routen.
 ## Sprachen und Berechtigungen
 
 Eine aktive Website-Sprache unter „Allgemein“ ist vor der Bearbeitung nötig.
-Die Sprachauswahl im Header bestimmt den Bearbeitungskontext; Entwürfe werden
-je Seite und Sprache getrennt in `cms_page_drafts` gespeichert.
+Die Sprachauswahl im Header bestimmt den Bearbeitungskontext; Werte werden
+je Seite und Sprache getrennt gespeichert. Die bestehenden Tabellennamen
+`cms_page_drafts` und `cms_page_draft_media` bleiben aus Kompatibilitätsgründen erhalten.
+Es gibt keine automatische Freigabe bisheriger Altentwürfe: Nur bewusstes Speichern
+übernimmt den jeweils bearbeiteten Bereich. Lesen oder Migration veröffentlichen nichts.
 Nur Administratoren dürfen Seitentitel, Seiten-SEO und Abschnitte bearbeiten.
 Redakteure und Moderatoren sehen ausschließlich Blog-Themen in der Übersicht,
 ohne Abschnittswerte, Seitenentwürfe oder zugehörige Medien. Beiträge haben
@@ -89,7 +92,7 @@ Die Rechteprüfung erfolgt serverseitig, Schreibzugriffe benötigen CSRF.
 
 - `GET /api/v1/admin/content`: Seitenübersicht.
 - `GET /api/v1/admin/content/{key}?locale=de-DE`: Seitendetails.
-- `POST /api/v1/admin/content/{key}?locale=de-DE`: Entwurf speichern.
+- `POST /api/v1/admin/content/{key}?locale=de-DE`: Titel und SEO speichern und sofort übernehmen.
 - `POST /api/v1/admin/content/{key}/sections/{section}?locale=de-DE`: Abschnitt mit Medien speichern.
 - `POST /api/v1/admin/content/{key}/publish?locale=de-DE`: gespeicherte Seite veröffentlichen.
 - `POST /api/v1/admin/content/{key}/unpublish?locale=de-DE`: öffentliche Fassung zurückziehen.
@@ -100,10 +103,11 @@ Eingaben, bestätigt Aktionen und zeigt Lade-/Fehler-/Erfolgszustände. Fehler i
 Abschnitten verlinken die zugehörige Bearbeitungsansicht.
 
 Der JSON-Schreibvertrag enthält `title`, `seo`, `version` und `schemaHash`.
-Veraltete Entwürfe oder eine geänderte Config ergeben HTTP 409, ungültige Werte
+Veraltete Versionen oder eine geänderte Config ergeben HTTP 409, ungültige Werte
 HTTP 422 mit Feldfehlern. Die Oberfläche erhält Eingaben und bietet bewusstes
 Neuladen an; ungespeicherte Änderungen werden beim Verlassen bestätigt.
-Leere Entwurfswerte sind auch bei später erforderlichen Feldern erlaubt.
+Pflichtfelder gelten beim Speichern für den bearbeiteten Bereich. Andere, noch
+nicht ausgefüllte Abschnitte blockieren nicht die erste Speicherung eines Abschnitts.
 
 ## Einrichtung und Tests
 

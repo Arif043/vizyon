@@ -73,9 +73,9 @@ try {
     [, $published] = $send($url . '/' . $id . '/publish', ['version' => $post['version'], 'schemaHash' => $hash]); $post = $published['data']['post'];
     $replacement = [...$input, 'version' => $post['version'], 'elements' => [...$post['elements'], 'image' => ['upload' => 'f0', 'alt' => 'Privater Ersatz']]];
     [$status, $saved] = $send($url . '/' . $id, $replacement, ['f0' => $upload('private-replacement.png')]); $post = $saved['data']['post'];
-    authCheck($status === 200 && is_file($storage->path($second, 'webp')), 'A live snapshot must retain its previous optimized image after draft replacement.');
+    authCheck($status === 200 && !is_file($storage->path($second, 'webp')), 'Saving replaces the live image and completely removes its predecessor.');
     $live = $container->get(Vizyon\Feature\Blog\Service\PublishedBlog::class)->posts('journal', 'de-DE')[0];
-    authCheck($live['elements']['image']['mediaId'] === $second && count($live['media']) === 1 && $live['media'][0]['id'] === $second, 'Published media payloads must not expose newer draft media.');
+    authCheck($live['elements']['image']['mediaId'] === $post['elements']['image']['mediaId'] && count($live['media']) === 1, 'Website reads must expose the newly saved media immediately.');
     [, $withdrawn] = $send($url . '/' . $id . '/unpublish', ['version' => $post['version'], 'schemaHash' => $hash]); $post = $withdrawn['data']['post'];
     authCheck(!is_file($storage->path($second, 'webp')), 'Withdrawal must delete files referenced only by the removed live snapshot.');
     $second = $post['elements']['image']['mediaId'];

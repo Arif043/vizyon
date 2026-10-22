@@ -28,18 +28,18 @@
                 <div><label for="campaign-startsAt">Beginn (UTC)</label><input id="campaign-startsAt" name="startsAt" type="datetime-local" step="1" min="1970-01-01T00:00" max="9998-12-31T23:59:59" aria-describedby="campaign-time-help campaign-startsAt-error"><p id="campaign-startsAt-error" class="field-error" hidden></p></div>
                 <div><label for="campaign-endsAt">Ende (UTC)</label><input id="campaign-endsAt" name="endsAt" type="datetime-local" step="1" min="1970-01-01T00:00" max="9998-12-31T23:59:59" aria-describedby="campaign-time-help campaign-endsAt-error"><p id="campaign-endsAt-error" class="field-error" hidden></p></div>
             </div>
-            <p id="campaign-time-help" class="general-hint">Alle Zeiten in UTC. Leer: sofortiger Beginn bzw. kein Ablaufdatum. Erst „Veröffentlichen“ gibt den gespeicherten Zeitraum frei.</p>
+            <p id="campaign-time-help" class="general-hint">Alle Zeiten in UTC. Leer: sofortiger Beginn bzw. kein Ablaufdatum. Speichern aktiviert die Kampagne für diesen Zeitraum.</p>
             <div class="campaign-window">
                 <div><label for="campaign-priority">Priorität</label><input id="campaign-priority" name="priority" type="number" min="0" max="100" value="0" required aria-describedby="campaign-priority-help campaign-priority-error"><p id="campaign-priority-help" class="general-hint">Höhere Zahl gewinnt bei mehreren passenden Kampagnen. Gleichstand: stabile Kampagnen-ID.</p><p id="campaign-priority-error" class="field-error" hidden></p></div>
                 <div><label for="campaign-delay">Verzögerung (Sekunden)</label><input id="campaign-delay" name="delay" type="number" min="0" max="60" value="0" required aria-describedby="campaign-delay-error"><p id="campaign-delay-error" class="field-error" hidden></p></div>
             </div>
         </fieldset>
         <section aria-label="Popup-Inhalte"><h3>Inhalt</h3><p id="campaign-element-status" role="status"></p><fieldset id="campaign-element-fields"></fieldset></section>
-        <p id="campaign-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen. Erst speichern, dann veröffentlichen.</p>
+        <p id="campaign-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen.</p>
         <div class="campaign-actions">
-            <button id="campaign-save" class="button button-primary" type="submit">Entwurf speichern</button>
-            <button id="campaign-publish" class="button button-secondary" type="button" hidden>Veröffentlichen</button>
-            <button id="campaign-unpublish" class="button button-secondary" type="button" hidden>Zurückziehen</button>
+            <button id="campaign-save" class="button button-primary" type="submit">Speichern</button>
+            <button id="campaign-publish" class="button button-secondary" type="button" hidden>Aktivieren</button>
+            <button id="campaign-unpublish" class="button button-secondary" type="button" hidden>Deaktivieren</button>
             <button id="campaign-delete" class="button button-secondary" type="button" hidden>Kampagne löschen</button>
         </div>
     </form>

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0
+
+Breaking change: saves now apply directly to the public website. Integrations
+must not treat save/create endpoints as private draft storage. Existing 1.x
+installations must explicitly opt into `^2.0`; see [the upgrade guide](docs/DIRECT-SAVE.md).
+
+- Saving page metadata, sections, posts and campaigns applies changes directly; no separate draft workflow.
+- Required fields are checked on save; legacy unsaved/publication differences are not bulk-published.
+- Media pickers use explicit add/replace actions and show compact saved/local image previews with retry feedback.
+- Replaced media is removed after successful saves; public HTML revalidates by default.
+- Existing tables, published snapshots and visibility endpoints remain compatible.
+
 ## 1.0.0
 
 First stable release, distributed as a private Composer archive.

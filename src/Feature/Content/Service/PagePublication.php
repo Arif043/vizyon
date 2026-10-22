@@ -71,5 +71,5 @@ final readonly class PagePublication
         foreach (ElementCompleteness::errors($definition['seo']['elements'] ?? [], $values['seo']) as $path => $message) $errors['seo.' . substr($path, 9)] = $message;
         return $errors;
     }
-    private function conflict(): ApiException { return new ApiException(409, 'content_conflict', 'Bitte den Entwurf speichern und den aktuellen Stand neu laden.'); }
+    private function conflict(): ApiException { return new ApiException(409, 'content_conflict', 'Bitte den aktuellen Stand neu laden und Änderungen abgleichen.'); }
 }

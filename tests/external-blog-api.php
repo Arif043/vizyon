@@ -91,9 +91,11 @@ try {
     authCheck($status === 403, 'Moderator tokens must not create posts.');
     [, $published] = $send('POST', $base . '/' . $post['id'] . '/publish', ['version' => $post['version'], 'schemaHash' => $hash], $tokens['editor']);
     $comments = $base . '/' . $post['id'] . '/comments';
+    $hidden = $draft['data']['post'];
+    $send('POST', $base . '/' . $hidden['id'] . '/unpublish', ['version' => $hidden['version'], 'schemaHash' => $hash], $tokens['editor']);
     [$status] = $send('POST', $base . '/' . $draft['data']['post']['id'] . '/comments',
         ['authorName' => 'External Author', 'body' => 'Not public', 'requestId' => bin2hex(random_bytes(16))], $tokens['editor']);
-    authCheck($status === 404, 'Integrations cannot submit visitor comments to drafts.');
+    authCheck($status === 404, 'Integrations cannot submit visitor comments to hidden posts.');
     foreach ($tokens as $group => $headers) {
         $comment = ['authorName' => 'External Author', 'body' => 'Kommentar ' . $group, 'requestId' => bin2hex(random_bytes(16))];
         [$status, $receipt] = $send('POST', $comments, $comment, $headers);

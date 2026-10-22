@@ -32,7 +32,7 @@ final class CampaignController
     /** Changes only saved campaigns, never accepts unsaved files in a publication action. */
     public function transition(Request $request, Response $response, array $args): Response
     {
-        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_campaign', 'Bitte Dateien zuerst im Entwurf speichern.');
+        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_campaign', 'Bitte Dateien über das Kampagnenformular speichern.');
         return $this->json->respond($response, ['data' => $this->campaigns->transition($this->auth->requireUser(), $this->locale($request), $args['id'], $this->body($request), $args['action'])]);
     }
     /** Public delivery is uncached and contains no session, draft or internal campaign metadata. */

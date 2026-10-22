@@ -114,7 +114,7 @@ test('blog publication and withdrawal notify only after success, never after fai
         assert.deepEqual(messages, []); assert.equal(nodes['content-error'].hidden, false);
         api.request = async () => ({ ...page, post: { ...post, status: 'published' } }); await browser.blog.publication(true);
         api.request = async () => ({ ...page, post }); await browser.blog.publication(false);
-        assert.deepEqual(messages, ['Beitrag veröffentlicht.', 'Beitrag zurückgezogen.']);
+        assert.deepEqual(messages, ['Beitrag eingeblendet.', 'Beitrag ausgeblendet.']);
     } finally { snackbar.show = original; }
 });
 

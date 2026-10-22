@@ -37,12 +37,16 @@ try {
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
     [, $context] = authRequest($app, 'GET', $url); $hash = $context['data']['schemaHash'];
     $input = ['version' => 0, 'schemaHash' => $hash, 'body' => '', 'elements' => ['name' => null]];
-    [, $saved] = authRequest($app, 'POST', $url, $input, $csrf); $post = $saved['data']['post']; $id = $post['id'];
+    [$status, $error] = authRequest($app, 'POST', $url, $input, $csrf);
+    authCheck($status === 422 && isset($error['error']['fields']['body'], $error['error']['fields']['elements.name']), 'Saving must validate required body and configured values.');
+    [, $saved] = authRequest($app, 'POST', $url, [...$input, 'body' => 'Original live text', 'elements' => ['name' => 'Live heading']], $csrf); $post = $saved['data']['post']; $id = $post['id'];
     $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
-    authCheck($post['status'] === 'draft' && $feed->posts('journal', 'de-DE') === [], 'New drafts must not appear in website output.');
+    authCheck($post['status'] === 'published' && count($feed->posts('journal', 'de-DE')) === 1, 'Saving must immediately create the public post.');
     [$status] = authRequest($app, 'POST', $url . '/' . $id . '/publish', $tokens()); authCheck($status === 403, 'Publishing requires CSRF.');
     [$status, $error] = authRequest($app, 'POST', $url . '/' . $id . '/publish', $tokens(), $csrf);
-    authCheck($status === 422 && isset($error['error']['fields']['body'], $error['error']['fields']['elements.name']), 'Incomplete drafts need linked publication errors.');
+    authCheck($status === 200, 'The compatibility publication endpoint remains supported.');
+    $post = $error['data']['post'];
+    $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
     [, $saved] = authRequest($app, 'POST', $url . '/' . $id, [...$input, ...$tokens(), 'body' => 'Original live text', 'elements' => ['name' => 'Live heading']], $csrf);
     $post = $saved['data']['post']; $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
     [$status] = authRequest($app, 'POST', $url . '/' . $id . '/publish', [...$tokens(), 'schemaHash' => 'old'], $csrf); authCheck($status === 409, 'Config tokens protect publication.');
@@ -56,7 +60,7 @@ try {
     authCheck($feed->posts('journal', 'en-GB') === [] && $feed->posts('child', 'de-DE') === [], 'Live reads remain locale and page isolated.');
     $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
     [, $saved] = authRequest($app, 'POST', $url . '/' . $id, [...$input, ...$tokens(), 'body' => 'Private revision', 'elements' => ['name' => 'Private heading']], $csrf); $post = $saved['data']['post'];
-    authCheck($post['hasUnpublishedChanges'] && $feed->posts('journal', 'de-DE')[0]['body'] === 'Original live text', 'Draft edits cannot leak through the published snapshot.');
+    authCheck(!$post['hasUnpublishedChanges'] && $feed->posts('journal', 'de-DE')[0]['body'] === 'Private revision', 'Saving updates the public post without a second action.');
     [$status] = authRequest($app, 'POST', $url . '/' . $id . '/publish', ['schemaHash' => $hash, 'version' => 1], $csrf); authCheck($status === 409, 'Stale publications fail without overwriting live content.');
     $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
     [, $saved] = authRequest($app, 'POST', $url . '/' . $id . '/publish', $tokens(), $csrf); $post = $saved['data']['post'];

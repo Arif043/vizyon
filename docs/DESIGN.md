@@ -69,14 +69,14 @@ Editor oder Einstellungen zur Kommentarannahme. Seitenfelder und Abschnitte
 bleiben außerhalb der Administratorgruppe verborgen; APIs prüfen Rechte separat.
 
 „Inhalt“ verwendet eine schlichte, durchsuchbare Seitenliste und eine eigene
-Detailansicht mit einer kompakten Veröffentlichungszeile: textlicher Status,
-„Veröffentlichen“ und bei öffentlicher Fassung „Zurückziehen“. Gespeicherte neuere
-Änderungen erhalten einen eigenen Hinweis und können erneut veröffentlicht
-werden. Keine Aktion veröffentlicht ungespeicherte Eingaben. Ladezustand,
+Detailansicht mit einer kompakten Sichtbarkeitszeile: textlicher Status,
+„Anzeigen“ beziehungsweise „Ausblenden“. Speichern übernimmt Änderungen sofort;
+es gibt keinen getrennten Entwurfs-/Veröffentlichungsschritt. Ungespeicherte Eingaben
+bleiben lokal. Ladezustand,
 Versionskonflikt mit Neuladen, verlinkte Abschnittsfehler und Snackbar entsprechen
 dem Beitragsablauf. Die Freigabe gilt für die vollständige Seite und eine Sprache.
 Die Detailansicht enthält einen Zurücklink. Titel-/SEO-Felder nutzen sichtbare Labels,
-verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Entwurfsstatus
+verknüpfte Feldfehler und eine fokussierbare Fehlerzusammenfassung. Sichtbarkeit
 und Nur-Lesen-Zustand werden textlich erklärt. Abschnittszeilen sind als ganze
 Zeile per Link bedienbar und öffnen eine eigene Ansicht mit Elementübersicht.
 Breadcrumb und Zurücklinks erhalten den Seitenkontext; der Fokus folgt der
@@ -93,8 +93,10 @@ bleibt auf dieselbe Liste beschränkt, auch bei verschachtelten Containern.
 Pfeilbuttons und die Pfeiltasten am Ziehgriff bleiben gleichwertige Alternativen;
 Fokus und Statusmeldung folgen dem verschobenen Eintrag. Erst Speichern übernimmt
 die neue Reihenfolge. Nur-Lesen- und Speicherzustände sperren auch das Ziehen.
-Ein Hinweis kennzeichnet Entwürfe ohne Veröffentlichung. „Abschnitt speichern“
-übernimmt Werte und Medien gemeinsam; Dateiauswahl allein löst keinen Upload
+Ein Hinweis erklärt die sofortige Wirkung von „Speichern“. „Abschnitt speichern“
+übernimmt nur den gewählten Abschnitt und dessen Medien direkt auf die Website;
+andere bisher nicht freigegebene Altwerte bleiben unberührt. Pflichtfelder gelten
+beim Speichern für den bearbeiteten Bereich. Dateiauswahl allein löst keinen Upload
 aus. Verarbeitung bleibt transparent hinter dem normalen Speicherstatus.
 Feldfehler und verlinkte Zusammenfassung erhalten alle Eingaben; Konflikte
 bieten bewusstes Neuladen an. Nur-Lesen-Masken sind deaktiviert.
@@ -104,7 +106,7 @@ mit Umbruch. Abstände und Trennlinien sind identisch. Die nativen Dialoge
 verwenden dieselben responsiven Tokens, erhalten ungespeicherte Eingaben beim
 Schließen und sperren Schließen/Escape während des Speicherns. Lade-, Fehler-
 und Erfolgsmeldungen stehen immer im aktiven Editor. Titel und Seiten-SEO
-werden weiterhin gemeinsam als Metadaten-Entwurf gespeichert.
+werden weiterhin gemeinsam gespeichert und unmittelbar wirksam.
 
 Diese Datei ist die verbindliche Grundlage für neue Oberflächen.
 Speicherbare Dialoge bündeln ihre Aktionen am Ende: „Schließen“ links und
@@ -270,9 +272,10 @@ erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
 Anlegen-Aktion und eigene Detailnavigation. Kein zusätzlicher Marketing-Dashboard.
 Kampagnenname, Vorlage, Zielseiten, UTC-Zeitraum, Priorität und Verzögerung sind
 sichtbar beschriftet; die konfigurierten Inhalte nutzen die vorhandenen Elementmasken.
-Beginn und Ende stehen ab Tablet nebeneinander, mobil untereinander. Entwurf,
-geplante/aktive/abgelaufene Freigabe und neuere Entwurfsänderungen werden textlich
-getrennt. Veröffentlichung, Zurückziehen und Löschen verlangen Bestätigung.
+Beginn und Ende stehen ab Tablet nebeneinander, mobil untereinander. Speichern
+aktiviert die Kampagne für den eingestellten Zeitraum und aktualisiert Inhalt und
+Zielseiten sofort. Zustände sind Deaktiviert, Geplant, Aktiv und Abgelaufen.
+Aktivieren, Deaktivieren und Löschen verlangen Bestätigung.
 Laden, Fehler mit Wiederholung/gezieltem Neuladen, leere Listen und Erfolg sind
 eigene DOM-Zustände. Feldfehler stehen am Feld und in einer verlinkten Übersicht.
 Navigation, Sprachwechsel und Abmeldung schützen ungespeicherte Änderungen.
@@ -329,14 +332,12 @@ Bibliotheksfehler erhalten eine Wiederholen-Aktion. Speichern und Nur-Lesen-Modu
 deaktivieren auch die Contenteditable-Fläche und Toolbar. Ein Beitragswechsel
 setzt die Undo-Historie zurück, ohne Benutzeränderungen als Ladeänderung zu markieren.
 Der Editor nutzt dieselben Lade-/Erfolgs-/Fehlerzustände wie andere
-Inhalte. Speichern ist eine Entwurfsaktion. Ein textlicher Status unterscheidet
-Entwurf, veröffentlichte Fassung und neuere Entwurfsänderungen. Nach dem Speichern
-ist bei unveröffentlichten Beiträgen „Veröffentlichen“ verfügbar; bei einer
-Veröffentlichung stattdessen „Zurückziehen“. Es gibt keinen separaten Button zum
-Aktualisieren einer Veröffentlichung. Speichern bleibt eine Entwurfsaktion und
-ändert bestehende Veröffentlichungen nicht automatisch. Diese Aktionen und Löschen verlangen
-Bestätigung. Veröffentlichung mit ungespeicherten Änderungen fordert zum Speichern
-auf, statt einen alten Stand stillschweigend zu übernehmen. Eigene Lade- und
+Inhalte. Speichern übernimmt Text, konfigurierte Felder und Medien direkt auf die
+Website und aktualisiert die titelbasierte URL samt Weiterleitung alter URLs.
+Pflichtfelder und nichtleerer Beitragstext sind beim Speichern erforderlich.
+Ein textlicher Status erklärt die Sichtbarkeit. „Ausblenden“ und „Anzeigen“ bleiben
+bewusste, bestätigte Sichtbarkeitsaktionen; es gibt keine Entwürfe oder separate
+Veröffentlichen-Aktion. Löschen verlangt Bestätigung. Eigene Lade- und
 Erfolgstexte benennen die Aktion; Fehler bieten Wiederholen oder Konflikt-Neuladen.
 Navigation und Sprachwechsel schützen ungespeicherte Texte; Versionskonflikte
 bieten bewusstes Neuladen statt automatischem Überschreiben an.
@@ -389,6 +390,12 @@ Bildbearbeitung und Alternativtext. Vorhandene Mobile-Varianten bleiben geöffne
 Ein kurzer Hinweis erklärt die Desktop-Datei als Fallback. Entfernen einer
 Variante bleibt lokal bis zum Speichern; eine Mobile-Datei benötigt eine
 Desktop-Datei. Fehler öffnen die betroffene Variantengruppe automatisch.
+Dateiauswahlen zeigen eine kompakte Aktion „Datei auswählen“, „Datei ersetzen“
+oder „Bilder hinzufügen“ statt des nativen leeren Dateinamens („Keine ausgewählt“).
+Das native Eingabeelement bleibt beschriftet, fokussierbar und tastaturbedienbar.
+Gespeicherte und neu ausgewählte Bilder erhalten kleine, proportional eingepasste
+Vorschauen, auch in Bilderserien und Mobile-Varianten. Ladefehler bieten einen
+gezielten Wiederholen-Button; lokale Vorschau-URLs werden beim Neurendern freigegeben.
 Bildfelder bieten eine optionale Bearbeitung im gemeinsamen nativen Dialog:
 AppBar mit Abbrechen/Fertig, große Bildfläche und Werkzeugnavigation unten
 („Filter“, „Anpassen“, „Format“), wie eine mobile Foto-App. Keine Desktop-Seitenleiste

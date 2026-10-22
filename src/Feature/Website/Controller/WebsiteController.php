@@ -48,6 +48,6 @@ final class WebsiteController
             'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
         ];
         $response = $this->view->render($response, $page['template'], $page['data']);
-        return $response->hasHeader('Cache-Control') ? $response : $response->withHeader('Cache-Control', 'public, max-age=300');
+        return $response->hasHeader('Cache-Control') ? $response : $response->withHeader('Cache-Control', 'public, no-cache');
     }
 }

@@ -50,7 +50,7 @@ test('blog list exposes loading, empty CTA, success and retry without page reloa
     assert.equal(nodes['content-blog-create'].href, hash + '/posts/new');
     api.request = async url => url.includes('/blog?') ? listing([{ ...post(), title: '<literal>' }]) : page();
     await browser.load(hash, true);
-    assert.equal(nodes['content-blog-posts'].children[0].children[0].textContent, '<literal> · Entwurf');
+    assert.equal(nodes['content-blog-posts'].children[0].children[0].textContent, '<literal> · Ausgeblendet');
     api.request = async () => { throw new Error('Verbindung fehlt'); }; await browser.load(hash, true);
     assert.equal(nodes['content-error'].hidden, false); assert.equal(nodes['content-retry'].hidden, false);
 });

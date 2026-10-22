@@ -65,12 +65,14 @@ try {
     $response = $controller->index((new ServerRequestFactory())->createServerRequest('GET', '/site/wissen/garten/gaerten-groesse?ref=test'), (new ResponseFactory())->createResponse());
     authCheck($response->getStatusCode() === 301 && $response->getHeaderLine('Location') === '/site' . $path . '?ref=test', 'HTTP redirects retain deployment prefix and query string.');
     $draft = $save('Noch privat');
+    authCheck($website->resolve('/de/wissen/garten/noch-privat') !== null, 'Saving immediately creates the public post URL.');
+    $draft = $publish($draft, false);
     foreach (['/de/wissen/garten/noch-privat', '/en/knowledge/garden/gaerten-groesse', '/de/wissen/garten/gaerten-groesse/more', '/de/wissen/garten/%2e%2e', '/de/admin/gaerten-groesse'] as $unknown) {
         authCheck($website->resolve($unknown) === null, 'Draft, foreign-language and unsafe post paths stay 404: ' . $unknown);
     }
     authCheck(!isset($website->resolve('/de/wissen/garten/fest')['blogPost']), 'Exact configured routes must win over dynamic blog routes.');
     $first = $save('Neuer Titel', $first);
-    authCheck($website->resolve($path)['redirectStatus'] === null, 'Editing draft titles cannot change the live URL.');
+    authCheck($website->resolve($path)['redirectStatus'] === 301, 'Saving a renamed title updates the URL and keeps its old alias.');
     $first = $publish($first);
     authCheck($website->resolve($path)['canonicalPath'] === '/de/wissen/garten/neuer-titel' && $website->resolve($path)['redirectStatus'] === 301, 'Old slugs redirect directly to the current published title.');
     $third = $publish($save('Gärten & Größe!')); authCheck($third['slug'] === 'gaerten-groesse-3', 'Old slugs cannot be reassigned to another post.');

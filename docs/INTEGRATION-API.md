@@ -15,8 +15,8 @@ Es gibt weder zusätzliche Token-Rollen noch eine zweite Datenhaltung.
 | --- | --- | --- |
 | GET | `/blogs?locale=de-DE` | Blog-Themen und konfigurierbare Felder ermitteln |
 | GET | `/posts?pageKey=journal&q=Garten&locale=de-DE&offset=0` | Beiträge suchen/auflisten |
-| POST | `/posts` | Beitragsentwurf erstellen |
-| POST | `/posts/{postId}/publish` | Gespeicherten Entwurf veröffentlichen |
+| POST | `/posts` | Beitrag erstellen und sofort sichtbar machen |
+| POST | `/posts/{postId}/publish` | Kompatibilitätsendpunkt zum Anzeigen gespeicherter Beiträge |
 | GET | `/posts/{postId}` | Beitrag anhand seiner ID lesen |
 | GET | `/posts/{postId}/comments?status=pending&offset=0` | Kommentare lesen |
 | POST | `/posts/{postId}/comments` | Kommentar erstellen |
@@ -42,8 +42,9 @@ Content-Type: application/json
 ```
 
 Antwort: HTTP 201 mit `data.id`, `data.pageKey`, `data.locale`, Inhalt und
-`data.status: "draft"`. `schemaHash` und `version` werden intern aufgelöst, nicht
-vom Fremdsystem übergeben. Die Erstellung veröffentlicht den Beitrag nicht.
+`data.status: "published"`. `schemaHash` und `version` werden intern aufgelöst,
+nicht vom Fremdsystem übergeben. Die Erstellung macht den Beitrag sofort sichtbar.
+Nichtleerer Editorinhalt und konfigurierte Pflichtfelder sind erforderlich.
 
 Optional: `locale`, `bodyDelta` im vorhandenen Quill-Format und `elements` mit
 zusätzlichen Werten gemäß Config. Es gibt keinen fest eingebauten Titelparameter:
@@ -51,7 +52,7 @@ Wenn die Config beispielsweise ein Textfeld `title` enthält, wird es über
 `"elements": {"title": "Mein Titel"}` gesetzt. Nicht mitgesendete Elemente erhalten
 ihre regulären Leer-/Container-Standardwerte. Definitions- und Medienprüfung
 bleiben unverändert. Unbekannte Felder oder interne Versionswerte ergeben 422.
-Uploads und Bearbeitung vorhandener Entwürfe bleiben Teil der Verwaltungs-API.
+Uploads und Bearbeitung vorhandener Beiträge bleiben Teil der Verwaltungs-API.
 
 Administrator und Redakteur dürfen erstellen und vollständige Beiträge lesen.
 Moderatoren erhalten weiterhin nur die reduzierte Beitragsansicht und dürfen
@@ -70,8 +71,9 @@ Authorization: Bearer <API-TOKEN>
 
 Kein Request-Body erforderlich; alternativ ein leeres JSON-Objekt senden. Die ID
 stammt aus `data.id` der Erstellung oder der Beitragsliste. Seite, Sprache,
-Config-Hash und aktuelle Version löst das CMS selbst auf. Veröffentlicht wird
-der gespeicherte Entwurf, nicht zusätzlich mitgesendeter Inhalt.
+Config-Hash und aktuelle Version löst das CMS selbst auf. Angezeigt wird
+der gespeicherte Inhalt, nicht zusätzlich mitgesendeter Inhalt. Bei neuen Beiträgen
+ist dieser Aufruf nicht mehr nötig; deren Erstellung macht sie bereits sichtbar.
 
 Antwort: HTTP 200 mit dem Beitrag unter `data`, einschließlich `status:
 "published"`, `slug` und `publishedAt`. Administratoren und Redakteure dürfen

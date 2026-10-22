@@ -34,18 +34,19 @@ bei Gleichstand die aufsteigende stabile Kampagnen-ID. Es erscheint maximal ein 
 
 ## Veröffentlichung und Zeiträume
 
-Speichern erzeugt nur einen Entwurf. „Veröffentlichen“ prüft Pflichtfelder und
-Medien und erstellt einen unabhängigen Snapshot einschließlich Zielseiten,
-Zeitraum, Priorität und Verzögerung. Spätere Entwurfsänderungen verändern keine
-laufende oder geplante Veröffentlichung. Änderungen werden erst bei erneuter
-Veröffentlichung wirksam. Zurückziehen beendet auch geplante Freigaben.
-Löschen entfernt Entwurf und Veröffentlichung nach Bestätigung.
+Speichern prüft Pflichtfelder und Medien und übernimmt Inhalt, Zielseiten,
+Zeitraum, Priorität und Verzögerung sofort. Die Kampagne wird für den angegebenen
+Zeitraum aktiviert; zukünftige Zeiträume bleiben bis zu ihrem Beginn unsichtbar.
+„Deaktivieren“ beendet auch geplante Auslieferungen. „Aktivieren“ stellt die
+Sichtbarkeit wieder her. Beide Aktionen sowie Löschen verlangen Bestätigung.
+Die bestehenden `publish`-/`unpublish`-Endpunkte bleiben kompatibel.
 
 Die Oberfläche zeigt UTC ausdrücklich an. Die API akzeptiert sekundengenaue
 ISO-Zeitstempel mit Offset, normalisiert sie zu UTC und lehnt ungültige Daten ab.
 Leerer Beginn: sofort; leeres Ende: unbegrenzt. Beginn ist einschließlich, Ende
-ausschließlich. Ende muss nach Beginn liegen; abgelaufene Entwürfe lassen sich
-nicht neu freigeben. Zustände: Entwurf, Geplant, Aktiv, Abgelaufen. Keine Cronjobs:
+ausschließlich. Ende muss nach Beginn liegen. Bereits abgelaufene Zeiträume
+bleiben abgelaufen, auch nach dem Speichern. Zustände: Deaktiviert, Geplant,
+Aktiv, Abgelaufen. Keine Cronjobs:
 Die Datenbankabfrage prüft die Zeit bei jeder öffentlichen Auslieferung.
 
 ## Website-Anbindung

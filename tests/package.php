@@ -16,7 +16,8 @@ authCheck($manifest['name'] === 'vizyon/core' && $manifest['type'] === 'library'
 authCheck($manifest['license'] === 'proprietary' && isset($manifest['autoload']['psr-4']['Vizyon\\']), 'Private core needs an independent namespace.');
 authCheck(isset($manifest['autoload']['psr-4']['App\\Migrations\\']), 'Existing Doctrine migration identities must remain intact.');
 $starter = json_decode(file_get_contents(dirname(__DIR__) . '/starter/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-authCheck($starter['require']['vizyon/core'] === '^1.0', 'Starter must use stable, compatible 1.x releases; the website lockfile pins the installation.');
+$major = explode('.', trim(file_get_contents(dirname(__DIR__) . '/VERSION')))[0];
+authCheck($starter['require']['vizyon/core'] === '^' . $major . '.0', 'Starter must use compatible releases of the current major; the website lockfile pins the installation.');
 authCheck($starter['repositories'][0] === ['type' => 'vcs', 'url' => 'https://github.com/Arif043/vizyon.git'], 'Starter must use the actual private core remote, not a local path or embedded credentials.');
 $prefix = getenv('APP_BASE_PATH') ?: '';
 $pages = ['home' => ['path' => '/', 'template' => 'website/page']];
@@ -57,7 +58,7 @@ try {
             fn () => ['defaultTitle' => $name, 'headTags' => []], $prefix));
         $response = $app->handle($factory->createServerRequest('GET', $prefix . '/'));
         authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), '<title>' . $name . '</title>'), 'Render website-owned templates through installed core.');
-        authCheck($response->getHeaderLine('Cache-Control') === 'public, max-age=300', 'Public website HTML uses a five-minute cache instead of the CMS no-store policy.');
+        authCheck($response->getHeaderLine('Cache-Control') === 'public, no-cache', 'Public HTML can be cached but must revalidate so saved changes appear immediately.');
         $cached = $container->get(\Vizyon\Shared\View\PhpRenderer::class)->render(
             (new \Slim\Psr7\Response())->withHeader('Cache-Control', 'public, max-age=300'), 'website/page',
             ['locale' => 'de-DE', 'general' => ['defaultTitle' => $name], 'pageKey' => 'home', 'basePath' => $prefix,

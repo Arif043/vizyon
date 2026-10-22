@@ -15,7 +15,7 @@ test('page publication confirms the saved version, blocks duplicate writes and u
     await browser.publication.change('publish'); assert.equal(calls, 1);
     finish({ ...page(), status: 'published', values: { ...page().values, version: 2 } }); await pending;
     assert.equal(nodes['content-publish'].hidden, true); assert.equal(nodes['content-unpublish'].hidden, false);
-    assert.equal(nodes['content-success'].textContent, 'Seite veröffentlicht.'); assert.equal(browser.saving, false);
+    assert.equal(nodes['content-success'].textContent, 'Seiteninhalte eingeblendet.'); assert.equal(browser.saving, false);
 });
 
 test('cancelled and dirty page publication never writes or discards inputs', async () => {

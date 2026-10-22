@@ -1,6 +1,6 @@
 import { elementNode } from './element-core.js';
 
-export const campaignStates = { draft: 'Entwurf', scheduled: 'Geplant', active: 'Aktiv', expired: 'Abgelaufen' };
+export const campaignStates = { draft: 'Deaktiviert', scheduled: 'Geplant', active: 'Aktiv', expired: 'Abgelaufen' };
 const keys = ['name', 'template', 'pageKeys', 'startsAt', 'endsAt', 'priority', 'delay'];
 
 /** Presents fixed campaign controls separately from the existing recursive element editor. */
@@ -15,8 +15,8 @@ export class CampaignForm {
         for (const key of ['startsAt', 'endsAt']) this.get(key).value = campaign?.[key]?.slice(0, 19) || '';
         for (const option of this.get('pageKeys').options) option.selected = campaign?.pageKeys.includes(option.value) || false;
         this.get('title').textContent = campaign?.name || 'Neue Kampagne';
-        this.get('context').textContent = `Inhaltssprache: ${data.locale} · Zeitraum in UTC · Speichern ändert keine veröffentlichte Fassung.`;
-        this.get('publication').textContent = campaign ? `${campaignStates[campaign.status]}${campaign.hasUnpublishedChanges ? ' · Neuere Entwurfsänderungen' : ''}${campaign.publishedWindow ? ` · Freigegeben: ${campaign.publishedWindow.startsAt || 'sofort'} bis ${campaign.publishedWindow.endsAt || 'unbegrenzt'}` : ''}` : 'Noch nicht gespeichert.';
+        this.get('context').textContent = `Inhaltssprache: ${data.locale} · Zeitraum in UTC · Speichern übernimmt die Änderungen direkt.`;
+        this.get('publication').textContent = campaign ? `${campaignStates[campaign.status]}${campaign.publishedWindow ? ` · Zeitraum: ${campaign.publishedWindow.startsAt || 'sofort'} bis ${campaign.publishedWindow.endsAt || 'unbegrenzt'}` : ''}` : 'Noch nicht gespeichert.';
         if (campaign?.templateChanged) this.get('publication').textContent += ' · Vorlage geändert oder entfernt: keine Auslieferung bis zur erneuten Freigabe.';
         this.content();
     }
@@ -47,10 +47,10 @@ export class CampaignForm {
         this.get('template').disabled = !!campaign || saving || !data?.canEdit;
         elements.access(saving); this.get('save').hidden = !edit; this.get('save').disabled = saving;
         for (const action of ['publish', 'unpublish', 'delete']) {
-            this.get(action).hidden = !campaign || !data?.canEdit || (action === 'publish' && !edit) || (action === 'unpublish' && !campaign.published);
+            this.get(action).hidden = !campaign || !data?.canEdit || (action === 'publish' && (!edit || campaign.published)) || (action === 'unpublish' && !campaign.published);
             this.get(action).disabled = saving;
         }
-        this.get('publish').textContent = campaign?.published ? 'Veröffentlichung aktualisieren' : 'Veröffentlichen';
+        this.get('publish').textContent = 'Aktivieren';
         this.get('dirty').hidden = !this.owner.dirty;
     }
 }

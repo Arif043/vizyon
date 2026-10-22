@@ -17,7 +17,7 @@ final class ContentController
     /** Publishes only a saved snapshot, with no additional content or uploaded files. */
     public function publication(Request $request, Response $response, array $arguments): Response
     {
-        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_page', 'Bitte Dateien zuerst im Entwurf speichern.');
+        if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_page', 'Bitte Dateien über das zugehörige Inhaltsformular speichern.');
         return $this->json->respond($response, ['data' => $this->publication->change($this->auth->requireUser(), $arguments['key'],
             $this->locale($request), $request->getParsedBody(), $arguments['action'] === 'publish')]);
     }
@@ -42,7 +42,7 @@ final class ContentController
     {
         return $this->json->respond($response, ['data' => $this->content->detail($this->auth->requireUser(), $arguments['key'], $this->locale($request))]);
     }
-    /** Saves validated metadata as a draft, with CSRF enforced by route middleware. */
+    /** Applies validated metadata directly, with CSRF enforced by route middleware. */
     public function save(Request $request, Response $response, array $arguments): Response
     {
         return $this->json->respond($response, ['data' => $this->content->save($this->auth->requireUser(), $arguments['key'], $this->locale($request), $request->getParsedBody())]);

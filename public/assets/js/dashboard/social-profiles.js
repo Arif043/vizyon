@@ -48,7 +48,7 @@ export class SocialProfiles extends SettingsSection {
         if (button.dataset.action === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
         if (button.dataset.action === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
         if (button.dataset.action === 'remove') {
-            if (!await dialogs.confirm('Dieses Profil aus dem Entwurf entfernen? Erst Speichern übernimmt die Änderung.') || !this.admin || this.busy) return;
+            if (!await dialogs.confirm('Dieses Profil entfernen? Erst Speichern übernimmt die Änderung.') || !this.admin || this.busy) return;
             const next = row.nextElementSibling || row.previousElementSibling;
             row.remove();
             (next?.querySelector('input') || this.get('add')).focus();

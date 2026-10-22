@@ -7,12 +7,14 @@ import { resolve, join } from 'node:path';
 
 // Isolated fake credentials and API: never creates accounts or touches installation data.
 const root = resolve(new URL('../..', import.meta.url).pathname);
+const thumbnail = execFileSync('php', ['-r', '$image=imagecreatetruecolor(128,96); imagefill($image,0,0,imagecolorallocate($image,70,110,80)); imagefilledrectangle($image,12,12,115,83,imagecolorallocate($image,170,200,160)); imagepng($image);']);
 const template = execFileSync('php', ['-r', '$assetsPath="/assets"; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/content.php";'], { cwd: root, encoding: 'utf8' });
 const html = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/css/theme.css"><link rel="stylesheet" href="/assets/css/dashboard.css">
 <body><main class="cms-main">${template}</main></body></html>`;
 const server = createServer(async (request, response) => {
     if (request.url === '/') return response.end(html);
+    if (request.url === '/test-image.png') { response.setHeader('Content-Type', 'image/png'); return response.end(thumbnail); }
     if (!/^\/assets\/[\w/.-]+$/.test(request.url) || request.url.includes('..')) { response.writeHead(404); return response.end(); }
     try {
         response.setHeader('Content-Type', request.url.endsWith('.css') ? 'text/css' : 'text/javascript');
@@ -88,17 +90,60 @@ try {
         }))()`);
         assert.equal(state.overflow, false, 'No overflow at ' + width); assert.ok(state.touch >= 48);
         await evaluate(`browser.publication.change('publish')`);
-        assert.match(await evaluate('document.getElementById("content-publication-status").textContent'), /Veröffentlicht/);
+        assert.match(await evaluate('document.getElementById("content-publication-status").textContent'), /sichtbar/);
         const screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
         await writeFile(join(root, 'var/ui-tests/page-publication-' + width + '.png'), Buffer.from(screenshot.data, 'base64'));
         await evaluate(`browser.publication.change('unpublish')`);
-        assert.match(await evaluate('document.getElementById("content-publication-status").textContent'), /Entwurf/);
+        assert.match(await evaluate('document.getElementById("content-publication-status").textContent'), /ausgeblendet/);
     }
-    console.log('Page publication UI: 320/375/768/1440px; no overflow, touch targets, publish/withdraw and status passed.');
+    await evaluate(`(async () => {
+        page.media = [{id:'saved-image', url:'/test-image.png'}];
+        page.sections = [{key:'gallery',label:'Hochzeiten',elements:[{}], definitions:{images:{type:'image_series',label:'Bilder – Hochzeiten',order:0}},
+            values:{images:[{id:'first',mediaId:'saved-image',alt:'Garten'}]}}];
+        await browser.load('#content/home/sections/gallery',true);
+    })()`);
+    const loaded = async () => {
+        for (let attempt=0; attempt<80; attempt++) {
+            if (await evaluate(`!!document.querySelector('.element-media-preview img')?.naturalWidth`)) return;
+            await new Promise(resolve=>setTimeout(resolve,50));
+        }
+        throw new Error('Media preview did not load.');
+    };
+    for (const width of [320,375,768,1440]) {
+        await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+        await loaded();
+        const state=await evaluate(`(() => {
+            const input=document.querySelector('.media-file-input'), preview=document.querySelector('.element-media-preview img');
+            return {overflow:document.documentElement.scrollWidth>innerWidth+1,opacity:getComputedStyle(input).opacity,
+                touch:input.getBoundingClientRect().height, width:preview.getBoundingClientRect().width,
+                label:document.querySelector('.media-file-picker .button').textContent};
+        })()`);
+        assert.equal(state.overflow,false); assert.equal(state.opacity,'0'); assert.ok(state.touch>=48);
+        assert.ok(state.width<=128); assert.equal(state.label,'Bilder hinzufügen');
+        const screenshot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+        await writeFile(join(root,'var/ui-tests/media-previews-'+width+'.png'),Buffer.from(screenshot.data,'base64'));
+    }
+    await evaluate(`document.querySelector('.element-media-preview img').src='/missing-image.png'`);
+    for (let attempt=0;attempt<50;attempt++) {
+        if (await evaluate(`!document.querySelector('.element-media-preview button').hidden`)) break;
+        await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    assert.equal(await evaluate(`document.querySelector('.element-media-preview button').hidden`),false);
+    await evaluate(`document.querySelector('.element-media-preview button').click()`); await loaded();
+    await evaluate(`(async()=>{
+        browser.elements.state.images.items[0].file=await fetch('/test-image.png').then(response=>response.blob());
+        browser.elements.redraw();
+    })()`); await loaded();
+    assert.match(await evaluate(`document.querySelector('.element-media-preview img').src`),/^blob:/);
+    await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await call('Emulation.setDeviceMetricsOverride',{width:375,height:900,deviceScaleFactor:1,mobile:false});
+    await evaluate(`document.documentElement.style.fontSize='200%'; document.querySelector('.media-file-input').focus()`);
+    assert.equal(await evaluate(`document.activeElement.classList.contains('media-file-input')`),true);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.media-file-picker')).outlineStyle`),'solid');
+    assert.equal(await evaluate(`document.documentElement.scrollWidth>innerWidth+1`),false,'Large text must not create horizontal overflow.');
+    console.log('Visibility and media UI: 320/375/768/1440px, touch targets, no overflow, saved/local previews, error and retry passed.');
 } finally {
     socket?.close(); chrome.kill();
     await new Promise(resolve => chrome.exitCode !== null ? resolve() : chrome.once('exit', resolve));
-    server.close(); await rm(profile, { recursive: true, force: true });
+    server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
-
-

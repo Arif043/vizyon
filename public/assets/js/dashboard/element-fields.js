@@ -16,7 +16,13 @@ export class ElementFields {
             if (!this.editor.canEdit) return;
             entry[key] = input.value; this.editor.changed(); if (!error.hidden) validate();
         });
-        wrapper.append(caption, input, hint, error); host.append(wrapper);
+        let control = input;
+        if (input.type === 'file') {
+            control = elementNode('span', '', 'media-file-picker');
+            input.className = 'media-file-input';
+            control.append(input, elementNode('span', options.fileLabel || 'Datei auswählen', 'button button-secondary'));
+        }
+        wrapper.append(caption, control, hint, error); host.append(wrapper);
         return { input, error, validate };
     }
     input(entry, key, options, id) {
@@ -46,7 +52,7 @@ export class ElementFields {
     }
     scalar(host, definition, entry) {
         const rules = definition.validation || {};
-        const help = [definition.help, definition.required ? this.editor.live ? 'Pflichtfeld beim Speichern.' : 'Pflichtfeld bei Veröffentlichung; lokale Entwürfe dürfen leer bleiben.' : ''].filter(Boolean).join(' ');
+        const help = [definition.help, definition.required ? 'Pflichtfeld beim Speichern.' : ''].filter(Boolean).join(' ');
         const type = definition.type === 'text' ? { email: 'email', phone: 'tel' }[rules.format] || 'text' : definition.type;
         this.field(host, entry, 'value', definition.label, { type, help, multiline: definition.multiline, values: rules.allowedValues,
             min: rules.minimum, max: rules.maximum, step: definition.type === 'number' ? rules.integer ? '1' : 'any' : undefined,

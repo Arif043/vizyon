@@ -13,7 +13,7 @@ use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Popup\Model\{PopupCampaign, CampaignInput};
 use Vizyon\Shared\Http\ApiException;
 
-/** Coordinates localized campaign drafts, explicit approval and atomic media updates. */
+/** Saves localized campaigns and their delivery windows with atomic media updates. */
 final class CampaignService
 {
     /** Reuses existing language policy, element validation and optimizer services. */
@@ -46,6 +46,8 @@ final class CampaignService
         $batch = $this->media->batch($uploads, SectionDefaults::mediaIds($old));
         try {
             $values = (new SectionInput($batch->accept(...)))->values($template['elements'], $input['elements'], $old);
+            $errors = ElementCompleteness::errors($template['elements'], $values);
+            if ($errors) throw new ApiException(422, 'campaign_incomplete', 'Bitte die markierten Pflichtfelder ergänzen.', $errors);
             $values = $batch->prepare($values, $template['elements']);
             [$item, $previous] = $this->manager->wrapInTransaction(fn () => $this->write($actor, $data, $item, $input, $settings, $values, $batch->items()));
         } catch (\Throwable $error) { $batch->discard(); if ($error instanceof OptimisticLockException) throw CampaignInput::conflict(); throw $error; }
@@ -58,6 +60,8 @@ final class CampaignService
         if ($item === null && $this->manager->getRepository(PopupCampaign::class)->count(['locale' => $data['locale']]) >= 100) throw CampaignInput::conflict();
         $item ??= new PopupCampaign($data['locale'], $input['template']); $previous = $item->media();
         $item->replace($settings, $values, $this->files->references($values, $prepared));
+        $template = $data['templates'][$input['template']];
+        $item->publish($template['elements'], $template['label']);
         $this->manager->persist($item); $this->manager->flush(); $this->files->schedule($previous);
         return [$item, $previous];
     }

@@ -15,7 +15,7 @@ use Vizyon\Feature\Media\Service\MediaCleanup;
 use Vizyon\Shared\Http\ApiException;
 use Throwable;
 
-/** Coordinates versioned drafts and explicit publication using the existing access and locale policy. */
+/** Saves immediately visible posts using the existing access, locale and version policies. */
 final class BlogService
 {
     /** Receives persistence and configured page authorization through DI. */
@@ -48,6 +48,7 @@ final class BlogService
         $batch = $this->media->batch($files, SectionDefaults::mediaIds($old));
         try {
             $values = $delete ? [] : (new SectionInput($batch->accept(...)))->values($definitions, $input->elements, $old);
+            if (!$delete) PublicationRules::check($definitions, $values, $input->body);
             $values = $batch->prepare($values, $delete ? [] : $definitions);
             [$post, $previous] = $this->manager->wrapInTransaction(fn () => $this->write($actor, $page, $post, $input, $values, $batch->items(), $delete));
         } catch (Throwable $error) { $batch->discard(); if ($error instanceof OptimisticLockException) throw $this->conflict(); throw $error; }
@@ -61,6 +62,7 @@ final class BlogService
         $previous = $post->media(); $refs = $this->references($values, $prepared);
         if ($delete) $post->unpublish();
         $post->content(PostFields::label($page['blog']['elements'], $values, $input->body), $input->body, $input->bodyDelta, $values, $refs);
+        if (!$delete) $post->publish($values, $this->paths->reserve($post, $page));
         if ($delete) { $this->paths->forget($post); $this->manager->remove($post); }
         else $this->manager->persist($post);
         $this->manager->flush();

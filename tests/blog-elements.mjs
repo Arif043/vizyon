@@ -35,7 +35,8 @@ test('configured post fields share section controls and save files atomically wi
     assert.equal(nodes['content-blog-custom'].hidden, false);
     assert.equal(browser.blog.elements.controls.get('elements.headline').label, 'Eigene Überschrift');
     const state = browser.blog.elements.state;
-    state.headline.value = 'Aus der Config'; state.price.value = '0'; state.cover.file = new Blob(['image'], { type: 'image/png' });
+    state.headline.value = 'Aus der Config'; state.price.value = '0'; state.cover.file = new Blob(['image'], { type: 'image/png' }); state.cover.alt = 'Titelbild';
+    nodes[`element-${state.cover.id}-alt`].value = 'Titelbild';
     browser.blog.richText.quill.userContents({ ops: [{ insert: 'Inhalt\n' }] });
     api.request = async (url, form) => {
         const payload = JSON.parse(form.get('payload'));

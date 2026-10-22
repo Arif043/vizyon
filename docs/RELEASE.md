@@ -1,8 +1,8 @@
 # Release und Wiederherstellung
 
-## Version 1.0.0
+## Version 2.0.0
 
-`VERSION` definiert `1.0.0`. Der Build erzeugt ein lokales Release-Archiv, kein
+`VERSION` definiert `2.0.0`. Der Build erzeugt ein lokales Release-Archiv, kein
 veröffentlichtes Git-Tag und keinen Remote-Release. Der Core bleibt
 privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
 
@@ -25,7 +25,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-1.0.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-2.0.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
@@ -60,13 +60,17 @@ Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
    `composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction`.
    Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
-   anschließend `composer assets`. Neue Migration: `Version20261031090000`.
+   anschließend `composer assets`. 2.0.0 enthält keine zusätzliche Migration
+   gegenüber 1.0.0; der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
-   Entwurf/Bearbeitung, Veröffentlichung und Medienabruf prüfen.
+   direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
-Die additive Migration veröffentlicht keine vorhandenen Entwürfe. Tabellenpräfixe,
-Benutzerpasswörter und bestehende Sessions bleiben erhalten. Pages erhalten eine
-separate Veröffentlichung, Benutzer einen Session-Widerrufszähler.
+**Wechsel von 1.x:** Nach der Sicherung im neuen Build-Verzeichnis
+`composer require vizyon/core:^2.0 --with-all-dependencies` ausführen und die neue
+Lockdatei versionieren. Ab 2.0 veröffentlicht Speichern unmittelbar. Fremdsysteme
+dürfen Save-/Create-Endpunkte nicht mehr als privaten Entwurfsspeicher verwenden.
+Bestehende unveröffentlichte Änderungen werden nicht pauschal veröffentlicht.
+Tabellenpräfixe, Daten und Secrets bleiben erhalten. Details: [DIRECT-SAVE.md](DIRECT-SAVE.md).
 
 ## Backup und Restore
 

@@ -27,6 +27,34 @@ function setup(canEdit = true) {
 const descendants = node => [node, ...node.children.flatMap(descendants)];
 const control = (nodes, entry, key = 'value') => nodes[`element-${entry.id}-${key}`];
 
+test('media picker has an explicit add action instead of an empty native filename status', () => {
+    const { editor, nodes } = setup();
+    const picker = descendants(nodes['content-element-fields']).find(node => node.className === 'media-file-picker' && node.children.includes(control(nodes, editor.state.gallery, 'file')));
+    assert.equal(picker.children[1].textContent, 'Bilder hinzufügen');
+    assert.equal(picker.children[0].className, 'media-file-input');
+    assert.equal(picker.children[0].multiple, true);
+});
+
+test('saved and staged gallery images have previews, retry feedback and bounded object URL lifetimes', () => {
+    const { editor, nodes } = setup();
+    editor.state.gallery.items = [{ id: 'photo', mediaId: 'saved', media: { url: '/media/saved/file' }, alt: 'Garten' }];
+    editor.basePath = '/cms'; editor.redraw();
+    let preview = descendants(nodes['content-element-fields']).find(node => node.className === 'element-media-preview');
+    const [image, status, retry] = preview.children;
+    assert.equal(image.src, '/cms/media/saved/file'); assert.equal(image.alt, 'Garten'); assert.equal(image.loading, 'lazy');
+    image.events.error(); assert.equal(retry.hidden, false); assert.match(status.textContent, /nicht geladen/);
+    retry.events.click(); image.events.load(); assert.equal(image.hidden, false); assert.equal(status.hidden, true);
+    const originalCreate = URL.createObjectURL, originalRevoke = URL.revokeObjectURL; const revoked = [];
+    URL.createObjectURL = () => 'blob:local-preview'; URL.revokeObjectURL = url => revoked.push(url);
+    try {
+        editor.state.gallery.items[0].file = new Blob(['new'], { type: 'image/png' }); editor.redraw();
+        preview = descendants(nodes['content-element-fields']).find(node => node.className === 'element-media-preview');
+        assert.equal(preview.children[0].src, 'blob:local-preview');
+        editor.redraw(); assert.deepEqual(revoked, ['blob:local-preview']);
+        editor.clear(); assert.equal(revoked.length, 2);
+    } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
+});
+
 test('all element types generate native labeled controls and nested containers', () => {
     const { editor, nodes } = setup(); const state = editor.state;
     assert.equal(control(nodes, state.title).tagName, 'INPUT');
