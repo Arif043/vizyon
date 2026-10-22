@@ -1,7 +1,19 @@
 <?php declare(strict_types=1); ?>
 <div id="general-settings" class="general-settings" data-website-origin="<?= $escape($websiteOrigin ?? '') ?>">
+    <section class="general-seo general-basics" aria-labelledby="general-basics-title">
+        <div class="general-field">
+            <h2 id="general-basics-title">Titel und Favicon</h2>
+            <p class="general-hint">Grundlegende Angaben für deine Website.</p>
+        </div>
+        <button id="general-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="general-dialog">Bearbeiten</button>
+    </section>
+    <dialog id="general-dialog" class="seo-dialog" aria-labelledby="general-dialog-title">
+        <header class="seo-header">
+            <h2 id="general-dialog-title">Titel und Favicon</h2>
+            <button id="general-close" type="button" class="button button-secondary">Schließen</button>
+        </header>
     <p id="general-loading" class="cms-notice" role="status">Einstellungen werden geladen …</p>
-    <div id="general-error" class="cms-notice cms-error" role="alert" hidden>
+    <div id="general-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
         <p id="general-error-message"></p>
         <button id="general-retry" type="button" class="button button-secondary">Erneut versuchen</button>
     </div>
@@ -37,6 +49,7 @@
             <button id="general-save" class="button button-primary" type="submit">Speichern</button>
         </fieldset>
     </form>
+    </dialog>
     <section class="general-seo" aria-labelledby="general-seo-title">
         <div class="general-field">
             <h2 id="general-seo-title">Allgemeines SEO</h2>

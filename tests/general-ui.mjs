@@ -10,7 +10,9 @@ function fixture(api) {
     const nodes = {};
     const root = { setAttribute() {}, querySelector(selector) {
         return nodes[selector.slice(1)] ??= { hidden: true, value: '', files: [], checked: false,
-            addEventListener() {}, focus() { this.focused = true; }, reportValidity() { return true; },
+            events: {}, addEventListener(name, handler) { this.events[name] = handler; },
+            showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); },
+            focus() { this.focused = true; }, reportValidity() { return true; },
             setAttribute(name, value) { this[name] = value; },
             removeAttribute(name) { delete this[name]; } };
     } };
@@ -56,6 +58,51 @@ test('save sends a native multipart body and preserves inputs on failure', async
     await general.retry();
     assert.equal(nodes['general-success'].hidden, false);
     assert.equal(nodes['general-loading'].hidden, true);
+});
+
+test('compact website row opens a lazy dialog, preserves drafts and returns focus on close', async () => {
+    let requests = 0;
+    const { general, nodes } = fixture({ request: async () => { requests++; return { defaultTitle: 'Website', favicon: null }; } });
+    assert.equal(requests, 0);
+    await general.open();
+    assert.equal(nodes['general-dialog'].open, true);
+    assert.equal(nodes['general-close'].focused, true);
+    nodes['default-title'].value = 'Ungespeicherter Titel';
+    general.close();
+    assert.equal(nodes['general-dialog'].open, false);
+    assert.equal(nodes['general-open'].focused, true);
+    await general.open();
+    assert.equal(requests, 1);
+    assert.equal(nodes['default-title'].value, 'Ungespeicherter Titel');
+});
+
+test('saving blocks closing and Escape, with duplicate submissions prevented', async () => {
+    let finish, saves = 0;
+    const { general, nodes } = fixture({ request: () => { saves++; return new Promise(resolve => { finish = resolve; }); } });
+    general.setAccess(true);
+    general.render({ defaultTitle: 'Website', favicon: null });
+    nodes['general-dialog'].showModal();
+    const pending = general.save();
+    assert.equal(nodes['general-close'].disabled, true);
+    general.close();
+    let prevented = false;
+    nodes['general-dialog'].events.cancel({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(nodes['general-dialog'].open, true);
+    await general.save(); assert.equal(saves, 1);
+    finish({ defaultTitle: 'Website', favicon: null }); await pending;
+    assert.equal(nodes['general-close'].disabled, false);
+    general.close(); assert.equal(nodes['general-dialog'].open, false);
+});
+
+test('title and favicon controls belong to the compact row dialog, alongside SEO-style sections', async () => {
+    const template = await readFile(new URL('../templates/dashboard/general.php', import.meta.url), 'utf8');
+    assert.match(template, /class="general-seo general-basics"/);
+    assert.match(template, /id="general-open"[^>]*aria-controls="general-dialog"/);
+    const dialog = template.slice(template.indexOf('<dialog id="general-dialog"'), template.indexOf('</dialog>'));
+    assert.match(dialog, /id="general-form"/);
+    assert.match(dialog, /id="default-title"/);
+    assert.match(dialog, /id="website-favicon"/);
 });
 
 test('readonly roles cannot send settings mutations and drafts survive tab visits', async () => {

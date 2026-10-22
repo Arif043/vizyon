@@ -38,7 +38,7 @@ export function startDashboard(root) {
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
     const statistics = new Statistics(get('statistics-panel'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
-    const loadGeneral = () => { general.load(); customGeneral.load(); };
+    const loadGeneral = () => customGeneral.load();
     let busy = false;
     let retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
@@ -58,6 +58,7 @@ export function startDashboard(root) {
         campaigns.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
+        general.close(true);
         seo.setAccess(false);
         social.setAccess(false);
         presentation.setAccess(false);
@@ -184,7 +185,7 @@ export function startDashboard(root) {
     window.addEventListener('beforeunload', event => { if (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { snackbar.destroy(); controller.abort(); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
+    root.addEventListener('pageleave', () => { general.close(true); snackbar.destroy(); controller.abort(); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash));

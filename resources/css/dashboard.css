@@ -94,6 +94,7 @@
 .general-success { color: var(--color-success); margin-bottom: var(--space-4); }
 #general-readonly { margin-bottom: var(--space-4); }
 .general-seo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); margin-top: var(--space-8); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
+.general-basics { margin-top: var(--space-0); padding-top: var(--space-0); border-top: none; }
 .seo-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: var(--space-0); padding: var(--space-6) var(--space-4); border: none; color: var(--color-text); background: var(--color-surface); overflow-y: auto; overscroll-behavior: contain; }
 .seo-dialog::backdrop { background: var(--color-overlay); }
 body:has(.seo-dialog[open]) { overflow: hidden; }

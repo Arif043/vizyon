@@ -7,9 +7,16 @@ export class GeneralSettings {
         this.root = root;
         this.api = api;
         this.busy = false;
+        this.saving = false;
         this.admin = false;
         this.loaded = false;
         this.retry = () => this.load(true);
+        this.get('general-open').addEventListener('click', () => this.open());
+        this.get('general-close').addEventListener('click', () => this.close());
+        this.get('general-dialog').addEventListener('cancel', event => { event.preventDefault(); this.close(); });
+        this.get('general-dialog').addEventListener('close', () => {
+            if (this.get('general-open').isConnected !== false) this.get('general-open').focus();
+        });
         this.get('general-form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('general-retry').addEventListener('click', () => this.retry());
         this.get('website-favicon').addEventListener('change', () => { this.get('remove-favicon').checked = false; this.faviconError(''); });
@@ -27,28 +34,41 @@ export class GeneralSettings {
 
     get(id) { return this.root.querySelector(`#${id}`); }
 
+    async open() {
+        if (!this.get('general-dialog').open) this.get('general-dialog').showModal();
+        this.get('general-close').focus();
+        await this.load();
+    }
+
+    close(force = false) {
+        if (force || !this.saving) this.get('general-dialog').close();
+    }
+
     setAccess(admin) {
         this.admin = admin;
         this.get('general-readonly').hidden = admin;
         this.get('general-save').hidden = !admin;
         this.get('general-fields').disabled = this.busy || !admin;
+        this.get('general-close').disabled = this.saving;
         this.imageUpload?.refresh();
     }
 
-    async run(operation, retry) {
+    async run(operation, retry, saving = false) {
         if (this.busy) return;
         this.busy = true;
+        this.saving = saving;
         this.retry = retry;
         this.get('general-error').hidden = true;
         this.get('general-success').hidden = true;
         this.get('general-loading').hidden = false;
-        this.root.setAttribute('aria-busy', 'true');
+        this.get('general-dialog').setAttribute('aria-busy', 'true');
         this.setAccess(this.admin);
         try { await operation(); }
         catch (error) { await this.error(error); }
         finally {
             this.busy = false;
-            this.root.setAttribute('aria-busy', 'false');
+            this.saving = false;
+            this.get('general-dialog').setAttribute('aria-busy', 'false');
             this.get('general-loading').hidden = true;
             this.setAccess(this.admin);
         }
@@ -122,6 +142,6 @@ export class GeneralSettings {
             this.imageUpload.refresh();
             this.get('general-success').hidden = false;
             snackbar.show('Website-Einstellungen gespeichert.', this.get('general-success'));
-        }, () => this.save());
+        }, () => this.save(), true);
     }
 }

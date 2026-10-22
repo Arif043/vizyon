@@ -357,8 +357,13 @@ vorhandene Kommentare bleiben verwaltbar. Keine Inline-Styles,
 keine Kommentare als HTML; alle Flächen, Abstände und 48-Pixel-Bedienziele verwenden
 das bestehende Theme.
 
-„Allgemein“ zeigt ein schmales, einspaltiges Formular mit Standardtitel und
-Favicon. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
+„Allgemein“ zeigt Standardtitel und Favicon wie SEO und Sprache als kompakte
+Zeile „Titel und Favicon“ mit Beschreibung und „Bearbeiten“-Button. Das
+einspaltige Formular öffnet sich im gleichen responsiven nativen Dialog wie
+die übrigen Einstellungen. Daten werden beim ersten Öffnen geladen;
+Schließen und Escape erhalten ungespeicherte Eingaben, während Speichern
+sind beide gesperrt. Der Fokus kehrt zum Auslöser zurück. Lade-, Fehler-,
+Leer- und Erfolgszustände bleiben im Dialog. Eine kleine Vorschau ergänzt die Dateiauswahl; ohne Icon erscheint
 ein verständlicher Leerzustand. Technische Optimierungseinstellungen bleiben
 unsichtbar. Upload und Speichern verwenden denselben normalen Lade-/Fehlerstatus.
 Beim Favicon genügt ein quadratisches Bild ab 512 × 512 Pixeln. Die kurze Hilfe
