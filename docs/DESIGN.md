@@ -49,6 +49,11 @@ Schließen/Neuladen des Browser-Tabs nutzt weiterhin den vom Browser vorgegebene
 Die CMS-Oberfläche ist minimalistisch: oben links die vollständige Vizyon-SVG-Wortmarke mit „CMS“-Caption
 als Startseitenlink, rechts Benutzeranzeige, Abmeldung und bei
 mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar.
+Neben der Wortmarke steht unter „CMS“ die installierte Core-Version als dezenter,
+gut lesbarer Text („Version …“). Sie kommt serverseitig aus der Core-`VERSION`,
+nicht aus Website-Daten oder einer zusätzlichen API-Abfrage, und bleibt mobil
+ohne horizontales Scrollen sichtbar. Der Startseitenlink nennt die Version
+auch in seinem zugänglichen Namen.
 Unter 64rem ersetzt eine kompakte Bereichsauswahl die mehrzeilige TabBar:
 Der aktive Bereich bleibt sichtbar, ein beschrifteter Button öffnet dieselben
 berechtigten Navigationslinks als vertikale Liste. Kein horizontales Scrollen.

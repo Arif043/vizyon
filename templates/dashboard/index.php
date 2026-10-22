@@ -27,7 +27,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
 <div class="cms-shell" data-dashboard data-base-path="<?= $escape($basePath) ?>">
     <header class="cms-appbar">
         <div class="cms-topbar">
-            <a class="cms-brand" href="<?= $escape($adminPath) ?>" aria-label="Vizyon CMS – Startseite"><img src="<?= $escape($assetsPath) ?>/images/vizyon-logo.svg" alt="" width="560" height="144"><span class="cms-brand-caption">CMS</span></a>
+            <a class="cms-brand" href="<?= $escape($adminPath) ?>" aria-label="Vizyon CMS, Version <?= $escape($coreVersion) ?> – Startseite"><img src="<?= $escape($assetsPath) ?>/images/vizyon-logo.svg" alt="" width="560" height="144"><span class="cms-brand-meta"><span class="cms-brand-caption">CMS</span><span class="cms-version">Version <?= $escape($coreVersion) ?></span></span></a>
             <div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div>
         </div>
         <div class="cms-navigation">

@@ -1,10 +1,13 @@
 # Release und Wiederherstellung
 
-## Version 2.0.0
+## Version 2.1.0
 
-`VERSION` definiert `2.0.0`. Der Build erzeugt ein lokales Release-Archiv, kein
+`VERSION` definiert `2.1.0`. Der Build erzeugt ein lokales Release-Archiv, kein
 veröffentlichtes Git-Tag und keinen Remote-Release. Der Core bleibt
 privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
+Neu: `Vizyon\Api\Content` und automatisch bereitgestellte Komfortansichten in
+Website-Templates. Der Starter verlangt `^2.1` und erklärt ihre Verwendung.
+Die Array-API bleibt kompatibel; keine zusätzliche Schema-Migration gegenüber 2.0.
 
 ```sh
 composer install --no-interaction
@@ -25,13 +28,18 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-2.0.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-2.1.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
 Entwicklungsvorlage; für Kundenprojekte den Core aus einem privaten VCS-Tag oder
 einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
+Die lokale Archivinstallation wird mit einem temporären Composer-Repository
+geprüft. Nach Veröffentlichung von `v2.1.0` zusätzlich
+`composer release:verify -- --github` für den echten privaten Download ausführen.
+Das separate Starter-Repository erst danach pushen, damit seine Mindestversion
+bereits installierbar ist. Beide lokalen Vorlagen müssen vorher übereinstimmen.
 
 ## Installation
 
@@ -60,14 +68,18 @@ Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
    `composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction`.
    Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
-   anschließend `composer assets`. 2.0.0 enthält keine zusätzliche Migration
-   gegenüber 1.0.0; der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
+   anschließend `composer assets`. 2.1.0 enthält keine zusätzliche Migration
+   gegenüber 2.0.0; der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
-**Wechsel von 1.x:** Nach der Sicherung im neuen Build-Verzeichnis
-`composer require vizyon/core:^2.0 --with-all-dependencies` ausführen und die neue
-Lockdatei versionieren. Ab 2.0 veröffentlicht Speichern unmittelbar. Fremdsysteme
+**Wechsel von 2.0:** Nach Backup und Veröffentlichung von 2.1.0
+`composer require vizyon/core:^2.1 --with-all-dependencies` ausführen, die neue
+Lockdatei versionieren und die Website prüfen. Bestehende Templates funktionieren
+weiter; Komfortmethoden können schrittweise übernommen werden.
+
+**Wechsel von 1.x:** Derselbe Befehl installiert den direkten Speicherablauf.
+Ab 2.0 veröffentlicht Speichern unmittelbar. Fremdsysteme
 dürfen Save-/Create-Endpunkte nicht mehr als privaten Entwurfsspeicher verwenden.
 Bestehende unveröffentlichte Änderungen werden nicht pauschal veröffentlicht.
 Tabellenpräfixe, Daten und Secrets bleiben erhalten. Details: [DIRECT-SAVE.md](DIRECT-SAVE.md).

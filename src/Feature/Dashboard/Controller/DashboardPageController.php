@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Dashboard\Controller;
 
+use Vizyon\Core\Version;
 use Vizyon\Shared\View\PhpRenderer;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +25,7 @@ final class DashboardPageController
             'websiteOrigin' => $this->settings['website_origin'],
             'adminPath' => $this->settings['base_path'] . '/admin',
             'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
+            'coreVersion' => Version::current() ?? 'unbekannt',
         ]);
     }
 }

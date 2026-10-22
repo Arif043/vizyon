@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+- Public `Vizyon\Api\Content` convenience methods for typed values, nested/repeated containers and responsive images/videos.
+- Website templates receive `$content` and `$postContent` views without additional database reads; the existing array API remains unchanged.
+- Starter requires `^2.1` and documents the convenience API, custom general content and website-specific fallbacks.
+- Installation checks exercise the convenience API and automatic template variables from the actual release archive.
+- Dashboard branding shows the installed core version, including on mobile and without an API request.
+
+Compatible with 2.0.x; no additional database migration is required.
+
 ## 2.0.0
 
 Breaking change: saves now apply directly to the public website. Integrations

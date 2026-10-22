@@ -40,6 +40,8 @@ check($home->getStatusCode() === 200, 'CMS shell must render independently of da
 $html = (string) $home->getBody();
 check(str_contains($html, 'data-dashboard'), '/admin must serve the CMS homepage.');
 check(str_contains($html, '<span class="cms-brand-caption">CMS</span>'), 'The dashboard logo must include its CMS caption.');
+$version = trim(file_get_contents(dirname(__DIR__) . '/VERSION'));
+check(str_contains($html, '<span class="cms-version">Version ' . $version . '</span>'), 'Dashboard must show the installed core version before any API request.');
 check(str_contains($html, 'href="' . $prefix . '/admin/login"'), 'CMS links must point to admin routes.');
 check(str_contains($html, 'aria-controls="create-user-dialog"'), 'User creation must remain inside the dashboard dialog.');
 check(str_contains($html, $prefix . '/assets/js/dashboard/bootstrap.js'), 'CMS assets must respect the base path.');

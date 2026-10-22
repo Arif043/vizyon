@@ -34,6 +34,9 @@ erneut validiert. „Ausblenden“ entfernt die öffentliche Fassung und erhält
 die gespeicherten Werte. Es gibt keinen getrennten Veröffentlichungs-Workflow.
 
 Öffentliche Websites lesen ausschließlich `CmsReader::page($key, $locale)`.
+Für bequemes Auslesen stellt die [Komfort-API](CONTENT-API.md) automatisch
+`$content` in Website-Templates bereit: Texte, Links, verschachtelte Container
+und responsive Medien ohne eigene Adapter oder zusätzliche Datenbankabfragen.
 Unveröffentlichte Seiten ergeben `null`. Die Website-Routen bleiben separat
 definiert; die CMS-Veröffentlichung legt keine neuen PHP-Templates oder Routen an.
 Überschriebene Medien werden nach erfolgreicher Übernahme vollständig gelöscht,

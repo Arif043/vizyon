@@ -21,7 +21,7 @@ try {
         $path = $zip->getNameIndex($index);
         if (preg_match('~^(?:var|vendor|node_modules|tests|deploy|starter|\.git)(?:/|$)|(?:^|/)(?:\.env(?:\..*)?|auth\.json|\.DS_Store)$~', $path)) throw new RuntimeException('Private or development content found in release archive.');
     }
-    foreach (['VERSION', 'composer.json', 'src/Core/Environment.php', 'bin/vizyon', 'migrations/Version20261031090000.php', 'public/assets/css/theme.css', 'public/assets/css/dashboard.css', 'public/assets/vendor/quill/quill.js', 'public/assets/vendor/jimp/editor-worker.js'] as $required) {
+    foreach (['VERSION', 'composer.json', 'src/Core/Environment.php', 'src/Api/Content.php', 'src/Feature/Content/Model/MediaValueResolver.php', 'docs/CONTENT-API.md', 'bin/vizyon', 'migrations/Version20261031090000.php', 'public/assets/css/theme.css', 'public/assets/css/dashboard.css', 'public/assets/vendor/quill/quill.js', 'public/assets/vendor/jimp/editor-worker.js'] as $required) {
         if ($zip->locateName($required) === false) throw new RuntimeException('Release archive is missing ' . $required);
     }
 } finally { $zip->close(); }

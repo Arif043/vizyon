@@ -7,7 +7,8 @@ import { resolve, join } from 'node:path';
 
 // Isolated real templates and assets; no installation accounts or database writes.
 const root = resolve(new URL('../..', import.meta.url).pathname);
-const html = execFileSync('php', ['-r', 'require "vendor/autoload.php"; $basePath=""; $adminPath="/admin"; $assetsPath="/assets"; $websiteOrigin=""; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/index.php";'], { cwd: root, encoding: 'utf8' });
+const version = (await readFile(join(root, 'VERSION'), 'utf8')).trim();
+const html = execFileSync('php', ['-r', 'require "vendor/autoload.php"; $coreVersion=Vizyon\\Core\\Version::current(); $basePath=""; $adminPath="/admin"; $assetsPath="/assets"; $websiteOrigin=""; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/index.php";'], { cwd: root, encoding: 'utf8' });
 const server = createServer(async (request, response) => {
     if (request.url === '/') return response.end(html);
     if (request.url.startsWith('/api/')) {
@@ -20,7 +21,7 @@ const server = createServer(async (request, response) => {
     }
     if (!/^\/assets\/[\w/.-]+$/.test(request.url) || request.url.includes('..')) { response.writeHead(404); return response.end(); }
     try {
-        response.setHeader('Content-Type', request.url.endsWith('.css') ? 'text/css' : 'text/javascript');
+        response.setHeader('Content-Type', request.url.endsWith('.css') ? 'text/css' : request.url.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript');
         response.end(await readFile(join(root, 'public', request.url)));
     } catch { response.writeHead(404); response.end(); }
 });
@@ -56,6 +57,7 @@ try {
         await new Promise(resolve => setTimeout(resolve, 50));
     }
     await wait('!!document.getElementById("dashboard-content") && !document.getElementById("dashboard-content").hidden');
+    await wait('document.querySelector(".cms-brand img").naturalWidth > 0');
     const actions = await evaluate(`['general-dialog','seo-dialog','social-dialog','presentation-dialog','robots-dialog','content-title-dialog','content-seo-dialog','create-user-dialog'].map(id => {
         const dialog=document.getElementById(id), footer=dialog.querySelector('.dialog-actions');
         const buttons=[...footer.querySelectorAll('button')];
@@ -66,6 +68,9 @@ try {
     for (const width of [320, 375, 768, 1440]) {
         await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
         assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth + 1'), false);
+        assert.equal(await evaluate('document.querySelector(".cms-version").textContent'), 'Version ' + version);
+        const versionBounds = await evaluate(`(() => { const r=document.querySelector('.cms-version').getBoundingClientRect(); return {width:r.width,height:r.height,right:r.right}; })()`);
+        assert.ok(versionBounds.width > 0 && versionBounds.height > 0 && versionBounds.right <= width, 'Installed version must remain visible in the header.');
         const widths = await evaluate(`[...document.querySelectorAll('.general-seo > button, .general-preferences > button')].map(button => button.getBoundingClientRect().width)`);
         assert.equal(widths.length, 5);
         assert.ok(widths.every(width => Math.abs(width - widths[0]) < 1), 'All five setting buttons must have equal widths.');
@@ -93,7 +98,14 @@ try {
         await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
         assert.equal(await evaluate('document.getElementById("general-dialog").open'), false);
     }
-    console.log('General compact row/dialog: 320/375/768/1440px, no overflow, touch targets, focus, Escape and retained drafts passed.');
+    await call('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate('document.documentElement.style.fontSize = "200%"');
+    const overflowing = await evaluate(`[...document.querySelectorAll('body *')].filter(node => {const r=node.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1;}).map(node => ({tag:node.tagName,class:node.className,width:node.getBoundingClientRect().width,right:node.getBoundingClientRect().right})).slice(0,12)`);
+    assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth + 1'), false, 'Large text must not cause horizontal overflow: ' + JSON.stringify(overflowing));
+    assert.equal(await evaluate('document.querySelector(".cms-version").textContent'), 'Version ' + version);
+    const enlarged = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    await writeFile(join(root, 'var/ui-tests/dashboard-version-large-text.png'), Buffer.from(enlarged.data, 'base64'));
+    console.log('General dialogs and installed version: 320/375/768/1440px, 200% text, no overflow, touch targets, focus, Escape and retained input passed.');
 } finally {
     socket?.close(); chrome.kill();
     await new Promise(resolve => chrome.exitCode !== null ? resolve() : chrome.once('exit', resolve));

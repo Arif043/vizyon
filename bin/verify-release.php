@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** Installs the private archive or GitHub release and exercises setup and direct public saves. */
+/** Installs the archive or GitHub release and exercises setup, public saves and template accessors. */
 $root = dirname(__DIR__); $version = trim(file_get_contents($root . '/VERSION'));
 $github = in_array('--github', $argv ?? [], true);
 $file = $root . '/var/releases/vizyon-core-' . $version . '.zip';
@@ -36,9 +36,20 @@ try {
             'title' => ['type' => 'text', 'label' => 'Title', 'order' => 0],
             'sections' => ['hero' => ['label' => 'Hero', 'order' => 0, 'elements' => [
                 'headline' => ['type' => 'text', 'label' => 'Headline', 'order' => 0, 'required' => true],
-            ]]], 'blog' => ['topic' => 'release_check']],
+            ]]], 'blog' => ['topic' => 'release_check', 'elements' => [
+                'author' => ['type' => 'text', 'label' => 'Author', 'order' => 0],
+            ]]],
     ]];
     file_put_contents($site . '/config/cms.json', json_encode($catalog, JSON_THROW_ON_ERROR));
+    file_put_contents($site . '/config/website.php', "<?php\nreturn ['check' => ['path' => '/check', 'template' => 'website/release-check']];\n");
+    $template = <<<'PHP'
+        <?php declare(strict_types=1); ?>
+        <main>
+            <h1><?= $escape($content->text('hero', 'headline') ?? 'Missing') ?></h1>
+            <p><?= $escape($postContent->text('author') ?? 'No author') ?></p>
+        </main>
+        PHP;
+    file_put_contents($site . '/templates/website/release-check.php', $template);
     if (!$github) {
         $manifest = json_decode(file_get_contents($site . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
         $manifest['repositories'] = [['type' => 'path', 'url' => '../vizyon-core', 'options' => ['symlink' => false, 'versions' => ['vizyon/core' => $version]]]];
@@ -72,6 +83,11 @@ try {
         [$status, $session] = $send($app, '/api/v1/auth/session');
         if ($status !== 200 || $session['data']['onboardingRequired']) throw new RuntimeException('Installed archive setup did not complete.');
         if (!is_file(getcwd() . '/var/website/routing.json')) throw new RuntimeException('Installed archive routing missing.');
+        $dashboard = $app->handle((new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('GET', '/admin'));
+        $installedVersion = trim(file_get_contents(getcwd() . '/vendor/vizyon/core/VERSION'));
+        if ($dashboard->getStatusCode() !== 200 || !str_contains((string) $dashboard->getBody(), '<span class="cms-version">Version ' . $installedVersion . '</span>')) {
+            throw new RuntimeException('Installed dashboard version display failed.');
+        }
         foreach (['vendor/quill/quill.js', 'vendor/jimp/editor-worker.js', 'js/dashboard/page-publication.js'] as $asset) {
             if (!is_file(getcwd() . '/public/assets/vizyon/' . $asset)) throw new RuntimeException('Installed editor assets missing.');
         }
@@ -86,20 +102,33 @@ try {
         if ($status !== 200) throw new RuntimeException('Installed section save failed.');
         [$status, $blog] = $send($app, $url . '/blog');
         if ($status !== 200) throw new RuntimeException('Installed blog catalog failed.');
-        [$status] = $send($app, $url . '/blog', ['schemaHash' => $blog['data']['schemaHash'], 'version' => 0, 'body' => 'Public on save', 'elements' => []], $csrf);
+        [$status] = $send($app, $url . '/blog', ['schemaHash' => $blog['data']['schemaHash'], 'version' => 0, 'body' => 'Public on save', 'elements' => ['author' => 'Artifact author']], $csrf);
         if ($status !== 200) throw new RuntimeException('Installed blog save failed.');
         $container = Vizyon\Core\ApplicationFactory::container(getcwd());
         $reader = $container->get(Vizyon\Api\CmsReader::class);
         $public = $reader->page('check', 'de-DE'); $posts = $reader->posts('check', 'de-DE');
         if (($public['title'] ?? null) !== 'Direct save' || ($public['sections']['hero']['headline'] ?? null) !== 'Visible immediately'
             || count($posts) !== 1 || $posts[0]['body'] !== 'Public on save') throw new RuntimeException('Installed saves are not immediately public.');
+        $content = Vizyon\Api\Content::fromPage($public);
+        $postContent = Vizyon\Api\Content::fromElements($posts[0]);
+        if ($content->text('hero', 'headline') !== 'Visible immediately' || $content->container('hero')?->text('headline') !== 'Visible immediately'
+            || $postContent->text('author') !== 'Artifact author' || Vizyon\Api\Content::fromPage(null)->images('missing') !== []) {
+            throw new RuntimeException('Installed convenience API failed.');
+        }
         $connection = $container->get(Doctrine\ORM\EntityManagerInterface::class)->getConnection();
         if ($connection->isConnectedToPrimary()) throw new RuntimeException('Installed public reads used the write connection.');
         $connection->close();
+        foreach (['/check' => 'No author', '/check/' . $posts[0]['slug'] => 'Artifact author'] as $path => $author) {
+            $response = $app->handle((new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('GET', $path));
+            $html = (string) $response->getBody();
+            if ($response->getStatusCode() !== 200 || !str_contains($html, '<h1>Visible immediately</h1>') || !str_contains($html, '<p>' . $author . '</p>')) {
+                throw new RuntimeException('Installed website template convenience views failed.');
+            }
+        }
         PHP;
     $run([PHP_BINARY, '-r', $script], $site);
     $source = $github ? 'private GitHub release with unchanged starter manifest' : 'archive with a local test repository (GitHub access not tested)';
-    fwrite(STDOUT, "Starter installed {$source}: version, migrations, .env, setup, routing, assets, direct public page/blog saves and read-only reads passed.\n");
+    fwrite(STDOUT, "Starter installed {$source}: version, setup, routing, assets, direct public saves, read-only reads and page/blog template convenience views passed.\n");
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($iterator as $entry) { if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname()); } rmdir($temporary);

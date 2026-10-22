@@ -16,8 +16,8 @@ authCheck($manifest['name'] === 'vizyon/core' && $manifest['type'] === 'library'
 authCheck($manifest['license'] === 'proprietary' && isset($manifest['autoload']['psr-4']['Vizyon\\']), 'Private core needs an independent namespace.');
 authCheck(isset($manifest['autoload']['psr-4']['App\\Migrations\\']), 'Existing Doctrine migration identities must remain intact.');
 $starter = json_decode(file_get_contents(dirname(__DIR__) . '/starter/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-$major = explode('.', trim(file_get_contents(dirname(__DIR__) . '/VERSION')))[0];
-authCheck($starter['require']['vizyon/core'] === '^' . $major . '.0', 'Starter must use compatible releases of the current major; the website lockfile pins the installation.');
+$version = explode('.', trim(file_get_contents(dirname(__DIR__) . '/VERSION')));
+authCheck($starter['require']['vizyon/core'] === '^' . $version[0] . '.' . $version[1], 'Starter must require the current feature version; the website lockfile pins the installation.');
 authCheck($starter['repositories'][0] === ['type' => 'vcs', 'url' => 'https://github.com/Arif043/vizyon.git'], 'Starter must use the actual private core remote, not a local path or embedded credentials.');
 $prefix = getenv('APP_BASE_PATH') ?: '';
 $pages = ['home' => ['path' => '/', 'template' => 'website/page']];
@@ -32,6 +32,7 @@ try {
         mkdir($project . '/templates/website', 0700, true);
         mkdir($project . '/templates/auth', 0700, true);
         file_put_contents($project . '/composer.json', '{}');
+        file_put_contents($project . '/VERSION', '99.99.99');
         file_put_contents($project . '/config/website.php', '<?php return ' . var_export($pages, true) . ';');
         file_put_contents($project . '/templates/auth/access.php', 'WEBSITE MUST NOT OVERRIDE CORE AUTH');
         copy(__DIR__ . '/fixtures/website/page.php', $project . '/templates/website/page.php');
@@ -52,6 +53,11 @@ try {
             authCheck(str_contains($html, 'type="image/svg+xml" sizes="any" href="' . $prefix . '/assets/vizyon/images/vizyon-mark.svg"'), 'CMS favicon must resolve through the installed asset path.');
             authCheck(str_contains($html, '<img src="' . $prefix . '/assets/vizyon/images/vizyon-logo.svg"'), 'Dashboard and auth pages must use the full SVG logo.');
             authCheck(!str_contains($html, 'WEBSITE MUST NOT OVERRIDE'), 'Website templates must not shadow admin/auth views.');
+            if ($path === '/admin') {
+                $coreVersion = trim(file_get_contents(dirname(__DIR__) . '/VERSION'));
+                authCheck(str_contains($html, '<span class="cms-version">Version ' . $coreVersion . '</span>')
+                    && !str_contains($html, '99.99.99'), 'Dashboard must show the core version, never the website project version.');
+            }
         }
         $container->extend(WebsiteService::class)->setConcrete(new WebsiteService($pages,
             fn (array $definitions) => new WebsiteRouter(['language' => 'de-DE', 'languages' => ['de-DE']], $definitions),

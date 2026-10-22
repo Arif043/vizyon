@@ -7,7 +7,7 @@ Der private Vizyon-Core wird über Composer eingebunden.
 
 Die Composer-Konfiguration bezieht `vizyon/core` direkt aus dem privaten
 GitHub-Repository `Arif043/vizyon`. Voraussetzung: Zugriff auf dieses Repository
-und ein veröffentlichter stabiler `v2.0.0`-Tag. Eine lokale ZIP-Datei oder ein
+und ein veröffentlichter stabiler `v2.1.0`-Tag oder neuer. Eine lokale ZIP-Datei oder ein
 benachbarter Core-Ordner sind nicht nötig.
 
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter) als
@@ -46,7 +46,8 @@ Vorher keine Migration starten. Eine eigene `composer.lock` versionieren.
 
 Composer installiert den Core nach `vendor/vizyon/core/` und
 veröffentlicht die CMS-Assets automatisch. Die `composer.json` muss dafür nicht
-bearbeitet werden. `^2.0` erlaubt kompatible 2.x-Versionen; die Lockdatei hält
+bearbeitet werden. `^2.1` verlangt mindestens 2.1 mit den Komfortmethoden und
+erlaubt neuere kompatible 2.x-Versionen; die Lockdatei hält
 die tatsächlich installierte Version fest. Updates bewusst mit
 `composer update vizyon/core --with-dependencies` durchführen.
 Produktions-Builds verwenden `composer install --no-dev --prefer-dist --optimize-autoloader`.
@@ -62,9 +63,54 @@ Seit Version 2.0 sind gespeicherte Änderungen sofort auf der Website sichtbar;
 einen separaten Entwurf-/Veröffentlichungsschritt gibt es nicht mehr.
 Details im jeweils installierten Core unter `docs/CONTENT.md`.
 
+## Inhalte im Website-Template lesen
+
+Ab 2.1 stellt der Core automatisch `$content` und `$postContent` bereit.
+Eine eigene Adapterklasse wie `Website\Content\ContentSource` ist nicht nötig:
+
+```php
+$headline = $content->text('hero', 'headline') ?? 'Willkommen';
+$picture = $content->image('hero', 'image'); // src, alt und optionale mobile-Variante
+$gallery = $content->images('gallery', 'pictures');
+$phone = $content->generalText('contact', 'phone');
+$link = $content->generalLink('contact', 'phone_link');
+
+foreach ($content->containers('offer', 'services') as $service) {
+    $name = $service->text('name');
+    $note = $service->text('details', 'note'); // verschachtelter Container
+}
+
+$author = $postContent->text('author'); // konfigurierte Blog-Elemente
+```
+
+Die Keys müssen zu `config/cms.json` passen; die Vorlage bleibt bewusst leer.
+Texte und Attribute im HTML über `$escape(...)` ausgeben. Fehlende Werte liefern
+`null`, Listen `[]`; eigene Fallbacks verbleiben in der Website.
+Auch `number()`, `date()`, `video()`, `container()` und `general()` sind verfügbar.
+Die bisherigen Arrays `$sections`, `$media`, `$generalContent` und `$blogPost`
+bleiben unverändert. Die Ansichten benötigen keine zusätzlichen DB-Abfragen.
+Eigene Services lesen weiterhin über `Vizyon\Api\CmsReader` und verwenden
+`Vizyon\Api\Content::fromPage(...)` beziehungsweise `Content::fromElements(...)`.
+Kein direkter Datenbankzugriff und kein API-Token im Website-Template.
+Vollständige Beispiele, Rückgabeformate und Mobile-Medien im Core unter
+`docs/CONTENT-API.md`.
+
+## Bestehende Websites aktualisieren
+
+Nach Backup und Veröffentlichung von 2.1:
+
+```sh
+composer require vizyon/core:^2.1 --with-all-dependencies
+```
+
+Die neue Lockdatei versionieren. 2.1 ist zu 2.0 kompatibel und benötigt keine
+zusätzliche Datenbankmigration. Bestehende Templates müssen nicht geändert werden.
+
 Bestehende 1.x-Websites wechseln erst nach Backup und Prüfung ihrer Integrationen
-mit `composer require vizyon/core:^2.0 --with-all-dependencies` auf diesen Ablauf.
+mit demselben Befehl auf den direkten Speicherablauf.
 Für diesen Versionswechsel ist keine zusätzliche Datenbankmigration erforderlich.
+
+## Betrieb und Deployment
 
 `composer assets` veröffentlicht CMS-Assets nach `public/assets/vizyon`.
 `composer migrate` führt Doctrine-Migrationen für die konfigurierte Datenbank

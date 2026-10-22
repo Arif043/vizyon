@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Website\Controller;
 
+use Vizyon\Api\Content;
 use Vizyon\Feature\Website\Service\WebsiteService;
 use Vizyon\Feature\Statistics\Service\TrackingTokens;
 use Vizyon\Shared\View\PhpRenderer;
@@ -42,6 +43,8 @@ final class WebsiteController
         $page = $this->website->page($match);
         if ($this->popupContext !== null) $page['data']['popupContext'] = ($this->popupContext)($match['pageKey'], $match['locale']);
         if ($this->readCustomGeneral !== null) $page['data']['generalContent'] = ($this->readCustomGeneral)($match['locale']);
+        $page['data']['content'] = Content::fromPage($page['data'], $page['data']['generalContent'] ?? []);
+        $page['data']['postContent'] = Content::fromElements($page['data']['blogPost'] ?? null);
         if ($this->tracking !== null) $page['data']['analytics'] = [
             'token' => $this->tracking->issue($match['canonicalPath']),
             'endpoint' => $this->settings['base_path'] . '/api/v1/statistics/collect',
