@@ -42,7 +42,7 @@ final class SectionService
     {
         if (!$page['canEdit']) throw new ApiException(403, 'content_forbidden', 'Dein Zugang oder die gewählte Seitensprache erlaubt keine Bearbeitung.');
         if (!is_array($input) || array_diff(array_keys($input), ['version', 'schemaHash', 'elements']) || !is_int($input['version'] ?? null)
-            || !is_array($input['elements'] ?? null) || strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 1048576) throw new ApiException(422, 'invalid_section', 'Bitte gültige Abschnittsdaten mit maximal 1 MiB übermitteln.');
+            || !is_array($input['elements'] ?? null) || strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 8388608) throw new ApiException(422, 'invalid_section', 'Bitte gültige Abschnittsdaten mit maximal 8 MiB übermitteln.');
         if (($input['schemaHash'] ?? null) !== $page['schemaHash']) throw new ApiException(409, 'content_config_changed', 'Die Konfiguration wurde geändert. Bitte den aktuellen Stand laden.');
         if ($input['version'] !== $page['values']['version']) throw $this->conflict();
     }

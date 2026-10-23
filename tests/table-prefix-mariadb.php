@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Vizyon\Feature\Auth\Model\{Credentials, User};
 use Vizyon\Feature\Auth\Service\{AccountService, PasswordHasher, PrefixSetup};
+use Vizyon\Feature\Content\Model\PageDraft;
 use Vizyon\Shared\Persistence\{EntityManagerFactory, MigrationFactory, NamespaceLock, PrefixStore, TablePrefix};
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -45,9 +46,14 @@ try {
     $body = ['username' => 'prefix-test', 'password' => 'temporary-test-password', 'fullName' => 'Temporary Test', 'tablePrefix' => $prefix];
     $user = $setup->setup(Credentials::fromInput($body, true), $body);
     if (!$user->isAdmin() || $store->read()['prefix'] !== $prefix) throw new RuntimeException('Prefixed setup failed.');
+    $text = str_repeat('😀', 500000); $page = new PageDraft('long-text', 'de-DE');
+    $page->saveMetadata($text, []); $page->saveSection('hero', ['text' => $text], []);
+    $manager->persist($page); $manager->flush();
     $reader = EntityManagerFactory::create($settings);
     try {
         if (!$reader->getRepository(User::class)->findByUsername('prefix-test')?->isAdmin()) throw new RuntimeException('New read-only connection did not find the prefixed admin.');
+        $saved = $reader->find(PageDraft::class, PageDraft::identity('long-text', 'de-DE'));
+        if ($saved?->values()['title'] !== $text || $saved->publication()['sections']['hero']['text'] !== $text) throw new RuntimeException('MariaDB truncated long Unicode text.');
     } finally { $reader->getConnection()->close(); }
     MigrationFactory::migrate($manager);
 } finally {

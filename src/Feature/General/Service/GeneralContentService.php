@@ -60,7 +60,7 @@ final class GeneralContentService
     {
         if (!$data['canEdit']) throw new ApiException(403, 'general_content_forbidden', 'Nur Administratoren können allgemeine Inhalte in einer aktiven Sprache ändern.');
         if (!is_array($input) || array_diff(array_keys($input), ['version', 'schemaHash', 'elements']) || !is_int($input['version'] ?? null)
-            || !is_array($input['elements'] ?? null) || strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 1048576) throw new ApiException(422, 'invalid_general_content', 'Bitte gültige Inhalte mit maximal 1 MiB übermitteln.');
+            || !is_array($input['elements'] ?? null) || strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 8388608) throw new ApiException(422, 'invalid_general_content', 'Bitte gültige Inhalte mit maximal 8 MiB übermitteln.');
         if (($input['schemaHash'] ?? null) !== $data['schemaHash'] || $input['version'] !== $data['values']['version']) throw $this->conflict();
     }
     private function commit(User $actor, string $locale, array $input, array $values, array $prepared): array

@@ -30,7 +30,7 @@ final class CampaignInput
     public static function token(mixed $input, ?string $hash, int $version): void
     {
         if (!is_array($input) || !is_int($input['version'] ?? null) || $input['version'] < 0 || !is_string($input['schemaHash'] ?? null)
-            || strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 1048576) self::fail('version', 'Bitte die Kampagne neu laden; maximal 1 MiB Daten erlaubt.');
+            || strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 8388608) self::fail('version', 'Bitte die Kampagne neu laden; maximal 8 MiB Daten erlaubt.');
         if ($input['version'] !== $version || $input['schemaHash'] !== $hash) throw self::conflict();
     }
     /** Exposes a shared actionable concurrency failure. */

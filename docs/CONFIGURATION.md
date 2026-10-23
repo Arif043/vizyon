@@ -141,8 +141,17 @@ und `elements`. Pflichttext, Linklabel und Alt-Text sind nach Trimmen nicht leer
 `validation` erlaubt nur die typspezifischen Schlüssel des JSON Schemas.
 Ohne Regeln gelten Plattformgrenzen: Text/Linklabel/Alt bis 10.000 Zeichen,
 URLs bis 2048 Zeichen, Listen bis 100 Einträge, maximal 12 Containerebenen.
+Für konfigurierte Textfelder dürfen `validation.minLength` und
+`validation.maxLength` bis 500.000 Unicode-Zeichen betragen. Kleinere Limits
+bleiben verbindlich; ohne `maxLength` gilt weiterhin 10.000. Beispielsweise:
+`"validation": { "maxLength": 500000 }` zusammen mit `"multiline": true`.
+Seitenmetadaten, Abschnitte, allgemeine Inhalte, Popup-Kampagnen und zusätzliche Blog-Elemente
+sind pro Speichervorgang weiterhin auf 8 MiB JSON-Daten begrenzt, einschließlich
+JSON-Escaping. Das reicht auch für ein Feld mit 500.000 Emojis. Webserver-/PHP-
+Anfragelimits müssen entsprechend groß sein. Der feste Blog-Editor behält sein
+eigenes Limit von 100.000 Zeichen; URLs, Linklabels und Alt-Texte bleiben unverändert.
 Mediengrenzen aus [GENERAL-MEDIA.md](GENERAL-MEDIA.md) bleiben verbindlich;
-Config-Grenzen dürfen nur strenger sein.
+Config-Grenzen für Medien dürfen nur strenger sein.
 
 Medienregeln maxBytes/maxWidth/maxHeight/maxDuration beziehen sich auf das
 fertige referenzierte Medium (Bytes, Pixel, Sekunden). Uploadgrenzen der

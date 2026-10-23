@@ -48,7 +48,7 @@ final class CampaignController
     {
         $body = $request->getParsedBody();
         if (!is_array($body) || !isset($body['payload'])) return $body;
-        if (count($body) !== 1 || !is_string($body['payload']) || strlen($body['payload']) > 1048576) throw new ApiException(422, 'invalid_campaign', 'Maximal 1 MiB Kampagnendaten erlaubt.');
+        if (count($body) !== 1 || !is_string($body['payload']) || strlen($body['payload']) > 8388608) throw new ApiException(422, 'invalid_campaign', 'Maximal 8 MiB Kampagnendaten erlaubt.');
         try { return json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
         catch (\JsonException) { throw new ApiException(422, 'invalid_campaign', 'Die Kampagnendaten konnten nicht gelesen werden.'); }
     }

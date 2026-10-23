@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+
+- Configured text fields support `minLength`/`maxLength` up to 500,000 Unicode characters; the default remains 10,000 and smaller configured limits are unchanged.
+- Content JSON payload limits increase to 8 MiB so long Unicode text can be saved in sections, metadata, custom general content, blog elements and popup campaigns.
+- Boundary, generated form, HTTP/public-read and MariaDB persistence checks cover long text; no additional database migration is required.
+
 ## 2.2.0
 
 - General SEO preview/logo fields reuse the compact content image picker and shared thumbnails, showing selected/saved state instead of an empty native filename after saving.

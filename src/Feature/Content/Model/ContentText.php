@@ -9,6 +9,8 @@ use Vizyon\Shared\Http\ApiException;
 /** Validates configured title and SEO text fields without interpreting executable expressions. */
 final class ContentText
 {
+    public const MAX_LENGTH = 500000;
+
     /** Validates text definitions used by the first page-detail editor. */
     public static function definition(array $definition): void
     {
@@ -19,7 +21,7 @@ final class ContentText
             || array_diff(array_keys($rules), ['minLength', 'maxLength', 'format', 'allowedValues'])) self::config();
         foreach (['minLength' => 0, 'maxLength' => 10000] as $key => $default) {
             $value = $rules[$key] ?? $default;
-            if (!is_int($value) || $value < 0 || $value > 10000) self::config();
+            if (!is_int($value) || $value < 0 || $value > self::MAX_LENGTH) self::config();
         }
         if (($rules['minLength'] ?? 0) > ($rules['maxLength'] ?? 10000)
             || !in_array($rules['format'] ?? 'plain', ['plain', 'email', 'phone', 'color'], true)) self::config();
@@ -35,8 +37,7 @@ final class ContentText
         $rules = $definition['validation'] ?? [];
         $text = trim($value);
         $pattern = ($definition['multiline'] ?? false) ? '/[<>\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u' : '/[<>\p{C}]/u';
-        preg_match_all('/./us', $text, $characters);
-        $length = count($characters[0]);
+        $length = preg_match_all('/./us', $text);
         if (preg_match($pattern, $text)) $errors[$path] = 'Bitte Klartext ohne HTML oder unzulässige Steuerzeichen eingeben.';
         if ($length > ($rules['maxLength'] ?? 10000)) $errors[$path] = 'Maximal ' . ($rules['maxLength'] ?? 10000) . ' Zeichen erlaubt.';
         if ($text !== '' && $length < ($rules['minLength'] ?? 0)) $errors[$path] = 'Mindestens ' . $rules['minLength'] . ' Zeichen erforderlich.';

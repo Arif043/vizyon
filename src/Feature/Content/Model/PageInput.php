@@ -15,7 +15,8 @@ final readonly class PageInput
     public static function fromInput(mixed $body, array $definition, string $hash): self
     {
         if (!is_array($body) || array_diff(array_keys($body), ['title', 'seo', 'version', 'schemaHash'])
-            || !is_int($body['version'] ?? null) || $body['version'] < 0 || !is_array($body['seo'] ?? null)) {
+            || !is_int($body['version'] ?? null) || $body['version'] < 0 || !is_array($body['seo'] ?? null)
+            || strlen(json_encode($body, JSON_THROW_ON_ERROR)) > 8388608) {
             throw new ApiException(422, 'invalid_page', 'Bitte gültige Seitendaten und die geladene Version mitsenden.');
         }
         if (($body['schemaHash'] ?? null) !== $hash) throw new ApiException(409, 'content_config_changed', 'Die Inhaltskonfiguration wurde geändert. Bitte die Seite neu laden; deine Eingaben bleiben bis dahin erhalten.');

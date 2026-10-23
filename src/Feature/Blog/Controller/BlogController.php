@@ -42,7 +42,7 @@ final class BlogController
     {
         $body = $request->getParsedBody();
         if (!is_array($body) || !isset($body['payload'])) return $body;
-        if (count($body) !== 1 || !is_string($body['payload']) || strlen($body['payload']) > 4194304) throw new ApiException(422, 'invalid_blog', 'Ungültige Beitragsdaten.');
+        if (count($body) !== 1 || !is_string($body['payload']) || strlen($body['payload']) > 8388608) throw new ApiException(422, 'invalid_blog', 'Ungültige Beitragsdaten; maximal 8 MiB erlaubt.');
         try { return json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
         catch (\JsonException) { throw new ApiException(422, 'invalid_blog', 'Die Beitragsdaten konnten nicht gelesen werden.'); }
     }

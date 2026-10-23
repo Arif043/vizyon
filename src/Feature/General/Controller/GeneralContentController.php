@@ -24,7 +24,7 @@ final class GeneralContentController
     {
         $actor = $this->auth->requireUser(); $body = $request->getParsedBody();
         if (is_array($body) && isset($body['payload'])) {
-            if (!is_string($body['payload']) || strlen($body['payload']) > 1048576 || count($body) !== 1) throw new ApiException(422, 'invalid_general_content', 'Ungültige allgemeine Inhalte.');
+            if (!is_string($body['payload']) || strlen($body['payload']) > 8388608 || count($body) !== 1) throw new ApiException(422, 'invalid_general_content', 'Ungültige allgemeine Inhalte; maximal 8 MiB erlaubt.');
             try { $body = json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
             catch (\JsonException) { throw new ApiException(422, 'invalid_general_content', 'Die Inhalte konnten nicht gelesen werden.'); }
         }

@@ -83,9 +83,9 @@
     "textRules": {
       "type": "object", "additionalProperties": false,
       "properties": {
-        "minLength": { "type": "integer", "minimum": 0, "maximum": 10000 }, "maxLength": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "minLength": { "type": "integer", "minimum": 0, "maximum": 500000 }, "maxLength": { "type": "integer", "minimum": 0, "maximum": 500000 },
         "format": { "enum": ["plain", "email", "phone", "color"] },
-        "allowedValues": { "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": { "type": "string", "maxLength": 10000 } }
+        "allowedValues": { "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": { "type": "string", "maxLength": 500000 } }
       }
     },
     "numberRules": { "type": "object", "additionalProperties": false, "properties": { "minimum": { "type": "number" }, "maximum": { "type": "number" }, "integer": { "type": "boolean", "default": false } } },

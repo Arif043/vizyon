@@ -1,12 +1,13 @@
 # Release und Wiederherstellung
 
-## Version 2.2.0
+## Version 2.2.1
 
-`VERSION` definiert `2.2.0`. Der Build erzeugt ein lokales Release-Archiv, kein
+`VERSION` definiert `2.2.1`. Der Build erzeugt ein lokales Release-Archiv, kein
 veröffentlichtes Git-Tag und keinen Remote-Release. Der Core bleibt
 privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
-Neu: SEO-Bildfelder verwenden die kompakte Dateiauswahl und Bildvorschau aus
-„Inhalt“ mit korrektem Auswahl-/Speicherstatus und erhaltener Auswahl bei Fehlern.
+Neu: Konfigurierte Textfelder erlauben bis zu 500.000 Unicode-Zeichen;
+ohne `validation.maxLength` gelten weiterhin 10.000. Inhalts-Payloads sind auf
+8 MiB JSON begrenzt, damit auch lange Texte mit Emojis gespeichert werden können.
 Die Komfortmethoden und Array-API bleiben kompatibel. Der Starter verlangt `^2.2`;
 keine zusätzliche Schema-Migration gegenüber 2.1.
 
@@ -29,7 +30,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-2.2.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-2.2.1.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
@@ -37,7 +38,7 @@ Entwicklungsvorlage; für Kundenprojekte den Core aus einem privaten VCS-Tag ode
 einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
-geprüft. Nach Veröffentlichung von `v2.2.0` zusätzlich
+geprüft. Nach Veröffentlichung von `v2.2.1` zusätzlich
 `composer release:verify -- --github` für den echten privaten Download ausführen.
 Das separate Starter-Repository erst danach pushen, damit seine Mindestversion
 bereits installierbar ist. Beide lokalen Vorlagen müssen vorher übereinstimmen.
@@ -70,13 +71,13 @@ Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
    Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
    anschließend `composer assets`, damit auch die neue gemeinsame Bildvorschau
-   bereitgestellt wird. 2.2.0 enthält keine zusätzliche Migration gegenüber 2.1.0;
+   bereitgestellt wird. 2.2.1 enthält keine zusätzliche Migration gegenüber 2.1.0;
    der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
-**Wechsel von 2.0/2.1:** Nach Backup und Veröffentlichung von 2.2.0
-`composer require vizyon/core:^2.2 --with-all-dependencies` ausführen, die neue
+**Wechsel von 2.0/2.1/2.2.0:** Nach Backup und Veröffentlichung von 2.2.1
+`composer require vizyon/core:^2.2.1 --with-all-dependencies` ausführen, die neue
 Lockdatei versionieren und die Website prüfen. Bestehende Templates funktionieren
 weiter; Komfortmethoden können schrittweise übernommen werden.
 
