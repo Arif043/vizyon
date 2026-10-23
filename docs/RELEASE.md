@@ -10,7 +10,7 @@ ohne `validation.maxLength` gelten weiterhin 10.000. Inhalts-Payloads sind auf
 8 MiB JSON begrenzt, damit auch lange Texte mit Emojis gespeichert werden können.
 Für große Textfelder bei MariaDB/MySQL `max_allowed_packet` auf mindestens
 64 MiB (`67108864`) einstellen; PHP-/Webserver-Anfragelimits ebenfalls beachten.
-Die Komfortmethoden und Array-API bleiben kompatibel. Der Starter verlangt `^2.2`;
+Die Komfortmethoden und Array-API bleiben kompatibel. Der aktuelle Starter verlangt `^2.2.1`;
 keine zusätzliche Schema-Migration gegenüber 2.1.
 
 ```sh

@@ -7,7 +7,7 @@ Der private Vizyon-Core wird über Composer eingebunden.
 
 Die Composer-Konfiguration bezieht `vizyon/core` direkt aus dem privaten
 GitHub-Repository `Arif043/vizyon`. Voraussetzung: Zugriff auf dieses Repository
-und ein veröffentlichter stabiler `v2.2.0`-Tag oder neuer. Eine lokale ZIP-Datei oder ein
+und ein veröffentlichter stabiler `v2.2.1`-Tag oder neuer. Eine lokale ZIP-Datei oder ein
 benachbarter Core-Ordner sind nicht nötig.
 
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter) als
@@ -46,8 +46,9 @@ Vorher keine Migration starten. Eine eigene `composer.lock` versionieren.
 
 Composer installiert den Core nach `vendor/vizyon/core/` und
 veröffentlicht die CMS-Assets automatisch. Die `composer.json` muss dafür nicht
-bearbeitet werden. `^2.2` verlangt mindestens 2.2 mit den Komfortmethoden und der verbesserten SEO-Dateiauswahl und
-erlaubt neuere kompatible 2.x-Versionen; die Lockdatei hält
+bearbeitet werden. `^2.2.1` verlangt mindestens 2.2.1 mit den Komfortmethoden,
+der verbesserten SEO-Dateiauswahl und konfigurierbaren Textlimits bis 500.000 Zeichen.
+Es erlaubt neuere kompatible 2.x-Versionen; die Lockdatei hält
 die tatsächlich installierte Version fest. Updates bewusst mit
 `composer update vizyon/core --with-dependencies` durchführen.
 Produktions-Builds verwenden `composer install --no-dev --prefer-dist --optimize-autoloader`.
@@ -62,6 +63,20 @@ ist zunächst leer. Inhalte werden sprachabhängig in der Datenbank gespeichert.
 Seit Version 2.0 sind gespeicherte Änderungen sofort auf der Website sichtbar;
 einen separaten Entwurf-/Veröffentlichungsschritt gibt es nicht mehr.
 Details im jeweils installierten Core unter `docs/CONTENT.md`.
+
+## Große Textfelder ab 2.2.1
+
+Textfelder können über `"validation": { "maxLength": 500000 }` bis zu 500.000
+Unicode-Zeichen erlauben; für mehrzeilige Eingaben zusätzlich `"multiline": true`
+setzen. Ohne eigene Regel gilt weiterhin ein Limit von 10.000 Zeichen.
+Kleinere konfigurierte Limits bleiben erhalten. Der feste Blog-Editor behält
+sein eigenes Limit von 100.000 Zeichen.
+
+Inhalts-Payloads sind auf 8 MiB JSON begrenzt. Für große Texte bei MariaDB/MySQL
+`max_allowed_packet` auf mindestens 64 MiB (`67108864`) einstellen und PHP-/
+Webserver-Anfragelimits beachten. Das ist eine Servereinstellung, keine `.env`-
+Variable; Vizyon verändert sie nicht automatisch. Keine zusätzliche Migration
+gegenüber 2.2.0 erforderlich. Details im Core unter `docs/CONFIGURATION.md`.
 
 ## Inhalte im Website-Template lesen
 
@@ -97,14 +112,15 @@ Vollständige Beispiele, Rückgabeformate und Mobile-Medien im Core unter
 
 ## Bestehende Websites aktualisieren
 
-Nach Backup und Veröffentlichung von 2.2:
+Nach Backup auf die aktuelle Mindestversion aktualisieren:
 
 ```sh
-composer require vizyon/core:^2.2 --with-all-dependencies
+composer require vizyon/core:^2.2.1 --with-all-dependencies
 ```
 
-Die neue Lockdatei versionieren und `composer assets` ausführen. 2.2 ist zu 2.0/2.1
-kompatibel und benötigt keine zusätzliche Datenbankmigration. Bestehende Templates müssen nicht geändert werden.
+Die neue Lockdatei versionieren und `composer assets` ausführen. 2.2.1 ist zu
+2.0/2.1/2.2.0 kompatibel und benötigt keine zusätzliche Datenbankmigration.
+Bestehende Templates müssen nicht geändert werden.
 
 Bestehende 1.x-Websites wechseln erst nach Backup und Prüfung ihrer Integrationen
 mit demselben Befehl auf den direkten Speicherablauf.

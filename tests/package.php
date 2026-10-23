@@ -16,8 +16,8 @@ authCheck($manifest['name'] === 'vizyon/core' && $manifest['type'] === 'library'
 authCheck($manifest['license'] === 'proprietary' && isset($manifest['autoload']['psr-4']['Vizyon\\']), 'Private core needs an independent namespace.');
 authCheck(isset($manifest['autoload']['psr-4']['App\\Migrations\\']), 'Existing Doctrine migration identities must remain intact.');
 $starter = json_decode(file_get_contents(dirname(__DIR__) . '/starter/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-$version = explode('.', trim(file_get_contents(dirname(__DIR__) . '/VERSION')));
-authCheck($starter['require']['vizyon/core'] === '^' . $version[0] . '.' . $version[1], 'Starter must require the current feature version; the website lockfile pins the installation.');
+$version = trim(file_get_contents(dirname(__DIR__) . '/VERSION'));
+authCheck($starter['require']['vizyon/core'] === '^' . $version, 'Starter must require the current release, including its patch fixes; the website lockfile pins the installation.');
 authCheck($starter['repositories'][0] === ['type' => 'vcs', 'url' => 'https://github.com/Arif043/vizyon.git'], 'Starter must use the actual private core remote, not a local path or embedded credentials.');
 $prefix = getenv('APP_BASE_PATH') ?: '';
 $pages = ['home' => ['path' => '/', 'template' => 'website/page']];

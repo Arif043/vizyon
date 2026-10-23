@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Starter now requires `^2.2.1`, documents long text and hosting limits, and is checked against the full current release version.
+
 ## 2.2.1
 
 - Configured text fields support `minLength`/`maxLength` up to 500,000 Unicode characters; the default remains 10,000 and smaller configured limits are unchanged.
