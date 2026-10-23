@@ -1,10 +1,11 @@
 import { elementNode, elementError } from './element-core.js';
 import { editImage } from '../images/editor.js';
+import { imagePreview } from '../images/preview.js';
 
 /** Stages selected files until the atomic section save, retaining saved references separately. */
 export class ElementMedia {
-    constructor(editor) { this.editor = editor; this.urls = []; }
-    dispose() { for (const url of this.urls) URL.revokeObjectURL(url); this.urls = []; }
+    constructor(editor) { this.editor = editor; this.previews = []; }
+    dispose() { for (const release of this.previews) release(); this.previews = []; }
     render(host, definition, entry) {
         if (definition.type !== 'image_series') {
             this.single(host, definition, entry, 'Desktop-Datei');
@@ -94,17 +95,7 @@ export class ElementMedia {
         link.href = (this.editor.basePath || '') + entry.media.url; link.target = '_blank'; link.rel = 'noopener'; host.append(link);
     }
     preview(host, entry) {
-        let url = entry.file ? null : entry.media?.url && (this.editor.basePath || '') + entry.media.url;
-        if (entry.file instanceof Blob) { url = URL.createObjectURL(entry.file); this.urls.push(url); }
-        if (!url) return;
-        const figure = elementNode('figure', '', 'element-media-preview');
-        const image = elementNode('img'); image.alt = entry.alt || 'Bildvorschau'; image.width = 128; image.height = 96;
-        image.loading = 'lazy'; image.decoding = 'async';
-        const status = elementNode('figcaption', 'Vorschau wird geladen …', 'general-hint'); status.setAttribute('role', 'status');
-        const retry = elementNode('button', 'Vorschau erneut laden', 'button button-secondary'); retry.type = 'button'; retry.hidden = true;
-        const load = () => { retry.hidden = true; status.hidden = false; status.textContent = 'Vorschau wird geladen …'; image.src = url; };
-        image.addEventListener('load', () => { image.hidden = false; status.hidden = true; retry.hidden = true; });
-        image.addEventListener('error', () => { image.hidden = true; status.hidden = false; status.textContent = 'Die Bildvorschau konnte nicht geladen werden.'; retry.hidden = false; });
-        retry.addEventListener('click', load); figure.append(image, status, retry); host.append(figure); load();
+        const source = entry.file instanceof Blob ? entry.file : entry.file ? null : entry.media?.url && (this.editor.basePath || '') + entry.media.url;
+        this.previews.push(imagePreview(host, source, entry.alt || 'Bildvorschau'));
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- General SEO preview/logo fields reuse the compact content image picker and shared thumbnails, showing selected/saved state instead of an empty native filename after saving.
+- Pending SEO images survive failed saves and dialog dismissal; previews switch to the saved asset only after success.
+
 ## 2.1.0
 
 - Public `Vizyon\Api\Content` convenience methods for typed values, nested/repeated containers and responsive images/videos.

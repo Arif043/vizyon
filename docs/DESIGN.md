@@ -460,6 +460,13 @@ Sprachvarianten. Website-Identität, Titelvorlage und Bildfelder verwenden diese
 Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
 „Erweitert“ eingeklappt. Vorhandene Bilder werden über eindeutig beschriftete
 Links geöffnet, neue Dateien erst beim Speichern übernommen.
+Auch Vorschaubild und Herausgeber-Logo nutzen die kompakte Dateiauswahl aus
+„Inhalt“: „Datei auswählen“ oder „Datei ersetzen“, dazu aktiver Dateistatus und
+gemeinsame kleine Bildvorschau mit Laden/Fehler/Wiederholen. Nach erfolgreichem
+Speichern zeigt sie das gespeicherte Bild, obwohl das Upload-Feld geleert wird.
+Auswahl und lokale Bearbeitung bleiben bei Fehlern und beim Schließen erhalten;
+Entfernen wirkt erst beim Speichern. Temporäre Vorschau-URLs werden beim Wechsel
+des Bildes freigegeben.
 Plattformspezifische Kontofelder und Vorschau-Auswahllisten entfallen; technische
 Sharing-Tags werden automatisch aus Titel, Beschreibung und Vorschaubild abgeleitet.
 SEO-Feldfehler erscheinen nach dem Verlassen des Felds und werden bei Korrektur

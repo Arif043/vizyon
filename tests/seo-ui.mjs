@@ -11,7 +11,7 @@ function uiNode() {
         addEventListener(name, listener) { const previous = this.events[name]; this.events[name] = event => { previous?.(event); listener(event); }; }, focus() { this.focused = true; },
         setAttribute(name, value) { this.attributes[name] = value; }, getAttribute(name) { return this.attributes[name] || ''; },
         removeAttribute(name) { delete this.attributes[name]; }, reportValidity() { return true; },
-        append(child) { this.children.push(child); }, replaceChildren(...children) { this.children = children; },
+        append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
         showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); } };
 }
 globalThis.document = { createElement: uiNode };
@@ -19,10 +19,61 @@ globalThis.document = { createElement: uiNode };
 function fixture(api) {
     const nodes = {};
     const root = { querySelector(selector) {
-        return nodes[selector.slice(1)] ??= uiNode();
+        const id = selector.slice(1);
+        if (!nodes[id]) {
+            nodes[id] = uiNode();
+            if (['seo-preview', 'seo-logo'].includes(id)) {
+                let value = '';
+                nodes[id].files = [];
+                Object.defineProperty(nodes[id], 'value', { get: () => value, set: next => { value = next; if (!next) nodes[id].files = []; } });
+            }
+        }
+        return nodes[id];
     } };
     return { seo: new SeoSettings(root, api), nodes };
 }
+
+test('SEO image pickers show the active saved or selected image instead of an empty native filename', () => {
+    const { seo, nodes } = fixture({});
+    seo.configure({ seoMedia: { preview: { url: '/media/saved/file' } } });
+    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Datei ersetzen');
+    assert.match(nodes['seo-preview-selected'].textContent, /Gespeichertes Bild/);
+    assert.equal(nodes['seo-preview-empty'].hidden, true);
+    assert.equal(nodes['seo-logo-picker-label'].textContent, 'Datei auswählen');
+    const file = new File(['new'], 'neues-logo.png', { type: 'image/png' });
+    nodes['seo-logo'].files = [file]; nodes['seo-logo'].events.change();
+    assert.equal(nodes['seo-logo-picker-label'].textContent, 'Datei ersetzen');
+    assert.match(nodes['seo-logo-selected'].textContent, /neues-logo\.png/);
+    assert.equal(nodes['seo-logo-empty'].hidden, true);
+    assert.equal(nodes['seo-logo-thumbnail'].hidden, false);
+});
+
+test('SEO previews switch from local to saved after successful save and retain selection on failure', async () => {
+    let fail = true; let submitted;
+    const { seo, nodes } = fixture({ request: async (path, payload) => {
+        submitted = payload;
+        if (fail) throw new Error('Offline');
+        return { seo: {}, seoMedia: { preview: { url: '/media/new/file' } } };
+    } });
+    seo.setAccess(true); seo.render({}); seo.loaded = true;
+    const file = new File(['new'], 'preview.png', { type: 'image/png' });
+    nodes['seo-preview'].files = [file]; nodes['seo-preview'].events.change();
+    const original = nodes['seo-preview-thumbnail'].children[0];
+    await seo.save();
+    assert.equal(nodes['seo-preview'].files[0], file);
+    assert.match(nodes['seo-preview-selected'].textContent, /preview\.png/);
+    assert.equal(nodes['seo-preview-thumbnail'].children[0], original);
+    fail = false; await seo.retry();
+    assert.equal(submitted.get('preview'), file);
+    assert.equal(nodes['seo-preview'].files.length, 0);
+    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Datei ersetzen');
+    assert.match(nodes['seo-preview-selected'].textContent, /Gespeichertes Bild/);
+    assert.equal(nodes['seo-preview-thumbnail'].children[0].children[0].src, '/media/new/file');
+    nodes['seo-remove-preview'].checked = true; nodes['seo-remove-preview'].events.change();
+    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Datei auswählen');
+    assert.equal(nodes['seo-preview-thumbnail'].hidden, true);
+    assert.equal(nodes['seo-preview-current'].hidden, true);
+});
 
 test('modal exposes loading, empty, success and error/retry states', async () => {
     let finish;

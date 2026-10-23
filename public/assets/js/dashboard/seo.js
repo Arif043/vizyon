@@ -35,7 +35,8 @@ export class SeoSettings {
         for (const slot of ['preview', 'logo']) {
             this.get(`seo-${slot}`).addEventListener('change', () => { this.get(`seo-remove-${slot}`).checked = false; this.preview(); });
             const upload = new ImageUpload(this.get(`seo-${slot}`), this.get(`seo-${slot}-edit`), this.get(`seo-${slot}-selected`),
-                () => this.get(`seo-remove-${slot}`).checked ? null : this.context.seoMedia?.[slot]?.url, () => this.admin && !this.busy);
+                () => this.get(`seo-remove-${slot}`).checked ? null : this.context.seoMedia?.[slot]?.url, () => this.admin && !this.busy,
+                { label: this.get(`seo-${slot}-picker-label`), preview: this.get(`seo-${slot}-thumbnail`), empty: this.get(`seo-${slot}-empty`), current: this.get(`seo-${slot}-current`) });
             this.imageUploads.push(upload);
             this.get(`seo-remove-${slot}`).addEventListener('change', () => { this.get(`seo-${slot}`).value = ''; this.preview(); upload.refresh(); });
         }
@@ -55,11 +56,9 @@ export class SeoSettings {
         this.get('seo-title').focus();
         if (!this.loaded) await this.load();
     }
-
     close() {
         if (!this.saving) this.get('seo-dialog').close();
     }
-
     values() {
         for (const [key, id] of Object.entries(fields)) {
             if (this.locale && localized.includes(key)) {
@@ -68,7 +67,6 @@ export class SeoSettings {
         }
         return { ...this.common, translations: this.translations };
     }
-
     render(values = {}) {
         this.common = Object.fromEntries(Object.keys(fields).map(key => [key, values[key] ?? '']));
         this.translations = structuredClone(Object.fromEntries(Object.entries(values.translations || {})));
