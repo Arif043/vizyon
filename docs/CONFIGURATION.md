@@ -150,6 +150,10 @@ sind pro Speichervorgang weiterhin auf 8 MiB JSON-Daten begrenzt, einschließlic
 JSON-Escaping. Das reicht auch für ein Feld mit 500.000 Emojis. Webserver-/PHP-
 Anfragelimits müssen entsprechend groß sein. Der feste Blog-Editor behält sein
 eigenes Limit von 100.000 Zeichen; URLs, Linklabels und Alt-Texte bleiben unverändert.
+Bei MariaDB/MySQL für große Textfelder `max_allowed_packet` auf mindestens
+64 MiB (`67108864`) konfigurieren. Öffentliche Snapshots und SQL-/JSON-Escaping
+können das Datenbankpaket gegenüber dem eingereichten Text mehrfach vergrößern.
+Diese Servereinstellung wird vom CMS nicht automatisch geändert.
 Mediengrenzen aus [GENERAL-MEDIA.md](GENERAL-MEDIA.md) bleiben verbindlich;
 Config-Grenzen für Medien dürfen nur strenger sein.
 

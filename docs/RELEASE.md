@@ -8,6 +8,8 @@ privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
 Neu: Konfigurierte Textfelder erlauben bis zu 500.000 Unicode-Zeichen;
 ohne `validation.maxLength` gelten weiterhin 10.000. Inhalts-Payloads sind auf
 8 MiB JSON begrenzt, damit auch lange Texte mit Emojis gespeichert werden können.
+Für große Textfelder bei MariaDB/MySQL `max_allowed_packet` auf mindestens
+64 MiB (`67108864`) einstellen; PHP-/Webserver-Anfragelimits ebenfalls beachten.
 Die Komfortmethoden und Array-API bleiben kompatibel. Der Starter verlangt `^2.2`;
 keine zusätzliche Schema-Migration gegenüber 2.1.
 

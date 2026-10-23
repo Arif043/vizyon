@@ -5,6 +5,7 @@
 - Configured text fields support `minLength`/`maxLength` up to 500,000 Unicode characters; the default remains 10,000 and smaller configured limits are unchanged.
 - Content JSON payload limits increase to 8 MiB so long Unicode text can be saved in sections, metadata, custom general content, blog elements and popup campaigns.
 - Boundary, generated form, HTTP/public-read and MariaDB persistence checks cover long text; no additional database migration is required.
+- Large text deployments require an adequate database packet limit (`max_allowed_packet` at least 64 MiB); the CI fixture and hosting documentation include this prerequisite.
 
 ## 2.2.0
 
