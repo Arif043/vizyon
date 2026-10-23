@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 
 - General SEO preview/logo fields reuse the compact content image picker and shared thumbnails, showing selected/saved state instead of an empty native filename after saving.
 - Pending SEO images survive failed saves and dialog dismissal; previews switch to the saved asset only after success.
+- Starter requires `^2.2`; installation and update instructions match the new release.
+
+Compatible with 2.1.x; no additional database migration is required. Republish CMS assets after updating.
 
 ## 2.1.0
 
