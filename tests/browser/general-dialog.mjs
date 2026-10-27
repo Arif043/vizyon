@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { seoMediaChecks } from './seo-media-checks.mjs';
 import { passwordChecks } from './password-checks.mjs';
+import { imageWorkerChecks } from './image-worker-checks.mjs';
 
 // Isolated real templates and assets; no installation accounts or database writes.
 const root = resolve(new URL('../..', import.meta.url).pathname);
@@ -130,6 +131,7 @@ try {
     const enlarged = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(join(root, 'var/ui-tests/dashboard-version-large-text.png'), Buffer.from(enlarged.data, 'base64'));
     await evaluate('document.documentElement.style.fontSize = ""');
+    await imageWorkerChecks(evaluate);
     await seoMediaChecks({ call, evaluate, wait, fixture: seoFixture, root });
     await passwordChecks({ call, evaluate, wait, fixture: passwordFixture, root });
     await evaluate('document.querySelector("a[data-area=general]").click(); document.getElementById("general-open").click()');

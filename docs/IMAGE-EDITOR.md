@@ -80,6 +80,17 @@ an Drittanbieter. Die normalen Uploads benötigen den Bildeditor nicht.
 
 ## Entwicklung und Prüfung
 
+Ab 2.3.0 erzwingt ein versionierter npm-Override Zod **4.6.7** für die
+Jimp-Abhängigkeiten. Er behebt [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
+ohne Jimp-Downgrade oder Audit-Ausnahme. Es wird der reguläre v4-Einstiegspunkt
+verwendet, nicht die enthaltene v3-Kompatibilitätsversion. Die verwendeten
+Jimp-Plugins sind gegen v4 getestet; bei einem Jimp-/Zod-Update diese bewusste
+Abweichung von Jimps ursprünglichem v3-Versionsbereich erneut prüfen.
+`tests/image-validation.mjs` prüft die Lockdatei, den gebündelten Versionshinweis
+und den frühen Abbruch übergroßer begrenzter Arrays. Pixeltests prüfen sämtliche
+Looks sowie Crop, Resize, Rotate und Flip. Nach Dependency-Änderungen den Worker
+neu bauen und die Browser-Fixture ausführen; nur die Lockdatei zu ändern genügt nicht.
+
 Node.js ab Version 20 wird ausschließlich zum Bauen und Testen benötigt:
 
 ```sh

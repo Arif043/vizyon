@@ -88,7 +88,7 @@ try {
         if ($dashboard->getStatusCode() !== 200 || !str_contains((string) $dashboard->getBody(), '<span class="cms-version">Version ' . $installedVersion . '</span>')) {
             throw new RuntimeException('Installed dashboard version display failed.');
         }
-        foreach (['vendor/quill/quill.js', 'vendor/jimp/editor-worker.js', 'js/dashboard/page-publication.js'] as $asset) {
+        foreach (['vendor/quill/quill.js', 'vendor/jimp/editor-worker.js', 'js/dashboard/page-publication.js', 'js/dashboard/password-change.js'] as $asset) {
             if (!is_file(getcwd() . '/public/assets/vizyon/' . $asset)) throw new RuntimeException('Installed editor assets missing.');
         }
         $csrf = $session['data']['csrfToken']; $url = '/api/v1/admin/content/check';
@@ -125,10 +125,20 @@ try {
                 throw new RuntimeException('Installed website template convenience views failed.');
             }
         }
+        [$status, $changed] = $send($app, '/api/v1/admin/account/password',
+            ['currentPassword' => $credentials['password'], 'password' => 'artifact-rotated-password'], $csrf);
+        $rotated = $changed['data']['csrfToken'] ?? null;
+        if ($status !== 200 || !($changed['data']['changed'] ?? false) || !$rotated || $rotated === $csrf) {
+            throw new RuntimeException('Installed password change or CSRF rotation failed.');
+        }
+        [$status, $logout] = $send($app, '/api/v1/auth/logout', [], $rotated);
+        if ($status !== 200) throw new RuntimeException('Installed password-change session was not retained.');
+        [$status] = $send($app, '/api/v1/auth/login', [...$credentials, 'password' => 'artifact-rotated-password'], $logout['data']['csrfToken']);
+        if ($status !== 200) throw new RuntimeException('Installed changed password cannot sign in.');
         PHP;
     $run([PHP_BINARY, '-r', $script], $site);
     $source = $github ? 'private GitHub release with unchanged starter manifest' : 'archive with a local test repository (GitHub access not tested)';
-    fwrite(STDOUT, "Starter installed {$source}: version, setup, routing, assets, direct public saves, read-only reads and page/blog template convenience views passed.\n");
+    fwrite(STDOUT, "Starter installed {$source}: version, setup, routing, assets, public saves, read-only reads, template views and password change/login passed.\n");
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($iterator as $entry) { if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname()); } rmdir($temporary);

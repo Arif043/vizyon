@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+## 2.3.0
+
 - Expired or revoked dashboard sessions redirect directly to sign-in across all areas, clear sensitive dialogs and cannot be blocked by unsaved-change prompts; permission and connection errors remain distinct.
 - All signed-in users can change their own password with current-password verification; administrators can reset any user's password from the account list.
 - Password changes atomically revoke other sessions and API tokens, preserve only the initiating browser session with rotated session/CSRF credentials, and enforce account-based attempt limits.
 - Shared responsive password dialogs provide visibility toggles, field errors, explicit retry and sensitive-value cleanup on close/logout; no schema migration is required.
-- Starter now requires `^2.2.1`, documents long text and hosting limits, and is checked against the full current release version.
+- The image editor uses patched Zod 4.6.7 through a pinned dependency override while retaining Jimp 1.6.1; the browser worker is rebuilt and regression tests cover early rejection of oversized arrays and image-plugin compatibility.
+- Starter now requires `^2.3.0` and is checked against the full current release version.
+
+Compatible with 2.2.1; no additional database migration is required. Republish CMS assets after updating.
 
 ## 2.2.1
 

@@ -9,7 +9,7 @@ den Download auf berechtigte Entwickler und Build-Systeme. Der Starter verwendet
 das vorhandene Core-Remote `https://github.com/Arif043/vizyon.git`.
 Vor der ersten Remote-Installation Repository-Sichtbarkeit und Zugang prüfen.
 Stabile Versionen werden als unveränderliche Tags veröffentlicht. Diese Vorlage
-ist für `v2.2.1` vorbereitet; vor Remote-Installation muss der Tag veröffentlicht sein.
+ist für `v2.3.0` vorbereitet; vor Remote-Installation muss der Tag veröffentlicht sein.
 Die lokale Release-Version steht in `VERSION`;
 der geprüfte Build-Ablauf ist in [RELEASE.md](RELEASE.md) beschrieben.
 
@@ -25,7 +25,7 @@ damit Doctrine bereits ausgeführte Migrationen nicht erneut ausführt.
 `starter/` enthält die Vorlage für das private GitHub-Template-Repository
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter).
 Neue Website daraus erstellen und klonen. Voraussetzung ist ein berechtigter
-Composer-Zugang zum Core und dessen veröffentlichter `v2.2.1`-Tag oder neuer.
+Composer-Zugang zum Core und dessen veröffentlichter `v2.3.0`-Tag oder neuer.
 Im neuen Website-Ordner:
 
 ```sh
@@ -35,21 +35,21 @@ cp .env.example .env
 AUTH_COOKIE_SECURE=false composer start
 ```
 
-Der vorbereitete VCS-Eintrag lädt `vizyon/core` mit `^2.2.1` von GitHub.
+Der vorbereitete VCS-Eintrag lädt `vizyon/core` mit `^2.3.0` von GitHub.
 Keine benachbarten Core-Ordner und keine Manifeständerungen pro Website nötig.
 Website-Seiten sind zunächst leer; `/admin` funktioniert, `/` liefert 404.
 Der Starter ist kein weiteres Kundenprojekt und gehört nicht ins Core-Release.
 
 ## Privates Repository einbinden
 
-Im Starter bereits vorbereitet; der Tag `v2.2.1` muss auf GitHub existieren:
+Im Starter bereits vorbereitet; der Tag `v2.3.0` muss auf GitHub existieren:
 
 ```json
 {
   "repositories": [
     { "type": "vcs", "url": "https://github.com/Arif043/vizyon.git" }
   ],
-  "require": { "vizyon/core": "^2.2.1" }
+  "require": { "vizyon/core": "^2.3.0" }
 }
 ```
 
@@ -62,10 +62,10 @@ Versionswechsel erfolgen bewusst im Website-Projekt mit
 wird eingecheckt. Builds verwenden `composer install`, nicht ungeprüfte Updates.
 Das konkrete Website-Projekt versioniert seine eigene Lockdatei.
 Ein Wechsel von 1.x auf 2.x ist bewusst mit
-`composer require vizyon/core:^2.2.1 --with-all-dependencies` vorzunehmen:
+`composer require vizyon/core:^2.3.0 --with-all-dependencies` vorzunehmen:
 Speichern ist anschließend direkt öffentlich. Vorher Backup und Integrationen
 prüfen; Details in [DIRECT-SAVE.md](DIRECT-SAVE.md).
-2.0/2.1/2.2.0-Websites können mit demselben Befehl kompatibel auf 2.2.1 aktualisieren.
+2.0/2.1/2.2.0/2.2.1-Websites können mit demselben Befehl kompatibel auf 2.3.0 aktualisieren.
 Danach stehen `$content` und `$postContent` automatisch in Website-Templates
 bereit. Details zu den Komfortmethoden: [CONTENT-API.md](CONTENT-API.md).
 

@@ -12,6 +12,9 @@
     "build:images": "node bin/build-images.mjs",
     "test": "node --test tests/*.mjs"
   },
+  "overrides": {
+    "zod": "4.6.7"
+  },
   "devDependencies": {
     "@jimp/core": "1.6.1",
     "@jimp/plugin-blur": "1.6.1",
