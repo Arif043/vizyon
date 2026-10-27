@@ -14,9 +14,10 @@ function fixture({ basePath = '', failure = false, allow = true } = {}) {
         if (failure) throw new Error('Verbindung fehlgeschlagen.');
     } };
     const run = async operation => { try { await operation(); } catch (error) { errors.push(error.message); } };
+    const browser = { location: { replace: path => events.push(['redirect', path]) } };
+    // guest() now owns both cleanup and redirect for logout and session expiry.
     const action = createLogout(guard, guard, guard, run, api,
-        () => events.push(['clear-protected-content']),
-        { location: { replace: path => events.push(['redirect', path]) } });
+        () => { events.push(['clear-protected-content']); browser.location.replace(`${basePath}/admin/login`); }, browser);
     return { action, events, errors };
 }
 

@@ -18,6 +18,11 @@ Schritt fort. Weitere Sprachen bleiben unter „Allgemein“ konfigurierbar.
 Bereits angemeldete Nutzer werden von der Anmeldeseite entsprechend weitergeleitet.
 Eine Benutzeranlage durch Administratoren wechselt nicht die aktive Identität.
 Nach erfolgreicher Abmeldung öffnet sich direkt die Anmeldung, ohne Zwischenseite.
+Dasselbe gilt bei einer erkannten abgelaufenen oder widerrufenen Sitzung:
+Ein HTTP-401 aus jedem Dashboard-Bereich oder eine anonyme Sitzungsantwort führt
+direkt zu `/admin/login` (mit Installations-Basispfad). Dialoge, sensible Werte
+und lokale Änderungen werden verworfen; keine Rückfrage blockiert die Anmeldung.
+Berechtigungs-, Validierungs- und Verbindungsfehler lösen keine Weiterleitung aus.
 Nur die Erstregistrierung zeigt ein optionales Tabellenpräfix-Feld mit Beispiel
 und verknüpftem Feldfehler. Das Feld startet leer und editierbar, ohne Vorgabe
 aus der `.env`. Erst ein bereits gespeicherter Installationspräfix ist gesperrt;

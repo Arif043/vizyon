@@ -1,22 +1,30 @@
 export class AuthApi {
-    constructor(basePath) {
+    constructor(basePath, onSessionExpired = null) {
         this.basePath = basePath;
         this.csrfToken = '';
+        this.onSessionExpired = onSessionExpired;
+        this.expired = false;
     }
 
     async session() {
         const data = await this.request('/api/v1/auth/session');
         this.csrfToken = data.csrfToken;
+        if (data.user === null && !data.registration?.setupAvailable) this.expire();
         return data;
     }
 
     async request(path, payload, extraHeaders = {}, timeoutMs = 12000) {
+        if (this.expired) throw this.expiryError();
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
         try {
             const response = await fetch(this.basePath + path, this.options(payload, extraHeaders, controller.signal));
             const body = await response.json().catch(() => ({}));
-            if (!response.ok) throw this.error(response, body);
+            if (this.expired) throw this.expiryError();
+            if (!response.ok) {
+                if (response.status === 401) this.expire();
+                throw this.error(response, body);
+            }
             if (!body.data) throw new Error('Die Antwort konnte nicht gelesen werden. Bitte erneut versuchen.');
             if (body.data.csrfToken) this.csrfToken = body.data.csrfToken;
             return body.data;
@@ -28,6 +36,18 @@ export class AuthApi {
         } finally {
             clearTimeout(timeout);
         }
+    }
+
+    /** Dashboard-only expiry handling; login failures must stay on the login form. */
+    expire() {
+        if (this.expired || !this.onSessionExpired) return;
+        this.expired = true;
+        this.csrfToken = '';
+        this.onSessionExpired();
+    }
+
+    expiryError() {
+        return Object.assign(new Error('Deine Sitzung ist abgelaufen. Bitte erneut anmelden.'), { status: 401, code: 'login_required' });
     }
 
     options(payload, extraHeaders, signal) {

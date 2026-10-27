@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expired or revoked dashboard sessions redirect directly to sign-in across all areas, clear sensitive dialogs and cannot be blocked by unsaved-change prompts; permission and connection errors remain distinct.
 - All signed-in users can change their own password with current-password verification; administrators can reset any user's password from the account list.
 - Password changes atomically revoke other sessions and API tokens, preserve only the initiating browser session with rotated session/CSRF credentials, and enforce account-based attempt limits.
 - Shared responsive password dialogs provide visibility toggles, field errors, explicit retry and sensitive-value cleanup on close/logout; no schema migration is required.

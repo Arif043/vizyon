@@ -13,11 +13,14 @@ const version = (await readFile(join(root, 'VERSION'), 'utf8')).trim();
 const thumbnail = execFileSync('php', ['-r', '$im=imagecreatetruecolor(32,24); imagefill($im,0,0,imagecolorallocate($im,60,130,85)); imagepng($im);']);
 const seoFixture = { fail: false, writes: 0, saved: false, payloads: [] };
 const passwordFixture = { requests: [], fail: false, hold: false };
+let sessionExpired = false;
 const html = execFileSync('php', ['-r', 'require "vendor/autoload.php"; $coreVersion=Vizyon\\Core\\Version::current(); $basePath=""; $adminPath="/admin"; $assetsPath="/assets"; $websiteOrigin=""; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/index.php";'], { cwd: root, encoding: 'utf8' });
 const server = createServer(async (request, response) => {
     if (request.url === '/') return response.end(html);
+    if (request.url === '/admin/login') return response.end('<!doctype html><html lang="de"><title>Anmelden</title><h1 id="login-destination">Anmelden</h1></html>');
     if (['/seo-image.png', '/seo-saved.png'].includes(request.url)) { response.setHeader('Content-Type', 'image/png'); return response.end(thumbnail); }
     if (request.url.startsWith('/api/')) {
+        if (sessionExpired) { response.writeHead(401, { 'Content-Type': 'application/json' }); return response.end(JSON.stringify({ error: { code: 'login_required', message: 'Bitte zuerst anmelden.' } })); }
         const user = { id: 1, admin: true, username: 'fixture', fullName: 'Fixture Admin', group: 'administrator', groupLabel: 'Administrator' };
         let data = { defaultTitle: 'Softwareentwicklung bei Arif', favicon: null, routing: { defaultLocale: 'de-DE', languages: [{ locale: 'de-DE', label: 'Deutsch' }] } };
         data = { ...data, seo: {}, seoMedia: { preview: { url: seoFixture.saved ? '/seo-saved.png' : '/seo-image.png' } } };
@@ -129,6 +132,12 @@ try {
     await evaluate('document.documentElement.style.fontSize = ""');
     await seoMediaChecks({ call, evaluate, wait, fixture: seoFixture, root });
     await passwordChecks({ call, evaluate, wait, fixture: passwordFixture, root });
+    await evaluate('document.querySelector("a[data-area=general]").click(); document.getElementById("general-open").click()');
+    await wait('document.getElementById("general-dialog").open && document.getElementById("general-loading").hidden');
+    sessionExpired = true;
+    await evaluate('document.getElementById("default-title").value="Unsaved fixture"; document.getElementById("general-save").click()');
+    await wait('location.pathname === "/admin/login" && !!document.getElementById("login-destination")');
+    console.log('Expired session during a settings save redirects directly to login.');
     console.log('General dialogs and installed version: 320/375/768/1440px, 200% text, no overflow, touch targets, focus, Escape and retained input passed.');
 } finally {
     socket?.close(); chrome.kill();

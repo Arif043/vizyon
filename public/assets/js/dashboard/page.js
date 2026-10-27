@@ -17,13 +17,12 @@ import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
 import { PasswordChange } from './password-change.js';
-
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
     snackbar.mount(root.querySelector('#cms-snackbar'));
     new MobileNavigation(root);
     const areaFromHash = hash => root.dataset.adminAccess === 'false' ? 'content' : requestedArea(hash);
-    const api = new AuthApi(root.dataset.basePath);
+    const api = new AuthApi(root.dataset.basePath, guest);
     const get = id => root.querySelector(`#${id}`);
     const controller = new AbortController();
     const users = new UserManagement(get('user-management'), api, load);
@@ -41,11 +40,12 @@ export function startDashboard(root) {
     const statistics = new Statistics(get('statistics-panel'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
     const loadGeneral = () => customGeneral.load();
-    let busy = false;
-    let retry = load;
+    let busy = false, leaving = false, retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
     function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }
     function guest() {
+        if (leaving) return;
+        leaving = true;
         snackbar.enable(false);
         applyAccess(root, null);
         userCreation.setAccess(false);
@@ -53,7 +53,7 @@ export function startDashboard(root) {
         passwords.setUser(null);
         robots.setAccess(false);
         robots.close();
-        state('dashboard-guest');
+        state(null);
         contentLanguage.reset();
         content.reset();
         customGeneral.reset();
@@ -68,6 +68,8 @@ export function startDashboard(root) {
         seo.close();
         get('logout').hidden = true;
         get('account-username').textContent = '';
+        root.dispatchEvent(new Event('pageleave'));
+        window.location.replace(`${api.basePath}/admin/login`);
     }
     function error(failure) {
         if (failure.status === 401) return guest();
@@ -136,7 +138,6 @@ export function startDashboard(root) {
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
-            window.location.replace(`${api.basePath}/admin/login`);
         }, logout);
     }
     root.addEventListener('click', async event => {
@@ -186,10 +187,10 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
         if (areaFromHash(location.hash) === 'general') customGeneral.load();
     }, { signal: controller.signal });
-    window.addEventListener('beforeunload', event => { if (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
+    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
+    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash));

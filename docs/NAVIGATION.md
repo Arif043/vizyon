@@ -96,6 +96,16 @@ Siehe [BLOG.md](BLOG.md) und [COMMENTS.md](COMMENTS.md).
 
 ## Orientierung und Zustände
 
+Erkennt ein Dashboard-Aufruf eine abgelaufene oder widerrufene Sitzung, öffnet
+sich direkt die Anmeldeseite statt einer Gast-/Fehler-Zwischenseite. Alle Bereiche
+nutzen denselben Ablauf; eine Sitzungsaktualisierung ohne Nutzer löst ihn ebenfalls
+aus. Das CMS löscht lokale sensible Werte und blockiert verspätete Antworten und
+weitere API-Aufrufe der alten Ansicht. Ungespeicherte Änderungen verhindern diese
+Weiterleitung nicht. Normale Navigation schützt sie weiterhin. HTTP-403 wegen
+fehlender Rechte sowie Offline-/Serverfehler behalten ihren bisherigen Fehlerzustand.
+Die Erstinstallation führt nach wie vor zur Registrierung. Es gibt keine
+Hintergrundabfrage, die die serverseitige Inaktivitätsfrist verlängert.
+
 Jede Detailansicht hat verständliches Label, Breadcrumb und Zurückaktion.
 Navigieren erhält Tab, Filter, Elterninstanz und ungespeicherte Eingaben oder
 fragt vor ihrem Verlust. Stabile Detail-URLs, Browser-Zurück und direkte Aufrufe
