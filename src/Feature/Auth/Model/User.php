@@ -61,7 +61,7 @@ final class User
         $this->passwordHash = $hash;
     }
 
-    /** Invalidates previously issued sessions when an operator replaces credentials. */
+    /** Invalidates previously issued sessions whenever a password is replaced. */
     public function resetPassword(string $hash): void { $this->passwordHash = $hash; $this->credentialVersion++; }
     /** Returns a non-secret session revocation counter. */
     public function credentialVersion(): int { return $this->credentialVersion; }

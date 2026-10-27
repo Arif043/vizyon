@@ -50,6 +50,7 @@ Seitenveröffentlichung `sections.hero.elements.title`. Fehler stehen unter
 
 ## Weitere Schnittstellen
 
+- Eigene Passwörter und Administrator-Resets: [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).
 - Öffentliche Gastkommentare und Moderation: [COMMENTS.md](COMMENTS.md).
 - Blogbearbeitung und Veröffentlichung: [BLOG.md](BLOG.md).
 - High-Level-API für Fremdsysteme: [INTEGRATION-API.md](INTEGRATION-API.md).

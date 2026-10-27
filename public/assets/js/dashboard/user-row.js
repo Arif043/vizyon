@@ -55,8 +55,10 @@ export function userRow(user, groups) {
     const tokens = action('API-Zugänge', 'button');
     tokens.dataset.action = 'tokens';
     tokens.setAttribute('aria-label', `API-Zugänge für ${user.username} verwalten`);
+    const password = action('Passwort ändern', 'button'); password.dataset.action = 'password';
+    password.setAttribute('aria-label', `Passwort für ${user.username} ändern`); password.setAttribute('aria-controls', 'password-dialog');
     actions.className = 'user-actions';
-    actions.append(action('Speichern', 'submit'), remove, tokens);
+    actions.append(action('Speichern', 'submit'), password, remove, tokens);
     form.setAttribute('aria-label', `Benutzer ${user.username} bearbeiten`);
     form.append(username, field('Vollständiger Name', nameInput(user)),
         field('Gruppe', groupInput(user, groups)), actions);

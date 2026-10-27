@@ -37,13 +37,26 @@ final class AuthService
             $user->changePasswordHash($this->passwords->hash($credentials->password));
             $this->manager->flush();
         }
+        $this->establishSession($user);
+
+        return $user;
+    }
+
+    /** Keeps only the initiating browser session alive after its own password change. */
+    public function refreshPasswordSession(User $user): ?string
+    {
+        if ($this->identity?->bearer() || $this->session->get('user_id') !== $user->getId()) return null;
+        $this->establishSession($user);
+        return $this->csrfToken();
+    }
+
+    private function establishSession(User $user): void
+    {
         $this->session->regenerate();
         $this->session->set('user_id', $user->getId());
         $this->session->set('credential_version', $user->credentialVersion());
         $this->session->set('csrf_token', bin2hex(random_bytes(32)));
         $this->session->set('last_activity', time());
-
-        return $user;
     }
 
     /** Re-checks the identity and permissions from the database on every request. */

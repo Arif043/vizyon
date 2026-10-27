@@ -78,6 +78,11 @@ Redakteur und Moderator.
 `null`, weil sie nicht bekannt sind; Administratoren können sie im Namensfeld
 nachtragen. Neue Konten müssen einen Namen angeben. Rollback entfernt gespeicherte Namen.
 
+## Passwort ändern
+
+Alle Gruppen ändern ihr eigenes Passwort; Administratoren können alle Konten
+zurücksetzen. Regeln, API, Sitzungs-/Token-Widerruf und Tests: [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).
+
 ## Datenbank und Einrichtung
 
 PHP ab 8.4 mit PDO-MySQL und Sessions wird benötigt. Die MySQL-Datenbank muss

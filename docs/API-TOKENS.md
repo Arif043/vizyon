@@ -25,6 +25,10 @@ Zugriffe nicht an ein persönliches Mitarbeiterkonto gebunden sind.
   Anteil besitzt 256 Bit Entropie; der Vergleich ist zeitkonstant.
 - Widerruf wirkt für nachfolgende Anfragen, ebenso Sperrung, Löschung oder
   Gruppenänderung des Benutzers. Bereits laufende Anfragen sind nicht rückrufbar.
+- Passwortänderungen widerrufen alle API-Tokens des betroffenen Kontos atomar.
+  Auch ein Token, über den das eigene Passwort geändert wird, verliert danach
+  seinen Zugriff. Die Passwort-Routen und erforderliche Bestätigung mit dem
+  aktuellen Passwort stehen in [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).
 - Höchstens 50 nicht widerrufene Tokens pro Benutzer; abgelaufene Tokens können
   ebenfalls widerrufen werden. Die Liste zeigt bis zu 100 Datensätze,
   nicht widerrufene zuerst. Letzte Verwendung bedeutet erfolgreiche

@@ -5,18 +5,20 @@ import { readFile, mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { seoMediaChecks } from './seo-media-checks.mjs';
+import { passwordChecks } from './password-checks.mjs';
 
 // Isolated real templates and assets; no installation accounts or database writes.
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const version = (await readFile(join(root, 'VERSION'), 'utf8')).trim();
 const thumbnail = execFileSync('php', ['-r', '$im=imagecreatetruecolor(32,24); imagefill($im,0,0,imagecolorallocate($im,60,130,85)); imagepng($im);']);
 const seoFixture = { fail: false, writes: 0, saved: false, payloads: [] };
+const passwordFixture = { requests: [], fail: false, hold: false };
 const html = execFileSync('php', ['-r', 'require "vendor/autoload.php"; $coreVersion=Vizyon\\Core\\Version::current(); $basePath=""; $adminPath="/admin"; $assetsPath="/assets"; $websiteOrigin=""; $escape=fn($v)=>htmlspecialchars($v, ENT_QUOTES); require "templates/dashboard/index.php";'], { cwd: root, encoding: 'utf8' });
 const server = createServer(async (request, response) => {
     if (request.url === '/') return response.end(html);
     if (['/seo-image.png', '/seo-saved.png'].includes(request.url)) { response.setHeader('Content-Type', 'image/png'); return response.end(thumbnail); }
     if (request.url.startsWith('/api/')) {
-        const user = { admin: true, username: 'fixture', fullName: 'Fixture Admin', groupLabel: 'Administrator' };
+        const user = { id: 1, admin: true, username: 'fixture', fullName: 'Fixture Admin', group: 'administrator', groupLabel: 'Administrator' };
         let data = { defaultTitle: 'Softwareentwicklung bei Arif', favicon: null, routing: { defaultLocale: 'de-DE', languages: [{ locale: 'de-DE', label: 'Deutsch' }] } };
         data = { ...data, seo: {}, seoMedia: { preview: { url: seoFixture.saved ? '/seo-saved.png' : '/seo-image.png' } } };
         if (request.method === 'POST' && request.url.endsWith('/general/seo')) {
@@ -28,6 +30,14 @@ const server = createServer(async (request, response) => {
         if (request.url.endsWith('/auth/session')) data = { user, csrfToken: 'fixture-csrf', registration: { setupAvailable: false } };
         if (request.url.endsWith('/dashboard')) data = { user, userCount: 1 };
         if (request.url.includes('/general/content')) data = { definitions: {}, locale: 'de-DE', canEdit: true, elements: {}, media: [], values: { version: 0 } };
+        if (request.url.startsWith('/api/v1/admin/users?')) data = { users: [user, { id: 2, username: 'moderator', fullName: 'Fixture Moderator', group: 'moderator' }], groups: [{ value: 'administrator', label: 'Administrator' }, { value: 'moderator', label: 'Moderator' }], page: 1, pages: 1 };
+        if (request.method === 'POST' && /\/(?:account|users\/\d+)\/password$/.test(request.url)) {
+            let payload = ''; for await (const chunk of request) payload += chunk;
+            passwordFixture.requests.push({ path: request.url, body: JSON.parse(payload), csrf: request.headers['x-csrf-token'] });
+            if (passwordFixture.hold) await new Promise(resolve => { passwordFixture.finish = resolve; });
+            if (passwordFixture.fail) { response.writeHead(422, { 'Content-Type': 'application/json' }); return response.end(JSON.stringify({ error: { code: 'current_password_invalid', message: 'Aktuelles Passwort prüfen.', fields: { currentPassword: 'Das aktuelle Passwort ist falsch.' } } })); }
+            data = { changed: true, csrfToken: request.url.includes('/account/') ? 'rotated-password-csrf' : null };
+        }
         response.setHeader('Content-Type', 'application/json'); return response.end(JSON.stringify({ data }));
     }
     if (!/^\/assets\/[\w/.-]+$/.test(request.url) || request.url.includes('..')) { response.writeHead(404); return response.end(); }
@@ -118,6 +128,7 @@ try {
     await writeFile(join(root, 'var/ui-tests/dashboard-version-large-text.png'), Buffer.from(enlarged.data, 'base64'));
     await evaluate('document.documentElement.style.fontSize = ""');
     await seoMediaChecks({ call, evaluate, wait, fixture: seoFixture, root });
+    await passwordChecks({ call, evaluate, wait, fixture: passwordFixture, root });
     console.log('General dialogs and installed version: 320/375/768/1440px, 200% text, no overflow, touch targets, focus, Escape and retained input passed.');
 } finally {
     socket?.close(); chrome.kill();

@@ -16,6 +16,7 @@ import { Campaigns } from './campaigns.js';
 import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
+import { PasswordChange } from './password-change.js';
 
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -28,6 +29,7 @@ export function startDashboard(root) {
     const users = new UserManagement(get('user-management'), api, load);
     const userCreation = new UserCreation(root, api, load);
     const apiTokens = new ApiTokens(root, api);
+    const passwords = new PasswordChange(root, api, load);
     const robots = new RobotsSettings(get('robots-settings'), api);
     const general = new GeneralSettings(get('general-settings'), api);
     const seo = new SeoSettings(get('general-settings'), api);
@@ -48,6 +50,7 @@ export function startDashboard(root) {
         applyAccess(root, null);
         userCreation.setAccess(false);
         apiTokens.setAccess(false);
+        passwords.setUser(null);
         robots.setAccess(false);
         robots.close();
         state('dashboard-guest');
@@ -101,6 +104,7 @@ export function startDashboard(root) {
         get('add-user').hidden = !data.user.admin;
         userCreation.setAccess(data.user.admin);
         apiTokens.setAccess(data.user.admin);
+        passwords.setUser(data.user);
         robots.setAccess(data.user.admin);
         get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;
@@ -185,7 +189,7 @@ export function startDashboard(root) {
     window.addEventListener('beforeunload', event => { if (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { general.close(true); snackbar.destroy(); controller.abort(); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
+    root.addEventListener('pageleave', () => { general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash));

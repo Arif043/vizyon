@@ -69,10 +69,12 @@ test('row groups actions and keeps deletion distinct from saving', () => {
     const row = userRow({ id: 2, username: 'user', group: 'editor' }, groups);
     const actions = row.children.at(-1);
     assert.equal(actions.className, 'user-actions');
-    assert.deepEqual(actions.children.map(button => button.type), ['submit', 'button', 'button']);
-    assert.equal(actions.children[2].dataset.action, 'tokens');
-    assert.equal(actions.children[1].dataset.action, 'delete');
-    assert.equal(actions.children[1].className, 'button button-delete');
+    assert.deepEqual(actions.children.map(button => button.type), ['submit', 'button', 'button', 'button']);
+    assert.equal(actions.children[3].dataset.action, 'tokens');
+    assert.equal(actions.children[1].dataset.action, 'password');
+    assert.equal(actions.children[1]['aria-controls'], 'password-dialog');
+    assert.equal(actions.children[2].dataset.action, 'delete');
+    assert.equal(actions.children[2].className, 'button button-delete');
     assert.equal(row['aria-label'], 'Benutzer user bearbeiten');
 });
 

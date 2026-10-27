@@ -28,7 +28,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
     <header class="cms-appbar">
         <div class="cms-topbar">
             <a class="cms-brand" href="<?= $escape($adminPath) ?>" aria-label="Vizyon CMS, Version <?= $escape($coreVersion) ?> – Startseite"><img src="<?= $escape($assetsPath) ?>/images/vizyon-logo.svg" alt="" width="560" height="144"><span class="cms-brand-meta"><span class="cms-brand-caption">CMS</span><span class="cms-version">Version <?= $escape($coreVersion) ?></span></span></a>
-            <div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div>
+            <div class="account-actions"><span id="account-username"></span><?php require __DIR__ . '/content-language.php'; ?><button id="password-open" class="button button-secondary" type="button" aria-controls="password-dialog" hidden>Passwort ändern</button><button id="logout" class="button button-secondary" type="button" hidden>Abmelden</button></div>
         </div>
         <div class="cms-navigation">
         <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="cms-navigation" aria-label="Bereich wechseln. Aktuell: Allgemein" hidden>
@@ -54,6 +54,7 @@ $areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'popups' => 'Popups',
         </main>
     <?php require __DIR__ . '/image-editor.php'; ?>
     <?php require __DIR__ . '/api-tokens.php'; ?>
+    <?php require __DIR__ . '/password-change.php'; ?>
     <?php require __DIR__ . '/action-dialog.php'; ?>
     <?php require __DIR__ . '/snackbar.php'; ?>
 </div>

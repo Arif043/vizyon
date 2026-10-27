@@ -36,6 +36,9 @@ return static function (Container $container): void {
         }, $settings['project_directory'] . '/public');
     });
     $container->addShared(PasswordHasher::class)->addArgument(\Vizyon\Feature\Auth\Service\PasswordPepper::class);
+    $container->addShared(\Vizyon\Feature\Auth\Service\PasswordChangeService::class)->addArguments([EntityManagerInterface::class, PasswordHasher::class]);
+    $container->addShared(\Vizyon\Feature\Auth\Controller\PasswordController::class)->addArguments([AuthService::class, \Vizyon\Feature\Auth\Service\PasswordChangeService::class, JsonResponder::class]);
+    $container->addShared(\Vizyon\Feature\Auth\Middleware\PasswordRateLimitMiddleware::class)->addArguments([AuthService::class, LoginRateLimiter::class]);
     $container->addShared(\Vizyon\Feature\Auth\Service\AdminRecovery::class)->addArguments([EntityManagerInterface::class, PasswordHasher::class]);
     $container->addShared(RequestIdentity::class);
     $container->addShared(SessionStore::class, NativeSession::class)->addArgument('settings');

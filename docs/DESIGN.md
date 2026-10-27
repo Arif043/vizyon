@@ -506,6 +506,19 @@ untereinander. Speichern und Löschen bleiben in einer gemeinsamen Aktionsgruppe
 Löschen ist eine zurückhaltende sekundäre Aktion mit ausdrücklicher Bestätigung,
 keine konkurrierende Primäraktion. Alle Felder behalten sichtbare Labels.
 
+Alle angemeldeten Gruppen öffnen „Passwort ändern“ in der Kopfzeile.
+Administratoren haben dieselbe Aktion zusätzlich an jeder Benutzerzeile. Ein
+gemeinsamer nativer Dialog nennt das Zielkonto, erklärt den Widerruf anderer
+Sitzungen/API-Zugänge und verlangt beim eigenen Konto das aktuelle Passwort.
+Bei anderen Konten ist nur das neue Passwort nötig. Es gibt kein Wiederholungsfeld;
+beide Passwortfelder haben eigene Anzeigen/Verbergen-Buttons und passende
+Autocomplete-Werte. Schließen, Escape, Erfolg, Abmeldung und Kontowechsel löschen
+die sensiblen Werte; Fehler erhalten sie für eine bewusste Korrektur. Speichern
+sperrt Schließen/Escape und doppelte Aktionen. Feldfehler, ein leerer Formularhinweis,
+Ladezustand, Wiederholen und Erfolg sind sichtbar im DOM. Eine Snackbar bestätigt
+Erfolg. Die gleich breiten Schließen-/Speichern-Aktionen stehen nebeneinander.
+Der Anfangsfokus liegt auf der Überschrift, nach Schließen wieder am Auslöser.
+
 „API-Zugänge“ an jeder Benutzerzeile öffnet für Administratoren einen nativen
 Dialog mit Benutzer/Gruppe, Name und UTC-Ablaufdatum. Es gibt keine zusätzliche
 Rechteauswahl: Die aktuelle Benutzergruppe bestimmt alle API-Rechte. Die Liste
