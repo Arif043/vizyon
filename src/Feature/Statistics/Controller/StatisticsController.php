@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Statistics\Controller;
 
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
-use Vizyon\Feature\Auth\Service\{AuthService, LoginRateLimiter};
+use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Statistics\Service\{StatisticsService, TrackingTokens};
 use Vizyon\Shared\Http\{ApiException, JsonResponder};
+use Vizyon\Shared\RateLimit\{RateLimitExceeded, RateLimiter};
 
 /** Separates signed public collection from authenticated installation-wide reporting. */
 final class StatisticsController
 {
     /** Receives application services and an isolated collection budget. */
     public function __construct(private StatisticsService $statistics, private AuthService $auth, private JsonResponder $json,
-        private TrackingTokens $tokens, private LoginRateLimiter $limiter) {}
+        private TrackingTokens $tokens, private RateLimiter $limiter) {}
     /** Does not start sessions or set tracking cookies. */
     public function collect(Request $request, Response $response): Response
     {
@@ -25,7 +26,7 @@ final class StatisticsController
         $input = \Vizyon\Feature\Statistics\Model\Measurement::fromInput($request->getParsedBody());
         $this->tokens->path($input->token);
         try { $this->limiter->consume($this->tokens->visitKey('rate:' . ($request->getServerParams()['REMOTE_ADDR'] ?? 'unknown') . ':' . gmdate('Y-m-d'))); }
-        catch (ApiException $error) { throw new ApiException(429, 'statistics_rate_limit', 'Bitte eine Minute warten und erneut versuchen.'); }
+        catch (RateLimitExceeded) { throw new ApiException(429, 'statistics_rate_limit', 'Bitte eine Minute warten und erneut versuchen.'); }
         $this->statistics->record($request->getParsedBody());
         return $response->withStatus(204)->withHeader('Cache-Control', 'no-store');
     }

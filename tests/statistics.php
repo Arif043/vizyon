@@ -17,7 +17,7 @@ $app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php'); $contain
 $container->extend(SessionStore::class)->setConcrete(new MemorySession());
 $tokens = new TrackingTokens($directory . '/keys');
 $container->extend(TrackingTokens::class)->setConcrete($tokens);
-$container->extend('statistics.limiter')->setConcrete(new \Vizyon\Feature\Auth\Service\LoginRateLimiter($directory . '/limits', 120));
+$container->extend('statistics.limiter')->setConcrete(new \Vizyon\Shared\RateLimit\RateLimiter($directory . '/limits', 120));
 $manager = $container->get(EntityManagerInterface::class); (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $statistics = $container->get(StatisticsService::class);
 $send = static function (string $method, string $url, mixed $body = null, array $headers = []) use ($app): array {
