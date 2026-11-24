@@ -15,6 +15,29 @@ button.pane-back { padding: var(--space-0) var(--space-2) var(--space-0) var(--s
 .pane-toolbar > p { min-width: 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
 .pane-toolbar .button { flex: 0 0 auto; }
 
+/* Row links push a sub-page (iOS-style navigation cell): the whole row is the target. */
+.settings-row-link { display: flex; align-items: center; gap: var(--space-4); min-height: var(--touch-target); padding: var(--space-4); color: var(--color-text); text-decoration: none; transition: background-color var(--duration-fast) var(--ease-standard); }
+.settings-row-link:hover { background: var(--color-hover); }
+.settings-row-link:active { background: var(--color-primary-soft); }
+.settings-row-link:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+.settings-row-link > .general-field { flex: 1 1 auto; gap: var(--space-1); }
+.row-chevron { flex: 0 0 var(--icon-size); width: var(--icon-size); height: var(--icon-size); color: var(--color-control-border); }
+.settings-row-link:hover .row-chevron { color: var(--color-primary); }
+
+/* Pushed pages: a <dialog data-page> shown in place with a "‹ Parent" back control. */
+.page-back { display: none; align-items: center; gap: var(--space-1); min-height: var(--touch-target); padding: var(--space-0) var(--space-2) var(--space-0) var(--space-0); border: none; background: none; color: var(--color-primary); font: inherit; cursor: pointer; }
+.page-back svg { width: var(--icon-size); height: var(--icon-size); }
+.page-back:hover { color: var(--color-primary-hover); text-decoration: underline; }
+dialog[data-page][open] { position: static; display: block; width: 100%; max-width: var(--dialog-max); height: auto; max-height: none; margin: var(--space-0); padding: var(--space-0); overflow: visible; border: none; border-radius: var(--space-0); box-shadow: none; color: var(--color-text); background: transparent; animation: page-push var(--duration-normal) var(--ease-standard); }
+dialog[data-page] .page-back { display: inline-flex; margin-inline-start: calc(-1 * var(--space-1)); }
+dialog[data-page] .seo-header { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+dialog[data-page] .seo-header h2 { font-size: var(--font-size-h2); }
+dialog[data-page] .dialog-actions { display: flex; bottom: var(--space-0); margin: var(--space-6) var(--space-0) var(--space-0); padding-inline: var(--space-0); }
+dialog[data-page] .dialog-actions > [id$="-close"] { display: none; }
+#content-detail[data-paged] > :not(#content-form), #content-detail[data-paged] #content-form > :not(dialog) { display: none; }
+@keyframes page-push { from { opacity: 0; transform: translateX(var(--space-8)); } }
+@media (prefers-reduced-motion: reduce) { dialog[data-page][open], .settings-row-link { animation: none; transition: none; } }
+
 @media (min-width: 80rem) {
     .split { grid-template-columns: var(--list-pane-width) minmax(0, 1fr); align-items: start; gap: var(--space-8); }
     .split[data-view="blog"] { grid-template-columns: minmax(0, 1fr); }

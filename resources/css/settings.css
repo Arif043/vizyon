@@ -1,12 +1,11 @@
 /* Allgemein: one bordered list of settings rows, then the configured website content. */
 .general-settings { display: grid; gap: var(--space-8); min-width: 0; max-width: var(--column-max); }
 .settings-panel { display: grid; min-width: 0; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
-.general-seo, .general-preferences { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3) var(--space-6); min-width: 0; padding: var(--space-4); border-top: var(--border-width) solid var(--color-border); }
+.general-seo, .general-preferences { display: block; min-width: 0; border-top: var(--border-width) solid var(--color-border); }
 .settings-panel > :is(.general-seo, .general-preferences):first-child, .general-basics { border-top: none; }
-.general-seo > .general-field, .general-preferences > .general-field { flex: 1 1 18rem; gap: var(--space-1); }
+.settings-panel > :first-child > .settings-row-link { border-start-start-radius: var(--radius-card); border-start-end-radius: var(--radius-card); }
+.settings-panel > :last-child > .settings-row-link { border-end-start-radius: var(--radius-card); border-end-end-radius: var(--radius-card); }
 .general-seo h2, .general-preferences h2 { font-size: var(--font-size-body); font-weight: var(--font-weight-bold); }
-.general-seo > .button, .general-preferences > .button { flex-shrink: 0; color: var(--color-text); border-color: var(--color-control-border); }
-.general-seo > .button:hover, .general-preferences > .button:hover { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-primary-soft); }
 .general-preferences select { width: 100%; max-width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
 .general-preferences [aria-invalid="true"] { border-color: var(--color-error); }
 .general-preferences .cms-notice { margin-bottom: var(--space-0); }
@@ -59,8 +58,15 @@
 .general-content form > button { justify-self: start; }
 .general-content > *, .general-content fieldset { min-width: 0; }
 
+/* Paged Allgemein: the open page replaces the rows and the area title. */
+.general-settings[data-paged] { gap: var(--space-0); }
+.general-settings[data-paged] > .general-content, .general-settings[data-paged] .settings-panel > :not(section, dialog), .general-settings[data-paged] .settings-panel > section > :not(dialog) { display: none; }
+.general-settings[data-paged] .settings-panel { border: none; background: none; }
+.general-settings[data-paged] .settings-panel > section { border: none; }
+.cms-shell[data-paged][data-area="general"] .cms-main > h1 { position: absolute; width: var(--border-width); height: var(--border-width); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 @media (min-width: 48rem) {
     .seo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .general-seo, .general-preferences { padding: var(--space-4) var(--space-6); }
+    .settings-panel .settings-row-link { padding-inline: var(--space-6) var(--space-4); }
     .general-content { padding-inline: var(--space-6); }
 }

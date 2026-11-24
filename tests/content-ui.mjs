@@ -133,9 +133,9 @@ test('SEO validation opens the dialog, links its field and leaves retry feedback
 
 test('content template exposes a named responsive SEO dialog without inline styling', async () => {
     const template = await readFile(new URL('../templates/dashboard/content.php', import.meta.url), 'utf8');
-    assert.match(template, /<dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title"/);
-    assert.match(template, /aria-haspopup="dialog" aria-controls="content-seo-dialog"/);
-    assert.match(template, /aria-haspopup="dialog" aria-controls="content-title-dialog"/);
+    assert.match(template, /<dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" data-page aria-labelledby="content-seo-dialog-title"/);
+    assert.match(template, /id="content-seo-open" class="settings-row-link"[^>]*aria-controls="content-seo-dialog"/);
+    assert.match(template, /id="content-title-open" class="settings-row-link"[^>]*aria-controls="content-title-dialog"/);
     assert.equal((template.match(/class="content-setting-row"/g) || []).length, 3);
     assert.doesNotMatch(template, /\sstyle=/);
 });

@@ -2,13 +2,12 @@
 <div id="general-settings" class="general-settings" data-website-origin="<?= $escape($websiteOrigin ?? '') ?>">
 <div class="settings-panel">
     <section class="general-seo general-basics" aria-labelledby="general-basics-title">
-        <div class="general-field">
-            <h2 id="general-basics-title">Titel und Favicon</h2>
-            <p class="general-hint">Grundlegende Angaben für deine Website.</p>
-        </div>
-        <button id="general-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="general-dialog">Bearbeiten</button>
+        <a id="general-open" class="settings-row-link" href="#general/general" aria-controls="general-dialog">
+            <div class="general-field"><h2 id="general-basics-title">Titel und Favicon</h2><span class="general-hint">Grundlegende Angaben für deine Website.</span></div>
+            <?php require __DIR__ . '/row-chevron.php'; ?>
+        </a>
     </section>
-    <dialog id="general-dialog" class="seo-dialog" aria-labelledby="general-dialog-title">
+    <dialog id="general-dialog" class="seo-dialog" data-page aria-labelledby="general-dialog-title">
         <header class="seo-header">
             <h2 id="general-dialog-title" tabindex="-1">Titel und Favicon</h2>
         </header>
@@ -54,11 +53,10 @@
         </footer>
     </dialog>
     <section class="general-seo" aria-labelledby="general-seo-title">
-        <div class="general-field">
-            <h2 id="general-seo-title">Allgemeines SEO</h2>
-            <p class="general-hint">Websiteweite Meta-Tags für den &lt;head&gt; deiner Website.</p>
-        </div>
-        <button id="seo-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="seo-dialog">SEO-Einstellungen</button>
+        <a id="seo-open" class="settings-row-link" href="#general/seo" aria-controls="seo-dialog">
+            <div class="general-field"><h2 id="general-seo-title">Allgemeines SEO</h2><span class="general-hint">Websiteweite Meta-Tags für den &lt;head&gt; deiner Website.</span></div>
+            <?php require __DIR__ . '/row-chevron.php'; ?>
+        </a>
     </section>
     <?php require __DIR__ . '/seo.php'; ?>
     <?php require __DIR__ . '/preferences.php'; ?>

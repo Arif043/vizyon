@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-<dialog id="seo-dialog" class="seo-dialog" aria-labelledby="seo-title" aria-describedby="seo-description">
+<dialog id="seo-dialog" class="seo-dialog" data-page aria-labelledby="seo-title" aria-describedby="seo-description">
     <header class="seo-header">
         <h2 id="seo-title" tabindex="-1">Allgemeines SEO</h2>
     </header>

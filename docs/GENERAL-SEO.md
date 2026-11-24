@@ -12,8 +12,8 @@ siehe [CONFIGURATION.md](CONFIGURATION.md). Es gibt keinen speziellen
 
 ## Bedienung
 
-Unter **Allgemein → SEO-Einstellungen** öffnet sich ein Dialog: Desktop
-zentriert, mobil vollflächig und scrollbar. Administratoren können speichern,
+Unter **Allgemein → Allgemeines SEO** schiebt sich eine eigene Seite herein
+(`#general/seo`, zurück über „‹ Allgemein“). Administratoren können speichern,
 andere Gruppen sehen die Werte schreibgeschützt. Schließen/Escape behalten den
 Entwurf bis zum Verlassen des Dashboards. Während des Speicherns wird Schließen
 verhindert. Fehler erhalten Eingaben und bieten eine Wiederholung.

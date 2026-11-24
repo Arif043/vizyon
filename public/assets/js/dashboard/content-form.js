@@ -22,11 +22,16 @@ export class ContentForm {
         this.get('seo-save').hidden = !data.canEdit || Object.keys(data.seoFields).length === 0;
         this.get('seo-readonly').hidden = data.canEdit;
         this.get('title-readonly').hidden = data.canEdit;
-        this.get('title-open').hidden = !data.titleDefinition;
-        this.get('title-open').textContent = data.canEdit ? 'Titel bearbeiten' : 'Titel ansehen';
-        this.get('seo-open').textContent = data.canEdit ? 'SEO-Einstellungen' : 'SEO ansehen';
+        this.row('title-open', !data.titleDefinition);
+        for (const kind of ['title', 'seo']) this.get(`${kind}-open`).href = `#content/${data.key}/${kind}`;
         this.summary(data);
         this.access(data.canEdit, false);
+    }
+
+    /** Hides a settings row together with its page link when the config offers nothing to edit. */
+    row(id, hidden) {
+        const link = this.get(id); link.hidden = hidden;
+        if (link.parentElement) link.parentElement.hidden = hidden;
     }
 
     clearFields(id, label) {
@@ -39,7 +44,7 @@ export class ContentForm {
         const fields = Object.keys(data.seoFields);
         const filled = fields.filter(key => (data.values.seo[key] || '').trim() !== '').length;
         this.get('seo-summary').textContent = fields.length ? `${filled} von ${fields.length} SEO-Feldern ausgefüllt.` : 'Keine editierbaren SEO-Textfelder konfiguriert.';
-        this.get('seo-open').hidden = fields.length === 0 && !data.additionalSeoFields;
+        this.row('seo-open', fields.length === 0 && !data.additionalSeoFields);
     }
 
     notice(message, target = 'fields') {

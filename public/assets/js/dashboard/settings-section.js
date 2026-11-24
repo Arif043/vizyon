@@ -1,5 +1,6 @@
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
+import { present } from './settings-pager.js';
 
 /** Independent async form lifecycle, retaining drafts and accessible validation errors. */
 export class SettingsSection {
@@ -26,7 +27,7 @@ export class SettingsSection {
     get(name) { return this.root.querySelector(`#${this.key}-${name}`); }
 
     async open() {
-        this.get('dialog').showModal();
+        present(this.get('dialog'));
         this.get('dialog-title').focus();
         await this.load();
     }

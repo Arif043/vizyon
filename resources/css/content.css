@@ -21,7 +21,9 @@
 .content-page-name { font-weight: var(--font-weight-medium); }
 #content-sections .content-page-link, #content-blog-open { border-color: var(--color-border); }
 #content-sections .content-page-link:hover, #content-blog-open:hover { border-color: var(--color-control-border); }
-#content-blog-open { display: flex; align-items: center; }
+#content-sections .content-page-link, #content-blog-open { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4); }
+#content-sections .content-page-link::after, #content-blog-open::after { content: ""; flex: 0 0 var(--icon-size); width: var(--icon-size); height: var(--icon-size); background: var(--color-control-border); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+#content-sections .content-page-link:hover::after, #content-blog-open:hover::after { background: var(--color-primary); }
 #content-form { display: grid; }
 #content-fields, #content-seo-fields { display: grid; width: 100%; gap: var(--space-6); min-width: 0; padding: var(--space-0); margin: var(--space-0); border: none; }
 #content-seo-fields select, #content-seo-fields textarea { width: 100%; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
@@ -30,6 +32,8 @@
 .content-setting-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
 #content-detail > .content-setting-row, #content-form > .content-setting-row { margin-bottom: var(--space-3); }
 .content-setting-row .general-field { flex: 1 1 16rem; gap: var(--space-1); }
+.content-setting-row:has(> .settings-row-link) { padding: var(--space-0); overflow: hidden; }
+.content-setting-row > .settings-row-link { flex: 1 1 100%; }
 .content-setting-row h3 { margin: var(--space-0); font-size: var(--font-size-body); }
 .content-setting-row .button { flex-shrink: 0; }
 .content-setting-row p { overflow-wrap: anywhere; }

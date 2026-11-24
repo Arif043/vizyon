@@ -1,5 +1,6 @@
 import { ImageUpload } from '../images/upload.js';
 import { snackbar } from './snackbar.js';
+import { present } from './settings-pager.js';
 
 /** Owns AJAX website defaults; optional editing stays separate from automatic optimization. */
 export class GeneralSettings {
@@ -35,7 +36,7 @@ export class GeneralSettings {
     get(id) { return this.root.querySelector(`#${id}`); }
 
     async open() {
-        if (!this.get('general-dialog').open) this.get('general-dialog').showModal();
+        if (!this.get('general-dialog').open) present(this.get('general-dialog'));
         this.get('general-dialog-title').focus();
         await this.load();
     }

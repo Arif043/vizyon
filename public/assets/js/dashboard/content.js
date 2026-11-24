@@ -18,6 +18,8 @@ export function contentRoute(hash) {
     if (comments) return { key: comments[1], section: '', blog: true, post: comments[2], comments: true };
     const blog = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog(?:\/posts\/(new|[a-f0-9]{32}))?$/.exec(hash);
     if (blog) return { key: blog[1], section: '', blog: true, ...(blog[2] ? { post: blog[2] } : {}) };
+    const setting = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/(title|seo)$/.exec(hash);
+    if (setting) return { key: setting[1], section: '', setting: setting[2] };
     const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79})(?:\/sections\/([a-z][a-z0-9_]{0,79})(?:\/posts\/(new|[a-f0-9]{32}))?)?)?$/.exec(hash);
     if (match?.[3] && match[2] !== 'blog') return { key: '', section: '' };
     return { key: match?.[1] || '', section: match?.[2] || '', ...(match?.[3] ? { post: match[3] } : {}) };
@@ -27,7 +29,7 @@ export function contentRoute(hash) {
 export class ContentBrowser {
     constructor(root, api, restoreLocale = () => {}) {
         this.root = root; this.api = api; this.restoreLocale = restoreLocale; this.split = root.dataset?.split !== undefined;
-        this.dialog = new ContentSeoDialog(root);
+        this.dialog = new ContentSeoDialog(root, () => this.data?.key && !this.data.sectionKey && !this.data.blogView ? this.data.key : '');
         this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
         this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Ungespeicherte Änderungen.'; });
         this.elements.basePath = api.basePath;
@@ -73,9 +75,9 @@ export class ContentBrowser {
     }
     async load(hash = location.hash, force = false) {
         if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
-        let { key, section, blog = false, post = '', comments = false } = contentRoute(hash); const locale = this.api.contentLocale || '';
+        let { key, section, blog = false, post = '', comments = false, setting = '' } = contentRoute(hash); const locale = this.api.contentLocale || '';
         const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}@${locale}`;
-        if (this.loaded && this.identity === identity && !force) return;
+        if (this.loaded && this.identity === identity && !force) return this.dialog.sync(setting);
         if (this.dirty && !await this.allowLeave()) {
             history.replaceState(null, '', this.hash);
             if (this.data?.locale) this.restoreLocale(this.data.locale);
@@ -104,7 +106,7 @@ export class ContentBrowser {
             else { this.view.active = ''; this.view.overview(data); }
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
-            if (blogView) this.showView('blog'); else if (key) this.syncList(key, locale, generation);
+            if (blogView) this.showView('blog'); else if (key) { this.syncList(key, locale, generation); if (!section) this.dialog.sync(setting); }
             this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }

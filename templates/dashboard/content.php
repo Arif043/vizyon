@@ -50,13 +50,12 @@
         </section>
         <form id="content-form" novalidate>
             <section class="content-setting-row" aria-labelledby="content-title-setting-title">
-                <div class="general-field">
-                    <h3 id="content-title-setting-title">Seitentitel</h3>
-                    <p id="content-title-summary" class="general-hint"></p>
-                </div>
-                <button id="content-title-open" class="button button-secondary" type="button" aria-haspopup="dialog" aria-controls="content-title-dialog">Titel bearbeiten</button>
+                <a id="content-title-open" class="settings-row-link" href="#content" aria-controls="content-title-dialog">
+                    <div class="general-field"><h3 id="content-title-setting-title">Seitentitel</h3><span id="content-title-summary" class="general-hint"></span></div>
+                    <?php require __DIR__ . '/row-chevron.php'; ?>
+                </a>
             </section>
-            <dialog id="content-title-dialog" class="seo-dialog content-settings-dialog" aria-labelledby="content-title-dialog-title" aria-describedby="content-title-description">
+            <dialog id="content-title-dialog" class="seo-dialog content-settings-dialog" data-page aria-labelledby="content-title-dialog-title" aria-describedby="content-title-description">
                 <header class="seo-header">
                     <h2 id="content-title-dialog-title" tabindex="-1">Seitentitel</h2>
                 </header>
@@ -70,13 +69,12 @@
                 </footer>
             </dialog>
             <section class="content-setting-row" aria-labelledby="content-seo-title">
-                <div class="general-field">
-                    <h3 id="content-seo-title">Seitenspezifisches SEO</h3>
-                    <p id="content-seo-summary" class="general-hint"></p>
-                </div>
-                <button id="content-seo-open" class="button button-secondary" type="button" aria-haspopup="dialog" aria-controls="content-seo-dialog">SEO-Einstellungen</button>
+                <a id="content-seo-open" class="settings-row-link" href="#content" aria-controls="content-seo-dialog">
+                    <div class="general-field"><h3 id="content-seo-title">Seitenspezifisches SEO</h3><span id="content-seo-summary" class="general-hint"></span></div>
+                    <?php require __DIR__ . '/row-chevron.php'; ?>
+                </a>
             </section>
-            <dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" aria-labelledby="content-seo-dialog-title" aria-describedby="content-seo-description">
+            <dialog id="content-seo-dialog" class="seo-dialog content-seo-dialog" data-page aria-labelledby="content-seo-dialog-title" aria-describedby="content-seo-description">
                 <header class="seo-header">
                     <h2 id="content-seo-dialog-title" tabindex="-1">Seitenspezifisches SEO</h2>
                 </header>

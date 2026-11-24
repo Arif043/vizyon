@@ -16,7 +16,7 @@ import { Campaigns } from './campaigns.js';
 import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
-import { PasswordChange } from './password-change.js';
+import { PasswordChange } from './password-change.js'; import { SettingsPager } from './settings-pager.js';
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
     snackbar.mount(root.querySelector('#cms-snackbar'));
@@ -39,7 +39,7 @@ export function startDashboard(root) {
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
     const statistics = new Statistics(get('statistics-panel'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
-    const loadGeneral = () => customGeneral.load();
+    const pager = new SettingsPager(get('general-settings')), loadGeneral = () => { customGeneral.load(); pager.sync(location.hash); };
     let busy = false, leaving = false, retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
     function state(active) { states.forEach(id => { get(id).hidden = id !== active; }); }

@@ -139,7 +139,8 @@ test('templates provide labels, native controls, retry, empty and success states
     assert.match(html, /social-empty/);
     assert.match(html, /presentation-empty/);
     assert.match(html, /<dialog/);
-    assert.match(html, /aria-haspopup="dialog"/);
+    assert.match(html, /class="settings-row-link" href="#general\/<\?= \$key \?>"/);
+    assert.match(html, /data-page aria-labelledby/);
     assert.match(html, /preferences-dialog/);
     assert.equal(html.includes('style="'), false);
     const css = await readFile(new URL('../resources/css/dashboard.css', import.meta.url), 'utf8');

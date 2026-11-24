@@ -1,12 +1,11 @@
 <?php declare(strict_types=1); ?>
 <?php foreach (['social' => 'Social-Media-Profile', 'presentation' => 'Sprache und Darstellung'] as $key => $title): ?>
 <section id="<?= $key ?>-settings" class="general-preferences" aria-labelledby="<?= $key ?>-title">
-    <div class="general-field">
-        <h2 id="<?= $key ?>-title"><?= $title ?></h2>
-        <p class="general-hint"><?= $key === 'social' ? 'Profil-Links für deine Website, getrennt von SEO-Tags.' : 'Website-Sprachen, Zeitzone und Datums- und Uhrzeitformate.' ?></p>
-    </div>
-    <button id="<?= $key ?>-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="<?= $key ?>-dialog"><?= $key === 'social' ? 'Profile verwalten' : 'Spracheinstellungen' ?></button>
-    <dialog id="<?= $key ?>-dialog" class="seo-dialog preferences-dialog" aria-labelledby="<?= $key ?>-dialog-title" aria-describedby="<?= $key ?>-description">
+    <a id="<?= $key ?>-open" class="settings-row-link" href="#general/<?= $key ?>" aria-controls="<?= $key ?>-dialog">
+        <div class="general-field"><h2 id="<?= $key ?>-title"><?= $title ?></h2><span class="general-hint"><?= $key === 'social' ? 'Profil-Links für deine Website, getrennt von SEO-Tags.' : 'Website-Sprachen, Zeitzone und Datums- und Uhrzeitformate.' ?></span></div>
+        <?php require __DIR__ . '/row-chevron.php'; ?>
+    </a>
+    <dialog id="<?= $key ?>-dialog" class="seo-dialog preferences-dialog" data-page aria-labelledby="<?= $key ?>-dialog-title" aria-describedby="<?= $key ?>-description">
     <header class="seo-header">
         <h2 id="<?= $key ?>-dialog-title" tabindex="-1"><?= $title ?></h2>
     </header>

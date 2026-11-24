@@ -28,7 +28,7 @@ und verknüpftem Feldfehler. Das Feld startet leer und editierbar, ohne Vorgabe
 aus der `.env`. Erst ein bereits gespeicherter Installationspräfix ist gesperrt;
 Anmeldung und spätere Benutzeranlage enthalten diese Installationsauswahl nicht.
 
-„Allgemein“ zeigt robots.txt als kompakte Einstellungszeile mit Dialog.
+„Allgemein“ zeigt robots.txt als kompakte Einstellungszeile mit eingeschobener Seite.
 Der Dialog verwendet sichtbare Labels, verknüpfte Feldfehler, Ladezustand und
 Snackbar; Speichern wirkt sofort. Eine leere Datei und die Standardvorlage
 werden ausdrücklich erklärt. Schließen erhält lokale Änderungen.
@@ -82,7 +82,20 @@ schlägt das fehl, bleibt die Detailansicht nutzbar.
 
 „Allgemein“ bündelt die Einstellungszeilen in einem umrandeten Panel; deren
 Aktionen sind neutrale Kontur-Buttons, die bei Hover rot werden. „Weitere
-Website-Inhalte“ steht als eigenes Panel darunter.
+Website-Inhalte“ steht als eigenes Panel darunter. Einstellungszeilen sind
+Navigationszellen: Die ganze Zeile ist ein Link (`.settings-row-link`) mit Titel,
+Beschreibung oder aktuellem Wert und einem Pfeil rechts; Strg/Cmd-Klick öffnet die
+Unterseite im neuen Tab. Buttons bleiben Aktionen vorbehalten (z. B. „Anzeigen“
+bei der Sichtbarkeit). Die Einstellungen öffnen im
+iOS-Stil als eingeschobene Seite statt als Modal (`settings-pager.js`): Die Zeilen
+weichen, oben führt „‹ Allgemein“ zurück, darunter steht der Seitentitel groß.
+Jede Seite hat eine eigene URL (`#general/general|seo|social|presentation|robots`);
+Browser-Zurück, Escape und „‹ Allgemein“ schließen sie, Entwürfe bleiben erhalten,
+der Fokus kehrt zur auslösenden Zeile zurück. „Speichern“ bleibt unten sichtbar.
+Seitentitel und Seiten-SEO einer Inhaltsseite folgen demselben Muster
+(`#content/<seite>/title|seo`, zurück mit „‹ <Seitenname>“). Kurze Aufgaben
+(Benutzer anlegen, Passwort, API-Zugänge, Bestätigungen) und der Bildeditor
+bleiben Modale.
 
 Die AppBar zeigt nur erlaubte Bereiche: Administratoren sehen alle Bereiche,
 Redakteure und Moderatoren nur „Inhalt“ mit Blog-Themen. Ungültige Verwaltungs-
@@ -471,9 +484,8 @@ Leerzustand und verlinkte Feldfehler bleiben sichtbar. Medien werden erst beim
 gemeinsamen Speichern verarbeitet. Navigations- und Sprachwechsel schützen
 ungespeicherte Eingaben; Versionskonflikte bieten bewusstes Neuladen an.
 
-„Allgemeines SEO“ hat einen sekundären Button und einen nativen `dialog`:
-mobil ein vollflächiger, scrollbarer Editor, ab Tablet zentriert bis
-`--dialog-max`; Hintergrund mit `--color-overlay`. Schließen und Escape geben
+„Allgemeines SEO“ ist eine Navigationszelle und öffnet als eingeschobene Seite
+(`#general/seo`, Breite bis `--dialog-max`). „‹ Allgemein“, Browser-Zurück und Escape geben
 den Fokus zum Auslöser zurück und erhalten Entwürfe. Während des Speicherns
 wird Schließen verhindert. SEO hat eigene Lade-/Fehler-/Leer-/Erfolgszustände
 und wird unabhängig vom Hauptformular gespeichert. Eine aufklappbare Vorschau

@@ -75,14 +75,15 @@ async function dashboard({ user = null, setupAvailable = false, basePath = '', o
     let api, disposed = false;
     class Component {
         load() {} setAccess() {} setUser() {} close() {} reset() {} suspend() {}
-        render() {} select() {} allowLeave() { return allowLeave; }
+        render() {} select() {} sync() {} allowLeave() { return allowLeave; }
         dirty = true; saving = true;
     }
     const dependencies = { requestedArea: () => 'content', renderArea() {}, applyAccess() {}, installPageNavigation() {},
         snackbar: { mount() {}, enable() {}, destroy() { disposed = true; } },
+        initials: name => String(name).slice(0, 2).toUpperCase(),
         AuthApi: class extends AuthApi { constructor(...args) { super(...args); api = this; } } };
     for (const name of ['UserManagement', 'UserCreation', 'ApiTokens', 'GeneralSettings', 'SeoSettings', 'SocialProfiles',
-        'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'GeneralContent', 'Campaigns', 'MobileNavigation', 'RobotsSettings', 'PasswordChange']) dependencies[name] = Component;
+        'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'GeneralContent', 'Campaigns', 'MobileNavigation', 'RobotsSettings', 'PasswordChange', 'SettingsPager']) dependencies[name] = Component;
     const key = `__expiryFixture${sequence++}`;
     globalThis[key] = dependencies;
     const source = pageSource.replace(/^import .*;\n/gm, '').replace('export function startDashboard',

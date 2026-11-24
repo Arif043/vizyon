@@ -1,4 +1,5 @@
 import { headPreview, previewNotes } from './seo-preview.js';
+import { present } from './settings-pager.js';
 import { snackbar } from './snackbar.js';
 export { headPreview } from './seo-preview.js';
 import { fields, localized } from './seo-validation.js';
@@ -52,7 +53,7 @@ export class SeoSettings {
         this.imageUploads?.forEach(upload => upload.refresh());
     }
     async open() {
-        this.get('seo-dialog').showModal();
+        present(this.get('seo-dialog'));
         this.get('seo-title').focus();
         if (!this.loaded) await this.load();
     }

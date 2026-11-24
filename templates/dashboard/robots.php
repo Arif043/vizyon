@@ -1,11 +1,10 @@
 <?php declare(strict_types=1); ?>
 <section id="robots-settings" class="general-preferences" aria-labelledby="robots-title">
-    <div class="general-field">
-        <h2 id="robots-title">robots.txt</h2>
-        <p class="general-hint">Crawling-Regeln für die gesamte Website und alle Sprachen.</p>
-    </div>
-    <button id="robots-open" type="button" class="button button-secondary" aria-haspopup="dialog" aria-controls="robots-dialog">Regeln bearbeiten</button>
-    <dialog id="robots-dialog" class="seo-dialog preferences-dialog" aria-labelledby="robots-dialog-title" aria-describedby="robots-description">
+    <a id="robots-open" class="settings-row-link" href="#general/robots" aria-controls="robots-dialog">
+        <div class="general-field"><h2 id="robots-title">robots.txt</h2><span class="general-hint">Crawling-Regeln für die gesamte Website und alle Sprachen.</span></div>
+        <?php require __DIR__ . '/row-chevron.php'; ?>
+    </a>
+    <dialog id="robots-dialog" class="seo-dialog preferences-dialog" data-page aria-labelledby="robots-dialog-title" aria-describedby="robots-description">
         <header class="seo-header">
             <h2 id="robots-dialog-title" tabindex="-1">robots.txt bearbeiten</h2>
         </header>
