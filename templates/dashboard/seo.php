@@ -40,7 +40,7 @@
                         <option value="noindex, nofollow">Nicht indexieren, Links nicht folgen</option>
                     </select>
                     <p id="seo-robots-error" class="field-error" aria-live="polite" hidden></p>
-                    <p id="seo-robots-hint" class="general-hint">„Nicht indexieren“ gilt für die gesamte Website. Es ersetzt keinen Zugriffsschutz.</p>
+                    <p id="seo-robots-hint" class="general-hint">„Nicht indexieren“ gilt für die gesamte Website. Es wirkt nur auf Seiten, die robots.txt nicht sperrt, denn gesperrte Seiten lesen Suchmaschinen nicht. Es ersetzt keinen Zugriffsschutz.</p>
                 </div>
             </div>
             <div class="general-field">

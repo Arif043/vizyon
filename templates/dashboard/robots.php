@@ -24,8 +24,9 @@
                 <p id="robots-empty" class="general-hint" role="status"></p>
                 <div class="general-field">
                     <label for="robots-content">Inhalt der robots.txt</label>
-                    <textarea id="robots-content" name="content" rows="12" maxlength="65535" spellcheck="false" autocomplete="off" autocapitalize="off" data-field="content" aria-describedby="robots-content-hint robots-content-error"></textarea>
+                    <textarea id="robots-content" name="content" rows="12" maxlength="65535" spellcheck="false" autocomplete="off" autocapitalize="off" data-field="content" aria-describedby="robots-content-hint robots-noindex-hint robots-content-error"></textarea>
                     <p id="robots-content-hint" class="general-hint">UTF-8-Text, maximal 65.535 Bytes. Leerer Inhalt erlaubt Crawling. Beispiel: User-agent: * und in der nächsten Zeile Disallow: /intern/. Sitemap-URLs müssen vollständig sein.</p>
+                    <p id="robots-noindex-hint" class="general-hint">Seiten, die hier gesperrt sind, rufen Suchmaschinen nicht ab. Ein noindex auf diesen Seiten bleibt deshalb unsichtbar, und die URL kann über Links trotzdem in der Suche erscheinen. Um eine Seite aus der Suche zu entfernen: hier nicht sperren, sondern noindex setzen.</p>
                     <p id="robots-content-error" class="field-error" hidden></p>
                 </div>
                 <div class="preferences-actions">

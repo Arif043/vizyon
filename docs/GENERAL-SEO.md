@@ -122,6 +122,8 @@ die Verwaltung behält `noindex, nofollow`. Kundentemplates müssen diese Ausgab
 einbinden. Tags pro name/property nur einmal ausgeben.
 Robots-Vorgaben ersetzen keinen Zugriffsschutz; `noindex` betrifft die ganze
 angebundene Website.
+`noindex` wirkt nur auf URLs, die `robots.txt` nicht sperrt; siehe
+[ROBOTS.md](ROBOTS.md).
 
 Die Website-Integration erhält `$seoTitle`, `$headTags`, `$headLinks` und
 `$structuredData`. Die Teilansicht rendert auch Titel, Links und sicher kodiertes

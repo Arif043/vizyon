@@ -40,6 +40,11 @@ muss der Betreiber die maßgebliche `/robots.txt` am Domain-Root bereitstellen;
 
 `robots.txt` steuert Crawling, ist aber weder Zugriffsschutz noch zuverlässiger
 Indexierungsausschluss. Dafür Authentifizierung beziehungsweise `noindex` verwenden.
+Eine per `Disallow` gesperrte URL rufen Crawler nicht ab, daher sehen sie dort auch
+kein `noindex`; verlinkte URLs können ohne Beschreibung im Index landen. Zum
+Entfernen aus der Suche die URL crawlen lassen und `noindex` setzen. Die
+Verwaltung weist darauf am robots.txt-Feld, an „Suchmaschinen“ und am
+Seitenfeld `seo.robots` hin (`tests/robots-noindex.mjs`).
 Crawler können ihre eigene Cache-Dauer verwenden; Änderungen sind dort nicht
 garantiert sofort wirksam. Siehe [Google Search Central](https://developers.google.com/search/docs/crawling-indexing/robots/intro).
 Die lokale Example-Website behält ihre strengeren Vorschau-Header (`no-store`
