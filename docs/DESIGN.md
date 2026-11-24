@@ -282,6 +282,13 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 - **Formulare:** sichtbare, verknüpfte Labels oberhalb der Felder. Eingaben
   mindestens `--touch-target` hoch; Innenabstände aus der Abstandsskala.
   Fehler am Feld mit `aria-describedby` und `aria-invalid` verbinden.
+  Felder, die `<head>`-Tags erzeugen (SEO), tragen neben dem Label ein
+  Info-Icon (`tag-info.js`, Toggletip mit `aria-expanded`): Es klappt eine Liste
+  der erzeugten Tags in Monospace auf, gefüllt mit dem aktuellen Feldwert und so
+  maskiert, wie die Website ihn ausgibt (Attribut, `<title>`-Text, JSON-LD); der Wert
+  aktualisiert sich beim Tippen. Leere Felder werden als leer benannt. Escape schließt nur das Panel. Die
+  Zuordnung spiegelt `SeoHead::build()`; `tests/tag-info.mjs` gleicht sie mit
+  `SeoHead.php` und `SeoSettings.php` ab.
 - **Karten:** weiße Fläche, `--radius-card`, dezente Kontur, Innenabstand
   `--space-6`. Schatten nur bei notwendiger visueller Abhebung.
 - **Navigation:** semantisches `nav`, aktive Seite mit `aria-current="page"`.

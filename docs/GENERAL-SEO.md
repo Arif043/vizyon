@@ -13,7 +13,11 @@ siehe [CONFIGURATION.md](CONFIGURATION.md). Es gibt keinen speziellen
 ## Bedienung
 
 Unter **Allgemein → Allgemeines SEO** schiebt sich eine eigene Seite herein
-(`#general/seo`, zurück über „‹ Allgemein“). Administratoren können speichern,
+(`#general/seo`, zurück über „‹ Allgemein“).
+Ein Info-Icon neben jedem Feld, das HTML-Tags erzeugt, zeigt diese Tags mit dem
+aktuellen Wert (Zuordnung in `public/assets/js/dashboard/tag-info.js`). Felder, die nur
+strukturierte Daten (JSON-LD) speisen – Website-Name, Kurzname, Herausgeber, Logo –
+haben kein Icon. Jedes Feld hat eine kurze Beschreibung darunter. Administratoren können speichern,
 andere Gruppen sehen die Werte schreibgeschützt. Schließen/Escape behalten den
 Entwurf bis zum Verlassen des Dashboards. Während des Speicherns wird Schließen
 verhindert. Fehler erhalten Eingaben und bieten eine Wiederholung.

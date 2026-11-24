@@ -26,8 +26,9 @@
             <div class="seo-grid">
                 <div class="general-field">
                     <label for="seo-author">Autor</label>
-                    <input id="seo-author" name="author" maxlength="200" pattern="[^&lt;&gt;]*" type="text">
+                    <input id="seo-author" name="author" maxlength="200" pattern="[^&lt;&gt;]*" type="text" aria-describedby="seo-author-hint">
                     <p id="seo-author-error" class="field-error" aria-live="polite" hidden></p>
+                    <p id="seo-author-hint" class="general-hint">Person oder Organisation, die die Inhalte verfasst. Wird als author-Tag ausgegeben.</p>
                 </div>
                 <div class="general-field">
                     <label for="seo-robots">Suchmaschinen</label>

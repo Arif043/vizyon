@@ -18,7 +18,17 @@
 /* Shared form fields used by settings dialogs and editors. */
 .general-settings fieldset:not(.element-group, .element-instance), #create-user-fields, #password-fields { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
 .general-field { display: grid; gap: var(--space-2); min-width: 0; }
-.general-field > label { font-weight: var(--font-weight-medium); }
+.general-field > label, .field-label-row > label { font-weight: var(--font-weight-medium); }
+/* Info toggle beside a label: reveals which <head> tags the field writes. */
+.field-label-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.tag-info { display: inline-grid; place-items: center; flex: 0 0 var(--touch-target); width: var(--touch-target); height: var(--touch-target); margin-block: calc((var(--line-height-body) * 1em - var(--touch-target)) / 2); padding: var(--space-0); border: none; border-radius: var(--radius-full); color: var(--color-text-muted); background: none; cursor: pointer; }
+.tag-info svg { width: var(--icon-size); height: var(--icon-size); }
+.tag-info:hover, .tag-info[aria-expanded="true"] { color: var(--color-primary); }
+.tag-info:hover svg, .tag-info[aria-expanded="true"] svg { border-radius: var(--radius-full); background: var(--color-primary-soft); }
+.tag-info-panel { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-muted); color: var(--color-text-muted); font-size: var(--font-size-small); }
+.tag-info-panel ul { display: grid; gap: var(--space-1); margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.tag-info-value { padding-top: var(--space-2); border-top: var(--border-width) solid var(--color-border); }
+.tag-info-panel code { color: var(--color-text); font-family: var(--font-mono); overflow-wrap: anywhere; }
 .general-field input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface); }
 .general-field input[type="file"] { overflow-wrap: anywhere; }
 .general-field input::file-selector-button { min-height: var(--touch-target); margin-right: var(--space-3); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface-muted); font: inherit; cursor: pointer; }
@@ -41,7 +51,7 @@
 /* SEO dialog content. */
 #seo-form { display: grid; gap: var(--space-6); }
 .seo-grid { display: grid; align-items: start; gap: var(--space-6); min-width: 0; }
-.seo-dialog .general-field input, .seo-dialog textarea, .seo-dialog select { width: 100%; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
+.seo-dialog .general-field input:not([type="checkbox"]), .seo-dialog textarea, .seo-dialog select { width: 100%; min-width: 0; max-width: 100%; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
 .seo-dialog textarea { resize: vertical; }
 .seo-dialog input:disabled, .seo-dialog textarea:disabled, .seo-dialog select:disabled { color: var(--color-text-muted); background: var(--color-surface-muted); opacity: 1; }
 .seo-dialog [aria-invalid="true"] { border-color: var(--color-error); }

@@ -1,5 +1,9 @@
 import { fields, localized, validateSeo } from './seo-validation.js';
+import { attachTagInfo } from './tag-info.js';
 const controls = { ...fields, preview: 'seo-preview', logo: 'seo-logo' };
+/** New image: file name until saving creates its URL; otherwise the saved image URL, if any. */
+const imageValue = (editor, slot, field) => field.files?.[0] ? `${field.files[0].name} (URL entsteht beim Speichern)`
+    : editor.get(`seo-${slot}-current`)?.hidden === false ? editor.get(`seo-${slot}-current`).href : '';
 
 /** Inline errors plus a keyboard-accessible summary, preserving all locale drafts. */
 export class SeoFeedback {
@@ -9,6 +13,7 @@ export class SeoFeedback {
         this.presented = false;
         for (const [key, id] of Object.entries(controls)) {
             const field = editor.get(id);
+            attachTagInfo(field, key, ['preview', 'logo'].includes(key) ? () => imageValue(editor, key, field) : undefined);
             field.setAttribute('aria-describedby', [field.getAttribute('aria-describedby'), `${id}-error`].filter(Boolean).join(' '));
             field.addEventListener('blur', () => this.validateField(key));
             field.addEventListener('change', () => { if (['preview', 'logo'].includes(key)) this.validateField(key); });

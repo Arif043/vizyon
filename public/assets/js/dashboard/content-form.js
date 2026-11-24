@@ -1,3 +1,4 @@
+import { tagInfo } from './tag-info.js';
 /** Renders only fields explicitly editable in the current page definition. */
 export class ContentForm {
     constructor(root, reveal = () => {}) { this.root = root; this.controls = new Map(); this.reveal = reveal; }
@@ -67,7 +68,7 @@ export class ContentForm {
         field.setAttribute('aria-describedby', `${id}-hint ${error.id}`);
         const hint = document.createElement('p'); hint.id = `${id}-hint`; hint.className = 'general-hint';
         hint.textContent = definition.help || (path === 'title' ? `Leer lassen, um den Website-Standardtitel zu verwenden.` : 'Änderungen gelten nach dem Speichern.');
-        wrapper.append(label, field, hint, error);
+        wrapper.append(...(tagInfo(field, label, path.replace(/^seo\./, '')) ?? [label]), field, hint, error);
         this.get(path.startsWith('seo.') ? 'seo-fields' : 'fields').append(wrapper);
         this.controls.set(path, { field, error, label: definition.label });
     }
