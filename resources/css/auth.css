@@ -43,6 +43,22 @@ input::placeholder { color: var(--color-text-muted); }
 .setup-slide { animation: setup-enter var(--duration-normal) var(--ease-standard); }
 #setup-form .button { width: 100%; justify-content: space-between; gap: var(--space-2); }
 @keyframes setup-enter { from { opacity: 0; transform: translateX(var(--space-4)); } to { opacity: 1; transform: translateX(0); } }
+.access-content { position: relative; }
+[data-mode-pending] #loading-state { position: absolute; inset: 100% 0 auto; margin-block-start: var(--space-3); }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:has([data-layout-transition]) { view-transition-name: none; }
+    [data-layout-transition] .access-content { view-transition-name: auth-content; }
+    [data-layout-transition] .access-nav { view-transition-name: auth-nav; }
+    [data-layout-transition] .access-footer { view-transition-name: auth-footer; }
+
+    ::view-transition-group(auth-content),
+    ::view-transition-group(auth-nav),
+    ::view-transition-group(auth-footer) {
+        animation-duration: var(--duration-normal);
+        animation-timing-function: var(--ease-standard);
+    }
+}
 @keyframes pulse { to { opacity: 0.35; } }
 @media (min-width: 48rem) {
     .setup-format-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

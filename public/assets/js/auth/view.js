@@ -6,6 +6,21 @@ export class AuthView {
 
     get(id) { return this.root.querySelector(`#${id}`); }
 
+    async transitionLayout(update, animate) {
+        if (!animate || !document.startViewTransition || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+            update();
+            return;
+        }
+
+        this.get('password').type = 'password';
+        this.root.setAttribute('data-layout-transition', '');
+        try {
+            await document.startViewTransition(update).finished;
+        } finally {
+            this.root.removeAttribute('data-layout-transition');
+        }
+    }
+
     setMode(mode, basePath) {
         const login = mode === 'login';
         this.root.dataset.mode = mode;

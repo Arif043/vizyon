@@ -22,16 +22,32 @@ function openDashboard() {
     window.location.replace(`${api.basePath}/admin`);
 }
 
-async function initialize() {
+async function initialize(nextMode = mode) {
     if (busy || redirecting) return;
-    view.reset();
+    const switching = nextMode !== mode;
+    if (switching) root.setAttribute('data-mode-pending', '');
+    else view.reset();
     session = null;
-    await run('Zugang wird vorbereitet …', async () => {
+    await run('Zugang wird vorbereitet …', () => loadMode(nextMode, switching), initialize);
+}
+
+async function loadMode(nextMode, switching) {
+    try {
         session = await api.session();
-        if (session.user?.admin && session.onboardingRequired) return onboarding.open();
-        if (mode === 'login' && session.user) return openDashboard();
-        presentSession(view, session, mode, api.basePath);
-    }, initialize);
+    } finally {
+        if (switching) await view.transitionLayout(() => {
+            mode = nextMode;
+            view.setMode(mode, api.basePath);
+            view.reset();
+            view.ready();
+            root.removeAttribute('data-mode-pending');
+            view.get('page-title').focus({ preventScroll: true });
+            if (session && !session.user) presentSession(view, session, mode, api.basePath);
+        }, Boolean(session && !session.user));
+    }
+    if (session.user?.admin && session.onboardingRequired) return onboarding.open();
+    if (mode === 'login' && session.user) return openDashboard();
+    if (!switching || session.user) presentSession(view, session, mode, api.basePath);
 }
 
 async function run(message, operation, retryAction) {
@@ -58,10 +74,7 @@ async function run(message, operation, retryAction) {
 function navigate(nextMode) {
     if (redirecting || onboarding.active) return;
     if (busy) { pendingMode = nextMode; return; }
-    mode = nextMode;
-    view.setMode(mode, api.basePath);
-    view.get('page-title').focus();
-    initialize();
+    if (nextMode !== mode) initialize(nextMode);
 }
 
 function validate() {
