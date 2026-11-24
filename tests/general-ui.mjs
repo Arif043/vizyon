@@ -14,7 +14,7 @@ function fixture(api) {
             showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); },
             focus() { this.focused = true; }, reportValidity() { return true; },
             setAttribute(name, value) { this[name] = value; },
-            removeAttribute(name) { delete this[name]; } };
+            removeAttribute(name) { delete this[name]; }, dispatchEvent(event) { this.events[event.type]?.(event); } };
     } };
     const general = new GeneralSettings(root, api);
     return { general, nodes };
@@ -161,4 +161,20 @@ test('favicon validation names and focuses the upload field while preserving inp
     general.faviconError('');
     assert.equal(nodes['favicon-error'].hidden, true);
     assert.equal(nodes['website-favicon']['aria-invalid'], undefined);
+});
+
+test('favicon picker and removal speak of the favicon, not a generic file', () => {
+    const { general, nodes } = fixture({});
+    general.setAccess(true);
+    assert.equal(nodes['favicon-picker-label'].textContent, 'Favicon auswählen');
+    assert.equal(nodes['favicon-remove'].hidden, true);
+    general.render({ defaultTitle: 'Website', favicon: { faviconUrl: '/media/icon', url: '/media/icon-source' } });
+    general.setAccess(true);
+    assert.equal(nodes['favicon-picker-label'].textContent, 'Favicon ersetzen');
+    assert.equal(nodes['favicon-remove'].hidden, false);
+    assert.equal(nodes['favicon-remove'].textContent, 'Favicon entfernen');
+    nodes['favicon-remove'].events.click();
+    assert.equal(nodes['remove-favicon'].checked, true);
+    assert.equal(nodes['favicon-remove'].textContent, 'Entfernen rückgängig');
+    assert.match(nodes['favicon-selected'].textContent, /Das gespeicherte Favicon wird beim Speichern entfernt/);
 });

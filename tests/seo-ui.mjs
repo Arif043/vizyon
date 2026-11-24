@@ -11,6 +11,7 @@ function uiNode() {
         addEventListener(name, listener) { const previous = this.events[name]; this.events[name] = event => { previous?.(event); listener(event); }; }, focus() { this.focused = true; },
         setAttribute(name, value) { this.attributes[name] = value; }, getAttribute(name) { return this.attributes[name] || ''; },
         removeAttribute(name) { delete this.attributes[name]; }, reportValidity() { return true; },
+        dispatchEvent(event) { this.events[event.type]?.(event); },
         append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
         showModal() { this.open = true; }, close() { this.open = false; this.events.close?.(); } };
 }
@@ -36,13 +37,13 @@ function fixture(api) {
 test('SEO image pickers show the active saved or selected image instead of an empty native filename', () => {
     const { seo, nodes } = fixture({});
     seo.configure({ seoMedia: { preview: { url: '/media/saved/file' } } });
-    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Datei ersetzen');
+    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Bild ersetzen');
     assert.match(nodes['seo-preview-selected'].textContent, /Gespeichertes Bild/);
     assert.equal(nodes['seo-preview-empty'].hidden, true);
-    assert.equal(nodes['seo-logo-picker-label'].textContent, 'Datei auswählen');
+    assert.equal(nodes['seo-logo-picker-label'].textContent, 'Bild auswählen');
     const file = new File(['new'], 'neues-logo.png', { type: 'image/png' });
     nodes['seo-logo'].files = [file]; nodes['seo-logo'].events.change();
-    assert.equal(nodes['seo-logo-picker-label'].textContent, 'Datei ersetzen');
+    assert.equal(nodes['seo-logo-picker-label'].textContent, 'Bild ersetzen');
     assert.match(nodes['seo-logo-selected'].textContent, /neues-logo\.png/);
     assert.equal(nodes['seo-logo-empty'].hidden, true);
     assert.equal(nodes['seo-logo-thumbnail'].hidden, false);
@@ -66,11 +67,11 @@ test('SEO previews switch from local to saved after successful save and retain s
     fail = false; await seo.retry();
     assert.equal(submitted.get('preview'), file);
     assert.equal(nodes['seo-preview'].files.length, 0);
-    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Datei ersetzen');
+    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Bild ersetzen');
     assert.match(nodes['seo-preview-selected'].textContent, /Gespeichertes Bild/);
     assert.equal(nodes['seo-preview-thumbnail'].children[0].children[0].src, '/media/new/file');
     nodes['seo-remove-preview'].checked = true; nodes['seo-remove-preview'].events.change();
-    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Datei auswählen');
+    assert.equal(nodes['seo-preview-picker-label'].textContent, 'Bild auswählen');
     assert.equal(nodes['seo-preview-thumbnail'].hidden, true);
     assert.equal(nodes['seo-preview-current'].hidden, true);
 });
@@ -300,4 +301,57 @@ test('dialog uses native semantics, visible labels and token-driven responsive s
     assert.equal(html.includes('style="'), false);
     assert.match(css, /height: 100dvh/);
     assert.match(css, /max-width: var\(--dialog-max\)/);
+});
+
+test('saved images get a context-dependent remove control instead of a permanent checkbox', () => {
+    const { seo, nodes } = fixture({});
+    seo.admin = true;
+    seo.configure({ seoMedia: {} });
+    assert.equal(nodes['seo-preview-remove'].hidden, true, 'nothing to remove without a saved image');
+    seo.configure({ seoMedia: { preview: { url: '/media/saved/file' } } });
+    const remove = nodes['seo-preview-remove'];
+    assert.equal(remove.hidden, false); assert.equal(remove.textContent, 'Bild entfernen');
+    remove.events.click();
+    assert.equal(nodes['seo-remove-preview'].checked, true);
+    assert.equal(remove.textContent, 'Entfernen rückgängig');
+    assert.match(nodes['seo-preview-selected'].textContent, /beim Speichern entfernt/);
+    assert.equal(nodes['seo-preview-thumbnail'].hidden, true);
+    assert.equal(seo.payload().get('removePreview'), '1');
+    remove.events.click();
+    assert.equal(nodes['seo-remove-preview'].checked, false);
+    assert.equal(remove.textContent, 'Bild entfernen');
+    assert.match(nodes['seo-preview-selected'].textContent, /Gespeichertes Bild/);
+});
+
+test('a new selection can be discarded, restoring the saved image and clearing a pending removal', () => {
+    const { seo, nodes } = fixture({});
+    seo.admin = true;
+    seo.configure({ seoMedia: { logo: { url: '/media/logo/file' } } });
+    nodes['seo-logo-remove'].events.click();
+    nodes['seo-logo'].files = [new File(['x'], 'neu.png', { type: 'image/png' })]; nodes['seo-logo'].events.change();
+    assert.equal(nodes['seo-remove-logo'].checked, false, 'choosing a file cancels the removal');
+    assert.equal(nodes['seo-logo-remove'].textContent, 'Auswahl verwerfen');
+    nodes['seo-logo-remove'].events.click();
+    assert.equal(nodes['seo-logo'].files.length, 0);
+    assert.equal(nodes['seo-logo-remove'].textContent, 'Bild entfernen');
+    assert.match(nodes['seo-logo-selected'].textContent, /Gespeichertes Bild/);
+});
+
+test('readers cannot trigger removal', () => {
+    const { seo, nodes } = fixture({});
+    seo.admin = false;
+    seo.configure({ seoMedia: { preview: { url: '/media/saved/file' } } });
+    assert.equal(nodes['seo-preview-remove'].disabled, true);
+    nodes['seo-preview-remove'].events.click();
+    assert.equal(nodes['seo-remove-preview'].checked, undefined);
+});
+
+test('templates keep removal state out of view and offer no checkbox label', async () => {
+    for (const name of ['seo-identity', 'general']) {
+        const html = await readFile(new URL(`../templates/dashboard/${name}.php`, import.meta.url), 'utf8');
+        assert.doesNotMatch(html, /<label[^>]*>\s*<input[^>]*type="checkbox"[^>]*>[^<]*entfernen/);
+        assert.match(html, /class="button button-secondary media-remove"[^\n]*hidden>(Bild|Favicon) entfernen</);
+        assert.doesNotMatch(html, /Datei (auswählen|ersetzen)/);
+        assert.match(html, /type="checkbox" hidden>/);
+    }
 });

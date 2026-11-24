@@ -7,7 +7,7 @@ export async function seoMediaChecks({ call, evaluate, wait, fixture, root }) {
     await call('Emulation.setDeviceMetricsOverride', { width: 375, height: 900, deviceScaleFactor: 1, mobile: false });
     await evaluate('document.getElementById("seo-open").click()');
     await wait('document.getElementById("seo-dialog").open && document.getElementById("seo-loading").hidden');
-    assert.equal(await evaluate('document.getElementById("seo-preview-picker-label").textContent'), 'Datei ersetzen');
+    assert.equal(await evaluate('document.getElementById("seo-preview-picker-label").textContent'), 'Bild ersetzen');
     assert.equal(await evaluate('getComputedStyle(document.getElementById("seo-preview")).opacity'), '0');
     await wait('document.querySelector("#seo-preview-thumbnail img")?.naturalWidth > 0');
     await evaluate(`(async () => {
@@ -41,13 +41,13 @@ export async function seoMediaChecks({ call, evaluate, wait, fixture, root }) {
     await wait('!document.getElementById("seo-success").hidden && document.getElementById("seo-loading").hidden');
     assert.equal(fixture.writes, 2); assert.match(fixture.payloads[1], /name="preview"; filename=/);
     assert.equal(await evaluate('document.getElementById("seo-preview").files.length'), 0);
-    assert.equal(await evaluate('document.getElementById("seo-preview-picker-label").textContent'), 'Datei ersetzen');
+    assert.equal(await evaluate('document.getElementById("seo-preview-picker-label").textContent'), 'Bild ersetzen');
     assert.match(await evaluate('document.getElementById("seo-preview-selected").textContent'), /Gespeichertes Bild/);
     await wait('document.querySelector("#seo-preview-thumbnail img").naturalWidth > 0');
     assert.match(await evaluate('document.querySelector("#seo-preview-thumbnail img").src'), /\/seo-saved\.png$/);
     await evaluate('document.getElementById("seo-remove-preview").click()');
     assert.equal(await evaluate('document.getElementById("seo-preview-thumbnail").hidden'), true);
-    assert.equal(await evaluate('document.getElementById("seo-preview-picker-label").textContent'), 'Datei auswählen');
+    assert.equal(await evaluate('document.getElementById("seo-preview-picker-label").textContent'), 'Bild auswählen');
     await evaluate('document.getElementById("seo-remove-preview").click()');
     await wait('document.querySelector("#seo-preview-thumbnail img").naturalWidth > 0');
 

@@ -41,6 +41,12 @@
 .element-media-preview { display: grid; justify-items: start; gap: var(--space-2); margin: var(--space-0); min-width: 0; }
 .element-media-name { overflow-wrap: anywhere; }
 .element-media-preview img { display: block; width: min(100%, calc(var(--space-16) * 2)); height: calc(var(--space-16) + var(--space-8)); object-fit: contain; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.general-field > .button { justify-self: start; }
+.media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.media-actions > [hidden] { display: none; }
+.media-actions > .image-editor-trigger { margin-top: var(--space-0); }
+.media-remove { color: var(--color-error); border-color: var(--color-control-border); }
+.media-remove:hover { color: var(--color-error); border-color: var(--color-error); background: var(--color-error-surface); }
 .general-checkbox, .favicon-preview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--touch-target); }
 .general-checkbox input { accent-color: var(--color-primary); }
 .favicon-preview img { max-width: 100%; object-fit: contain; }

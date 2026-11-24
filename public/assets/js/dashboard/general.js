@@ -29,7 +29,8 @@ export class GeneralSettings {
             this.get('favicon-image').src = `${this.faviconUrl}?preview=${Date.now()}`;
         });
         this.imageUpload = new ImageUpload(this.get('website-favicon'), this.get('favicon-edit'), this.get('favicon-selected'),
-            () => this.get('remove-favicon').checked ? null : this.faviconEditUrl, () => this.admin && !this.busy);
+            () => this.get('remove-favicon').checked ? null : this.faviconEditUrl, () => this.admin && !this.busy,
+            { noun: 'Favicon', label: this.get('favicon-picker-label'), empty: this.get('general-empty'), remove: { button: this.get('favicon-remove'), checkbox: this.get('remove-favicon'), stored: () => this.faviconEditUrl } });
         this.get('remove-favicon').addEventListener('change', () => this.imageUpload.refresh());
     }
 
@@ -110,7 +111,6 @@ export class GeneralSettings {
         this.faviconEditUrl = data.favicon?.url || favicon || null;
         this.get('general-empty').hidden = Boolean(favicon);
         this.get('favicon-preview').hidden = !favicon;
-        this.get('remove-favicon-field').hidden = !favicon;
         if (favicon) {
             this.faviconUrl = favicon;
             this.previewState('loading');

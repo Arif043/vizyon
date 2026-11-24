@@ -149,3 +149,15 @@ test('readonly masks cannot change state and excessive recursive defaults are bo
     assert.throws(() => elementState(many), /500/);
     editor.clear(); assert.equal(editor.state, null); assert.equal(nodes['content-element-fields'].children.length, 0);
 });
+
+test('single media pickers name what they hold: Bild or Video, never a generic Datei', () => {
+    const { editor, nodes } = setup();
+    const label = entry => descendants(nodes['content-element-fields']).find(node => node.className === 'media-file-picker'
+        && node.children.includes(control(nodes, entry, 'file'))).children[1].textContent;
+    assert.equal(label(editor.state.image), 'Bild auswählen');
+    assert.equal(label(editor.state.video), 'Video auswählen');
+    const texts = descendants(nodes['content-element-fields']).map(node => node.textContent).filter(Boolean);
+    assert.ok(texts.includes('Noch kein Bild ausgewählt.'));
+    assert.ok(texts.includes('Noch kein Video ausgewählt.'));
+    assert.equal(texts.some(text => /Datei (auswählen|ersetzen|entfernen)|keine Datei/.test(text)), false);
+});

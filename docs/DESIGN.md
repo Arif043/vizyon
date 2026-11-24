@@ -442,7 +442,8 @@ Bildbearbeitung und Alternativtext. Vorhandene Mobile-Varianten bleiben geöffne
 Ein kurzer Hinweis erklärt die Desktop-Datei als Fallback. Entfernen einer
 Variante bleibt lokal bis zum Speichern; eine Mobile-Datei benötigt eine
 Desktop-Datei. Fehler öffnen die betroffene Variantengruppe automatisch.
-Dateiauswahlen zeigen eine kompakte Aktion „Datei auswählen“, „Datei ersetzen“
+Dateiauswahlen benennen, was sie aufnehmen: „Bild auswählen“/„Bild ersetzen“,
+„Video auswählen“/„Video ersetzen“, „Favicon auswählen“/„Favicon ersetzen“
 oder „Bilder hinzufügen“ statt des nativen leeren Dateinamens („Keine ausgewählt“).
 Das native Eingabeelement bleibt beschriftet, fokussierbar und tastaturbedienbar.
 Gespeicherte und neu ausgewählte Bilder erhalten kleine, proportional eingepasste
@@ -507,11 +508,13 @@ Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
 „Erweitert“ eingeklappt. Vorhandene Bilder werden über eindeutig beschriftete
 Links geöffnet, neue Dateien erst beim Speichern übernommen.
 Auch Vorschaubild und Herausgeber-Logo nutzen die kompakte Dateiauswahl aus
-„Inhalt“: „Datei auswählen“ oder „Datei ersetzen“, dazu aktiver Dateistatus und
+„Inhalt“: „Bild auswählen“ oder „Bild ersetzen“, dazu aktiver Dateistatus und
 gemeinsame kleine Bildvorschau mit Laden/Fehler/Wiederholen. Nach erfolgreichem
 Speichern zeigt sie das gespeicherte Bild, obwohl das Upload-Feld geleert wird.
 Auswahl und lokale Bearbeitung bleiben bei Fehlern und beim Schließen erhalten;
-Entfernen wirkt erst beim Speichern. Temporäre Vorschau-URLs werden beim Wechsel
+Entfernen wirkt erst beim Speichern. Statt einer Checkbox gibt es eine Schaltfläche,
+die nur erscheint, wenn sie etwas bewirkt: „Bild entfernen“ bei gespeichertem Bild,
+„Entfernen rückgängig“ bei vorgemerktem Entfernen, „Auswahl verwerfen“ bei neuer Auswahl. Temporäre Vorschau-URLs werden beim Wechsel
 des Bildes freigegeben.
 Plattformspezifische Kontofelder und Vorschau-Auswahllisten entfallen; technische
 Sharing-Tags werden automatisch aus Titel, Beschreibung und Vorschaubild abgeleitet.

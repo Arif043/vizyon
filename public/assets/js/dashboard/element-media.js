@@ -14,20 +14,20 @@ export class ElementMedia {
         this.single(host, definition, entry, 'Bilder auswählen');
     }
     single(host, definition, entry, label) {
-        const series = definition.type === 'image_series'; const video = definition.type === 'video';
+        const series = definition.type === 'image_series'; const video = definition.type === 'video'; const noun = video ? 'Video' : 'Bild';
         const { input, error } = this.editor.fields.field(host, entry, 'file', label, {
             type: 'file', multiple: series, accept: video ? 'video/mp4,video/quicktime,video/webm' : 'image/png,image/jpeg,image/webp',
-            fileLabel: series ? 'Bilder hinzufügen' : entry.file || entry.mediaId ? 'Datei ersetzen' : 'Datei auswählen',
+            fileLabel: series ? 'Bilder hinzufügen' : entry.file || entry.mediaId ? `${noun} ersetzen` : `${noun} auswählen`,
             help: `${definition.help || ''} ${video ? 'MP4, MOV oder WebM, maximal 100 MB.' : 'PNG, JPEG oder WebP, maximal 20 MB pro Bild.'} Übernahme erst beim Speichern.` });
         input.addEventListener('change', () => this.select(definition, entry, input, error));
         if (series) this.series(host, definition, entry);
         else {
-            const selected = elementNode('p', entry.file ? `Ausgewählt: ${entry.file.name}` : entry.mediaId ? 'Gespeicherte Datei vorhanden.' : 'Noch keine Datei ausgewählt.', 'general-hint');
+            const selected = elementNode('p', entry.file ? `Ausgewählt: ${entry.file.name}` : entry.mediaId ? `Gespeichertes ${noun} vorhanden.` : `Noch kein ${noun} ausgewählt.`, 'general-hint');
             host.append(selected);
             if (!video) this.preview(host, entry);
-            this.savedLink(host, entry);
+            this.savedLink(host, entry, noun);
             if (!video && (entry.file || entry.media?.url)) host.append(this.editButton(entry));
-            if (entry.file || entry.mediaId) host.append(this.editor.button('Datei entfernen', () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
+            if (entry.file || entry.mediaId) host.append(this.editor.button(`${noun} entfernen`, () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
             if (!video && !definition.decorative) this.alt(host, entry);
         }
     }
@@ -89,9 +89,9 @@ export class ElementMedia {
         });
         button.id = `element-${entry.id}-edit`; return button;
     }
-    savedLink(host, entry) {
+    savedLink(host, entry, noun = 'Bild') {
         if (!entry.media?.url || entry.file) return;
-        const link = elementNode('a', 'Gespeicherte Datei öffnen', 'seo-media-link');
+        const link = elementNode('a', `Gespeichertes ${noun} ansehen (neuer Tab)`, 'seo-media-link');
         link.href = (this.editor.basePath || '') + entry.media.url; link.target = '_blank'; link.rel = 'noopener'; host.append(link);
     }
     preview(host, entry) {
