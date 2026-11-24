@@ -79,3 +79,27 @@ test('public popup delay/expiry and cancelled late requests cannot open an obsol
     complete({ ok: true, json: async () => ({ data: { serverTime: Date.now() / 1000, popup: null } }) }); await pending;
     assert.notEqual(ui.dialog.open, true);
 });
+
+test('target pages are an explicit choice: all pages, or at least one ticked page', async () => {
+    const { ui } = setup(async () => ({ ...detail(), pages: { home: { label: 'Home' }, blog: { label: 'Blog' } } }));
+    await ui.load('#popups/' + id);
+    const targets = ui.form.targets;
+    assert.equal(ui.get('scope-all').checked, true); assert.equal(ui.get('page-options').hidden, true);
+    assert.deepEqual(targets.value(), [], 'all pages are sent as an empty list');
+    ui.get('scope-all').checked = false; ui.get('scope-some').checked = true; ui.get('scope-some').events.change();
+    assert.equal(ui.get('page-options').hidden, false);
+    assert.throws(() => targets.value(), error => error.status === 422 && /Alle Seiten/.test(error.fields.pageKeys));
+    targets.boxes.find(box => box.key === 'blog').input.checked = true;
+    assert.deepEqual(targets.value(), ['blog']);
+    targets.render({ home: { label: 'Home' }, blog: { label: 'Blog' } }, ['home']);
+    assert.equal(ui.get('scope-some').checked, true);
+    assert.deepEqual(targets.value(), ['home'], 'saved selections are restored');
+});
+
+test('the editor header shows the campaign state as a labelled chip', async () => {
+    const { ui } = setup(async () => detail());
+    await ui.load('#popups/' + id);
+    assert.equal(ui.get('state').textContent, 'Deaktiviert'); assert.equal(ui.get('state').dataset.status, 'draft');
+    const fresh = setup(async () => overview()); await fresh.ui.load('#popups/new');
+    assert.equal(fresh.ui.get('state').textContent, 'Neu'); assert.equal(fresh.ui.get('publication').textContent, 'Noch nicht gespeichert.');
+});

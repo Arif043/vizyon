@@ -32,6 +32,14 @@ stabile Seiten-Keys, einschließlich der Blog-Beitragsunterseiten dieser Seite.
 Eigenständige Unterseiten werden separat ausgewählt. Höhere Priorität gewinnt,
 bei Gleichstand die aufsteigende stabile Kampagnen-ID. Es erscheint maximal ein Popup.
 
+Der Editor gliedert sich in **Kampagne** (Name, Vorlage), **Inhalt** (Felder der Vorlage)
+und **Ausspielung** (Zielseiten, Zeitraum, Verzögerung, Priorität). Zielseiten sind eine
+ausdrückliche Wahl: „Alle Seiten“ (sendet `[]`) oder „Nur ausgewählte Seiten“ mit
+Checkboxen; diese Variante ohne angekreuzte Seite wird lokal abgelehnt
+(`campaign-targets.js`). Der Status erscheint als Chip (Neu, Aktiv, Geplant, Abgelaufen,
+Deaktiviert) in Liste und Kopf; Speichern, Vorschau, Aktivieren/Deaktivieren und Löschen
+liegen in einer am unteren Rand klebenden Aktionsleiste.
+
 ## Veröffentlichung und Zeiträume
 
 Speichern prüft Pflichtfelder und Medien und übernimmt Inhalt, Zielseiten,

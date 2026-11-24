@@ -73,11 +73,13 @@ export class Campaigns {
         if (!active) this.get('form').hidden = true; this.get('empty').hidden = rows.length > 0;
         const configured = Object.keys(data.templates).length > 0;
         this.get('unconfigured').hidden = configured; this.get('new').hidden = !configured || !data.canEdit;
-        this.get('count').textContent = `${rows.length} Kampagnen · ${data.locale}`;
+        this.get('count').textContent = `${rows.length} ${rows.length === 1 ? 'Kampagne' : 'Kampagnen'} · ${data.locale}`;
         this.get('list').replaceChildren(...rows.map(campaign => {
             const item = elementNode('li'); const link = elementNode('a', campaign.name); link.href = `#popups/${campaign.id}`; link.dataset.campaignLink = '';
             if (campaign.id === active) link.setAttribute('aria-current', 'page');
-            link.append(elementNode('span', `${campaignStates[campaign.status]}${campaign.templateChanged ? ' · Vorlage prüfen, Auslieferung angehalten' : ''} · ${campaign.pageKeys.length ? campaign.pageKeys.map(key => data.pages[key]?.label || key).join(', ') : 'Alle Seiten'}`));
+            const meta = elementNode('span', '', 'campaign-meta'); const state = elementNode('span', campaignStates[campaign.status], 'campaign-state'); state.dataset.status = campaign.status;
+            meta.append(state, elementNode('span', `${campaign.templateChanged ? 'Vorlage prüfen · ' : ''}${campaign.pageKeys.length ? campaign.pageKeys.map(key => data.pages[key]?.label || key).join(', ') : 'Alle Seiten'}`));
+            link.append(meta);
             item.append(link); return item;
         }));
     }
@@ -115,7 +117,7 @@ export class Campaigns {
         this.get('loading').hidden = false; this.get('error').hidden = this.get('success').hidden = true;
         if (!saving) { this.get('form').hidden = true; if (!this.split) this.get('overview').hidden = true; }
         this.root.setAttribute('aria-busy', 'true'); this.form.errors(); this.elements.access(true); this.form.access();
-        this.get('settings').disabled = true;
+        this.get('settings').disabled = this.get('delivery').disabled = true;
         for (const action of ['save', 'publish', 'unpublish', 'delete']) this.get(action).disabled = true;
     }
     finish() { this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false'); this.form.access(); }

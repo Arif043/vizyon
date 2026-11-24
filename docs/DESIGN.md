@@ -298,6 +298,11 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
   erreichbar. Pflichtfelder tragen „· Pflichtfeld“ am Label (`aria-required`) statt eines
   Hinweises. Bild auswählen/bearbeiten/entfernen stehen in einer `media-actions`-Zeile;
   die Vorschau ersetzt den Status „Gespeichertes Bild vorhanden“.
+- **Status-Chips:** Pille mit Punkt (`.campaign-state`, `data-status`): Aktiv in
+  `--color-success`, Geplant in `--color-warning`, Neu in Primärrot, sonst gedämpft.
+  Text bleibt immer sichtbar, Farbe ist nur Zusatz.
+- **Lange Editoren (Popups):** Abschnitte mit Überschrift und Trennlinie statt Kästen;
+  Aktionsleiste `position: sticky` am unteren Rand, Löschen rechts als ruhige rote Textaktion.
 - **Vorschau:** Sekundär-Button „Vorschau“ direkt neben „Speichern“, gleiche
   Sichtbarkeit. Darunter ein Status (`.preview-status`, `role="status"`, bei Fehlern
   `alert`) für Laden, Erfolg und Fehler; Wiederholen per erneutem Klick. Auf der
