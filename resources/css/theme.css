@@ -64,6 +64,7 @@
     --text-max: 65ch;
     --auth-content-max: 30rem;
     --settings-action-width: 13rem;
+    --entry-actions-width: 18rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
     --shadow-popover: 0 12px 32px rgb(24 24 27 / 14%);
     --color-overlay: rgb(24 24 27 / 40%);

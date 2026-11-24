@@ -161,3 +161,29 @@ test('single media pickers name what they hold: Bild or Video, never a generic D
     assert.ok(texts.includes('Noch kein Video ausgewählt.'));
     assert.equal(texts.some(text => /Datei (auswählen|ersetzen|entfernen)|keine Datei/.test(text)), false);
 });
+
+test('repeatable entries collapse to a named summary and open when single or added', () => {
+    const { editor, nodes } = setup();
+    const rows = () => descendants(nodes['content-element-fields']).filter(node => node.className === 'element-instance-details');
+    assert.equal(rows().length, 1); assert.equal(rows()[0].open, true, 'a single entry starts open');
+    const entry = editor.state.cards.instances[0]; const input = control(nodes, entry.fields.text);
+    input.value = 'Baumpflege'; input.events.input();
+    editor.redraw();
+    nodes[`element-${editor.state.cards.id}-add`].events.click();
+    const [first, added] = rows();
+    assert.equal(first.open, false, 'with two entries the untouched one collapses');
+    assert.equal(added.open, true, 'a new entry opens for input');
+    const summary = first.children.find(node => node.className === 'element-instance-summary');
+    assert.deepEqual(summary.children.map(node => node.textContent), ['Leistung 1', 'Baumpflege']);
+    const row = descendants(nodes['content-element-fields']).find(node => node.className === 'element-instance' && node.children[0] === first);
+    assert.ok(row.children[1].children.includes(nodes[`element-${entry.id}-drag`]), 'sort actions sit beside the disclosure, reachable while collapsed');
+});
+
+test('required fields are marked at the label instead of a repeated hint', () => {
+    const { editor, nodes } = setup();
+    const input = control(nodes, editor.state.title);
+    const label = descendants(nodes['content-element-fields']).find(node => node.tagName === 'LABEL' && node.htmlFor === input.id);
+    assert.equal(label.textContent + label.children.map(node => node.textContent).join(''), 'Überschrift · Pflichtfeld');
+    assert.equal(input.attributes['aria-required'], 'true');
+    assert.equal(descendants(nodes['content-element-fields']).some(node => /Pflichtfeld beim Speichern/.test(node.textContent ?? '')), false);
+});

@@ -84,7 +84,7 @@ export class ContentBrowser {
             return;
         }
         const generation = ++this.generation;
-        this.begin(false); this.get('breadcrumb').hidden = !key; this.showView(blog ? 'blog' : key ? 'detail' : 'overview');
+        this.begin(false); this.get('breadcrumb').hidden = !key; this.showView(blog || section ? 'focus' : key ? 'detail' : 'overview');
         this.get('page-back').hidden = this.get('current').hidden = !section && !blog;
         this.get('current').textContent = blog ? 'Blog' : section ? 'Abschnitt' : '';
         this.get('page-back').href = `#content/${key}`; this.get('page-back').textContent = 'Zur Seite';
@@ -106,7 +106,7 @@ export class ContentBrowser {
             else { this.view.active = ''; this.view.overview(data); }
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
-            if (blogView) this.showView('blog'); else if (key) { this.syncList(key, locale, generation); if (!section) this.dialog.sync(setting); }
+            if (blogView) this.showView('focus'); else if (key) { this.syncList(key, locale, generation); if (!section) this.dialog.sync(setting); }
             this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }

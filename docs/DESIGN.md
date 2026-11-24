@@ -289,6 +289,15 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
   aktualisiert sich beim Tippen. Leere Felder werden als leer benannt. Escape schließt nur das Panel. Die
   Zuordnung spiegelt `SeoHead::build()`; `tests/tag-info.mjs` gleicht sie mit
   `SeoHead.php` und `SeoSettings.php` ab.
+- **Elementformulare (Abschnitte, Beiträge, Popups, allgemeine Inhalte):** Abschnitts-
+  und Beitragseditor nutzen die volle Spalte (`data-view="focus"`, keine Seitenliste).
+  Nur die äußerste Gruppe ist ein Kasten; verschachtelte Gruppen sind Zwischenüberschriften.
+  Wiederholbare Einträge sind `details` mit Zusammenfassung (Label + erstes Textfeld),
+  eingeklappt ab zwei Einträgen, neue und fehlerhafte Einträge öffnen sich. Sortieren
+  und Entfernen liegen als ruhige Icon-Aktionen neben der Zusammenfassung, auch eingeklappt
+  erreichbar. Pflichtfelder tragen „· Pflichtfeld“ am Label (`aria-required`) statt eines
+  Hinweises. Bild auswählen/bearbeiten/entfernen stehen in einer `media-actions`-Zeile;
+  die Vorschau ersetzt den Status „Gespeichertes Bild vorhanden“.
 - **Vorschau:** Sekundär-Button „Vorschau“ direkt neben „Speichern“, gleiche
   Sichtbarkeit. Darunter ein Status (`.preview-status`, `role="status"`, bei Fehlern
   `alert`) für Laden, Erfolg und Fehler; Wiederholen per erneutem Klick. Auf der

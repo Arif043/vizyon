@@ -5,18 +5,27 @@ import { ElementSorting } from './element-sorting.js';
 import { dialogs } from './action-dialog.js';
 import { hydrateElements, sectionPayload } from './element-values.js';
 
+/** Names a repeatable entry in its collapsed row by its first filled text field. */
+function instanceTitle(definition, instance) {
+    for (const [key, child] of Object.entries(definition.elements)) {
+        const value = child.type === 'text' ? instance.fields[key]?.value?.trim() : '';
+        if (value) return value.length > 80 ? `${value.slice(0, 79)}…` : value;
+    }
+    return 'Noch ohne Inhalt';
+}
+
 /** Renders config-defined local form drafts without conflating them with persisted section content. */
 export class ElementForm {
     constructor(root, changed, prefix = 'content-element') {
         this.root = root; this.changed = changed; this.fields = new ElementFields(this); this.media = new ElementMedia(this);
-        this.controls = new Map();
+        this.controls = new Map(); this.expanded = new Set();
         this.sorting = new ElementSorting(this); this.busy = false;
         this.live = true;
         this.prefix = prefix;
     }
     get(name) { return this.root.querySelector(`#${this.prefix}-${name}`); }
     render(definitions, canEdit, values, media = []) {
-        this.definitions = definitions; this.canEdit = canEdit; this.state = values ? hydrateElements(definitions, values, media) : elementState(definitions);
+        this.definitions = definitions; this.canEdit = canEdit; this.expanded.clear(); this.state = values ? hydrateElements(definitions, values, media) : elementState(definitions);
         this.get('status').textContent = '';
         this.redraw();
         this.get('readonly').hidden = canEdit;
@@ -57,7 +66,8 @@ export class ElementForm {
     }
     container(host, definition, entry) {
         if (definition.help) host.append(elementNode('p', definition.help, 'general-hint'));
-        if (definition.repeatable) host.append(elementNode('p', `${entry.instances.length} Instanzen · maximal ${definition.maxInstances ?? 100} · mindestens ${Math.max(definition.minInstances || 0, definition.required ? 1 : 0)} ${this.live ? 'beim Speichern' : 'bei Veröffentlichung'}`, 'general-hint'));
+        const minimum = Math.max(definition.minInstances || 0, definition.required ? 1 : 0);
+        if (definition.repeatable) host.append(elementNode('p', `${entry.instances.length} von maximal ${definition.maxInstances ?? 100}${minimum ? ` · mindestens ${minimum}` : ''}`, 'general-hint'));
         if (!entry.instances.length) host.append(elementNode('p', definition.allowAdd ? 'Noch keine Instanzen. Füge den ersten Eintrag hinzu.' : 'Keine Instanzen konfiguriert. Weitere Einträge sind nicht freigegeben.', 'general-hint'));
         entry.instances.forEach((instance, index) => this.instance(host, definition, entry.instances, instance, index, entry.path));
         if (definition.repeatable && definition.allowAdd) {
@@ -66,21 +76,31 @@ export class ElementForm {
             host.append(add);
         }
     }
+    /**
+     * Repeatable entries collapse to a summary row (label + first text). Order and remove actions stay
+     * outside the disclosure, so collapsed entries can still be sorted. Single entries start open.
+     */
     instance(host, definition, instances, instance, index, path) {
-        if (!definition.repeatable) {
-            this.map(host, definition.elements, instance.fields, `${path}.${instance.id}.elements`);
-            return;
-        }
-        const row = elementNode('fieldset', '', 'element-instance');
-        row.append(elementNode('legend', `${definition.instanceLabel || definition.label}${definition.repeatable ? ' ' + (index + 1) : ''}`));
-        this.map(row, definition.elements, instance.fields, `${path}.${instance.id}.elements`);
-        if (definition.repeatable) row.append(this.actions(instances, instance, definition, row));
-        host.append(row);
+        if (!definition.repeatable) { this.map(host, definition.elements, instance.fields, `${path}.${instance.id}.elements`); return; }
+        const label = `${definition.instanceLabel || definition.label} ${index + 1}`;
+        const row = elementNode('div', '', 'element-instance'); const details = elementNode('details', '', 'element-instance-details');
+        details.open = instances.length === 1 || this.expanded.has(instance.id);
+        details.addEventListener('toggle', () => { if (details.open) this.expanded.add(instance.id); else this.expanded.delete(instance.id); });
+        const preview = elementNode('span', instanceTitle(definition, instance), 'element-instance-preview');
+        const summary = elementNode('summary', '', 'element-instance-summary');
+        summary.append(elementNode('span', label, 'element-instance-label'), preview);
+        details.addEventListener('input', () => { preview.textContent = instanceTitle(definition, instance); });
+        const body = elementNode('fieldset', '', 'element-instance-body');
+        body.append(elementNode('legend', label, 'sr-only'));
+        this.map(body, definition.elements, instance.fields, `${path}.${instance.id}.elements`);
+        details.append(summary, body);
+        row.append(details, this.actions(instances, instance, definition, row)); host.append(row);
     }
     add(entry, definition) {
         try {
             const fields = elementState(definition.elements, { count: stateSize(this.state) + 1 });
-            entry.instances.push({ id: crypto.randomUUID(), fields }); this.changed(); this.redraw(`element-${entry.id}-add`);
+            const id = crypto.randomUUID(); this.expanded.add(id);
+            entry.instances.push({ id, fields }); this.changed(); this.redraw(`element-${entry.id}-add`);
         } catch (error) {
             const status = this.get('status'); status.textContent = error.message;
         }
@@ -123,7 +143,7 @@ export class ElementForm {
         for (const [path, message] of Object.entries(fields)) {
             const control = this.controls.get(path) || this.controls.get(path + '.url');
             if (!control) { list.append(elementNode('li', message)); continue; }
-            const details = control.input.closest?.('details'); if (details) details.open = true;
+            for (let details = control.input.closest?.('details'); details; details = details.parentElement?.closest?.('details')) details.open = true;
             this.fields.error(control.input, control.error, message);
             const row = elementNode('li'); const link = elementNode('a', `${control.label}: ${message}`); link.href = `#${control.input.id}`;
             link.addEventListener('click', event => { event.preventDefault(); control.input.focus(); }); row.append(link); list.append(row);

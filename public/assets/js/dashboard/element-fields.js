@@ -7,7 +7,9 @@ export class ElementFields {
         const wrapper = elementNode('div', '', 'general-field');
         const id = `element-${entry.id}-${key}`;
         const caption = elementNode('label', label); caption.htmlFor = id;
+        if (options.required) caption.append(elementNode('span', ' · Pflichtfeld', 'field-required'));
         const input = this.input(entry, key, options, id);
+        if (options.required) input.setAttribute('aria-required', 'true');
         const { hint, error, validate } = this.feedback(input, options);
         const path = entry.path + (key === 'value' ? entry.kind === 'link' ? '.url' : '' : key === 'file' ? '' : '.' + key);
         this.editor.controls.set(path, { input, error, validate, label });
@@ -18,9 +20,10 @@ export class ElementFields {
         });
         let control = input;
         if (input.type === 'file') {
-            control = elementNode('span', '', 'media-file-picker');
+            const picker = elementNode('span', '', 'media-file-picker');
             input.className = 'media-file-input';
-            control.append(input, elementNode('span', options.fileLabel || 'Datei auswählen', 'button button-secondary'));
+            picker.append(input, elementNode('span', options.fileLabel || 'Datei auswählen', 'button button-secondary'));
+            control = elementNode('div', '', 'media-actions'); control.append(picker, ...(options.actions || []));
         }
         wrapper.append(caption, control, hint, error); host.append(wrapper);
         return { input, error, validate };
@@ -52,9 +55,8 @@ export class ElementFields {
     }
     scalar(host, definition, entry) {
         const rules = definition.validation || {};
-        const help = [definition.help, definition.required ? 'Pflichtfeld beim Speichern.' : ''].filter(Boolean).join(' ');
         const type = definition.type === 'text' ? { email: 'email', phone: 'tel' }[rules.format] || 'text' : definition.type;
-        this.field(host, entry, 'value', definition.label, { type, help, multiline: definition.multiline, values: rules.allowedValues,
+        this.field(host, entry, 'value', definition.label, { type, help: definition.help, required: definition.required, multiline: definition.multiline, values: rules.allowedValues,
             min: rules.minimum, max: rules.maximum, step: definition.type === 'number' ? rules.integer ? '1' : 'any' : undefined,
             maxLength: definition.type === 'text' ? rules.maxLength ?? 10000 : undefined, rows: 4,
             validate: value => this.editor.live && definition.required && !value.trim() ? 'Dieses Feld ist erforderlich.' : elementError(definition, value) });

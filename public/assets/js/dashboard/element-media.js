@@ -13,23 +13,29 @@ export class ElementMedia {
         }
         this.single(host, definition, entry, 'Bilder auswählen');
     }
+    /** Picker, edit and remove share one action row; the preview replaces a "saved" status line. */
     single(host, definition, entry, label) {
         const series = definition.type === 'image_series'; const video = definition.type === 'video'; const noun = video ? 'Video' : 'Bild';
+        const actions = series ? [] : this.actions(entry, noun, video);
         const { input, error } = this.editor.fields.field(host, entry, 'file', label, {
-            type: 'file', multiple: series, accept: video ? 'video/mp4,video/quicktime,video/webm' : 'image/png,image/jpeg,image/webp',
+            type: 'file', multiple: series, accept: video ? 'video/mp4,video/quicktime,video/webm' : 'image/png,image/jpeg,image/webp', actions,
             fileLabel: series ? 'Bilder hinzufügen' : entry.file || entry.mediaId ? `${noun} ersetzen` : `${noun} auswählen`,
-            help: `${definition.help || ''} ${video ? 'MP4, MOV oder WebM, maximal 100 MB.' : 'PNG, JPEG oder WebP, maximal 20 MB pro Bild.'} Übernahme erst beim Speichern.` });
+            help: [definition.help, video ? 'MP4, MOV oder WebM, maximal 100 MB.' : 'PNG, JPEG oder WebP, maximal 20 MB pro Bild.'].filter(Boolean).join(' ') });
         input.addEventListener('change', () => this.select(definition, entry, input, error));
-        if (series) this.series(host, definition, entry);
-        else {
-            const selected = elementNode('p', entry.file ? `Ausgewählt: ${entry.file.name}` : entry.mediaId ? `Gespeichertes ${noun} vorhanden.` : `Noch kein ${noun} ausgewählt.`, 'general-hint');
-            host.append(selected);
-            if (!video) this.preview(host, entry);
-            this.savedLink(host, entry, noun);
-            if (!video && (entry.file || entry.media?.url)) host.append(this.editButton(entry));
-            if (entry.file || entry.mediaId) host.append(this.editor.button(`${noun} entfernen`, () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); }));
-            if (!video && !definition.decorative) this.alt(host, entry);
-        }
+        if (series) { this.series(host, definition, entry); return; }
+        const status = entry.file ? `Ausgewählt: ${entry.file.name} · Übernahme erst beim Speichern.` : entry.mediaId ? (video ? 'Gespeichertes Video vorhanden.' : '') : `Noch kein ${noun} ausgewählt.`;
+        if (status) host.append(elementNode('p', status, 'general-hint'));
+        if (!video) this.preview(host, entry);
+        this.savedLink(host, entry, noun);
+        if (!video && !definition.decorative) this.alt(host, entry);
+    }
+    actions(entry, noun, video) {
+        const buttons = [];
+        if (!video && (entry.file || entry.media?.url)) buttons.push(this.editButton(entry));
+        if (!(entry.file || entry.mediaId)) return buttons;
+        const remove = this.editor.button(`${noun} entfernen`, () => { entry.file = null; entry.mediaId = null; entry.media = null; this.editor.changed(); this.editor.redraw(`element-${entry.id}-file`); });
+        remove.className += ' media-remove'; buttons.push(remove);
+        return buttons;
     }
     mobile(host, definition, entry) {
         entry.mobile ??= { id: crypto.randomUUID(), alt: '', file: null };

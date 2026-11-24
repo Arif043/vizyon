@@ -1,11 +1,12 @@
 /* List/detail layout shared by Inhalt, Popups and Benutzer.
-   Below 80rem one pane shows at a time; from 80rem list and detail sit side by side. */
+   Below 80rem one pane shows at a time; from 80rem list and detail sit side by side.
+   "focus" (section and blog editors) always uses the full column without the list. */
 .split { display: grid; gap: var(--space-6); min-width: 0; }
 .split > * { min-width: 0; }
 .pane-list { display: grid; align-content: start; gap: var(--space-3); }
 .pane-detail { min-width: 0; }
 .pane-placeholder { display: none; }
-.split[data-view="detail"] > .pane-list, .split[data-view="blog"] > .pane-list { display: none; }
+.split[data-view="detail"] > .pane-list, .split[data-view="focus"] > .pane-list { display: none; }
 .pane-back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); margin-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-small); text-decoration: none; }
 .split:not([data-view="detail"]) .pane-back { display: none; }
 .pane-back:hover { color: var(--color-primary); }
@@ -40,7 +41,7 @@ dialog[data-page] .dialog-actions > [id$="-close"] { display: none; }
 
 @media (min-width: 80rem) {
     .split { grid-template-columns: var(--list-pane-width) minmax(0, 1fr); align-items: start; gap: var(--space-8); }
-    .split[data-view="blog"] { grid-template-columns: minmax(0, 1fr); }
+    .split[data-view="focus"] { grid-template-columns: minmax(0, 1fr); }
     .split[data-view="detail"] > .pane-list { display: grid; }
     .pane-list { position: sticky; top: var(--space-8); max-height: calc(100dvh - var(--space-16)); padding-inline-end: var(--space-1); overflow-y: auto; }
     .split[data-view="overview"] > .pane-detail { display: block; }
