@@ -1,17 +1,24 @@
-.campaign-toolbar, .campaign-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.campaign-toolbar { justify-content: space-between; margin-bottom: var(--space-6); }
-.campaign-list { list-style: none; padding: var(--space-0); margin: var(--space-0); }
-.campaign-list li { border-bottom: var(--border-width) solid var(--color-border); }
-.campaign-list a { display: grid; gap: var(--space-1); min-height: var(--touch-target); padding-block: var(--space-4); text-decoration: none; overflow-wrap: anywhere; }
-.campaign-list a span { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.campaign-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); }
+.campaign-actions #campaign-delete { color: var(--color-error); border-color: var(--color-control-border); }
+.campaign-actions #campaign-delete:hover { border-color: var(--color-error); background: var(--color-error-surface); }
+.campaign-list { display: grid; gap: var(--space-1); list-style: none; padding: var(--space-0); margin: var(--space-0); }
+.campaign-list a { display: grid; gap: var(--space-1); min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid transparent; border-radius: var(--radius-control); color: var(--color-text); font-weight: var(--font-weight-medium); text-decoration: none; overflow-wrap: anywhere; transition: background-color var(--duration-fast) var(--ease-standard); }
+.campaign-list a:hover { background: var(--color-hover); }
+.campaign-list a[aria-current] { color: var(--color-primary); background: var(--color-primary-soft); border-color: var(--color-primary-soft); }
+.campaign-list a span { color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-normal); }
+#campaign-title { font-size: var(--font-size-h2); }
+#campaign-publication { color: var(--color-text-muted); }
 .campaign-form { display: grid; gap: var(--space-6); max-width: var(--dialog-max); }
 .campaign-form > a { justify-self: start; }
+.campaign-form > section { display: grid; gap: var(--space-4); }
+.campaign-form h3 { margin: var(--space-0); }
 .campaign-settings, .campaign-settings > div, .campaign-settings .campaign-window > div { display: grid; gap: var(--space-2); min-width: 0; }
 .campaign-settings { gap: var(--space-4); border: none; padding: var(--space-0); }
-.campaign-settings legend { font-weight: var(--font-weight-medium); margin-bottom: var(--space-4); }
+.campaign-settings legend { margin-bottom: var(--space-4); font-size: var(--font-size-h3); font-weight: var(--font-weight-bold); }
 .campaign-settings input, .campaign-settings select { width: 100%; max-width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
 .campaign-settings select[multiple] option { min-height: var(--touch-target); padding: var(--space-2); }
 .campaign-settings [aria-invalid="true"] { border-color: var(--color-error); }
 .campaign-settings .field-error { color: var(--color-error); }
 .campaign-window { display: grid; gap: var(--space-4); }
 @media (min-width: 48rem) { .campaign-window { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .campaign-list a { transition: none; } }

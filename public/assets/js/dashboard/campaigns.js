@@ -8,7 +8,7 @@ import { snackbar } from './snackbar.js';
 export class Campaigns {
     constructor(root, api, restoreLocale = () => {}) {
         this.root = root; this.api = api; this.restoreLocale = restoreLocale; this.generation = 0; this.dirty = false; this.saving = false;
-        this.get = key => root.querySelector(`#campaign-${key}`);
+        this.get = key => root.querySelector(`#campaign-${key}`); this.split = root.dataset?.split !== undefined;
         this.elements = new ElementForm(root, () => this.changed(), 'campaign-element'); this.elements.basePath = api.basePath;
         this.form = new CampaignForm(this);
         this.get('form').addEventListener('input', () => this.changed());
@@ -50,19 +50,30 @@ export class Campaigns {
             const data = await this.api.request(this.path(id === 'new' ? '' : id));
             if (generation !== this.generation) return;
             this.data = data; this.campaign = data.campaign || null; this.dirty = false;
-            if (id && (this.campaign || Object.keys(data.templates).length)) { this.get('form').hidden = false; this.form.render(data, this.campaign); this.get('title').focus(); }
+            if (id && (this.campaign || Object.keys(data.templates).length)) { this.showView('detail'); this.get('form').hidden = false; this.form.render(data, this.campaign); this.get('title').focus(); this.syncList(id, generation); }
             else this.overview();
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }
     }
-    overview() {
-        const { data } = this; const rows = data.campaigns || []; this.get('overview').hidden = false;
-        this.get('form').hidden = true; this.get('empty').hidden = rows.length > 0;
+    showView(view) { if (this.split) this.get('split').dataset.view = view; }
+    /** Keeps the campaign list beside the open campaign; the back link covers failures. */
+    async syncList(id, generation) {
+        if (!this.split) return;
+        try {
+            const data = await this.api.request(this.path());
+            if (generation === this.generation) this.overview(data, id);
+        } catch { /* Optional context only. */ }
+    }
+    overview(data = this.data, active = '') {
+        const rows = data.campaigns || []; this.get('overview').hidden = false;
+        if (!active) this.showView('overview');
+        if (!active) this.get('form').hidden = true; this.get('empty').hidden = rows.length > 0;
         const configured = Object.keys(data.templates).length > 0;
         this.get('unconfigured').hidden = configured; this.get('new').hidden = !configured || !data.canEdit;
         this.get('count').textContent = `${rows.length} Kampagnen · ${data.locale}`;
         this.get('list').replaceChildren(...rows.map(campaign => {
             const item = elementNode('li'); const link = elementNode('a', campaign.name); link.href = `#popups/${campaign.id}`; link.dataset.campaignLink = '';
+            if (campaign.id === active) link.setAttribute('aria-current', 'page');
             link.append(elementNode('span', `${campaignStates[campaign.status]}${campaign.templateChanged ? ' · Vorlage prüfen, Auslieferung angehalten' : ''} · ${campaign.pageKeys.length ? campaign.pageKeys.map(key => data.pages[key]?.label || key).join(', ') : 'Alle Seiten'}`));
             item.append(link); return item;
         }));
@@ -88,7 +99,7 @@ export class Campaigns {
             if (generation !== this.generation) return;
             this.data = data; this.campaign = data.campaign || null; this.dirty = false;
             this.hash = this.campaign ? `#popups/${this.campaign.id}` : '#popups'; history.replaceState(null, '', this.hash);
-            if (this.campaign) this.form.render(data, this.campaign); else this.overview();
+            if (this.campaign) { this.form.render(data, this.campaign); this.syncList(this.campaign.id, generation); } else this.overview();
             this.get('success').textContent = message; this.get('success').hidden = false;
             snackbar.show(message, this.get('success'));
         } catch (error) {
@@ -99,7 +110,7 @@ export class Campaigns {
     begin(saving) {
         this.get('loading').textContent = saving ? 'Kampagne wird gespeichert …' : 'Kampagnen werden geladen …';
         this.get('loading').hidden = false; this.get('error').hidden = this.get('success').hidden = true;
-        if (!saving) this.get('form').hidden = this.get('overview').hidden = true;
+        if (!saving) { this.get('form').hidden = true; if (!this.split) this.get('overview').hidden = true; }
         this.root.setAttribute('aria-busy', 'true'); this.form.errors(); this.elements.access(true); this.form.access();
         this.get('settings').disabled = true;
         for (const action of ['save', 'publish', 'unpublish', 'delete']) this.get(action).disabled = true;

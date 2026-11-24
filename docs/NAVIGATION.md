@@ -2,8 +2,10 @@
 
 ## Status und Hauptbereiche
 
-Die CMS-Startseite unter `/admin` hat die Tabs Allgemein, Inhalt, Popups, Statistik,
-Benutzer und Gruppen. Implementierte Hash-URLs:
+Die CMS-Startseite unter `/admin` hat die Bereiche Allgemein, Inhalt, Popups, Statistik,
+Benutzer und Gruppen in der Seitenleiste (mobil: Menü-Button mit Schublade).
+Inhalt, Popups und Benutzer sind Liste/Detail-Ansichten; ab 80rem bleibt die Liste
+neben dem Detail sichtbar. Implementierte Hash-URLs:
 `/admin#general`, `/admin#content`, `/admin#popups`, `/admin#statistics`, `/admin#users`.
 `#pages` bleibt ein kompatibler Alias. Seitendetails liegen unter `#content/<pageKey>`.
 Abschnitte öffnen `#content/<pageKey>/sections/<sectionKey>` mit Breadcrumb

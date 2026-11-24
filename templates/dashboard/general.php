@@ -1,5 +1,6 @@
 <?php declare(strict_types=1); ?>
 <div id="general-settings" class="general-settings" data-website-origin="<?= $escape($websiteOrigin ?? '') ?>">
+<div class="settings-panel">
     <section class="general-seo general-basics" aria-labelledby="general-basics-title">
         <div class="general-field">
             <h2 id="general-basics-title">Titel und Favicon</h2>
@@ -62,5 +63,6 @@
     <?php require __DIR__ . '/seo.php'; ?>
     <?php require __DIR__ . '/preferences.php'; ?>
     <?php require __DIR__ . '/robots.php'; ?>
+</div>
     <?php require __DIR__ . '/general-content.php'; ?>
 </div>

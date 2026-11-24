@@ -38,10 +38,9 @@ Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
 Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit;
 Komponenten verwenden einheitliche Formen und zurückhaltende Dekoration.
 
-Schmale Formulare werden als gesamter Inhaltsbereich inklusive Überschrift und
-Navigation zentriert, nicht links in einem breiteren Hauptcontainer platziert.
-„Inhalt“ und „Popups“ verwenden `--dialog-max`, „Allgemein“ `--text-max`;
-Benutzerlisten und Statistik behalten den breiteren Container.
+Alle Bereiche teilen eine Hauptspalte (`--container-max`, linksbündig neben der
+Navigation). Einspaltige Bereiche wie „Allgemein“ begrenzen sich auf
+`--column-max`; Formulare innerhalb von Detailansichten auf `--dialog-max`.
 Bestätigungen und Link-Eingaben verwenden einen gemeinsamen gestalteten HTML-
 Dialog statt `window.alert`, `window.confirm` oder `window.prompt`. Abbrechen
 und Escape erhalten Eingaben; bei Bestätigungen liegt der Anfangsfokus auf
@@ -51,27 +50,41 @@ auf die Entscheidung, bevor sie lokale Entwürfe verwirft. Nur der Schutz beim
 Schließen/Neuladen des Browser-Tabs nutzt weiterhin den vom Browser vorgegebenen
 `beforeunload`-Hinweis; dort sind eigene Dialoge technisch nicht möglich.
 
-Die CMS-Oberfläche ist minimalistisch: oben links die vollständige Vizyon-SVG-Wortmarke mit „CMS“-Caption
-als Startseitenlink, rechts Benutzeranzeige, Abmeldung und bei
-mehreren Website-Sprachen ein Inhaltssprachwähler; darunter die zentrierte AppBar.
-Neben der Wortmarke steht unter „CMS“ die installierte Core-Version als dezenter,
-gut lesbarer Text („Version …“). Sie kommt serverseitig aus der Core-`VERSION`,
-nicht aus Website-Daten oder einer zusätzlichen API-Abfrage, und bleibt mobil
-ohne horizontales Scrollen sichtbar. Der Startseitenlink nennt die Version
-auch in seinem zugänglichen Namen.
-Unter 64rem ersetzt eine kompakte Bereichsauswahl die mehrzeilige TabBar:
-Der aktive Bereich bleibt sichtbar, ein beschrifteter Button öffnet dieselben
-berechtigten Navigationslinks als vertikale Liste. Kein horizontales Scrollen.
-Die Liste liegt über dem Inhalt, ist bei geringer Höhe separat scrollbar und
-schließt bei Auswahl, Escape, Außenklick oder Verlassen per Tastatur. Escape
-gibt den Fokus zum Auslöser zurück; ein Größenwechsel lässt keinen Fokus in
-ausgeblendeten Bedienelementen zurück. Desktop bleibt zentriert mit Tabs.
-Der aktive Bereich erhält auf dem Desktop eine
-rote Unterlinie; Seitentitel sind kompakt. Keine Seitenleiste, Werbetexte,
-Hero-Banner, dekorativen Karten, Symbole oder Slogan-Footer. Inhaltsbereiche
-zeigen ausschließlich Funktionen und notwendige Statushinweise.
+Die CMS-Oberfläche ist eine Arbeitsfläche mit Seitenleiste. Ab 64rem steht die
+AppBar (`.cms-appbar`) als feste Spalte (`--sidebar-width`) links auf der zweiten
+Neutralfläche `--color-sidebar`: oben die Vizyon-SVG-Wortmarke mit „CMS“-Caption
+und Core-Version als Startseitenlink, darunter die Bereiche mit je einem
+Lucide-Linien-Symbol (1,75 px Strich, `--icon-size`), dann bei mehreren
+Website-Sprachen der Inhaltssprachwähler. Unten folgen „Website ansehen“ (neuer
+Tab), Initialen-Avatar mit Name und Gruppe sowie „Passwort ändern“ und
+„Abmelden“ als ruhige Buttons (`.button-quiet`). Die Core-Version kommt
+serverseitig aus `VERSION`; der Startseitenlink nennt sie im zugänglichen Namen.
+Der aktive Bereich erhält eine rote Tönung (`--color-primary-soft`) und rote
+Schrift, keinen seitlichen Balken. Seitentitel sind kompakt (`--font-size-h2`).
 
-Die AppBar zeigt nur erlaubte Bereiche: Administratoren sehen alle Tabs,
+Unter 64rem wird die AppBar zur kompakten Kopfzeile: Wortmarke links, rechts ein
+Menü-Button mit dem aktiven Bereich. Er öffnet dieselbe Navigation samt
+Sprachwähler und Konto als Schublade unter der Kopfzeile. Sie ist bei geringer
+Höhe separat scrollbar und schließt bei Auswahl, Escape, Außenklick oder
+Verlassen per Tastatur. Escape gibt den Fokus zum Auslöser zurück; ein
+Größenwechsel lässt keinen Fokus in ausgeblendeten Bedienelementen zurück.
+Keine Werbetexte, Hero-Banner, dekorativen Karten oder Slogan-Footer.
+
+„Inhalt“, „Popups“ und „Benutzer und Gruppen“ sind Liste/Detail-Ansichten
+(`.split`, `panes.css`). Ab 80rem stehen Liste (`--list-pane-width`, sticky und
+separat scrollbar) und Detail nebeneinander; das gewählte Listenelement trägt
+`aria-current` und die rote Tönung. Ohne Auswahl zeigt die Detailspalte einen
+gestrichelten Hinweis; „Benutzer und Gruppen“ wählt dann den ersten Benutzer.
+Darunter ist jeweils nur eine Spalte sichtbar (`data-view`): Detailansichten
+führen über Breadcrumb („Seiten / Seite / Abschnitt“) bzw. „Alle Kampagnen“ und
+„Alle Benutzer“ zurück. Die Liste wird für Detail-Deep-Links separat geladen;
+schlägt das fehl, bleibt die Detailansicht nutzbar.
+
+„Allgemein“ bündelt die Einstellungszeilen in einem umrandeten Panel; deren
+Aktionen sind neutrale Kontur-Buttons, die bei Hover rot werden. „Weitere
+Website-Inhalte“ steht als eigenes Panel darunter.
+
+Die AppBar zeigt nur erlaubte Bereiche: Administratoren sehen alle Bereiche,
 Redakteure und Moderatoren nur „Inhalt“ mit Blog-Themen. Ungültige Verwaltungs-
 Deep-Links führen für diese Gruppen zu „Inhalt“. Redakteure sehen den Beitragseditor;
 Moderatoren öffnen aus der Beitragsliste direkt die Kommentarmoderation, ohne
@@ -144,6 +157,8 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --color-background: #ffffff;
     --color-surface: #ffffff;
     --color-surface-muted: #f9fafb;
+    --color-sidebar: #f8f6f6;
+    --color-hover: #f1efef;
     --color-primary-soft: #fef2f2;
     --color-text: #18181b;
     --color-text-muted: #52525b;
@@ -197,10 +212,17 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --focus-offset: 3px;
     --touch-target: 3rem;
     --container-max: 75rem;
+    --sidebar-width: 17rem;
+    --list-pane-width: 20rem;
+    --column-max: 60rem;
+    --avatar-size: 2.5rem;
+    --icon-size: 1.25rem;
+    --radius-full: 999px;
     --text-max: 65ch;
     --auth-content-max: 30rem;
     --settings-action-width: 13rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
+    --shadow-popover: 0 12px 32px rgb(24 24 27 / 14%);
     --color-overlay: rgb(24 24 27 / 40%);
     --dialog-max: 44rem;
     --duration-fast: 150ms;
@@ -228,12 +250,12 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
 
 Mobile zuerst entwickeln. Jede Seite enthält den Viewport-Meta-Tag.
 Seitenabstände betragen `--space-4`, ab Tablet `--space-6`, ab Desktop
-`--space-8`. Der Inhaltscontainer ist zentriert und durch `--container-max`
+`--space-8`. Der Inhaltscontainer steht neben der Seitenleiste und ist durch `--container-max`
 begrenzt; Fließtext durch `--text-max`.
 
 Media Queries verwenden `min-width: 48rem` für Tablet und `min-width: 64rem`
-für Desktop. CSS-Variablen sind in Media-Query-Bedingungen nicht verwendbar;
-diese beiden Werte bleiben zentral in der Layout-Datei.
+für Desktop; Liste/Detail-Ansichten zusätzlich `min-width: 80rem` für zwei Spalten. CSS-Variablen sind in Media-Query-Bedingungen nicht verwendbar;
+diese Werte bleiben zentral in den Layout-Dateien.
 Flexbox und Grid passen Inhalte fluid an. Flex-/Grid-Kinder erhalten bei Bedarf
 `min-width: 0`, Bilder `max-width: 100%` und Texte `overflow-wrap: anywhere`.
 Keine horizontale Seitenüberläufe. Breite Tabellen erhalten einen eigenen

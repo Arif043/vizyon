@@ -1,10 +1,5 @@
 <?php declare(strict_types=1); ?>
-<div id="content-browser" class="content-browser" data-assets-path="<?= $escape($assetsPath) ?>">
-    <nav id="content-breadcrumb" class="content-breadcrumb" aria-label="Inhaltsnavigation" hidden>
-        <a href="#content" data-content-page="" class="button button-secondary">Zur Seitenübersicht</a>
-        <a id="content-page-back" href="#content" data-content-page="" class="button button-secondary" hidden>Zur Seite</a>
-        <span id="content-current" class="general-hint" aria-current="page" hidden></span>
-    </nav>
+<div id="content-browser" class="content-browser" data-split data-assets-path="<?= $escape($assetsPath) ?>">
     <div id="content-status">
     <p id="content-loading" class="cms-notice" role="status" hidden>Inhalte werden geladen …</p>
     <div id="content-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
@@ -22,7 +17,8 @@
         <p>Seiten und Abschnitte werden in <code>config/cms.json</code> definiert, nicht im CMS angelegt.</p>
         <button id="content-refresh" class="button button-secondary" type="button">Konfiguration erneut prüfen</button>
     </div>
-    <div id="content-overview" hidden>
+    <div id="content-split" class="split" data-view="overview">
+    <div id="content-overview" class="pane-list" hidden>
         <div class="general-field content-filter">
             <label for="content-search">Seiten suchen</label>
             <input id="content-search" type="search" autocomplete="off" placeholder="Name oder Pfad">
@@ -31,6 +27,13 @@
         <p id="content-no-results" class="cms-notice" hidden>Keine passenden Seiten. Ändere oder leere den Suchbegriff.</p>
         <ul id="content-pages" class="content-list"></ul>
     </div>
+    <div class="pane-detail">
+        <nav id="content-breadcrumb" class="content-breadcrumb" aria-label="Inhaltsnavigation" hidden>
+            <a href="#content" data-content-page="">Seiten</a>
+            <a id="content-page-back" href="#content" data-content-page="" hidden>Zur Seite</a>
+            <span id="content-current" aria-current="page" hidden></span>
+        </nav>
+        <p class="pane-placeholder">Wähle links eine Seite, um Titel, SEO, Abschnitte oder den Blog zu bearbeiten.</p>
     <article id="content-detail" hidden aria-labelledby="content-title">
         <header class="content-heading">
             <h2 id="content-title" tabindex="-1"></h2>
@@ -114,4 +117,6 @@
         </form>
     </article>
     <?php require __DIR__ . '/blog.php'; ?>
+    </div>
+    </div>
 </div>

@@ -26,7 +26,7 @@ export function contentRoute(hash) {
 /** Owns AJAX page navigation and protects metadata drafts against stale requests and accidental loss. */
 export class ContentBrowser {
     constructor(root, api, restoreLocale = () => {}) {
-        this.root = root; this.api = api; this.restoreLocale = restoreLocale;
+        this.root = root; this.api = api; this.restoreLocale = restoreLocale; this.split = root.dataset?.split !== undefined;
         this.dialog = new ContentSeoDialog(root);
         this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
         this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Ungespeicherte Änderungen.'; });
@@ -82,7 +82,7 @@ export class ContentBrowser {
             return;
         }
         const generation = ++this.generation;
-        this.begin(false); this.get('breadcrumb').hidden = !key;
+        this.begin(false); this.get('breadcrumb').hidden = !key; this.showView(blog ? 'blog' : key ? 'detail' : 'overview');
         this.get('page-back').hidden = this.get('current').hidden = !section && !blog;
         this.get('current').textContent = blog ? 'Blog' : section ? 'Abschnitt' : '';
         this.get('page-back').href = `#content/${key}`; this.get('page-back').textContent = 'Zur Seite';
@@ -101,12 +101,25 @@ export class ContentBrowser {
                 this.elements.render(selected.definitions || {}, data.canEdit, selected.values, data.media || []);
             }
             else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
-            else this.view.overview(data);
+            else { this.view.active = ''; this.view.overview(data); }
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
+            if (blogView) this.showView('blog'); else if (key) this.syncList(key, locale, generation);
             this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) { if (generation === this.generation) this.error(error); }
         finally { if (generation === this.generation) this.finish(); }
+    }
+    /** Exposes the active pane to the list/detail layout. */
+    showView(view) { if (this.split) this.get('split').dataset.view = view; }
+    /** Keeps the page list beside the detail; failures leave the detail usable. */
+    async syncList(key, locale, generation) {
+        if (!this.split) return;
+        this.view.active = key;
+        if (this.view.locale === locale && this.view.pages.length) return this.view.filter();
+        try {
+            const data = await this.api.request(`/api/v1/admin/content${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
+            if (generation === this.generation && data.pages.length) this.view.overview(data, locale);
+        } catch { /* The list is optional context; the breadcrumb still leads back. */ }
     }
     begin(saving) {
         this.get('success').textContent = 'Gespeichert. Die Änderungen sind auf der Website sichtbar.';
@@ -120,7 +133,8 @@ export class ContentBrowser {
             this.loaded = false; this.data = null;
             this.blog.comments.close();
             this.get('blog').hidden = true;
-            this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
+            this.get('section').hidden = this.get('detail').hidden = this.get('empty').hidden = true;
+            if (!this.split) this.get('overview').hidden = true;
         }
         this.form.access(this.data?.canEdit || false, true);
         this.publication.render(this.data, true);

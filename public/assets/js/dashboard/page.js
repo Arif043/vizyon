@@ -1,7 +1,7 @@
 import { AuthApi } from '../auth/api.js';
 import { areaFromHash as requestedArea, renderArea, applyAccess } from './areas.js';
 import { installPageNavigation } from '../page-navigation.js';
-import { UserManagement } from './users.js';
+import { UserManagement } from './users.js'; import { initials } from './user-row.js';
 import { UserCreation } from './user-creation.js';
 import { ApiTokens } from './api-tokens.js';
 import { GeneralSettings } from './general.js';
@@ -67,7 +67,7 @@ export function startDashboard(root) {
         presentation.setAccess(false);
         seo.close();
         get('logout').hidden = true;
-        get('account-username').textContent = '';
+        get('account-username').textContent = ''; get('account-initials').textContent = get('account-group').textContent = '';
         root.dispatchEvent(new Event('pageleave'));
         window.location.replace(`${api.basePath}/admin/login`);
     }
@@ -99,6 +99,7 @@ export function startDashboard(root) {
         applyAccess(root, data.user);
         renderArea(root, areaFromHash(location.hash));
         get('account-username').textContent = data.user.fullName || data.user.username;
+        get('account-initials').textContent = initials(data.user.fullName || data.user.username); get('account-group').textContent = data.user.groupLabel;
         get('user-username').textContent = data.user.username;
         get('account-role').textContent = data.user.groupLabel;
         get('user-count').hidden = data.userCount === null;

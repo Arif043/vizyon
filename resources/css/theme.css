@@ -7,6 +7,8 @@
     --color-background: #ffffff;
     --color-surface: #ffffff;
     --color-surface-muted: #f9fafb;
+    --color-sidebar: #f8f6f6;
+    --color-hover: #f1efef;
     --color-primary-soft: #fef2f2;
     --color-text: #18181b;
     --color-text-muted: #52525b;
@@ -53,10 +55,17 @@
     --focus-offset: 3px;
     --touch-target: 3rem;
     --container-max: 75rem;
+    --sidebar-width: 17rem;
+    --list-pane-width: 20rem;
+    --column-max: 60rem;
+    --avatar-size: 2.5rem;
+    --icon-size: 1.25rem;
+    --radius-full: 999px;
     --text-max: 65ch;
     --auth-content-max: 30rem;
     --settings-action-width: 13rem;
     --shadow-card: 0 2px 8px rgb(24 24 27 / 6%);
+    --shadow-popover: 0 12px 32px rgb(24 24 27 / 14%);
     --color-overlay: rgb(24 24 27 / 40%);
     --dialog-max: 44rem;
     --duration-fast: 150ms;
@@ -66,6 +75,8 @@
 }
 
 * { box-sizing: border-box; }
+::selection { color: var(--color-on-primary); background: var(--color-primary); }
+[tabindex="-1"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 body { margin: var(--space-0); font-family: var(--font-body); font-size: var(--font-size-body); line-height: var(--line-height-body); color: var(--color-text); background: var(--color-background); }
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -86,4 +97,10 @@ h2 { font-size: var(--font-size-h2); }
 .button-primary:hover { background: var(--color-primary-hover); }
 .button-primary:active { background: var(--color-primary-active); }
 .button-secondary { color: var(--color-primary); background: var(--color-surface); border-color: var(--color-primary); }
+.button-secondary:hover { background: var(--color-primary-soft); }
+.button-secondary:active { color: var(--color-primary-active); border-color: var(--color-primary-active); }
+.button-quiet { color: var(--color-text); background: transparent; }
+.button-quiet:hover { background: var(--color-hover); }
+.button-quiet:active { color: var(--color-primary-active); }
+.button { transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
 .button:disabled { background: var(--color-disabled-surface); color: var(--color-disabled-text); }

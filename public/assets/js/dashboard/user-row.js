@@ -64,3 +64,32 @@ export function userRow(user, groups) {
         field('Gruppe', groupInput(user, groups)), actions);
     return form;
 }
+
+/** Initials for the account avatar; falls back to the username. */
+export function initials(name) {
+    return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+}
+
+/** Renders the selectable list entry for an account without interpreting its text as HTML. */
+export function userIndexItem(user, groups) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.userId = String(user.id);
+    const avatar = document.createElement('span');
+    avatar.className = 'cms-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = initials(user.fullName || user.username);
+    const text = document.createElement('span');
+    text.className = 'users-index-text';
+    const name = document.createElement('span');
+    name.className = 'users-index-name';
+    name.textContent = user.fullName || user.username;
+    const meta = document.createElement('span');
+    meta.className = 'users-index-meta';
+    meta.textContent = `${user.username} · ${groups.find(group => group.value === user.group)?.label ?? user.group}`;
+    text.append(name, meta);
+    button.append(avatar, text);
+    item.append(button);
+    return item;
+}

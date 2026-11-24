@@ -1,0 +1,26 @@
+/* List/detail layout shared by Inhalt, Popups and Benutzer.
+   Below 80rem one pane shows at a time; from 80rem list and detail sit side by side. */
+.split { display: grid; gap: var(--space-6); min-width: 0; }
+.split > * { min-width: 0; }
+.pane-list { display: grid; align-content: start; gap: var(--space-3); }
+.pane-detail { min-width: 0; }
+.pane-placeholder { display: none; }
+.split[data-view="detail"] > .pane-list, .split[data-view="blog"] > .pane-list { display: none; }
+.pane-back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); margin-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-small); text-decoration: none; }
+.split:not([data-view="detail"]) .pane-back { display: none; }
+.pane-back:hover { color: var(--color-primary); }
+button.pane-back { padding: var(--space-0) var(--space-2) var(--space-0) var(--space-0); border: none; background: none; font: inherit; font-size: var(--font-size-small); }
+.pane-back svg { width: var(--icon-size); height: var(--icon-size); }
+.pane-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.pane-toolbar > p { min-width: 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
+.pane-toolbar .button { flex: 0 0 auto; }
+
+@media (min-width: 80rem) {
+    .split { grid-template-columns: var(--list-pane-width) minmax(0, 1fr); align-items: start; gap: var(--space-8); }
+    .split[data-view="blog"] { grid-template-columns: minmax(0, 1fr); }
+    .split[data-view="detail"] > .pane-list { display: grid; }
+    .pane-list { position: sticky; top: var(--space-8); max-height: calc(100dvh - var(--space-16)); padding-inline-end: var(--space-1); overflow-y: auto; }
+    .split[data-view="overview"] > .pane-detail { display: block; }
+    .split[data-view="overview"] .pane-placeholder { display: grid; place-items: center; min-height: 10rem; padding: var(--space-8); border: var(--border-width) dashed var(--color-control-border); border-radius: var(--radius-card); color: var(--color-text-muted); text-align: center; }
+    .pane-back { display: none; }
+}

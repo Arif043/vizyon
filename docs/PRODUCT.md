@@ -42,7 +42,7 @@ Zugriffsregeln und Statistikdefinitionen benötigen eigene Systemmodelle.
 
 ## Navigation
 
-Die Startseite bietet die Tabs **Allgemein**, **Inhalt**, **Popups**, **Statistik**
+Die Seitenleiste bietet die Bereiche **Allgemein**, **Inhalt**, **Popups**, **Statistik**
 und **Benutzer und Gruppen**. Unter Inhalt führt die Auswahl
 einer Seite in ihre Detailansicht: Titel und SEO erscheinen, wenn konfiguriert,
 neben den Bereichen **Abschnitte** und dem optionalen **Blog**.

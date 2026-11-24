@@ -1,4 +1,4 @@
-import { userRow } from './user-row.js';
+import { userRow, userIndexItem } from './user-row.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 
@@ -18,6 +18,11 @@ export class UserManagement {
             event.preventDefault();
             this.save(event.target);
         });
+        this.get('users-index')?.addEventListener('click', event => {
+            const button = event.target.closest('button[data-user-id]');
+            if (button) this.select(button.dataset.userId, true);
+        });
+        this.get('users-back')?.addEventListener('click', () => this.select('', true));
         this.get('users-list').addEventListener('click', event => {
             const button = event.target.closest('button[data-action="delete"]');
             if (button) this.delete(button.closest('form'));
@@ -64,6 +69,9 @@ export class UserManagement {
             this.page = data.page;
             this.pages = data.pages;
             this.get('users-list').replaceChildren(...data.users.map(user => userRow(user, data.groups)));
+            this.get('users-index')?.replaceChildren(...data.users.map(user => userIndexItem(user, data.groups)));
+            const wide = globalThis.matchMedia?.('(min-width: 80rem)').matches && data.users.length;
+            this.select(data.users.some(user => String(user.id) === this.selected) ? this.selected : wide ? String(data.users[0].id) : '');
             this.get('users-empty').hidden = data.users.length !== 0;
         }, () => this.load(page));
         if (!this.busy && this.get('users-error').hidden && this.page > this.pages) await this.load(this.pages);
@@ -95,6 +103,19 @@ export class UserManagement {
             await this.onChange();
         }, () => this.delete(form));
         if (this.get('users-error').hidden && !this.root.hidden) await this.load();
+    }
+
+    /** Shows one account form; the list keeps the selection for screen readers via aria-current. */
+    select(id, focus = false) {
+        this.selected = id;
+        const forms = [...this.get('users-list').children];
+        forms.forEach(form => { form.hidden = String(form.dataset.userId) !== id; });
+        this.get('users-index')?.querySelectorAll('button[data-user-id]').forEach(button => {
+            if (button.dataset.userId === id) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+        });
+        const split = this.get('users-split'); if (split) split.dataset.view = id ? 'detail' : 'overview';
+        if (focus && id) forms.find(form => !form.hidden)?.querySelector('input')?.focus();
+        if (focus && !id) this.get('users-index')?.querySelector('[aria-current]')?.focus();
     }
 
     pagination() {

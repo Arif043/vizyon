@@ -2,8 +2,8 @@
 export class ContentView {
     constructor(root) { this.root = root; this.pages = []; }
     get(id) { return this.root.querySelector(`#content-${id}`); }
-    overview(data) {
-        this.pages = data.pages;
+    overview(data, locale = data.locale) {
+        this.pages = data.pages; this.locale = locale;
         this.restricted = data.canEdit === false;
         this.get('overview').hidden = data.pages.length === 0;
         this.get('empty').hidden = data.pages.length !== 0;
@@ -21,6 +21,7 @@ export class ContentView {
             const info = document.createElement('span'); info.className = 'general-hint';
             info.textContent = this.restricted ? `${page.path || 'Kein Pfad in dieser Sprache'} · Blog`
                 : `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte`;
+            if (page.key === this.active) link.setAttribute('aria-current', 'page');
             link.append(name, info); item.append(link); this.get('pages').append(item);
         }
         this.get('count').textContent = `${pages.length} von ${this.pages.length} Seiten`;

@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-<div id="campaigns">
+<div id="campaigns" data-split>
     <p id="campaign-loading" class="cms-notice" role="status" hidden>Kampagnen werden geladen …</p>
     <div id="campaign-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
         <p id="campaign-error-message"></p><ul id="campaign-element-errors"></ul>
@@ -7,14 +7,17 @@
         <button id="campaign-reload" type="button" class="button button-secondary" hidden>Neu laden</button>
     </div>
     <p id="campaign-success" role="status" hidden></p>
-    <div id="campaign-overview" hidden>
-        <div class="campaign-toolbar"><p id="campaign-count"></p><a id="campaign-new" class="button button-primary" href="#popups/new" data-campaign-link>Kampagne anlegen</a></div>
+    <div id="campaign-split" class="split" data-view="overview">
+    <div id="campaign-overview" class="pane-list" hidden>
+        <div class="pane-toolbar"><p id="campaign-count"></p><a id="campaign-new" class="button button-primary" href="#popups/new" data-campaign-link>Kampagne anlegen</a></div>
         <p id="campaign-empty" class="cms-notice" hidden>Noch keine Kampagnen. Lege die erste Kampagne an.</p>
         <p id="campaign-unconfigured" class="cms-notice" hidden>Noch keine Popup-Vorlagen konfiguriert. Ergänze „popups“ in config/cms.json; danach kannst du Kampagnen anlegen.</p>
         <ul id="campaign-list" class="campaign-list"></ul>
     </div>
+    <div class="pane-detail">
+    <p class="pane-placeholder">Wähle links eine Kampagne oder lege eine neue an.</p>
     <form id="campaign-form" class="campaign-form" hidden>
-        <a class="button button-secondary" href="#popups" data-campaign-link>Zur Kampagnenübersicht</a>
+        <a class="pane-back" href="#popups" data-campaign-link><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>Alle Kampagnen</a>
         <h2 id="campaign-title" tabindex="-1">Neue Kampagne</h2>
         <p id="campaign-context" class="general-hint"></p>
         <p id="campaign-publication" role="status"></p>
@@ -43,4 +46,6 @@
             <button id="campaign-delete" class="button button-secondary" type="button" hidden>Kampagne löschen</button>
         </div>
     </form>
+    </div>
+    </div>
 </div>
