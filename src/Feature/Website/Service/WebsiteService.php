@@ -18,11 +18,12 @@ final class WebsiteService
     /** Lazy providers keep unconfigured sites DB-free; optional content reads follow route resolution. */
     public function __construct(private array $pages, private Closure $createRouter,
         private Closure $readGeneral, private string $basePath, private string $origin = '',
-        private ?Closure $readContent = null, private ?WebsiteBlogRouter $blogs = null)
+        private ?Closure $readContent = null, private ?WebsiteBlogRouter $blogs = null, private ?Closure $readPosts = null)
     {
         if ($origin !== '' && (!preg_match('~\Ahttps?://[^/?#]+\z~', $origin) || filter_var($origin, FILTER_VALIDATE_URL) === false
             || isset(parse_url($origin)['user']) || isset(parse_url($origin)['pass']))) throw new InvalidArgumentException('WEBSITE_ORIGIN must contain only the trusted HTTP(S) origin.');
         foreach ($pages as $page) {
+            if (!is_bool($page['listPosts'] ?? false)) throw new InvalidArgumentException('listPosts must be a boolean.');
             foreach (['template', ...(isset($page['postTemplate']) ? ['postTemplate'] : [])] as $field) {
                 if (!is_string($page[$field] ?? null)
                     || !preg_match('~\Awebsite/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\z~', $page[$field])) {
@@ -92,7 +93,14 @@ final class WebsiteService
             'basePath' => $this->basePath, 'general' => $general,
             ...$head, 'websiteRouter' => $this->router,
             'routingSettings' => $this->router->configuration(),
+            ...$this->postList($match, $page, $post),
         ]];
+    }
+    /** Opt-in (`listPosts`) list of the newest published posts for a blog overview page. */
+    private function postList(array $match, array $page, ?array $post): array
+    {
+        if ($post !== null || !($page['listPosts'] ?? false) || $this->readPosts === null) return [];
+        return ['blogPosts' => ($this->readPosts)($match['pageKey'], $match['locale'])];
     }
     private function alternates(array $match): array
     {

@@ -17,3 +17,5 @@
 .demo-prose { max-width: var(--text-max); }
 .demo-footer { padding: var(--space-6) var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-small); }
 .demo-footer p { margin: 0; }
+.demo-posts { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.demo-posts a { color: var(--color-primary); }

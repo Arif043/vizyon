@@ -23,7 +23,8 @@ return static function (Container $container): void {
         return new WebsiteService($container->get('website.pages'),
             fn (array $pages) => $container->get(WebsiteRouterFactory::class)->create($pages),
             fn () => $container->get(CmsReader::class)->general(), $basePath, $container->get('settings')['website_origin'],
-            fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class));
+            fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class),
+            fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale));
     });
     $container->addShared(WebsitePageView::class, fn () => new WebsitePageView($container->get(WebsiteService::class),
         $container->get(PhpRenderer::class), $container->get('settings'), $container->get(\Vizyon\Feature\Statistics\Service\TrackingTokens::class),

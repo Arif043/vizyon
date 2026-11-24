@@ -17,6 +17,7 @@ function check(bool $condition, string $message): void
 
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $container = $app->getContainer();
+$container->extend('website.pages')->setConcrete([]); // independent of the project's config/website.php
 check($container instanceof ContainerInterface, 'The application must have a PSR-11 container.');
 check($container->get(StatusController::class) instanceof StatusController, 'Controller resolution failed.');
 check($container->get(JsonResponder::class) === $container->get(JsonResponder::class), 'Shared DI failed.');

@@ -98,6 +98,12 @@ veröffentlichte Snapshots mit `elements`, `body`, `bodyDelta`, sicherem `bodyHt
 `publishedAt` und Medien – niemals neuere Entwürfe oder administrative Versionen.
 Kein öffentliches REST-API wird automatisch freigeschaltet.
 
+Ohne eigenen Dienst genügt für eine Übersichtsseite `'listPosts' => true` am Seiteneintrag
+in `config/website.php`: Das Template erhält dann `$blogPosts` mit den 50 neuesten
+veröffentlichten Beiträgen (gleiche Form wie `posts()`), Links über
+`$websiteRouter->postUrl($pageKey, $item['slug'], $locale)`. Beitragsseiten und Seiten
+ohne die Option lesen keine Liste.
+
 ## Beitragsseiten und URLs
 
 Jeder veröffentlichte Beitrag ist eine Unterseite der jeweiligen Themenseite:

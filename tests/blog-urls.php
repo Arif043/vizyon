@@ -25,6 +25,7 @@ $container->extend(SessionStore::class)->setConcrete(new MemorySession());
 $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory . '/limits'));
 $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory . '/routing'));
 $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($directory . '/cms.json'));
+$container->extend('website.pages')->setConcrete([]); // independent of the project's config/website.php
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $config = ['schemaVersion' => 1, 'revision' => 'urls', 'general' => [], 'content' => [
