@@ -289,6 +289,11 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
   aktualisiert sich beim Tippen. Leere Felder werden als leer benannt. Escape schließt nur das Panel. Die
   Zuordnung spiegelt `SeoHead::build()`; `tests/tag-info.mjs` gleicht sie mit
   `SeoHead.php` und `SeoSettings.php` ab.
+- **Vorschau:** Sekundär-Button „Vorschau“ direkt neben „Speichern“, gleiche
+  Sichtbarkeit. Darunter ein Status (`.preview-status`, `role="status"`, bei Fehlern
+  `alert`) für Laden, Erfolg und Fehler; Wiederholen per erneutem Klick. Auf der
+  Website markiert ein rotes, klebendes Banner (`preview.css`, eigene Token-Kopie)
+  die Seite als „Vorschau – nicht veröffentlicht“.
 - **Karten:** weiße Fläche, `--radius-card`, dezente Kontur, Innenabstand
   `--space-6`. Schatten nur bei notwendiger visueller Abhebung.
 - **Navigation:** semantisches `nav`, aktive Seite mit `aria-current="page"`.

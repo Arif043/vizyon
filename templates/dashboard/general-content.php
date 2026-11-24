@@ -14,6 +14,10 @@
         <p id="general-content-element-readonly" class="general-hint" hidden>Nur Administratoren können diese Inhalte in einer aktiven Website-Sprache ändern.</p>
         <p id="general-content-element-status" class="general-hint" role="status"></p>
         <fieldset id="general-content-element-fields"><legend class="sr-only">Konfigurierte allgemeine Elemente</legend></fieldset>
-        <button id="general-content-element-save" class="button button-primary" type="submit">Inhalte speichern</button>
+        <div class="preferences-actions">
+            <button id="general-content-element-save" class="button button-primary" type="submit">Inhalte speichern</button>
+            <button id="general-content-preview" type="button" class="button button-secondary" aria-describedby="general-content-preview-status" hidden>Vorschau</button>
+        </div>
+        <p id="general-content-preview-status" class="general-hint preview-status" role="status" hidden></p>
     </form>
 </section>

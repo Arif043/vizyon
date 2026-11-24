@@ -1,0 +1,31 @@
+/*
+ * Preview banner, injected into website pages the CMS does not style. Website pages do not load
+ * theme.css, so the banner carries its own copy of the few Rot & Weiß tokens it needs.
+ */
+.vizyon-preview {
+    --vizyon-preview-red: #b91c1c;
+    --vizyon-preview-white: #ffffff;
+    --vizyon-preview-space-2: 0.5rem;
+    --vizyon-preview-space-4: 1rem;
+    --vizyon-preview-space-8: 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 2147483000;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: var(--vizyon-preview-space-2) var(--vizyon-preview-space-4);
+    color: var(--vizyon-preview-white);
+    background: var(--vizyon-preview-red);
+    font: 400 0.875rem/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: start;
+}
+.vizyon-preview p { margin: 0; max-width: 65ch; overflow-wrap: anywhere; color: inherit; font: inherit; }
+.vizyon-preview strong { font-weight: 700; }
+
+.preview-unavailable { min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: var(--space-4); color: var(--color-text); background: var(--color-background); font-family: var(--font-body); }
+.preview-unavailable-panel { display: grid; gap: var(--space-4); justify-items: start; max-width: var(--auth-content-max); }
+.preview-unavailable-panel h1 { margin: 0; font-size: var(--font-size-h2); line-height: var(--line-height-heading); }
+.preview-unavailable-panel p { margin: 0; line-height: var(--line-height-body); }
+@media (min-width: 48rem) { .vizyon-preview { padding-inline: var(--vizyon-preview-space-8); } }

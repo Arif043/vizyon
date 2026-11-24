@@ -6,7 +6,7 @@ use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\General\Model\WebsiteSettings;
 use Vizyon\Feature\Localization\Service\WebsiteRouter;
 use Vizyon\Feature\Website\Controller\WebsiteController;
-use Vizyon\Feature\Website\Service\{WebsiteService, WebsiteBlogRouter};
+use Vizyon\Feature\Website\Service\{WebsitePageView, WebsiteService, WebsiteBlogRouter};
 use Vizyon\Shared\View\PhpRenderer;
 use Slim\Psr7\{Factory\ServerRequestFactory, Response};
 
@@ -32,11 +32,11 @@ $blog = new WebsiteBlogRouter(new ContentCatalog($directory . '/cms.json'), func
 $website = new WebsiteService($pages, fn (array $definitions) => new WebsiteRouter($policy, $definitions),
     function () use (&$reads): array { $reads['general']++; return (new WebsiteSettings())->toArray(); }, '/site', '',
     function () use (&$reads, &$page): array { $reads['page']++; return $page; }, $blog);
-$controller = new WebsiteController($website, new PhpRenderer(__DIR__ . '/fixtures'), ['base_path' => '/site'], null,
+$controller = new WebsiteController($website, new WebsitePageView($website, new PhpRenderer(__DIR__ . '/fixtures'), ['base_path' => '/site'], null,
     function () use (&$reads): array {
         $reads['custom']++;
         return ['elements' => ['contact' => ['id' => 'contact', 'elements' => ['phone' => '123']]], 'media' => []];
-    });
+    }), ['base_path' => '/site']);
 $factory = new ServerRequestFactory();
 try {
     $response = $controller->index($factory->createServerRequest('GET', '/site/'), new Response());

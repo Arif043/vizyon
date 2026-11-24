@@ -3,6 +3,7 @@ import { dialogs } from './action-dialog.js';
 import { ElementForm } from './element-form.js';
 import { CommentModeration } from './comment-moderation.js';
 import { snackbar } from './snackbar.js';
+import { PreviewAction } from './preview.js';
 
 /** Uses the shared AJAX navigation, status region and unsaved-change protection. */
 export class BlogEditor {
@@ -17,6 +18,8 @@ export class BlogEditor {
         this.get('delete').addEventListener('click', () => this.save(true));
         this.get('publish').addEventListener('click', () => this.publication(true));
         this.get('unpublish').addEventListener('click', () => this.publication(false));
+        this.preview = new PreviewAction(this.get('preview'), this.get('preview-status'), { api: browser.api, payload: () => this.request(),
+            target: () => ({ kind: 'post', key: this.page.key, locale: this.page.locale, ...(this.post.id ? { id: this.post.id } : {}) }) }, this.get('save'));
         for (const [name, direction] of [['previous', -1], ['next', 1]]) this.get(name).addEventListener('click', () => {
             this.offset = Math.max(0, this.offset + direction * 50); browser.load(location.hash, true);
         });
@@ -129,21 +132,23 @@ export class BlogEditor {
             } else input.removeAttribute('aria-invalid');
         }
     }
+    /** The open post's save payload; its preview sends exactly the same data. */
+    request() {
+        const payload = { version: this.post.version, schemaHash: this.page.schemaHash, ...this.richText.payload() };
+        const request = this.elements.payload({ values: { version: this.post.version }, schemaHash: this.page.schemaHash });
+        request.set('payload', JSON.stringify({ ...JSON.parse(request.get('payload')), ...payload }));
+        return request;
+    }
     async save(remove = false) {
         const browser = this.browser;
         if (browser.saving || !this.page?.canEdit || !this.post || (remove && !this.post.id)) return;
         const generation = browser.generation;
         if (remove && (!await dialogs.confirm('Diesen Beitrag endgültig löschen?') || browser.saving || generation !== browser.generation)) return;
-        const payload = { version: this.post.version, schemaHash: this.page.schemaHash };
-        let request = payload;
+        let request = { version: this.post.version, schemaHash: this.page.schemaHash };
         if (!remove) {
             const fields = this.elements.validate();
             if (Object.keys(fields).length) { browser.error(Object.assign(new Error('Bitte die markierten Felder korrigieren.'), { status: 422, fields })); return; }
-            try {
-                Object.assign(payload, this.richText.payload());
-                request = this.elements.payload({ values: { version: this.post.version }, schemaHash: this.page.schemaHash });
-                request.set('payload', JSON.stringify({ ...JSON.parse(request.get('payload')), ...payload }));
-            } catch (error) { browser.error(error); return; }
+            try { request = this.request(); } catch (error) { browser.error(error); return; }
         }
         this.errors();
         browser.saving = true; browser.begin(true); this.access(true); browser.retry = () => this.save(remove);

@@ -6,6 +6,7 @@ import { BlogEditor } from './blog.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 import { PagePublication } from './page-publication.js';
+import { contentPreviews } from './content-preview.js';
 
 /** Decodes canonical and legacy content links without accepting paths as API identifiers. */
 export function contentKey(hash) {
@@ -32,9 +33,8 @@ export class ContentBrowser {
         this.dialog = new ContentSeoDialog(root, () => this.data?.key && !this.data.sectionKey && !this.data.blogView ? this.data.key : '');
         this.form = new ContentForm(root, path => this.dialog.reveal(path)); this.view = new ContentView(root);
         this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; this.get('element-status').textContent = 'Ungespeicherte Änderungen.'; });
-        this.elements.basePath = api.basePath;
-        this.blog = new BlogEditor(this);
-        this.publication = new PagePublication(this);
+        this.elements.basePath = api.basePath; this.blog = new BlogEditor(this);
+        this.publication = new PagePublication(this); this.previews = contentPreviews(this);
         this.get('section-form').addEventListener('submit', event => { event.preventDefault(); this.saveSection(); });
         this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
         this.get('retry').addEventListener('click', () => this.retry());

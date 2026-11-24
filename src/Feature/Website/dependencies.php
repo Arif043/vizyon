@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Vizyon\Api\CmsReader;
 use Vizyon\Feature\Localization\Service\WebsiteRouterFactory;
 use Vizyon\Feature\Website\Controller\WebsiteController;
-use Vizyon\Feature\Website\Service\WebsiteService;
+use Vizyon\Feature\Website\Service\{WebsitePageView, WebsiteService};
 use Vizyon\Feature\Website\Service\WebsiteBlogRouter;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Shared\View\PhpRenderer;
@@ -25,7 +25,7 @@ return static function (Container $container): void {
             fn () => $container->get(CmsReader::class)->general(), $basePath, $container->get('settings')['website_origin'],
             fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class));
     });
-    $container->addShared(WebsiteController::class, fn () => new WebsiteController($container->get(WebsiteService::class),
+    $container->addShared(WebsitePageView::class, fn () => new WebsitePageView($container->get(WebsiteService::class),
         $container->get(PhpRenderer::class), $container->get('settings'), $container->get(\Vizyon\Feature\Statistics\Service\TrackingTokens::class),
         fn (string $locale) => $container->get(CmsReader::class)->generalContent($locale),
         fn (string $pageKey, string $locale) => $container->get(ContentCatalog::class)->read()['popups'] === [] ? null : [
@@ -33,4 +33,6 @@ return static function (Container $container): void {
             'basePath' => $container->get('settings')['base_path'],
             'assetsPath' => $container->get('settings')['base_path'] . $container->get('settings')['assets_path'],
         ]));
+    $container->addShared(WebsiteController::class, fn () => new WebsiteController($container->get(WebsiteService::class),
+        $container->get(WebsitePageView::class), $container->get('settings')));
 };

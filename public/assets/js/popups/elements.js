@@ -18,27 +18,31 @@ export function popupElements(host, definitions, values, media, basePath) {
     }
 }
 function appendMedia(host, value, type, lookup, basePath) {
-    const item = medium(lookup, value.mediaId, type); if (!item) return;
-    const mobile = medium(lookup, value.mobile?.mediaId, type);
+    const item = medium(lookup, value.mediaId, type, basePath); if (!item) return;
+    const mobile = medium(lookup, value.mobile?.mediaId, type, basePath);
     const node = document.createElement(type === 'video' ? 'video' : 'img');
     if (type === 'video') { node.controls = true; node.preload = 'metadata'; }
     else node.alt = value.alt || '';
     if (mobile) {
         const wrapper = type === 'video' ? node : document.createElement('picture');
         const source = document.createElement('source'); source.media = '(width < 48rem)';
-        source.type = type === 'video' ? 'video/mp4' : 'image/webp';
+        if (!mobile.src.startsWith('blob:')) source.type = type === 'video' ? 'video/mp4' : 'image/webp';
         if (type === 'video') {
-            source.src = basePath + mobile.url;
-            const fallback = document.createElement('source'); fallback.src = basePath + item.url; fallback.type = 'video/mp4';
+            source.src = mobile.src;
+            const fallback = document.createElement('source'); fallback.src = item.src; fallback.type = 'video/mp4';
             node.append(source, fallback);
-        } else { source.srcset = basePath + mobile.url; wrapper.append(source, node); node.src = basePath + item.url; }
+        } else { source.srcset = mobile.src; wrapper.append(source, node); node.src = item.src; }
         host.append(wrapper); return;
     }
-    node.src = basePath + item.url; host.append(node);
+    node.src = item.src; host.append(node);
 }
-function medium(lookup, id, type) {
+/** Saved media under the CMS media path, or (in CMS previews) a pending file's same-origin blob URL. */
+function medium(lookup, id, type, basePath) {
     const item = lookup.get(id);
-    return item?.kind === type && item.status === 'ready' && /^\/media\/[a-f0-9]{32}\/file$/.test(item.url) ? item : null;
+    if (item?.kind !== type || item.status !== 'ready' || typeof item.url !== 'string') return null;
+    if (/^\/media\/[a-f0-9]{32}\/file$/.test(item.url)) return { ...item, src: basePath + item.url };
+    const origin = globalThis.location?.origin;
+    return origin && item.url.startsWith(`blob:${origin}/`) ? { ...item, src: item.url } : null;
 }
 function safeLink(value, basePath) {
     if (typeof value !== 'string' || /[\p{C}<>\\]/u.test(value) || value.startsWith('//')) return null;

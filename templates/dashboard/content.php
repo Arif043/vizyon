@@ -63,8 +63,10 @@
                 <div id="content-title-status"></div>
                 <p id="content-title-readonly" class="cms-notice" hidden>Die Einstellungen können nur angesehen werden.</p>
                 <fieldset id="content-fields"><legend class="sr-only">Seitentitel</legend></fieldset>
+                <p id="content-title-preview-status" class="general-hint preview-status" role="status" hidden></p>
                 <footer class="dialog-actions">
                     <button id="content-title-close" type="button" class="button button-secondary">Schließen</button>
+                    <button id="content-title-preview" type="button" class="button button-secondary" aria-describedby="content-title-preview-status" hidden>Vorschau</button>
                     <button id="content-save" class="button button-primary" type="submit" form="content-form">Speichern</button>
                 </footer>
             </dialog>
@@ -82,8 +84,10 @@
                 <div id="content-seo-status"></div>
                 <p id="content-seo-readonly" class="cms-notice" hidden>Die Einstellungen können nur angesehen werden.</p>
                 <fieldset id="content-seo-fields"><legend class="sr-only">SEO-Einstellungen</legend></fieldset>
+                <p id="content-seo-preview-status" class="general-hint preview-status" role="status" hidden></p>
                 <footer class="dialog-actions">
                     <button id="content-seo-close" type="button" class="button button-secondary">Schließen</button>
+                    <button id="content-seo-preview" type="button" class="button button-secondary" aria-describedby="content-seo-preview-status" hidden>Vorschau</button>
                     <button id="content-seo-save" class="button button-primary" type="submit" form="content-form">Speichern</button>
                 </footer>
             </dialog>
@@ -111,7 +115,11 @@
         <p id="content-section-empty" class="cms-notice" hidden>Dieser Abschnitt enthält noch keine Elemente. Dein Website-Entwickler kann sie in der Config ergänzen. Über die Navigation gelangst du zurück zur Seite.</p>
         <form id="content-section-form" novalidate>
             <fieldset id="content-element-fields"><legend class="sr-only">Abschnitt bearbeiten</legend></fieldset>
-            <button id="content-element-save" type="submit" class="button button-primary">Abschnitt speichern</button>
+            <div class="preferences-actions">
+                <button id="content-element-save" type="submit" class="button button-primary">Abschnitt speichern</button>
+                <button id="content-element-preview" type="button" class="button button-secondary" aria-describedby="content-element-preview-status" hidden>Vorschau</button>
+            </div>
+            <p id="content-element-preview-status" class="general-hint preview-status" role="status" hidden></p>
         </form>
     </article>
     <?php require __DIR__ . '/blog.php'; ?>

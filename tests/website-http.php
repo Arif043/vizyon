@@ -45,7 +45,8 @@ foreach (['', '/site'] as $basePath) {
         });
         $container->extend(Vizyon\Feature\Website\Controller\WebsiteController::class)->setConcrete(
             new Vizyon\Feature\Website\Controller\WebsiteController($container->get(WebsiteService::class),
-                $container->get(PhpRenderer::class), $container->get('settings')));
+                new Vizyon\Feature\Website\Service\WebsitePageView($container->get(WebsiteService::class), $container->get(PhpRenderer::class),
+                    $container->get('settings')), $container->get('settings')));
         $canonical = $multiple ? '/de/leistungen' : '/leistungen';
         $response = $app->handle($factory->createServerRequest('GET', $basePath . $canonical));
         authCheck($response->getStatusCode() === 200, 'Canonical website pages must render.');

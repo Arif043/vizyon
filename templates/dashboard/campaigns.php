@@ -41,10 +41,12 @@
         <p id="campaign-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen.</p>
         <div class="campaign-actions">
             <button id="campaign-save" class="button button-primary" type="submit">Speichern</button>
+            <button id="campaign-preview" type="button" class="button button-secondary" aria-describedby="campaign-preview-status" hidden>Vorschau</button>
             <button id="campaign-publish" class="button button-secondary" type="button" hidden>Aktivieren</button>
             <button id="campaign-unpublish" class="button button-secondary" type="button" hidden>Deaktivieren</button>
             <button id="campaign-delete" class="button button-secondary" type="button" hidden>Kampagne löschen</button>
         </div>
+        <p id="campaign-preview-status" class="general-hint preview-status" role="status" hidden></p>
     </form>
     </div>
     </div>

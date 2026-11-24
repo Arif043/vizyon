@@ -61,7 +61,7 @@ try {
         && count(array_filter($data['headLinks'], static fn ($link): bool => ($link['hreflang'] ?? '') === 'en-GB')) === 0,
         'Detail views must not invent translated post identities.');
     authCheck($website->resolve('/wissen/garten/gaerten-groesse')['canonicalPath'] === $path, 'Unprefixed default-language aliases still redirect.');
-    $controller = new WebsiteController($website, new PhpRenderer(__DIR__ . '/fixtures'), ['base_path' => '/site']);
+    $controller = new WebsiteController($website, new \Vizyon\Feature\Website\Service\WebsitePageView($website, new PhpRenderer(__DIR__ . '/fixtures'), ['base_path' => '/site']), ['base_path' => '/site']);
     $response = $controller->index((new ServerRequestFactory())->createServerRequest('GET', '/site/wissen/garten/gaerten-groesse?ref=test'), (new ResponseFactory())->createResponse());
     authCheck($response->getStatusCode() === 301 && $response->getHeaderLine('Location') === '/site' . $path . '?ref=test', 'HTTP redirects retain deployment prefix and query string.');
     $draft = $save('Noch privat');

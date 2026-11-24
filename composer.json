@@ -83,6 +83,7 @@
         "test:general-preferences": "php tests/general-preferences.php",
         "test:website-routing": "php tests/website-routing.php",
         "test:website-http": "php tests/website-http.php",
+        "test:preview": "php tests/preview.php",
         "test:website-languages": "php tests/website-languages.php",
         "test:package": "php tests/package.php",
         "test:package-cli": "php tests/package-cli.php",

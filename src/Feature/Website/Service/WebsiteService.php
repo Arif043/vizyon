@@ -56,13 +56,32 @@ final class WebsiteService
         return array_values(array_unique($urls));
     }
 
-    /** Supplies only the selected public page and general website settings to its template. */
-    public function page(array $match): array
+    /** Resolves a configured page (optionally one post beneath it) to its canonical match; null without a URL. */
+    public function match(string $pageKey, string $locale, ?array $post = null): ?array
+    {
+        if (!isset($this->pages[$pageKey])) return null;
+        $this->router = ($this->createRouter)($this->pages);
+        try {
+            $match = $this->router->resolve($this->router->url($pageKey, $locale));
+            if ($match === null || $post === null) return $match;
+            return [...$match, 'blogPost' => $post, 'canonicalPath' => $this->router->postUrl($pageKey, $post['slug'], $locale), 'redirectStatus' => null];
+        } catch (InvalidArgumentException) { return null; }
+    }
+
+    /** Names the page for site-wide previews: the language's homepage, else the first configured page. */
+    public function homeKey(string $locale): ?string
+    {
+        foreach ($this->pages as $key => $page) if (($page['paths'][$locale] ?? $page['path'] ?? null) === '/') return $key;
+        return array_key_first($this->pages);
+    }
+
+    /** Supplies the selected page and general website settings; previews pass their own content document. */
+    public function page(array $match, ?array $content = null): array
     {
         $general = ($this->readGeneral)();
         $page = $this->pages[$match['pageKey']];
         $post = $match['blogPost'] ?? null;
-        $content = $this->readContent === null ? [] : ($this->readContent)($match['pageKey'], $match['locale'], $post);
+        $content ??= $this->readContent === null ? [] : ($this->readContent)($match['pageKey'], $match['locale'], $post);
         if ($post !== null) $content = [...$content, 'title' => $post['title'], 'seo' => [], 'blogPost' => $post];
         $page = array_replace($page, array_intersect_key($content, ['title' => true, 'seo' => true]));
         $page['home'] = $post === null && ($page['paths'][$match['locale']] ?? $page['path'] ?? '') === '/';

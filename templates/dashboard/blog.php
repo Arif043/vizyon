@@ -61,10 +61,12 @@
         </fieldset>
         <div class="preferences-actions">
             <button id="content-blog-save" class="button button-primary" type="submit">Speichern</button>
+            <button id="content-blog-preview" type="button" class="button button-secondary" aria-describedby="content-blog-preview-status" hidden>Vorschau</button>
             <button id="content-blog-publish" class="button button-secondary" type="button" hidden>Anzeigen</button>
             <button id="content-blog-unpublish" class="button button-secondary" type="button" hidden>Ausblenden</button>
             <button id="content-blog-delete" class="button button-secondary" type="button" hidden>Beitrag löschen</button>
         </div>
+        <p id="content-blog-preview-status" class="general-hint preview-status" role="status" hidden></p>
     </form>
     <?php require __DIR__ . '/comments.php'; ?>
 </article>

@@ -7,6 +7,9 @@ Es gibt keinen zusätzlichen Entwurfs- oder Veröffentlichungsschritt. Das gilt
 für Seitentitel/SEO, einzelne Abschnitte, Blogbeiträge und Popup-Kampagnen sowie
 für Beiträge aus der Integrations-API. Kampagnen beachten weiterhin ihren UTC-Zeitraum.
 Ungespeicherte Eingaben bleiben lokal und werden beim Verlassen geschützt.
+Wer Änderungen vor dem Speichern sehen will, nutzt „Vorschau“ neben „Speichern“:
+sie rendert die Website mit den ungespeicherten Eingaben nur für die eigene Sitzung
+([PREVIEW.md](PREVIEW.md)).
 
 Pflichtfelder werden im gespeicherten Bereich geprüft. Danach werden sämtliche
 Uploads optimiert; erst bei Erfolg werden Werte, öffentliche Ausgabe und

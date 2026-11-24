@@ -1,6 +1,7 @@
 import { ElementForm } from './element-form.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
+import { PreviewAction } from './preview.js';
 
 /** Uses the same typed controls and multipart staging as page sections. */
 export class GeneralContent {
@@ -10,6 +11,8 @@ export class GeneralContent {
         this.elements = new ElementForm(root, () => { this.dirty = true; this.get('success').hidden = true; }, 'general-content-element');
         this.elements.basePath = api.basePath;
         this.elements.live = true;
+        this.preview = new PreviewAction(this.get('preview'), this.get('preview-status'), { api, payload: () => this.elements.payload(this.data),
+            target: () => ({ kind: 'general', locale: this.data.locale }) }, this.get('element-save'));
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(true); });

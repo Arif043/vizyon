@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Website\Controller;
 
-use Vizyon\Api\Content;
-use Vizyon\Feature\Website\Service\WebsiteService;
-use Vizyon\Feature\Statistics\Service\TrackingTokens;
-use Vizyon\Shared\View\PhpRenderer;
+use Vizyon\Feature\Website\Service\{WebsitePageView, WebsiteService};
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
@@ -15,9 +12,8 @@ use Slim\Exception\HttpNotFoundException;
 /** Handles public website requests after concrete CMS and API routes. */
 final class WebsiteController
 {
-    /** Receives public page resolution, trusted views and deployment paths. */
-    public function __construct(private WebsiteService $website, private PhpRenderer $view, private array $settings, private ?TrackingTokens $tracking = null,
-        private ?\Closure $readCustomGeneral = null, private ?\Closure $popupContext = null) {}
+    /** Receives public page resolution, the shared page renderer and deployment paths. */
+    public function __construct(private WebsiteService $website, private WebsitePageView $pages, private array $settings) {}
 
     /** Exposes canonical URLs without loading website content or guessing a public hostname. */
     public function sitemap(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -40,17 +36,7 @@ final class WebsiteController
             $target = $this->settings['base_path'] . $match['canonicalPath'] . ($query === '' ? '' : '?' . $query);
             return $response->withStatus(301)->withHeader('Location', $target);
         }
-        $page = $this->website->page($match);
-        if ($this->popupContext !== null) $page['data']['popupContext'] = ($this->popupContext)($match['pageKey'], $match['locale']);
-        if ($this->readCustomGeneral !== null) $page['data']['generalContent'] = ($this->readCustomGeneral)($match['locale']);
-        $page['data']['content'] = Content::fromPage($page['data'], $page['data']['generalContent'] ?? []);
-        $page['data']['postContent'] = Content::fromElements($page['data']['blogPost'] ?? null);
-        if ($this->tracking !== null) $page['data']['analytics'] = [
-            'token' => $this->tracking->issue($match['canonicalPath']),
-            'endpoint' => $this->settings['base_path'] . '/api/v1/statistics/collect',
-            'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path'],
-        ];
-        $response = $this->view->render($response, $page['template'], $page['data']);
+        $response = $this->pages->render($response, $match);
         return $response->hasHeader('Cache-Control') ? $response : $response->withHeader('Cache-Control', 'public, no-cache');
     }
 }

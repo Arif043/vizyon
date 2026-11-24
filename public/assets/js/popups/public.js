@@ -20,8 +20,7 @@ export class WebsitePopups {
         this.close(); const generation = ++this.generation; this.state('loading');
         this.controller?.abort(); this.controller = new AbortController(); const controller = this.controller; const timeout = setTimeout(() => controller.abort(), 12000);
         try {
-            const response = await fetch(this.root.dataset.endpoint, { credentials: 'omit', cache: 'no-store', signal: controller.signal, headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('delivery'); const body = await response.json();
+            const body = await this.delivery(controller.signal);
             if (generation !== this.generation) return;
             if (!body.data || !Object.hasOwn(body.data, 'popup') || !Number.isFinite(body.data.serverTime)) throw new Error('delivery');
             this.offset = body.data.serverTime * 1000 - Date.now(); this.popup = body.data.popup;
@@ -33,6 +32,13 @@ export class WebsitePopups {
             this.expiry = setInterval(() => { if (this.expired()) this.close(); }, 1000);
         } catch { if (generation === this.generation) { this.close(); this.state('error'); } }
         finally { clearTimeout(timeout); }
+    }
+    /** Live delivery, or the unsaved campaign of an authenticated CMS preview embedded in the page. */
+    async delivery(signal) {
+        if (this.root.dataset.preview) return { data: { popup: JSON.parse(this.root.dataset.preview), serverTime: Math.floor(Date.now() / 1000) } };
+        const response = await fetch(this.root.dataset.endpoint, { credentials: 'omit', cache: 'no-store', signal, headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('delivery');
+        return response.json();
     }
     expired() { return this.popup?.endsAt && Date.parse(this.popup.endsAt) <= Date.now() + this.offset; }
     open() {

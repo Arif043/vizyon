@@ -3,6 +3,7 @@ import { elementNode } from './element-core.js';
 import { CampaignForm, campaignStates } from './campaign-form.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
+import { PreviewAction } from './preview.js';
 
 /** Versioned AJAX navigation, four states and protected local drafts for popup campaigns. */
 export class Campaigns {
@@ -11,6 +12,8 @@ export class Campaigns {
         this.get = key => root.querySelector(`#campaign-${key}`); this.split = root.dataset?.split !== undefined;
         this.elements = new ElementForm(root, () => this.changed(), 'campaign-element'); this.elements.basePath = api.basePath;
         this.form = new CampaignForm(this);
+        this.preview = new PreviewAction(this.get('preview'), this.get('preview-status'), { api, payload: () => this.form.payload(),
+            target: () => ({ kind: 'popup', locale: this.data.locale, ...(this.campaign?.id ? { id: this.campaign.id } : {}) }) }, this.get('save'));
         this.get('form').addEventListener('input', () => this.changed());
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('template').addEventListener('change', () => this.form.content());

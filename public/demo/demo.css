@@ -1,0 +1,19 @@
+/* Local demo website; uses the CMS theme tokens (theme.css). */
+.demo { display: flex; flex-direction: column; min-height: 100dvh; }
+.demo-header { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
+.demo-brand { font-weight: var(--font-weight-bold); color: var(--color-primary); text-decoration: none; min-height: var(--touch-target); display: inline-flex; align-items: center; }
+.demo-header ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.demo-header a:not(.demo-brand) { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: var(--space-2); color: var(--color-text); text-decoration: none; border-radius: var(--radius-control); }
+.demo-header a[aria-current="page"] { color: var(--color-primary); background: var(--color-primary-soft); }
+.demo-main { flex: 1; width: 100%; max-width: var(--column-max); margin: 0 auto; padding: var(--space-8) var(--space-4); box-sizing: border-box; display: grid; gap: var(--space-8); align-content: start; }
+.demo-main h1 { margin: 0; font-size: var(--font-size-h1); line-height: var(--line-height-heading); }
+.demo-hero { display: grid; gap: var(--space-4); justify-items: start; }
+.demo-lead { margin: 0; font-size: var(--font-size-lead); max-width: var(--text-max); }
+.demo-muted { color: var(--color-text-muted); }
+.demo img, .demo video { display: block; max-width: 100%; height: auto; border-radius: var(--radius-card); }
+.demo-gallery, .demo-cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.demo-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.demo-card h2, .demo-card p { margin: 0; }
+.demo-prose { max-width: var(--text-max); }
+.demo-footer { padding: var(--space-6) var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-small); }
+.demo-footer p { margin: 0; }

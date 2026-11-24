@@ -51,7 +51,7 @@
 #content-blog-fields [aria-invalid="true"] { border-color: var(--color-error); }
 #content-blog-fields :disabled { color: var(--color-text-muted); background: var(--color-surface-muted); opacity: 1; }
 #content-error-fields a, #content-element-errors a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
-#content-element-save { margin-top: var(--space-6); }
+#content-section-form > .preferences-actions { margin-top: var(--space-6); }
 
 /* Element editor shared by sections, popups and general content. */
 #content-element-fields { display: grid; gap: var(--space-6); min-width: 0; border: none; margin: var(--space-0); padding: var(--space-0); }
