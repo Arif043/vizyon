@@ -7,7 +7,10 @@ namespace Vizyon\Feature\Auth\Service;
 /** Uses PHP's password hashing API and consistent verification cost. */
 final class PasswordHasher
 {
-    public const FORMAT = 'vzp1$';
+    /** Current envelope: the exact password bytes are hashed. */
+    public const FORMAT = 'vzp2$';
+    /** Earlier envelope: passwords were HTML-entity encoded before hashing; upgraded on the next login. */
+    private const LEGACY_FORMAT = 'vzp1';
     private const DUMMY_HASH = '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
 
     /** Requires the installation secret; there is no unpeppered write fallback. */
@@ -24,18 +27,19 @@ final class PasswordHasher
     public function verify(#[\SensitiveParameter] string $password, ?string $hash): bool
     {
         if ($hash === null) { password_verify($password, self::DUMMY_HASH); return false; }
-        if (!str_starts_with($hash, 'vzp')) return password_verify($password, $hash);
-        [$identifier, $inner] = $this->parts($hash);
+        if (!str_starts_with($hash, 'vzp')) return $this->either($password, fn (string $candidate): bool => password_verify($candidate, $hash));
+        [$version, $identifier, $inner] = $this->parts($hash);
         $key = $this->pepper->read();
         if (!hash_equals($identifier, hash('sha256', $key))) $this->pepper->unavailable();
-        return password_verify($this->prepare($password, $key), $inner);
+        $matches = fn (string $candidate): bool => password_verify($this->prepare($candidate, $key), $inner);
+        return $version === self::LEGACY_FORMAT ? $this->either($password, $matches) : $matches($password);
     }
 
-    /** Detects hashes that should be upgraded after successful login. */
+    /** Detects hashes that should be upgraded after successful login, including the entity-encoded envelope. */
     public function needsRehash(string $hash): bool
     {
-        if (!str_starts_with($hash, 'vzp')) return true;
-        [, $inner] = $this->parts($hash);
+        if (!str_starts_with($hash, self::FORMAT)) return true;
+        [, , $inner] = $this->parts($hash);
         return password_needs_rehash($inner, PASSWORD_DEFAULT);
     }
 
@@ -45,11 +49,18 @@ final class PasswordHasher
         return base64_encode(hash_hmac('sha384', $password, $key, true));
     }
 
+    /** Older hashes saw the entity-encoded password (HTTP) or the exact one (recovery command). */
+    private function either(#[\SensitiveParameter] string $password, \Closure $matches): bool
+    {
+        $encoded = htmlentities($password);
+        return $matches($encoded) || ($encoded !== $password && $matches($password));
+    }
+
     private function parts(string $hash): array
     {
         $parts = explode('$', $hash, 3);
-        if (count($parts) !== 3 || $parts[0] !== 'vzp1' || !preg_match('/^[a-f0-9]{64}$/D', $parts[1])
+        if (count($parts) !== 3 || !in_array($parts[0], [self::LEGACY_FORMAT, 'vzp2'], true) || !preg_match('/^[a-f0-9]{64}$/D', $parts[1])
             || password_get_info($parts[2])['algo'] === null) $this->pepper->unavailable();
-        return [$parts[1], $parts[2]];
+        return $parts;
     }
 }

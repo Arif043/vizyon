@@ -40,13 +40,15 @@ export class PublicComments {
         if (Object.keys(fields).length) { this.error(Object.assign(new Error('Bitte die markierten Felder korrigieren.'), { fields })); return; }
         this.begin('Kommentar wird gesendet …'); this.retry = () => this.submit();
         try {
+            // The session and its CSRF token are requested only now, so reading comments stays cookie-free.
+            if (!this.api.csrfToken) await this.api.request(this.root.dataset.url.replace('/comments?', '/comments/token?'));
             const receipt = await this.api.request(this.root.dataset.url, payload);
             this.get('body').value = ''; this.requestId = this.identity(); this.fields();
             if (receipt.published) { this.busy = false; this.offset = 0; await this.load(); }
             this.get('success').textContent = receipt.published ? 'Danke! Dein Kommentar wurde veröffentlicht.' : 'Danke! Dein Kommentar wartet auf Freigabe.';
             this.get('success').hidden = false;
         } catch (error) {
-            if (error.code === 'invalid_csrf_token') this.retry = () => this.load();
+            if (error.code === 'invalid_csrf_token') this.api.csrfToken = '';
             if (error.code === 'comment_request_conflict') this.requestId = this.identity();
             this.error(error);
         } finally { this.finish(); }

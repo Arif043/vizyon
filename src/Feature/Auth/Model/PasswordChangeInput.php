@@ -28,6 +28,6 @@ final readonly class PasswordChangeInput
             $message = $field === 'password' ? 'Bitte ein neues Passwort mit 12 bis 72 Bytes eingeben.' : 'Bitte das aktuelle Passwort eingeben (maximal 72 Bytes).';
             throw new ApiException(422, 'invalid_password_change', 'Bitte die markierten Passwortfelder prüfen.', [$field => $message]);
         }
-        return htmlentities($value);
+        return $value;
     }
 }

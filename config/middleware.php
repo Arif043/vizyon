@@ -13,4 +13,6 @@ return static function (App $app): void {
     $errors = $app->addErrorMiddleware($settings['debug'], true, true);
     $handler = $errors->getDefaultErrorHandler();
     if ($handler instanceof ErrorHandler) $handler->forceContentType('application/json');
+    // Added last so it wraps everything, including error responses.
+    $app->add(\Vizyon\Shared\Http\SecurityHeadersMiddleware::class);
 };

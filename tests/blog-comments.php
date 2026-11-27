@@ -47,8 +47,12 @@ try {
     $send('POST', '/api/v1/admin/users', $moderator, $csrf);
     $send('POST', '/api/v1/auth/logout', [], $csrf);
     [$status, $listing, $response] = $send('GET', $public);
-    authCheck($status === 200 && $listing['data']['comments'] === [] && $listing['data']['enabled'] && $response->getHeaderLine('Cache-Control') === 'no-store', 'Public list needs empty state, enable flag and uncacheable CSRF token.');
-    $csrf = $listing['data']['csrfToken']; $input = ['authorName' => 'Besucher', 'body' => 'Mein Kommentar', 'requestId' => str_repeat('a', 32)];
+    authCheck($status === 200 && $listing['data']['comments'] === [] && $listing['data']['enabled'] && $response->getHeaderLine('Cache-Control') === 'no-store', 'Public list needs empty state, enable flag and no-store.');
+    authCheck(!isset($listing['data']['csrfToken']) && !$response->hasHeader('Set-Cookie'), 'Reading comments must not start a session or issue a token.');
+    [$status, $token] = $send('GET', str_replace('/comments?', '/comments/token?', $public));
+    authCheck($status === 200 && is_string($token['data']['csrfToken'] ?? null), 'Visitors obtain the CSRF token only when they are about to submit.');
+    [$status] = $send('GET', str_replace(['/comments?', 'journal'], ['/comments/token?', 'other'], $public)); authCheck($status === 404, 'Tokens are issued only for publicly readable posts.');
+    $csrf = $token['data']['csrfToken']; $input = ['authorName' => 'Besucher', 'body' => 'Mein Kommentar', 'requestId' => str_repeat('a', 32)];
     [$status] = $send('POST', $public, $input); authCheck($status === 403, 'Guest submissions need session-bound CSRF.');
     [$status, $error] = $send('POST', $public, [...$input, 'body' => '<script>alert(1)</script>'], $csrf);
     authCheck($status === 422 && isset($error['error']['fields']['body']), 'Invalid comment text requires field-addressable errors.');

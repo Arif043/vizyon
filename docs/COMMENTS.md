@@ -57,7 +57,9 @@ Die Beispielwebsite enthält diese bedingte Anbindung bereits.
 Öffentliche API unter `/api/v1/content/{key}/blog/{postId}/comments?locale=de-DE`:
 
 - `GET`: aktivierter Zustand, ausschließlich freigegebene Kommentare, `total`,
-  `offset`, `limit` (50), `moderationRequired` und ein sitzungsgebundenes `csrfToken`; immer `no-store`.
+  `offset`, `limit` (50) und `moderationRequired`; immer `no-store`, ohne Sitzung und ohne Cookie.
+- `GET …/comments/token?locale=de-DE`: startet die Sitzung und liefert das sitzungsgebundene
+  `csrfToken`. Erst unmittelbar vor dem Absenden abrufen, damit reine Leser kein Cookie erhalten.
 - `POST`: JSON mit `authorName`, `body`, zufälligem 32-stelligem Hex-`requestId`
   sowie `X-CSRF-Token` und demselben Sitzungscookie. Antwort: `submitted: true`
   und `published` für den tatsächlichen Sichtbarkeitsstatus dieser Einreichung.
@@ -73,9 +75,9 @@ Ein eigener atomarer IP-basierter Grenzwert erlaubt zehn neue Kommentare pro
 Minute, unabhängig von Login-Versuchen. Die privaten Zähler liegen unter
 `var/comment-limits` innerhalb der Installation; der Pfad ist fest vorgegeben.
 Die Kommentartabelle speichert keine IP-Adressen; Zählerdateinamen sind gehasht.
-Nur `REMOTE_ADDR` wird ausgewertet, keine unkontrollierten Forwarding-Header.
-Hinter einem Reverse-Proxy muss die vertrauenswürdige Clientadresse bereits auf
-Webserver-Ebene korrekt bereitgestellt werden. Produktionscookies benötigen HTTPS.
+Ausgewertet wird `REMOTE_ADDR`; `X-Forwarded-For` zählt nur, wenn die Gegenstelle in
+`TRUSTED_PROXIES` steht (siehe `docs/AUTH.md`). IPv6-Clients teilen sich ein Budget pro
+/64-Netz; abgelaufene Zählerdateien werden automatisch entfernt. Produktionscookies benötigen HTTPS.
 
 Moderation verwendet `/api/v1/admin/content/{key}/blog/{postId}/comments`:
 `GET` unterstützt `offset` und optional `status=pending|approved|hidden`.

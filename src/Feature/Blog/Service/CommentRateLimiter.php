@@ -18,12 +18,11 @@ final class CommentRateLimiter
         $this->limiter = new RateLimiter($directory, 10);
     }
 
-    /** Trusts only the webserver address, never caller-supplied forwarding headers. */
+    /** Expects the address resolved by ClientAddress; IPv6 clients share one budget per /64 network. */
     public function consume(string $address): void
     {
-        $address = filter_var($address, FILTER_VALIDATE_IP) ? $address : 'unknown';
         try {
-            $this->limiter->consume('comments:' . $address);
+            $this->limiter->consume('comments:' . \Vizyon\Shared\Http\ClientAddress::normalize($address));
         } catch (RateLimitExceeded) {
             throw new ApiException(429, 'comment_rate_limit', 'Zu viele Kommentare in kurzer Zeit. Bitte eine Minute warten und erneut versuchen.');
         }

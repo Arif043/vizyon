@@ -41,8 +41,9 @@ foreach (UserGroup::cases() as $group) passwordScenario(function ($app, $manager
     authCheck($container->get(AuthService::class)->currentUser()?->getId() === $id && $otherAuth->currentUser() === null, 'Only the initiating browser session may remain valid.');
     [$staleStatus] = authRequest($app, 'POST', $own, $input, $csrf);
     authCheck($staleStatus === 403, 'The old browser CSRF token must no longer authorize writes.');
-    authCheck(!$container->get(PasswordHasher::class)->verify(htmlentities('old-password<&>123'), $user->getPasswordHash())
-        && $container->get(PasswordHasher::class)->verify(htmlentities($input['password']), $user->getPasswordHash()), 'Normal hashing and existing special-character encoding must remain compatible.');
+    authCheck(!$container->get(PasswordHasher::class)->verify('old-password<&>123', $user->getPasswordHash())
+        && $container->get(PasswordHasher::class)->verify($input['password'], $user->getPasswordHash())
+        && str_starts_with($user->getPasswordHash(), PasswordHasher::FORMAT), 'New hashes must use the exact password bytes, including special characters.');
     try { $tokens->authenticate($plain); throw new LogicException('Old API token survived a password change.'); }
     catch (Vizyon\Shared\Http\ApiException $error) { authCheck($error->status === 401, 'Password changes must revoke API tokens.'); }
     [$status, $login] = authRequest($app, 'POST', '/api/v1/auth/login', ['username' => 'password-admin', 'password' => $input['password']], ['X-CSRF-Token' => $body['data']['csrfToken']]);

@@ -12,7 +12,8 @@ use Vizyon\Shared\RateLimit\RateLimiter;
 
 return static function (Container $container): void {
     $container->addShared(TrackingTokens::class, fn () => new TrackingTokens($container->get('settings')['project_directory'] . '/var/statistics'));
-    $container->addShared(StatisticsService::class)->addArguments([EntityManagerInterface::class, TrackingTokens::class]);
+    $container->addShared(StatisticsService::class)->addArguments([EntityManagerInterface::class, TrackingTokens::class, 'statistics.limiter']);
     $container->addShared('statistics.limiter', fn () => new RateLimiter($container->get('settings')['project_directory'] . '/var/statistics/limits', 120));
-    $container->addShared(StatisticsController::class)->addArguments([StatisticsService::class, AuthService::class, JsonResponder::class, TrackingTokens::class, 'statistics.limiter']);
+    $container->addShared(StatisticsController::class)->addArguments([StatisticsService::class, AuthService::class, JsonResponder::class, TrackingTokens::class,
+        'statistics.limiter', \Vizyon\Shared\Http\ClientAddress::class]);
 };

@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Statistics\Controller;
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Statistics\Service\{StatisticsService, TrackingTokens};
-use Vizyon\Shared\Http\{ApiException, JsonResponder};
+use Vizyon\Shared\Http\{ApiException, ClientAddress, JsonResponder};
 use Vizyon\Shared\RateLimit\{RateLimitExceeded, RateLimiter};
 
 /** Separates signed public collection from authenticated installation-wide reporting. */
@@ -15,7 +15,7 @@ final class StatisticsController
 {
     /** Receives application services and an isolated collection budget. */
     public function __construct(private StatisticsService $statistics, private AuthService $auth, private JsonResponder $json,
-        private TrackingTokens $tokens, private RateLimiter $limiter) {}
+        private TrackingTokens $tokens, private RateLimiter $limiter, private ClientAddress $addresses) {}
     /** Does not start sessions or set tracking cookies. */
     public function collect(Request $request, Response $response): Response
     {
@@ -25,9 +25,10 @@ final class StatisticsController
             || $request->getBody()->getSize() > 4096 || $request->getUploadedFiles()) throw new ApiException(422, 'invalid_measurement', 'Ungültige Statistik-Anfrage.');
         $input = \Vizyon\Feature\Statistics\Model\Measurement::fromInput($request->getParsedBody());
         $this->tokens->path($input->token);
-        try { $this->limiter->consume($this->tokens->visitKey('rate:' . ($request->getServerParams()['REMOTE_ADDR'] ?? 'unknown') . ':' . gmdate('Y-m-d'))); }
+        $client = $this->tokens->visitKey('rate:' . ClientAddress::normalize($this->addresses->resolve($request)) . ':' . gmdate('Y-m-d'));
+        try { $this->limiter->consume($client); }
         catch (RateLimitExceeded) { throw new ApiException(429, 'statistics_rate_limit', 'Bitte eine Minute warten und erneut versuchen.'); }
-        $this->statistics->record($request->getParsedBody());
+        $this->statistics->record($request->getParsedBody(), $client);
         return $response->withStatus(204)->withHeader('Cache-Control', 'no-store');
     }
     /** Only administrators may inspect installation-wide aggregate statistics. */

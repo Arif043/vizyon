@@ -25,8 +25,7 @@ final readonly class Credentials
         if ($length < ($creating ? 12 : 1) || $length > 72 || str_contains($input['password'], "\0")) {
             throw new ApiException(422, 'invalid_password', 'Passwortlänge: 12 bis 72 Bytes bei neuen Konten.');
         }
-        $password = htmlentities($input['password']);
-
-        return new self($username, $password, $creating ? FullName::fromInput($input) : null);
+        // Passed on unchanged: PasswordHasher still verifies hashes created from the older entity-encoded form.
+        return new self($username, $input['password'], $creating ? FullName::fromInput($input) : null);
     }
 }

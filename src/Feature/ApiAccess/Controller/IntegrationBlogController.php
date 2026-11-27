@@ -8,13 +8,14 @@ use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as R
 use Vizyon\Feature\ApiAccess\Model\IntegrationInput;
 use Vizyon\Feature\ApiAccess\Service\IntegrationBlogService;
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Shared\Http\{ApiException, JsonResponder};
+use Vizyon\Shared\Http\{ApiException, ClientAddress, JsonResponder};
 
 /** Exposes a token-only JSON contract without CMS editor implementation details. */
 final readonly class IntegrationBlogController
 {
     /** Receives verified identity, the adapter service and JSON responses. */
-    public function __construct(private AuthService $auth, private IntegrationBlogService $blog, private JsonResponder $json) {}
+    public function __construct(private AuthService $auth, private IntegrationBlogService $blog, private JsonResponder $json,
+        private ClientAddress $addresses) {}
 
     /** Lists usable blogs and their configured fields. */
     public function blogs(Request $request, Response $response): Response
@@ -66,7 +67,7 @@ final readonly class IntegrationBlogController
     {
         $this->noFiles($request);
         return $this->json->respond($response, ['data' => $this->blog->comment($this->auth->requireUser(), $args['id'],
-            $request->getParsedBody(), $request->getServerParams()['REMOTE_ADDR'] ?? '')]);
+            $request->getParsedBody(), $this->addresses->resolve($request))]);
     }
 
     private function noFiles(Request $request): void

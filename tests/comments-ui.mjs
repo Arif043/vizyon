@@ -21,7 +21,7 @@ function publicFixture(request) {
     const state = fixture(async () => ({})); const original = state.root.querySelector;
     state.root.dataset.url = '/api/comments?locale=de-DE';
     state.root.querySelector = selector => original('#public-' + /"([^"]+)"/.exec(selector)[1]);
-    const ui = new PublicComments(state.root, { request }); return { ...state, ui, get: name => state.root.querySelector(`[data-comment="${name}"]`) };
+    const ui = new PublicComments(state.root, { request, csrfToken: 'token' }); return { ...state, ui, get: name => state.root.querySelector(`[data-comment="${name}"]`) };
 }
 
 test('public comments expose loading, empty, success and disabled states without HTML injection', async () => {
@@ -59,8 +59,12 @@ test('server field errors retain visitor input and CSRF failures offer a token-r
     await ui.submit(); assert.equal(get('body-error').textContent, 'Kein HTML'); assert.equal(get('body').value, 'Text');
     assert.equal(get('errors').children.length, 1);
     ui.api.request = async () => { throw Object.assign(new Error('Token abgelaufen'), { code: 'invalid_csrf_token' }); };
-    await ui.submit(); ui.api.request = async (url, payload) => { assert.equal(payload, undefined); return queue([]); };
-    await ui.retry(); assert.equal(get('body').value, 'Text');
+    await ui.submit(); assert.equal(ui.api.csrfToken, '');
+    const calls = [];
+    ui.api.request = async (url, payload) => { calls.push([url, payload]); return payload ? { submitted: true, published: false } : { csrfToken: 'fresh' }; };
+    await ui.retry();
+    assert.match(calls[0][0], /\/comments\/token\?/); assert.equal(calls[0][1], undefined);
+    assert.equal(calls[1][1].body, 'Text'); assert.equal(get('success').hidden, false);
 });
 
 test('moderators manage comments in a dedicated view without loading the editor', async () => {

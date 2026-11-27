@@ -10,19 +10,23 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Vizyon\Feature\Statistics\Model\{Measurement, PageView};
 use Vizyon\Shared\Http\ApiException;
+use Vizyon\Shared\RateLimit\{RateLimitExceeded, RateLimiter};
 
 /** Persists cumulative measurements and computes precisely defined summary metrics. */
 final class StatisticsService
 {
     /** Receives Doctrine and the project-specific signing boundary. */
-    public function __construct(private EntityManagerInterface $manager, private TrackingTokens $tokens) {}
+    public function __construct(private EntityManagerInterface $manager, private TrackingTokens $tokens, private ?RateLimiter $limiter = null) {}
+    /** New page views one client may create per minute; updates of existing views are not affected. */
+    public const NEW_VIEWS_PER_MINUTE = 30;
     /** Stores at most one row per page identity, including repeated lifecycle beacons. */
-    public function record(mixed $body): void
+    public function record(mixed $body, ?string $client = null): void
     {
         $input = Measurement::fromInput($body); $path = $this->tokens->path($input->token);
         $visit = $this->tokens->visitKey($input->visitId); $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $view = $this->manager->find(PageView::class, $input->viewId);
         if ($view !== null && !$view->matches($visit, $path)) throw new ApiException(409, 'measurement_conflict', 'Diese Statistikkennung ist bereits vergeben.');
+        if ($view === null && $client !== null) $this->allowNewView($client);
         $view ??= new PageView($input->viewId, $visit, $path, $now);
         $view->measure($input->activeMs, $input->scrollDepth, $now);
         try { $this->manager->persist($view); $this->manager->flush(); }
@@ -41,6 +45,12 @@ final class StatisticsService
             'pagesPerVisit' => $visits ? round($views / $visits, 2) : 0, 'averageVisitSeconds' => $visits ? round($seconds / $visits, 1) : 0,
             'averagePageSeconds' => $views ? round($seconds / $views, 1) : 0, 'scrollDepth' => round((float) $totals['scrollDepth'], 1)],
             'pages' => $repository->pages($from, $to), 'daily' => $repository->daily($from, $to)];
+    }
+    /** Bounds table growth: one client cannot mint unlimited rows from a single signed page token. */
+    private function allowNewView(string $client): void
+    {
+        try { $this->limiter?->consume('new-view:' . $client, self::NEW_VIEWS_PER_MINUTE); }
+        catch (RateLimitExceeded) { throw new ApiException(429, 'statistics_rate_limit', 'Bitte eine Minute warten und erneut versuchen.'); }
     }
     private function date(string $value): DateTimeImmutable
     {

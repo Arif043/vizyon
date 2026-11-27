@@ -22,9 +22,10 @@ final class FileResponder
         $bounds = $this->bounds($range, $size);
         if ($bounds === null) return $response->withStatus(416)->withHeader('Content-Range', 'bytes */' . $size);
         [$start, $end] = $bounds;
-        $stream = $this->slice($file['path'], $start, $end - $start + 1);
+        // Streamed straight from the file: a requested range must never be copied to memory or temp storage.
         return $response->withStatus(206)->withHeader('Content-Range', "bytes $start-$end/$size")
-            ->withHeader('Content-Length', (string) ($end - $start + 1))->withBody(new Stream($stream));
+            ->withHeader('Content-Length', (string) ($end - $start + 1))
+            ->withBody(new RangeStream(fopen($file['path'], 'rb'), $start, $end - $start + 1));
     }
 
     private function bounds(string $range, int $size): ?array
@@ -33,16 +34,5 @@ final class FileResponder
         $start = $parts[1] === '' ? max(0, $size - (int) $parts[2]) : (int) $parts[1];
         $end = $parts[1] === '' || $parts[2] === '' ? $size - 1 : min($size - 1, (int) $parts[2]);
         return $start < $size && $start <= $end ? [$start, $end] : null;
-    }
-
-    private function slice(string $path, int $start, int $length)
-    {
-        $source = fopen($path, 'rb');
-        $target = fopen('php://temp/maxmemory:1048576', 'w+b');
-        fseek($source, $start);
-        stream_copy_to_stream($source, $target, $length);
-        fclose($source);
-        rewind($target);
-        return $target;
     }
 }

@@ -63,5 +63,5 @@ return static function (Container $container): void {
     $container->addShared(SessionMiddleware::class)->addArguments([SessionStore::class, RequestIdentity::class]);
     $container->addShared(CsrfMiddleware::class)->addArguments([AuthService::class, RequestIdentity::class]);
     $container->addShared(RequireAdminMiddleware::class)->addArgument(AuthService::class);
-    $container->addShared(RateLimitMiddleware::class)->addArgument(LoginRateLimiter::class);
+    $container->addShared(RateLimitMiddleware::class)->addArguments([LoginRateLimiter::class, \Vizyon\Shared\Http\ClientAddress::class]);
 };

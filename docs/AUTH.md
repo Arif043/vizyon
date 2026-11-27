@@ -178,11 +178,15 @@ Benutzerantworten enthalten `username`, `fullName`, `group`, `groupLabel` und ei
 - Die erste Erstellung schreibt Admin und den Singleton `auth_setup_claim`
   atomar. Dessen Primärschlüssel verhindert zwei erfolgreiche parallele Setups.
   Die Markierung bleibt bestehen, auch wenn später Benutzer gelöscht werden.
-- Login und Setup teilen ein Limit von zehn Versuchen pro direkter Client-IP
-  und Minute. Der Dateispeicher `var/auth-limits` ist für einen einzelnen Host
-  ausgelegt. Mehrere Hosts benötigen einen gemeinsamen Limit-Speicher;
-  Reverse-Proxy-Vertrauen muss explizit eingerichtet werden. Alte Limit-Dateien
-  können im Betrieb entfernt werden, sobald kein aktives Zeitfenster besteht.
+- Login und Setup teilen ein Limit von zehn Versuchen pro Client-Adresse und
+  Minute, dazu zwanzig Versuche pro Benutzername über alle Adressen hinweg.
+  IPv6-Clients zählen pro /64-Netz. Der Dateispeicher `var/auth-limits` ist für
+  einen einzelnen Host ausgelegt; mehrere Hosts benötigen einen gemeinsamen
+  Limit-Speicher. Abgelaufene Limit-Dateien werden automatisch entfernt.
+- Hinter Reverse-Proxy oder CDN `TRUSTED_PROXIES` setzen (IP-Adressen oder
+  CIDR-Bereiche, kommagetrennt). Nur dann wird `X-Forwarded-For` ausgewertet,
+  und zwar der letzte Eintrag, der kein vertrauenswürdiger Proxy ist. Ohne
+  diese Einstellung zählen alle Besucher hinter dem Proxy als eine Adresse.
 
 ## Tests
 

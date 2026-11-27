@@ -18,7 +18,8 @@ return static function (Container $container): void {
         \Vizyon\Feature\Content\Service\ContentService::class, \Vizyon\Feature\Blog\Model\BlogPostRepository::class,
     ]);
     $container->addShared(\Vizyon\Feature\ApiAccess\Controller\IntegrationBlogController::class)->addArguments([
-        AuthService::class, \Vizyon\Feature\ApiAccess\Service\IntegrationBlogService::class, JsonResponder::class]);
+        AuthService::class, \Vizyon\Feature\ApiAccess\Service\IntegrationBlogService::class, JsonResponder::class,
+        \Vizyon\Shared\Http\ClientAddress::class]);
     $container->addShared(TokenService::class)->addArgument(EntityManagerInterface::class);
     $container->addShared(TokenController::class)->addArguments([TokenService::class, AuthService::class, JsonResponder::class]);
     $container->addShared(BearerAuthentication::class, fn () => new BearerAuthentication(
