@@ -2,7 +2,6 @@
 <dialog id="api-tokens-dialog" class="seo-dialog preferences-dialog api-tokens-dialog" aria-labelledby="api-tokens-title" aria-describedby="api-tokens-description">
     <header class="seo-header">
         <h2 id="api-tokens-title">API-Zugänge</h2>
-        <button id="api-tokens-close" type="button" class="button button-secondary">Schließen</button>
     </header>
     <p id="api-tokens-description" class="general-hint">Ein API-Zugang hat immer dieselben Rechte wie der zugehörige Benutzer. Gruppenänderungen gelten auch für vorhandene Tokens.</p>
     <p id="api-tokens-owner" class="api-token-owner"></p>
@@ -51,4 +50,7 @@
         <ul id="api-tokens-list" class="api-token-list"></ul>
         </section>
     </div>
+    <footer class="dialog-actions">
+        <button id="api-tokens-close" type="button" class="button button-secondary">Schließen</button>
+    </footer>
 </dialog>
