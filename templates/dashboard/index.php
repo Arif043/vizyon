@@ -15,6 +15,7 @@ $areaIcons = require __DIR__ . '/icons.php';
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/dashboard.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/panes.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/settings.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/social.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/content.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/users.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/api-tokens.css">

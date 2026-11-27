@@ -1,0 +1,45 @@
+/* Social-Media-Profile: one bordered list, each profile a row with a scannable head and its fields. */
+.social-list { display: grid; min-width: 0; margin: var(--space-0); padding: var(--space-0); list-style: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
+.social-list:empty { display: none; }
+.social-row { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4) var(--space-4); border-top: var(--border-width) solid var(--color-border); }
+.social-row:first-child { border-top: none; }
+
+.social-row-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.social-badge { display: inline-grid; place-items: center; flex: none; width: var(--avatar-size); height: var(--avatar-size); border-radius: var(--radius-full); color: var(--color-primary); background: var(--color-primary-soft); font-weight: var(--font-weight-bold); }
+.social-row-title { display: grid; flex: 1 1 auto; min-width: 0; margin: var(--space-0); font-weight: var(--font-weight-medium); }
+.social-row-title > [data-title] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-row-meta { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.social-row-meta .general-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-row-meta:not(:has(:not([hidden]):not(:empty))) { display: none; }
+.social-row-actions { display: flex; flex: none; gap: var(--space-1); }
+.social-row-actions .button { color: var(--color-text-muted); background: transparent; border-color: transparent; }
+.social-row-actions .button:hover:not(:disabled) { color: var(--color-text); background: var(--color-hover); }
+.social-row-actions .button:disabled { opacity: 0.4; }
+.social-row-actions .social-remove { color: var(--color-error); }
+.social-row-actions .social-remove:hover:not(:disabled) { color: var(--color-error); background: var(--color-error-surface); }
+
+.social-row-fields { display: grid; gap: var(--space-4); min-width: 0; }
+
+/* Empty state: explains the next step; the add button below is the call to action. */
+.social-empty { display: grid; gap: var(--space-1); justify-items: center; padding: var(--space-8) var(--space-4); text-align: center; border: var(--border-width) dashed var(--color-control-border); border-radius: var(--radius-card); }
+.social-empty[hidden] { display: none; }
+.social-empty-title { margin: var(--space-0); font-weight: var(--font-weight-bold); }
+.social-empty .general-hint { max-width: 32rem; margin: var(--space-0); }
+
+.social-add-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.social-add { display: inline-flex; align-items: center; gap: var(--space-2); }
+.social-add svg { width: var(--icon-size); height: var(--icon-size); }
+.social-add-row > p { margin: var(--space-0); }
+
+@media (min-width: 40rem) {
+    .social-row-fields { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .social-row-fields .general-field { align-content: start; }
+}
+
+/* Visibility: a hidden profile stays editable but reads as switched off. */
+.social-hidden-chip { flex: none; padding: var(--space-0) var(--space-2); border-radius: var(--radius-full); color: var(--color-text-muted); background: var(--color-surface-muted); font-size: var(--font-size-small); }
+.social-hidden-chip[hidden] { display: none; }
+.social-row[data-hidden="true"] .social-badge { color: var(--color-text-muted); background: var(--color-surface-muted); }
+.social-row[data-hidden="true"] .social-row-title { color: var(--color-text-muted); }
+.social-visible { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target); cursor: pointer; }
+.social-visible input { flex: none; width: var(--icon-size); height: var(--icon-size); margin: var(--space-0); accent-color: var(--color-primary); }

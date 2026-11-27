@@ -20,8 +20,6 @@
 .language-choice input { flex: none; width: var(--icon-size); height: var(--icon-size); margin: var(--space-0); accent-color: var(--color-primary); }
 .language-choice .general-hint { margin-inline-start: auto; white-space: nowrap; }
 .language-choices[aria-invalid="true"] .language-options { padding-inline-start: var(--space-3); border-left: var(--border-width) solid var(--color-error); }
-.social-list { display: grid; gap: var(--space-6); }
-.social-row { display: grid; gap: var(--space-4); min-width: 0; padding-bottom: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
 
 /* Shared form fields used by settings dialogs and editors. */
 .general-settings fieldset:not(.element-group, .element-instance, .language-choices), #create-user-fields, #password-fields { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }

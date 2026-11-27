@@ -20,6 +20,16 @@ Jeder Eintrag enthält einen Anzeigenamen und eine vollständige HTTPS-Profil-UR
 beispielsweise Instagram, LinkedIn oder YouTube. Weitere Plattformen benötigen
 keine Config-Änderung. Einträge lassen sich hinzufügen, ändern, entfernen und
 mit tastaturbedienbaren Aktionen umsortieren; ihre IDs bleiben dabei stabil.
+Zuerst wird die URL eingegeben: Bekannte Plattformen (Instagram, LinkedIn,
+YouTube, TikTok, X …, auch Subdomains) schlagen den Anzeigenamen vor, solange
+kein eigener Name eingetragen ist. Jede Zeile zeigt Name und Domain im Kopf.
+
+Jedes Profil hat die Checkbox **Auf der Website anzeigen** (`visible`, Standard
+`true`). Ausgeblendete Profile bleiben gespeichert und im Dialog bearbeitbar,
+tragen dort den Hinweis „Ausgeblendet“ und fehlen in allen öffentlichen Ausgaben:
+`GET /api/v1/general`, `CmsReader::general()`, `$general['socialProfiles']` in
+Website-Templates sowie `sameAs` im strukturierten SEO. Öffentlich bleibt die
+Form `id`, `label`, `url` unverändert; Websites müssen nichts filtern.
 
 Leere Listen sind zulässig. Anzeigenamen sind Pflichtfelder; URLs mit
 Zugangsdaten, Steuerzeichen oder anderen Protokollen werden abgewiesen.
@@ -88,8 +98,11 @@ Bestehende Titel-, Favicon- und SEO-Werte bleiben unberührt.
 
 - `GET /api/v1/general/presentation-options`: erlaubte Auswahlwerte und Labels.
 - `POST /api/v1/admin/general/social-profiles`: `{ "profiles": [...] }`;
-  jeder Eintrag hat `id`, `label`, `url`. Neue Einträge senden `id: null` oder
-  lassen die ID weg. Der Server erzeugt IDs; Listenposition ist die Reihenfolge.
+  jeder Eintrag hat `id`, `label`, `url` und optional `visible` (Boolean, fehlt =
+  `true`). Neue Einträge senden `id: null` oder lassen die ID weg. Der Server erzeugt
+  IDs; Listenposition ist die Reihenfolge. Die Antwort enthält alle Profile mit `visible`.
+- `GET /api/v1/admin/general/social-profiles`: angemeldete Benutzer; wie
+  `GET /api/v1/general`, aber mit ausgeblendeten Profilen und `visible`.
 - `POST /api/v1/admin/general/presentation`: vollständiges Objekt mit
   `language`, `languages`, `timezone`, `dateFormat`, `timeFormat`;
   `languages` ist eine Liste von Sprachkennungen, `language` ihre Standardsprache.

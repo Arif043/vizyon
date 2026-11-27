@@ -6,7 +6,7 @@ namespace Vizyon\Feature\General\Model;
 
 use Vizyon\Shared\Http\ApiException;
 
-/** Validated ordered social links, independent of SEO metadata. */
+/** Validated ordered social links with per-profile website visibility, independent of SEO metadata. */
 final readonly class SocialProfiles
 {
     private function __construct(public array $values, public array $providedIds) {}
@@ -28,14 +28,16 @@ final readonly class SocialProfiles
 
     private static function row(mixed $row, int $index): array
     {
-        if (!is_array($row) || array_diff(array_keys($row), ['id', 'label', 'url'])) self::invalid('profiles', 'Bitte gültige Profilfelder angeben.');
+        if (!is_array($row) || array_diff(array_keys($row), ['id', 'label', 'url', 'visible'])) self::invalid('profiles', 'Bitte gültige Profilfelder angeben.');
         $id = $row['id'] ?? null;
         if ($id !== null && (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id))) self::invalid('profiles', 'Die Profil-ID ist ungültig.');
         $label = is_string($row['label'] ?? null) ? trim($row['label']) : '';
         if (!preg_match('/\A[^\p{C}<>]{1,100}\z/u', $label)) self::invalid("profiles.$index.label", 'Bitte einen Namen mit 1–100 Zeichen eingeben.');
         $url = is_string($row['url'] ?? null) ? trim($row['url']) : '';
         self::url($url, $index);
-        return ['id' => $id ?? bin2hex(random_bytes(16)), 'label' => $label, 'url' => $url];
+        $visible = $row['visible'] ?? true; // omitted keeps older clients showing every profile
+        if (!is_bool($visible)) self::invalid("profiles.$index.visible", 'Bitte die Sichtbarkeit als Ja/Nein angeben.');
+        return ['id' => $id ?? bin2hex(random_bytes(16)), 'label' => $label, 'url' => $url, 'visible' => $visible];
     }
 
     private static function url(string $url, int $index): void

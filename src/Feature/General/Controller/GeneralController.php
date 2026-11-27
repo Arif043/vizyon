@@ -51,11 +51,19 @@ final class GeneralController
         return $this->json->respond($response, ['data' => PresentationSettings::options()])->withHeader('Cache-Control', 'no-store');
     }
 
+    /** Returns every profile incl. hidden ones to signed-in editors; the public read omits hidden profiles. */
+    public function socialProfiles(Request $request, Response $response): Response
+    {
+        $this->auth->requireUser();
+        return $this->json->respond($response, ['data' => $this->general->get()->toAdminArray($this->settings['base_path'])])
+            ->withHeader('Cache-Control', 'no-store');
+    }
+
     /** Validates the complete ordered social list. */
     public function saveSocialProfiles(Request $request, Response $response): Response
     {
         $settings = $this->general->saveSocialProfiles($this->auth->requireUser(), SocialProfiles::fromInput($request->getParsedBody()));
-        return $this->json->respond($response, ['data' => $settings->toArray($this->settings['base_path'])]);
+        return $this->json->respond($response, ['data' => $settings->toAdminArray($this->settings['base_path'])]);
     }
 
     /** Validates explicit locale and display choices. */

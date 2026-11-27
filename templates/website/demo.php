@@ -30,6 +30,13 @@ $urlOf = static fn (string $key): string => $basePath . $websiteRouter->url($key
 </main>
 <footer class="demo-footer">
     <p>Telefon: <?= $escape($content->generalText('contact', 'phone') ?? '–') ?> · E-Mail: <?= $escape($content->generalText('contact', 'email') ?? '–') ?></p>
+    <?php if (($general['socialProfiles'] ?? []) !== []): ?>
+        <ul class="demo-social" aria-label="Social Media">
+            <?php foreach ($general['socialProfiles'] as $profile): ?>
+                <li><a href="<?= $escape($profile['url']) ?>" rel="me noopener" target="_blank"><?= $escape($profile['label']) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
     <p>Lokale Demo-Website für Vizyon CMS.</p>
 </footer>
 <?php require __DIR__ . '/popups.php'; ?>

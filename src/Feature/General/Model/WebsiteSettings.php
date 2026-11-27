@@ -45,8 +45,17 @@ final class WebsiteSettings
 
     /** Replaces only ordered social profiles. */
     public function setSocialProfiles(SocialProfiles $profiles): void { $this->socialProfiles = $profiles->values; }
-    /** Returns saved links without generating new identities. */
-    public function socialProfiles(): array { return $this->socialProfiles ?? []; }
+    /** Returns all saved links incl. `visible` (older rows count as visible) without generating new identities. */
+    public function socialProfiles(): array
+    {
+        return array_map(static fn (array $profile): array => $profile + ['visible' => true], $this->socialProfiles ?? []);
+    }
+    /** Links the website may show: visible profiles only, in the public shape `id`, `label`, `url`. */
+    public function publicSocialProfiles(): array
+    {
+        $visible = array_filter($this->socialProfiles(), static fn (array $profile): bool => $profile['visible']);
+        return array_values(array_map(static fn (array $profile): array => array_diff_key($profile, ['visible' => true]), $visible));
+    }
     /** Replaces only website locale and display choices. */
     public function setPresentation(PresentationSettings $settings): void { $this->presentation = $settings->values; }
     /** Preserves unset values on older installations. */
@@ -81,7 +90,13 @@ final class WebsiteSettings
             'seo' => $this->seo()->values, 'headTags' => $this->seo()->tags(),
             'headLinks' => \Vizyon\Feature\Media\Model\FaviconSet::links($this->favicon?->toArray($basePath)),
             'seoMedia' => ['preview' => $this->seoPreview?->toArray($basePath), 'logo' => $this->publisherLogo?->toArray($basePath)],
-            'socialProfiles' => $this->socialProfiles(), 'presentation' => $this->presentation(),
+            'socialProfiles' => $this->publicSocialProfiles(), 'presentation' => $this->presentation(),
             'routing' => WebsiteLanguages::policy($this->presentation())];
+    }
+
+    /** Editor view: like toArray(), but with hidden social profiles and their `visible` flag. */
+    public function toAdminArray(string $basePath = ''): array
+    {
+        return ['socialProfiles' => $this->socialProfiles()] + $this->toArray($basePath);
     }
 }

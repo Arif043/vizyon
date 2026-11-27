@@ -36,6 +36,8 @@ try {
         [$status] = authRequest($app, 'POST', $path, [], $csrf);
         authCheck($status === 401, 'Anonymous writes must fail.');
     }
+    [$status] = authRequest($app, 'GET', $socialPath);
+    authCheck($status === 401, 'Hidden profiles are not readable anonymously.');
     $admin = ['username' => 'preferences', 'password' => 'preferences-password', 'fullName' => 'Preferences Admin'];
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
@@ -58,6 +60,18 @@ try {
     authCheck($status === 200 && strlen($rows[0]['id']) === 32 && $rows[0]['label'] === 'Instagram', 'Profiles must receive stable server IDs.');
     [$status, $saved] = authRequest($app, 'POST', $socialPath, ['profiles' => array_reverse($rows)], $csrf);
     authCheck($saved['data']['socialProfiles'] === array_reverse($rows), 'Reordering must retain IDs and values.');
+    authCheck($rows[0]['visible'] === true && $rows[1]['visible'] === true, 'Profiles without a visibility flag stay visible.');
+    $hidden = [[...$rows[0], 'visible' => false], $rows[1]];
+    [$status, $saved] = authRequest($app, 'POST', $socialPath, ['profiles' => $hidden], $csrf);
+    authCheck($status === 200 && $saved['data']['socialProfiles'][0]['visible'] === false, 'Editors can hide a profile and still receive it.');
+    [, $public] = authRequest($app, 'GET', '/api/v1/general');
+    authCheck(array_column($public['data']['socialProfiles'], 'label') === ['LinkedIn'] && !isset($public['data']['socialProfiles'][0]['visible']),
+        'The public read lists only visible profiles, in the unchanged public shape.');
+    [$status, $editor] = authRequest($app, 'GET', $socialPath);
+    authCheck($status === 200 && count($editor['data']['socialProfiles']) === 2, 'The editor read includes hidden profiles.');
+    [$status] = authRequest($app, 'POST', $socialPath, ['profiles' => [[...$rows[0], 'visible' => 'nein']]], $csrf);
+    authCheck($status === 422, 'Visibility must be a boolean.');
+    [, $saved] = authRequest($app, 'POST', $socialPath, ['profiles' => $rows], $csrf);
     $presentation = ['language' => 'de-DE', 'timezone' => 'Europe/Berlin', 'dateFormat' => 'iso', 'timeFormat' => '24h', 'languages' => ['de-DE']];
     [$status, $saved] = authRequest($app, 'POST', $presentationPath, $presentation, $csrf);
     authCheck($status === 200 && $saved['data']['presentation'] === $presentation, 'Presentation must persist selected IDs.');

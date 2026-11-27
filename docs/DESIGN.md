@@ -547,13 +547,18 @@ kompakte Zeilen mit Überschrift, kurzer Beschreibung und sekundärem Button.
 Die detaillierten, getrennten Formulare öffnen sich in nativen Dialogen mit
 demselben responsiven Layout und Fokusverhalten wie SEO. Daten werden erst beim
 Öffnen geladen; Schließen erhält Entwürfe und ist während des Speicherns gesperrt.
-Dezente Trennlinien ersetzen Karten. Profilzeilen
-haben sichtbare Labels und Buttons zum Umsortieren; kein Drag-Zwang. Aktionen
-umbrechen mobil. Auswahlwerte kommen vom Server. Beide Bereiche haben eigene
+Social-Media-Profile stehen in einer umrandeten Liste (`social.css`) mit
+Trennlinien: Jede Zeile hat einen Kopf mit Initial-Badge, Name, Domain und ruhigen
+Icon-Aktionen (hoch, runter, entfernen in Fehlerfarbe), darunter URL und
+Anzeigename, ab 40rem nebeneinander, darunter die Checkbox „Auf der Website
+anzeigen“. Ausgeblendete Zeilen tragen einen grauen Chip „Ausgeblendet“ und einen
+gedämpften Kopf. Kein Drag-Zwang; nach dem Verschieben bleibt
+der Fokus auf dem Button. Der Leerzustand ist ein gestrichelter Hinweiskasten;
+darunter „Profil hinzufügen“ mit Zähler „X von maximal 20 Profilen“. Auswahlwerte kommen vom Server. Beide Bereiche haben eigene
 Lade-/Fehler-/Leer-/Erfolgszustände und speichern unabhängig von Titel/Favicon/SEO.
 Feldfehler nutzen `aria-describedby`; die fokussierbare Fehlerzusammenfassung
 verlinkt Felder. Verbindungsfehler erhalten alle Eingaben.
-Aktive Website-Sprachen werden per nativer Mehrfachauswahl festgelegt; die
+Aktive Website-Sprachen werden per Checkbox-Liste mit Sprachkürzel festgelegt; die
 Standardsprache kann nur aus aktiven Sprachen gewählt werden. Der Header-Wähler
 ändert den Bearbeitungskontext, nicht die Sprache der Verwaltung. Bei null oder
 einer Sprache ist er unsichtbar und besitzt eigene Lade-/Fehler-/Leer-/Erfolgszustände.

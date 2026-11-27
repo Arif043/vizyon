@@ -17,6 +17,8 @@ return static function (App $app): void {
     $app->post('/api/v1/admin/general/content', [\Vizyon\Feature\General\Controller\GeneralContentController::class, 'save'])
         ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->get('/api/v1/general', [GeneralController::class, 'get'])->add(ApiExceptionMiddleware::class);
+    $app->get('/api/v1/admin/general/social-profiles', [GeneralController::class, 'socialProfiles'])
+        ->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->get('/api/v1/general/presentation-options', [GeneralController::class, 'presentationOptions'])->add(ApiExceptionMiddleware::class);
     foreach (['social-profiles' => 'saveSocialProfiles', 'presentation' => 'savePresentation', 'initialize' => 'initialize'] as $path => $action) {
         $app->post('/api/v1/admin/general/' . $path, [GeneralController::class, $action])
