@@ -29,7 +29,7 @@
                     <button id="social-add" type="button" class="button button-secondary">Profil hinzufügen</button>
                 </div>
             <?php else: ?>
-                <p class="general-hint">Vorgaben für die angebundene Website, nicht für die Sprache der Verwaltung.</p>
+                <p class="general-hint">Vorgaben für die angebundene Website, nicht für die Sprache der Verwaltung. Zeitzone, Datums- und Uhrzeitformat bestimmen, wie die Website Zeitpunkte anzeigt, etwa das Datum von Blogbeiträgen.</p>
                 <p id="presentation-empty" class="general-hint">Noch keine Vorgaben. Wähle die passenden Werte für deine Website.</p>
                 <fieldset id="presentation-languages" class="language-choices" data-field="languages" tabindex="-1" aria-describedby="presentation-languages-hint presentation-languages-error">
                     <legend>Unterstützte Website-Sprachen</legend>

@@ -121,7 +121,9 @@ $author = $postContent->text('author');
 Die Kurzformen `generalText()` und `generalLink()` entsprechen der ursprünglich
 websiteeigenen Klasse. `generalText()` wandelt zusätzlich Zahlen in Text um.
 Feste Einstellungen wie Standardtitel, SEO oder Zeitzone bleiben im bisherigen
-Array `$general` aus dem Website-Controller.
+Array `$general` aus dem Website-Controller. Zeitpunkte formatiert `$dates`
+(`Vizyon\Api\Dates`) nach Zeitzone und Formaten aus „Sprache und Darstellung“;
+siehe [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md).
 
 ## Eigene Services oder bestehende Einbettungen
 

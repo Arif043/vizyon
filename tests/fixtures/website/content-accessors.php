@@ -10,6 +10,7 @@
 <img src="<?= $escape($picture['src']) ?>" alt="<?= $escape($picture['alt']) ?>">
 <?php endif; ?>
 <?php if (isset($blogPosts)): ?><ol data-posts><?php foreach ($blogPosts as $item): ?><li><?= $escape($item['title']) ?></li><?php endforeach; ?></ol><?php endif; ?>
+<time data-date datetime="<?= $escape($dates->iso('2026-11-26T23:30:00+00:00')) ?>"><?= $escape($dates->dateTime('2026-11-26T23:30:00+00:00')) ?></time>
 <span data-raw="<?= $escape($sections['hero']['headline'] ?? 'Raw fallback') ?>"></span>
 </body>
 </html>

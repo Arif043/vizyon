@@ -35,7 +35,7 @@ Unter **Allgemein → Sprache und Darstellung** gibt es feste Auswahlfelder:
 
 | Feld | Bedeutung | Beispiel |
 | --- | --- | --- |
-| Unterstützte Sprachen | Mehrfachauswahl der aktiven Website-Sprachen | Deutsch und Englisch |
+| Unterstützte Sprachen | Checkbox je aktiver Website-Sprache | Deutsch und Englisch |
 | Standardsprache | Eine der aktivierten Sprachen | `de-DE` |
 | Zeitzone | IANA-Zeitzone für die Anzeige von Zeitpunkten | `Europe/Berlin` |
 | Datumsformat | Auswahl aus zentralen Formatvorgaben | `09.10.2026` oder `2026-10-09` |
@@ -50,8 +50,20 @@ Datumskennungen: `day_month_year`, `iso`, `month_day_year`; Uhrzeit: `24h`, `12h
 Keine frei ausführbaren Format-Ausdrücke; die API überträgt stabile Kennungen,
 nicht PHP-spezifische Formatstrings.
 
-Das angebundene Frontend soll Zeitpunkte in UTC speichern und erst zur Anzeige umrechnen.
-Reine Datumswerte der Config bleiben unverändert, ohne Zeitzonenverschiebung.
+Das CMS speichert Zeitpunkte in UTC; erst die Anzeige rechnet um. Website-Templates
+erhalten dafür `$dates` (`Vizyon\Api\Dates`), das Zeitzone, Datums- und Uhrzeitformat
+anwendet:
+
+```php
+<time datetime="<?= $escape($dates->iso($item['publishedAt']) ?? '') ?>"><?= $escape($dates->date($item['publishedAt']) ?? '') ?></time>
+```
+
+`date()`, `time()`, `dateTime()` und `iso()` (für `datetime`-Attribute, mit lokalem Offset)
+nehmen ISO-Zeitpunkte oder `DateTimeInterface`; leere oder unlesbare Werte ergeben `null`.
+Reine Kalenderdaten (`2026-10-09`, z. B. aus `Content::date()`) werden nur formatiert,
+nie zwischen Zeitzonen verschoben. Nicht festgelegte Werte fallen auf UTC, ISO-Datum und
+24 Stunden zurück. Eigene Einbettungen bauen den Formatierer mit
+`Dates::fromPresentation($cms->general()['presentation'])`.
 Die Standardsprache steuert die Website-Ausgabe und deren `lang`-Attribut;
 sie erzeugt weder Übersetzungen noch mehrsprachige Inhalte und ändert nicht
 automatisch die Sprache der CMS-Oberfläche.

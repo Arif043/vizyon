@@ -30,7 +30,8 @@ $blog = new WebsiteBlogRouter(new ContentCatalog($directory . '/cms.json'), func
     $reads['post']++; return $post;
 });
 $website = new WebsiteService($pages, fn (array $definitions) => new WebsiteRouter($policy, $definitions),
-    function () use (&$reads): array { $reads['general']++; return (new WebsiteSettings())->toArray(); }, '/site', '',
+    function () use (&$reads): array { $reads['general']++; return [...(new WebsiteSettings())->toArray(),
+        'presentation' => ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => 'Europe/Berlin', 'dateFormat' => 'day_month_year', 'timeFormat' => '24h']]; }, '/site', '',
     function () use (&$reads, &$page): array { $reads['page']++; return $page; }, $blog,
     function (string $key, string $locale) use (&$reads, $post): array { $reads['list'] = ($reads['list'] ?? 0) + 1; return [$post]; });
 $controller = new WebsiteController($website, new WebsitePageView($website, new PhpRenderer(__DIR__ . '/fixtures'), ['base_path' => '/site'], null,
@@ -44,6 +45,7 @@ try {
     $html = (string) $response->getBody();
     authCheck(str_contains($html, '<h1>&lt;Saved title&gt;</h1>') && str_contains($html, '<p>123</p>'), 'Standard website templates must receive page and general helpers.');
     authCheck(str_contains($html, 'src="/site/media/image/file"') && str_contains($html, 'data-raw="&lt;Saved title&gt;"'), 'URLs retain the deployment prefix and raw arrays remain available.');
+    authCheck(str_contains($html, '<time data-date datetime="2026-11-27T00:30:00+01:00">27.11.2026, 00:30</time>'), 'Templates format dates with the presentation settings.');
     authCheck($reads === ['page' => 1, 'general' => 1, 'custom' => 1, 'post' => 0], 'Creating/accessing views must not perform additional reads.');
     authCheck($response->getHeaderLine('Cache-Control') === 'public, no-cache' && !str_contains($html, 'noindex'), 'Public caching and indexability must remain unchanged.');
     $response = $controller->index($factory->createServerRequest('GET', '/site/journal/post'), new Response());

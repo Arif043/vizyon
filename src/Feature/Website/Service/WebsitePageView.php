@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Website\Service;
 
-use Vizyon\Api\Content;
+use Vizyon\Api\{Content, Dates};
 use Vizyon\Feature\Statistics\Service\TrackingTokens;
 use Vizyon\Shared\View\PhpRenderer;
 use Closure;
@@ -31,6 +31,7 @@ final class WebsitePageView
         if ($general !== null) $data['generalContent'] = $general;
         $data['content'] = Content::fromPage($data, $data['generalContent'] ?? []);
         $data['postContent'] = Content::fromElements($data['blogPost'] ?? null);
+        $data['dates'] = Dates::fromPresentation($data['general']['presentation'] ?? []);
         if ($this->tracking !== null && $overrides === []) $data['analytics'] = $this->analytics($match['canonicalPath']);
         return $this->view->render($response, $page['template'], $data);
     }
