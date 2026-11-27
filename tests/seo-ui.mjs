@@ -73,7 +73,6 @@ test('SEO previews switch from local to saved after successful save and retain s
     nodes['seo-remove-preview'].checked = true; nodes['seo-remove-preview'].events.change();
     assert.equal(nodes['seo-preview-picker-label'].textContent, 'Bild auswählen');
     assert.equal(nodes['seo-preview-thumbnail'].hidden, true);
-    assert.equal(nodes['seo-preview-current'].hidden, true);
 });
 
 test('modal exposes loading, empty, success and error/retry states', async () => {

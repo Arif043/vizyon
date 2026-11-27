@@ -28,7 +28,7 @@
 <div class="general-field">
     <label for="seo-<?= $slot ?>"><?= $label ?></label>
     <p id="seo-<?= $slot ?>-empty" class="general-hint">Noch kein Bild festgelegt. Optional ein Bild auswählen.</p>
-    <a id="seo-<?= $slot ?>-current" class="seo-media-link" target="_blank" rel="noopener" hidden>Gespeichertes Bild ansehen (neuer Tab)</a>
+    <div id="seo-<?= $slot ?>-thumbnail" class="seo-media-thumbnail" hidden></div>
     <div class="media-actions">
     <span class="media-file-picker">
         <input id="seo-<?= $slot ?>" class="media-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="seo-<?= $slot ?>-hint seo-<?= $slot ?>-selected">
@@ -39,7 +39,6 @@
     </div>
     <input id="seo-remove-<?= $slot ?>" type="checkbox" hidden>
     <p id="seo-<?= $slot ?>-selected" class="general-hint" role="status"></p>
-    <div id="seo-<?= $slot ?>-thumbnail" hidden></div>
     <p id="seo-<?= $slot ?>-error" class="field-error" aria-live="polite" hidden></p>
     <p id="seo-<?= $slot ?>-hint" class="general-hint"><?= $purpose ?> PNG, JPEG oder WebP, maximal 20 MB. Ersetzen und Entfernen werden erst beim Speichern übernommen.</p>
 </div>

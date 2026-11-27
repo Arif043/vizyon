@@ -524,8 +524,10 @@ gespeicherte Bilddateien. Sie führt keine Scripts aus und löst keine Speicheru
 Der SEO-Dialog bietet einen Textsprachwähler mit allgemeiner Vorgabe und
 Sprachvarianten. Website-Identität, Titelvorlage und Bildfelder verwenden dieselben
 Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
-„Erweitert“ eingeklappt. Vorhandene Bilder werden über eindeutig beschriftete
-Links geöffnet, neue Dateien erst beim Speichern übernommen.
+„Erweitert“ eingeklappt. Vorhandene Bilder erscheinen als Vorschau direkt unter
+dem Label (kein „ansehen“-Link; nur Videos ohne Vorschau behalten ihn), neue
+Dateien werden erst beim Speichern übernommen. Das Standard-Vorschaubild zeigt den
+1,91:1-Ausschnitt von Link-Karten, das Logo bleibt unbeschnitten.
 Auch Vorschaubild und Herausgeber-Logo nutzen die kompakte Dateiauswahl aus
 „Inhalt“: „Bild auswählen“ oder „Bild ersetzen“, dazu aktiver Dateistatus und
 gemeinsame kleine Bildvorschau mit Laden/Fehler/Wiederholen. Nach erfolgreichem

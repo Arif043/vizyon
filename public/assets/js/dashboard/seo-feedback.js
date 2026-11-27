@@ -1,9 +1,12 @@
 import { fields, localized, validateSeo } from './seo-validation.js';
 import { attachTagInfo } from './tag-info.js';
 const controls = { ...fields, preview: 'seo-preview', logo: 'seo-logo' };
-/** New image: file name until saving creates its URL; otherwise the saved image URL, if any. */
-const imageValue = (editor, slot, field) => field.files?.[0] ? `${field.files[0].name} (URL entsteht beim Speichern)`
-    : editor.get(`seo-${slot}-current`)?.hidden === false ? editor.get(`seo-${slot}-current`).href : '';
+/** New image: file name until saving creates its URL; otherwise the saved image URL, unless marked for removal. */
+const imageValue = (editor, slot, field) => {
+    if (field.files?.[0]) return `${field.files[0].name} (URL entsteht beim Speichern)`;
+    const url = editor.get(`seo-remove-${slot}`)?.checked ? '' : editor.context?.seoMedia?.[slot]?.url || '';
+    return url && globalThis.location ? new URL(url, globalThis.location.origin).href : url;
+};
 
 /** Inline errors plus a keyboard-accessible summary, preserving all locale drafts. */
 export class SeoFeedback {

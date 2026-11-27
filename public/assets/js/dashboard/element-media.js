@@ -25,8 +25,8 @@ export class ElementMedia {
         if (series) { this.series(host, definition, entry); return; }
         const status = entry.file ? `Ausgewählt: ${entry.file.name} · Übernahme erst beim Speichern.` : entry.mediaId ? (video ? 'Gespeichertes Video vorhanden.' : '') : `Noch kein ${noun} ausgewählt.`;
         if (status) host.append(elementNode('p', status, 'general-hint'));
-        if (!video) this.preview(host, entry);
-        this.savedLink(host, entry, noun);
+        if (video) this.savedLink(host, entry, noun); // videos have no thumbnail; images show their preview instead
+        else this.preview(host, entry);
         if (!video && !definition.decorative) this.alt(host, entry);
     }
     actions(entry, noun, video) {
@@ -77,7 +77,7 @@ export class ElementMedia {
         entry.items.forEach((item, index) => {
             item.path = `${entry.path}.${item.id}`; item.kind = 'image';
             const row = elementNode('li', '', 'element-instance');
-            row.append(elementNode('p', `${index + 1}. ${item.file?.name || 'Gespeichertes Bild'}`, 'element-media-name')); this.preview(row, item); this.savedLink(row, item);
+            row.append(elementNode('p', `${index + 1}. ${item.file?.name || 'Gespeichertes Bild'}`, 'element-media-name')); this.preview(row, item);
             if (item.file || item.media?.url) row.append(this.editButton(item));
             if (!definition.decorative) this.alt(row, item);
             this.mobile(row, { type: 'image', decorative: definition.decorative }, item);

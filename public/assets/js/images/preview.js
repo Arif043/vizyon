@@ -10,7 +10,7 @@ export function imagePreview(host, source, alt = 'Bildvorschau') {
     const retry = node('button', 'Vorschau erneut laden', 'button button-secondary'); retry.type = 'button'; retry.hidden = true;
     const load = () => { retry.hidden = true; status.hidden = false; status.textContent = 'Vorschau wird geladen …'; image.src = url; };
     image.addEventListener('load', () => { image.hidden = false; status.hidden = true; retry.hidden = true; });
-    image.addEventListener('error', () => { image.hidden = true; status.hidden = false; status.textContent = 'Die Bildvorschau konnte nicht geladen werden.'; retry.hidden = false; });
+    image.addEventListener('error', () => { image.hidden = true; status.hidden = false; status.textContent = local ? 'Die Bildvorschau konnte nicht geladen werden.' : 'Die Bildvorschau konnte nicht geladen werden. Bleibt das so, fehlt die gespeicherte Datei: Bild bitte neu auswählen.'; retry.hidden = false; });
     retry.addEventListener('click', load); figure.append(image, status, retry); host.append(figure); load();
     return () => { if (local) URL.revokeObjectURL(url); };
 }

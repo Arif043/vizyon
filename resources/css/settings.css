@@ -71,6 +71,9 @@
 .seo-preview pre { margin: var(--space-2) var(--space-0); padding: var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .seo-actions { display: flex; justify-content: flex-end; }
 .seo-media-link { display: flex; align-items: center; min-height: var(--touch-target); }
+/* Saved SEO images: the share image in the 1.91:1 crop of link cards, the logo uncropped. */
+.seo-media-thumbnail[hidden] { display: none; }
+#seo-preview-thumbnail .element-media-preview img { width: min(100%, 20rem); height: auto; aspect-ratio: 1.91 / 1; object-fit: cover; }
 #seo-error-links:empty { display: none; }
 #seo-error-links a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 

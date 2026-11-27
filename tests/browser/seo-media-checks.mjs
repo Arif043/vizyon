@@ -18,7 +18,6 @@ export async function seoMediaChecks({ call, evaluate, wait, fixture, root }) {
     })()`);
     await wait('document.querySelector("#seo-preview-thumbnail img").naturalWidth > 0');
     assert.match(await evaluate('document.getElementById("seo-preview-selected").textContent'), /neu\.png/);
-    assert.equal(await evaluate('document.getElementById("seo-preview-current").hidden'), true);
     assert.equal(await evaluate('document.getElementById("seo-preview-empty").hidden'), true);
 
     await evaluate('document.getElementById("seo-preview-edit").click()');

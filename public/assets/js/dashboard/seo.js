@@ -37,7 +37,7 @@ export class SeoSettings {
             this.get(`seo-${slot}`).addEventListener('change', () => { this.get(`seo-remove-${slot}`).checked = false; this.preview(); });
             const upload = new ImageUpload(this.get(`seo-${slot}`), this.get(`seo-${slot}-edit`), this.get(`seo-${slot}-selected`),
                 () => this.get(`seo-remove-${slot}`).checked ? null : this.context.seoMedia?.[slot]?.url, () => this.admin && !this.busy,
-                { label: this.get(`seo-${slot}-picker-label`), preview: this.get(`seo-${slot}-thumbnail`), empty: this.get(`seo-${slot}-empty`), current: this.get(`seo-${slot}-current`),
+                { label: this.get(`seo-${slot}-picker-label`), preview: this.get(`seo-${slot}-thumbnail`), empty: this.get(`seo-${slot}-empty`),
                     remove: { button: this.get(`seo-${slot}-remove`), checkbox: this.get(`seo-remove-${slot}`), stored: () => this.context.seoMedia?.[slot]?.url } });
             this.imageUploads.push(upload); this.get(`seo-remove-${slot}`).addEventListener('change', () => { this.get(`seo-${slot}`).value = ''; this.preview(); upload.refresh(); });
         }
@@ -95,10 +95,7 @@ export class SeoSettings {
         }));
         select.value = this.locale;
         for (const slot of ['preview', 'logo']) {
-            const url = data.seoMedia?.[slot]?.url;
-            this.get(`seo-${slot}-current`).hidden = !url;
-            this.get(`seo-${slot}-current`).href = url || '';
-            this.get(`seo-${slot}-empty`).hidden = Boolean(url);
+            this.get(`seo-${slot}-empty`).hidden = Boolean(data.seoMedia?.[slot]?.url);
         }
         this.imageUploads.forEach(upload => upload.refresh());
     }
