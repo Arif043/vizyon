@@ -42,19 +42,25 @@ final class WebsiteService
         catch (InvalidArgumentException) { return null; }
     }
 
-    /** Lists only published canonical URLs from the local routing snapshot, without database reads. */
-    public function sitemap(): array
+    /** @return list<array{pageKey: string, locale: string, path: string}> canonical routes from the routing snapshot. */
+    public function routes(): array
     {
-        if ($this->pages === [] || $this->origin === '') return [];
-        $router = ($this->createRouter)($this->pages);
-        $urls = [];
+        if ($this->pages === []) return [];
+        $this->router = ($this->createRouter)($this->pages); $routes = [];
         foreach (array_keys($this->pages) as $pageKey) {
-            foreach ($router->configuration()['routing']['languages'] as $language) {
-                try { $urls[] = $this->origin . $this->basePath . $router->url($pageKey, $language['locale']); }
+            foreach ($this->router->configuration()['routing']['languages'] as $language) {
+                try { $routes[] = ['pageKey' => $pageKey, 'locale' => $language['locale'], 'path' => $this->router->url($pageKey, $language['locale'])]; }
                 catch (InvalidArgumentException) { /* Unpublished language variants are omitted. */ }
             }
         }
-        return array_values(array_unique($urls));
+        return $routes;
+    }
+
+    /** Canonical path of a published post beneath its page, or null for unsafe slugs. */
+    public function postPath(string $pageKey, string $slug, string $locale): ?string
+    {
+        $this->router ??= ($this->createRouter)($this->pages);
+        try { return $this->router->postUrl($pageKey, $slug, $locale); } catch (InvalidArgumentException) { return null; }
     }
 
     /** Resolves a configured page (optionally one post beneath it) to its canonical match; null without a URL. */

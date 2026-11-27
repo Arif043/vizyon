@@ -101,3 +101,12 @@ test('readonly roles cannot save or restore defaults; closing preserves draft te
     assert.equal(get('robots-content').value, 'Local draft');
     assert.equal(get('robots-fields').disabled, true);
 });
+
+test('the sitemap status explains itself and is never editable', async () => {
+    const { sitemapText } = await import('../public/assets/js/dashboard/robots.js');
+    assert.match(sitemapText({ available: true, count: 12 }), /^Aktiv · 12 URLs · aktualisiert sich automatisch/);
+    assert.match(sitemapText({ available: true, count: 1 }), /1 URL ·/);
+    assert.match(sitemapText({ available: false, reason: 'origin' }), /WEBSITE_ORIGIN/);
+    assert.match(sitemapText({ available: false, reason: 'noindex' }), /Nicht indexieren/);
+    assert.match(sitemapText({ available: false, reason: 'empty' }), /keine indexierbaren Seiten/);
+});

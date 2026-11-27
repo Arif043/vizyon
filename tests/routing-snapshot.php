@@ -78,9 +78,9 @@ try {
         authCheck($response->getStatusCode() === 404, 'Unknown and invalid paths must not need the database.');
     }
     authCheck($databaseCalls === 0, 'Routing and redirects must make zero ORM calls.');
-    $response = $app->handle($requestFactory->createServerRequest('GET', $prefix . '/sitemap.xml'));
-    authCheck($response->getStatusCode() === 200 && str_contains((string) $response->getBody(), 'https://example.com' . $prefix . '/en/services')
-        && $databaseCalls === 0, 'Sitemap must list canonical language routes without initializing Doctrine.');
+    $routes = $container->get(WebsiteService::class)->routes();
+    authCheck(in_array(['pageKey' => 'services', 'locale' => 'en-GB', 'path' => '/en/services'], $routes, true) && $databaseCalls === 0,
+        'Canonical language routes for the sitemap come from the snapshot without Doctrine (sitemap content: tests/sitemap.php).');
     foreach (['{broken', json_encode([...$payload, 'version' => 2]), json_encode([...$payload, 'content' => 'forbidden'])] as $broken) {
         file_put_contents($store->file(), $broken);
         try { $store->read(); throw new RuntimeException('Corrupt routing accepted.'); }

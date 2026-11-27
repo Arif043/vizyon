@@ -7,6 +7,7 @@ namespace Vizyon\Feature\Content\Model;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\{ArrayCollection, Collection};
 use Vizyon\Feature\Media\Model\Media;
+use Vizyon\Shared\Persistence\JsonDocument;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -60,18 +61,18 @@ final class PageDraft
     /** Makes only the explicitly saved metadata live, preserving other public sections. */
     public function saveMetadata(string $title, array $seo): void
     {
-        $this->replace($title, $seo);
+        $this->replace($title, $seo); $before = $this->publication;
         $this->publication ??= ['title' => '', 'seo' => [], 'sections' => []];
         $this->publication['title'] = $title; $this->publication['seo'] = $seo;
-        $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->touch($before);
     }
     /** Makes one saved section live without publishing unrelated legacy editing values. */
     public function saveSection(string $key, array $values, array $media): void
     {
-        $this->section($key, $values, $media);
+        $this->section($key, $values, $media); $before = $this->publication;
         $this->publication ??= ['title' => '', 'seo' => [], 'sections' => []];
         $this->publication['sections'][$key] = $values;
-        $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->touch($before);
         $this->retainMedia();
     }
     /** Returns persisted draft values, never public content. */
@@ -92,13 +93,15 @@ final class PageDraft
     /** Publishes one complete language-specific snapshot without exposing future edits. */
     public function publish(array $sections): void
     {
-        $this->sections = $sections;
+        $this->sections = $sections; $before = $this->publication;
         $this->publication = $this->document();
-        $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->touch($before);
         $this->retainMedia();
     }
     /** Withdraws public content while preserving the draft. */
     public function unpublish(): void { $this->publication = null; $this->publishedAt = null; $this->retainMedia(); }
+    /** Time of the last save that changed the public document (UTC), or null if never public. */
+    public function publishedAt(): ?DateTimeImmutable { return $this->publishedAt; }
     /** Returns only the explicitly approved document. */
     public function publication(): ?array { return $this->publication; }
     /** Exposes publication state without disclosing snapshot content to the editor. */
@@ -106,6 +109,11 @@ final class PageDraft
     {
         return ['status' => $this->publication === null ? 'draft' : 'published', 'publishedAt' => $this->publishedAt?->format(DATE_ATOM),
             'hasUnpublishedChanges' => $this->publication !== null && $this->publication !== $this->document()];
+    }
+    /** Moves the public timestamp (sitemap lastmod) only when the public document really changed. */
+    private function touch(?array $before): void
+    {
+        if (!JsonDocument::same($before, $this->publication) || $this->publishedAt === null) $this->publishedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
     private function document(): array { return ['title' => $this->title, 'seo' => $this->seo, 'sections' => $this->sections()]; }
     private function retainMedia(): void

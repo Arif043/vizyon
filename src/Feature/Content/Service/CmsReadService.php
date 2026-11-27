@@ -42,7 +42,7 @@ final class CmsReadService implements CmsReader, PreviewReader
         $document = $draft?->publication(); if ($document === null) return null;
         $ids = \Vizyon\Feature\Content\Model\SectionDefaults::mediaIds($document['sections']); $media = [];
         foreach ($draft->media() as $item) if (isset($ids[$item->id()]) && $item->ready()) $media[$item->id()] = $item->toArray($this->basePath);
-        return ['key' => $key, 'locale' => $locale, ...$document, 'media' => $media];
+        return ['key' => $key, 'locale' => $locale, ...$document, 'media' => $media, 'lastModified' => $draft->publishedAt()?->format(DATE_ATOM)];
     }
     /** Returns published snapshots through the CMS publication policy. */
     public function posts(string $key, string $locale, int $offset = 0, int $limit = 50): array

@@ -140,9 +140,20 @@ Ohne Origin werden absolute URL-Tags und JSON-LD ausgelassen und `/sitemap.xml`
 liefert 404. Ohne angebundene Seiten ebenfalls.
 
 Canonical- und hreflang-Links verwenden veröffentlichte Routingpfade und erfinden
-keine Sprachfassungen. `/sitemap.xml` listet dieselben kanonischen Pfade ohne
-DB-Zugriff. Sie bildet das Pfadregister ab, nicht eine noch ausstehende redaktionelle
-Indexierungsverwaltung. `WebSite` und `Organization` werden auf Startseiten erzeugt;
+keine Sprachfassungen.
+
+### Sitemap (automatisch)
+
+`/sitemap.xml` entsteht bei jedem Abruf aus dem gespeicherten Stand (`SitemapService`):
+alle Seiten mit Adresse in jeder aktiven Sprache, ihre veröffentlichten Blogbeiträge und
+`<lastmod>` (Seiten: letztes Speichern, das den öffentlichen Inhalt geändert hat; Beiträge: ebenso
+`publishedAt`). Speichern ohne inhaltliche Änderung verschiebt den Zeitpunkt nicht; der
+Vergleich ignoriert die Schlüsselreihenfolge der JSON-Spalten (`JsonDocument::same`). Seiten mit
+eigenem `noindex` (Seitenfeld `seo.robots`) fehlen. Höchstens 50.000 URLs.
+404 ohne `WEBSITE_ORIGIN`, ohne angebundene Seiten, bei „Suchmaschinen: Nicht indexieren“
+oder wenn nichts indexierbar ist. Die robots.txt erhält dann automatisch
+`Sitemap: <Origin>/sitemap.xml` ([ROBOTS.md](ROBOTS.md)); der Dialog „robots.txt“ zeigt
+Status und URL-Anzahl. Suchmaschinen werden nicht aktiv benachrichtigt. `WebSite` und `Organization` werden auf Startseiten erzeugt;
 `sameAs` übernimmt vorhandene Social-Profile. Kontaktdaten werden nicht dupliziert.
 
 ## Speicherung und Prüfung

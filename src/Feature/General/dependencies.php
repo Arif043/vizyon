@@ -13,7 +13,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 
 return static function (Container $container): void {
-    $container->addShared(\Vizyon\Feature\General\Service\RobotsService::class)->addArguments([GeneralService::class, 'settings']);
+    $container->addShared(\Vizyon\Feature\General\Service\RobotsService::class, fn () => new \Vizyon\Feature\General\Service\RobotsService(
+        $container->get(GeneralService::class), $container->get('settings'), fn () => $container->get(\Vizyon\Feature\Website\Service\SitemapService::class)));
     $container->addShared(\Vizyon\Feature\General\Controller\RobotsController::class)->addArguments([
         \Vizyon\Feature\General\Service\RobotsService::class, AuthService::class, JsonResponder::class]);
     $container->addShared(\Vizyon\Feature\General\Service\GeneralContentService::class)->addArguments([EntityManagerInterface::class,

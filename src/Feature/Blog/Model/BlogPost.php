@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\{ArrayCollection, Collection};
 use Vizyon\Feature\Media\Model\Media;
 use Vizyon\Feature\Content\Model\SectionDefaults;
+use Vizyon\Shared\Persistence\JsonDocument;
 
 /** Scoped editable post with an independently published snapshot. */
 #[ORM\Entity(repositoryClass: BlogPostRepository::class)]
@@ -95,8 +96,9 @@ final class BlogPost
     /** Stores configured values and synchronizes reference-safe media ownership. */
     public function content(string $label, string $body, ?array $delta, array $elements, array $media): void
     {
+        $changed = !JsonDocument::same([$this->title, $this->body, $this->bodyDelta, $this->elements], [$label, $body, $delta, $elements]);
         $this->title = $label; $this->body = $body; $this->bodyDelta = $delta; $this->elements = $elements;
-        $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        if ($changed) $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $this->syncMedia($media);
     }
     private function syncMedia(array $media): void
@@ -108,10 +110,11 @@ final class BlogPost
     /** Copies a fully validated draft; later saves cannot change the live snapshot. */
     public function publish(array $elements, ?string $slug = null): void
     {
-        $this->elements = $elements;
+        $this->elements = $elements; $before = [$this->publication, $this->publishedSlug];
         $this->publishedSlug = $slug ?? PostSlug::fromTitle($this->title);
         $this->publication = $this->document($elements);
-        $this->publishedAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        // Unchanged saves keep publishedAt, so neither the sitemap lastmod nor the shown date moves.
+        if (!JsonDocument::same($before, [$this->publication, $this->publishedSlug]) || $this->publishedAt === null) $this->publishedAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $this->retainDraftAndPublishedMedia();
     }
     /** Removes public visibility, preserving the editable draft. */
@@ -131,6 +134,8 @@ final class BlogPost
     {
         return ['title' => $this->title, 'body' => $this->body, 'bodyDelta' => $this->bodyDelta, 'elements' => $elements ?? $this->elements ?? []];
     }
+    /** Time of the last save that changed the public post (UTC), or null while hidden. */
+    public function publishedAt(): ?DateTimeImmutable { return $this->publishedAt; }
     /** Exposes only the immutable public document, never newer draft fields. */
     public function publication(): ?array { return $this->publication; }
     /** Returns persisted custom values; null identifies legacy metadata not yet adopted. */

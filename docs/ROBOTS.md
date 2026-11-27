@@ -49,3 +49,12 @@ Crawler können ihre eigene Cache-Dauer verwenden; Änderungen sind dort nicht
 garantiert sofort wirksam. Siehe [Google Search Central](https://developers.google.com/search/docs/crawling-indexing/robots/intro).
 Die lokale Example-Website behält ihre strengeren Vorschau-Header (`no-store`
 und `X-Robots-Tag: noindex, nofollow`), unabhängig von dieser Crawling-Konfiguration.
+
+## Sitemap-Verweis
+
+Bei der Auslieferung hängt das CMS `Sitemap: <WEBSITE_ORIGIN><Basis>/sitemap.xml` an,
+sobald eine Sitemap existiert und der Text noch keine eigene `Sitemap:`-Zeile enthält.
+Der bearbeitbare Text und die Standardvorlage enthalten die Zeile nicht mehr; ältere
+gespeicherte Texte mit Zeile bleiben unverändert und erhalten keine zweite.
+Der Dialog zeigt den Sitemap-Status (aktiv mit URL-Anzahl oder Grund). Details:
+[GENERAL-SEO.md](GENERAL-SEO.md#sitemap-automatisch).

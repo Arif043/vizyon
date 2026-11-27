@@ -20,7 +20,7 @@ final class RobotsController
     /** Returns the effective website-wide file without sessions or language redirects. */
     public function show(Request $request, Response $response): Response
     {
-        $response->getBody()->write($this->robots->read()['content']);
+        $response->getBody()->write($this->robots->published());
         return $response->withHeader('Content-Type', 'text/plain; charset=utf-8')
             ->withHeader('X-Content-Type-Options', 'nosniff')->withHeader('Cache-Control', 'no-cache, max-age=0');
     }

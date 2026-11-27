@@ -25,6 +25,7 @@ $app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
 $container = $app->getContainer();
 $container->extend(SessionStore::class)->setConcrete(new MemorySession());
 $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory));
+$container->extend('website.pages')->setConcrete([]); // sitemap behaviour: tests/sitemap.php
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $factory = new ServerRequestFactory();
@@ -35,7 +36,7 @@ try {
     $response = $public();
     $default = (string) $response->getBody();
     authCheck($response->getStatusCode() === 200 && str_contains($default, 'Disallow: /site/admin'), 'Default policy respects deployment paths.');
-    authCheck(str_contains($default, 'Sitemap: https://example.com/site/sitemap.xml'), 'Sitemap origin comes from deployment configuration.');
+    authCheck(!str_contains($default, 'Sitemap:'), 'Without website pages there is no sitemap to advertise.');
     authCheck($response->getHeaderLine('Content-Type') === 'text/plain; charset=utf-8', 'Return plain UTF-8 text, not HTML or JSON.');
     authCheck($response->getHeaderLine('Set-Cookie') === '' && $response->getHeaderLine('X-Content-Type-Options') === 'nosniff', 'Public text must be session-free and not executable.');
     authCheck($manager->getRepository(WebsiteSettings::class)->count([]) === 0, 'Public reads never create settings.');
@@ -51,7 +52,8 @@ try {
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf);
     $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     [$status, $body] = authRequest($app, 'GET', $path);
-    authCheck($status === 200 && $body['data']['usingDefault'] && $body['data']['content'] === $default, 'Editor shows effective defaults.');
+    authCheck($status === 200 && $body['data']['usingDefault'] && $body['data']['content'] === $default
+        && $body['data']['sitemap'] === ['available' => false, 'reason' => 'empty', 'url' => null, 'count' => 0], 'Editor shows effective defaults and the sitemap status.');
     [$status] = authRequest($app, 'POST', $path, ['content' => '']);
     authCheck($status === 403, 'CSRF is required for mutations.');
     $content = "# Öffentlich\r\nUser-agent: *\r\nDisallow: /privat/";

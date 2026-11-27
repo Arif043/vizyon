@@ -29,7 +29,7 @@ Website-Basis, `generalContent($locale)` konfigurierte globale Werte,
 `post($key, $locale, $slug)` einen veröffentlichten Beitrag oder `null`.
 Ergebnisse sind Datendokumente, keine verwalteten Doctrine-Objekte.
 
-`page()` liefert `title`, `seo`, `sections` und ausschließlich die Medien der
+`page()` liefert `title`, `seo`, `sections`, `lastModified` (ISO-8601, letzter Speicherzeitpunkt) und ausschließlich die Medien der
 freigegebenen Fassung. Desktop-/Mobile-Referenzen bleiben erhalten. Speichern
 eines neueren Entwurfs verändert diese Ausgabe nicht. Fehlende Veröffentlichungen,
 entfernte Seiten und inaktive Sprachen ergeben `null`. Der Website-Dienst bindet

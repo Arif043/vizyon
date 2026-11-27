@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Vizyon\Feature\Content\Model\PageDraft;
+use Vizyon\Feature\Blog\Model\BlogPost;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
@@ -30,4 +31,27 @@ $fresh->unpublish();
 authCheck($fresh->publication() === null, 'Explicit visibility controls remain supported.');
 $fresh->saveMetadata('Visible again', []);
 authCheck($fresh->publication()['title'] === 'Visible again', 'Saving explicitly restores visibility.');
+// lastmod (publishedAt) moves only when the public document changes.
+$page = new PageDraft('stamp', 'de-DE');
+$page->saveSection('hero', ['text' => 'Eins', 'list' => [['id' => 'a', 'elements' => ['x' => 1, 'y' => 2]]]], []);
+$first = $page->publishedAt();
+$page->saveSection('hero', ['list' => [['id' => 'a', 'elements' => ['y' => 2, 'x' => 1]]], 'text' => 'Eins'], []);
+authCheck($page->publishedAt() === $first, 'Saving an unchanged section (even with reordered JSON keys) keeps lastmod.');
+$page->saveMetadata('', []);
+authCheck($page->publishedAt() === $first, 'Saving unchanged metadata keeps lastmod.');
+$page->saveMetadata('Neu', []);
+authCheck($page->publishedAt() !== $first, 'Changed metadata moves lastmod.');
+$second = $page->publishedAt();
+$page->saveSection('hero', ['text' => 'Zwei', 'list' => [['id' => 'a', 'elements' => ['x' => 1, 'y' => 2]]]], []);
+authCheck($page->publishedAt() !== $second, 'Changed sections move lastmod.');
+$third = $page->publishedAt();
+$page->saveSection('hero', ['text' => 'Zwei', 'list' => [['id' => 'a', 'elements' => ['x' => 2, 'y' => 1]]]], []);
+authCheck($page->publishedAt() !== $third, 'Swapped values are a real change.');
+$post = new BlogPost('journal', 'journal', 'de-DE');
+$post->content('Titel', 'Text', null, ['a' => 1], []); $post->publish(['a' => 1], 'titel');
+$published = $post->publishedAt();
+$post->content('Titel', 'Text', null, ['a' => 1], []); $post->publish(['a' => 1], 'titel');
+authCheck($post->publishedAt() === $published, 'Saving an unchanged post keeps its date and lastmod.');
+$post->content('Titel', 'Neuer Text', null, ['a' => 1], []); $post->publish(['a' => 1], 'titel');
+authCheck($post->publishedAt() !== $published, 'Changed posts move their date and lastmod.');
 echo "Direct saves: scoped snapshots, metadata, legacy isolation, initial sections and visibility passed.\n";

@@ -1,5 +1,18 @@
 import { SettingsSection } from './settings-section.js';
 
+const reasons = {
+    origin: 'Keine Sitemap: WEBSITE_ORIGIN ist nicht gesetzt. Ohne öffentliche Adresse gibt es keine absoluten URLs.',
+    noindex: 'Keine Sitemap: Unter „Allgemeines SEO“ steht „Suchmaschinen“ auf „Nicht indexieren“.',
+    empty: 'Keine Sitemap: Es gibt keine indexierbaren Seiten mit Website-Adresse.',
+};
+
+/** Describes the automatic sitemap; nothing here is editable. */
+export function sitemapText(sitemap) {
+    if (!sitemap) return 'Die Sitemap ist in dieser Installation nicht verfügbar.';
+    if (!sitemap.available) return reasons[sitemap.reason] || 'Keine Sitemap.';
+    return `Aktiv · ${sitemap.count} ${sitemap.count === 1 ? 'URL' : 'URLs'} · aktualisiert sich automatisch. Die robots.txt verweist automatisch darauf, sofern du keine eigene Sitemap-Zeile einträgst.`;
+}
+
 /** Edits the public crawler policy with the shared accessible dialog lifecycle. */
 export class RobotsSettings extends SettingsSection {
     constructor(root, api) {
@@ -26,6 +39,8 @@ export class RobotsSettings extends SettingsSection {
         this.defaultContent = data.defaultContent;
         this.restoreDefault = false;
         this.get('public').href = data.url;
+        this.get('sitemap-status').textContent = sitemapText(data.sitemap);
+        this.get('sitemap-link').hidden = !data.sitemap?.available;
         this.get('empty').textContent = data.usingDefault
             ? 'Die Standardvorlage ist aktiv. Du kannst die Regeln hier anpassen.'
             : data.content === '' ? 'Keine Einschränkungen gespeichert. Crawling ist erlaubt.' : 'Gespeicherte Regeln sind öffentlich aktiv.';

@@ -26,6 +26,12 @@ return static function (Container $container): void {
             fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class),
             fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale));
     });
+    $container->addShared(\Vizyon\Feature\Website\Service\SitemapService::class, fn () => new \Vizyon\Feature\Website\Service\SitemapService(
+        $container->get(WebsiteService::class), fn () => $container->get(CmsReader::class)->general(),
+        fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale),
+        fn (string $key, string $locale, int $offset) => $container->get(CmsReader::class)->posts($key, $locale, $offset, 50),
+        $container->get('settings')['website_origin'], $container->get('settings')['base_path']));
+    $container->addShared(\Vizyon\Feature\Website\Controller\SitemapController::class)->addArgument(\Vizyon\Feature\Website\Service\SitemapService::class);
     $container->addShared(WebsitePageView::class, fn () => new WebsitePageView($container->get(WebsiteService::class),
         $container->get(PhpRenderer::class), $container->get('settings'), $container->get(\Vizyon\Feature\Statistics\Service\TrackingTokens::class),
         fn (string $locale) => $container->get(CmsReader::class)->generalContent($locale),
