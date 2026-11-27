@@ -1,11 +1,12 @@
 import { SettingsSection } from './settings-section.js';
+import { LanguageChoices } from './language-choices.js';
 
 /** Uses server-owned choices for website language, timezone and display formats. */
 export class Presentation extends SettingsSection {
     constructor(root, api, onPolicy = () => {}) {
         super(root, api, 'presentation', '/api/v1/admin/general/presentation');
         this.onPolicy = onPolicy;
-        this.get('languages').addEventListener('change', () => this.defaults());
+        this.languages = new LanguageChoices(this.get('languages-options'), () => this.defaults());
     }
 
     async read() {
@@ -14,16 +15,16 @@ export class Presentation extends SettingsSection {
         for (const [field, values] of Object.entries(choices)) {
             this.fill(field, values);
         }
-        this.fill('languages', choices.language, true);
+        this.languages.fill(choices.language ?? {});
         return data;
     }
 
-    fill(field, values, multiple = false) {
+    fill(field, values) {
         const select = this.get(field);
         const empty = document.createElement('option');
         empty.value = '';
         empty.textContent = 'Nicht festgelegt';
-        select.replaceChildren(...(multiple ? [] : [empty]));
+        select.replaceChildren(empty);
         for (const [value, label] of Object.entries(values)) {
             const option = document.createElement('option');
             option.value = value;
@@ -35,7 +36,7 @@ export class Presentation extends SettingsSection {
     render(data) {
         const presentation = data.presentation;
         const languages = presentation.languages ?? (presentation.language ? [presentation.language] : []);
-        for (const option of this.get('languages').options) option.selected = languages.includes(option.value);
+        this.languages.select(languages);
         for (const field of ['language', 'timezone', 'dateFormat', 'timeFormat']) this.get(field).value = presentation[field] ?? '';
         this.defaults(presentation.language ?? '');
         this.get('empty').hidden = Object.values(presentation).some(value => Array.isArray(value) ? value.length > 0 : Boolean(value));
@@ -43,7 +44,7 @@ export class Presentation extends SettingsSection {
     }
 
     defaults(selected = this.get('language').value) {
-        const values = Object.fromEntries([...this.get('languages').selectedOptions].map(option => [option.value, option.textContent]));
+        const values = this.languages.labels();
         this.fill('language', values);
         this.get('language').required = Object.keys(values).length > 0;
         this.get('language').value = selected in values ? selected : Object.keys(values)[0] ?? '';
@@ -51,6 +52,6 @@ export class Presentation extends SettingsSection {
 
     payload() {
         return { ...Object.fromEntries(['language', 'timezone', 'dateFormat', 'timeFormat'].map(field => [field, this.get(field).value])),
-            languages: [...this.get('languages').selectedOptions].map(option => option.value) };
+            languages: this.languages.value() };
     }
 }

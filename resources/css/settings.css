@@ -12,11 +12,19 @@
 .general-preferences button[type="submit"] { justify-self: start; }
 .general-preferences ul:empty { display: none; }
 .general-preferences input:disabled, .general-preferences select:disabled { color: var(--color-text-muted); background: var(--color-surface-muted); opacity: 1; }
+/* Website languages: visible checkboxes instead of a Ctrl/⌘ multi-select list. */
+.language-choices { display: grid; gap: var(--space-2); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.language-choices > legend { margin-bottom: var(--space-2); padding: var(--space-0); font-weight: var(--font-weight-medium); }
+.language-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-0) var(--space-4); }
+.language-choice { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--touch-target); cursor: pointer; }
+.language-choice input { flex: none; width: var(--icon-size); height: var(--icon-size); margin: var(--space-0); accent-color: var(--color-primary); }
+.language-choice .general-hint { margin-inline-start: auto; white-space: nowrap; }
+.language-choices[aria-invalid="true"] .language-options { padding-inline-start: var(--space-3); border-left: var(--border-width) solid var(--color-error); }
 .social-list { display: grid; gap: var(--space-6); }
 .social-row { display: grid; gap: var(--space-4); min-width: 0; padding-bottom: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
 
 /* Shared form fields used by settings dialogs and editors. */
-.general-settings fieldset:not(.element-group, .element-instance), #create-user-fields, #password-fields { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.general-settings fieldset:not(.element-group, .element-instance, .language-choices), #create-user-fields, #password-fields { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
 .general-field { display: grid; gap: var(--space-2); min-width: 0; }
 .general-field > label, .field-label-row > label { font-weight: var(--font-weight-medium); }
 /* Info toggle beside a label: reveals which <head> tags the field writes. */

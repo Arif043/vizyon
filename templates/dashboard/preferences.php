@@ -31,12 +31,12 @@
             <?php else: ?>
                 <p class="general-hint">Vorgaben für die angebundene Website, nicht für die Sprache der Verwaltung.</p>
                 <p id="presentation-empty" class="general-hint">Noch keine Vorgaben. Wähle die passenden Werte für deine Website.</p>
-                <div class="general-field">
-                    <label for="presentation-languages">Unterstützte Website-Sprachen</label>
-                    <select id="presentation-languages" name="languages" multiple size="6" data-field="languages" aria-describedby="presentation-languages-hint presentation-languages-error"></select>
-                    <p id="presentation-languages-hint" class="general-hint">Mehrere auswählen: Strg/⌘ + Klick. Eine Sprache ohne URL-Präfix, mehrere mit Sprachpräfix. Neue Sprachen werden nicht automatisch übersetzt.</p>
+                <fieldset id="presentation-languages" class="language-choices" data-field="languages" tabindex="-1" aria-describedby="presentation-languages-hint presentation-languages-error">
+                    <legend>Unterstützte Website-Sprachen</legend>
+                    <p id="presentation-languages-hint" class="general-hint">Eine Sprache: Adressen ohne Sprachkürzel. Mehrere: jede Sprache mit eigenem Kürzel, etwa /de und /en. Neue Sprachen werden nicht automatisch übersetzt.</p>
+                    <div id="presentation-languages-options" class="language-options"></div>
                     <p id="presentation-languages-error" class="field-error" hidden></p>
-                </div>
+                </fieldset>
                 <?php foreach (['language' => 'Standardsprache', 'timezone' => 'Zeitzone', 'dateFormat' => 'Datumsformat', 'timeFormat' => 'Uhrzeitformat'] as $field => $label): ?>
                     <div class="general-field">
                         <label for="presentation-<?= $field ?>"><?= $label ?></label>

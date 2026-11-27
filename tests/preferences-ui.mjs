@@ -28,7 +28,7 @@ function fixture(Class, api) {
     const root = { querySelector(selector) { return nodes[selector.slice(1)] ??= node(selector.slice(1)); },
         querySelectorAll() { return fields; }, setAttribute() {} };
     const section = Class === Presentation ? new Class(root, api) : new Class(root, api, 'presentation', '/save');
-    if (Class === Presentation) section.fill('languages', { 'de-DE': 'Deutsch', 'en-GB': 'English' }, true);
+    if (Class === Presentation) section.languages.fill({ 'de-DE': 'Deutsch', 'en-GB': 'English' });
     return { section, nodes, fields };
 }
 
@@ -63,7 +63,8 @@ test('presentation choices come from the server and readonly forms cannot submit
     } });
     await section.load();
     assert.equal(nodes['presentation-language'].children[0].value, '');
-    assert.equal(nodes['presentation-languages'].children[0].value, 'de-DE');
+    assert.equal(nodes['presentation-languages-options'].children[0].children[0].value, 'de-DE');
+    assert.equal(nodes['presentation-languages-options'].children[0].children[0].type, 'checkbox');
     assert.equal(nodes['presentation-fields'].disabled, true);
     await section.save();
     assert.equal(calls.length, 2);
@@ -89,6 +90,18 @@ test('save retains drafts and links field errors; retry only posts the selected 
     await section.retry();
     assert.equal(nodes['presentation-success'].hidden, false);
     assert.equal(nodes['presentation-timezone'].attributes['aria-invalid'], undefined);
+});
+
+test('language checkboxes drive the default language and the payload', () => {
+    const { section, nodes } = fixture(Presentation, {});
+    section.render({ presentation: { languages: ['en-GB'], language: 'en-GB' } });
+    assert.deepEqual(section.languages.value(), ['en-GB']);
+    assert.deepEqual(nodes['presentation-language'].children.map(option => option.value), ['', 'en-GB']);
+    section.languages.boxes[0].input.checked = true;
+    section.languages.boxes[0].input.events.change();
+    assert.deepEqual(nodes['presentation-language'].children.map(option => option.value), ['', 'de-DE', 'en-GB']);
+    assert.equal(nodes['presentation-language'].value, 'en-GB');
+    assert.deepEqual(section.payload().languages, ['de-DE', 'en-GB']);
 });
 
 test('busy writes prevent duplicate submissions and recover from expired CSRF', async () => {
@@ -143,6 +156,8 @@ test('templates provide labels, native controls, retry, empty and success states
     assert.match(html, /data-page aria-labelledby/);
     assert.match(html, /preferences-dialog/);
     assert.equal(html.includes('style="'), false);
+    assert.doesNotMatch(html, /multiple size|Strg/);
+    assert.match(html, /<legend>Unterstützte Website-Sprachen<\/legend>/);
     const css = await readFile(new URL('../resources/css/dashboard.css', import.meta.url), 'utf8');
     assert.match(css, /height: fit-content/);
 });
