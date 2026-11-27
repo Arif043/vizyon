@@ -65,7 +65,11 @@ Unter „Benutzer und Gruppen“ sehen Administratoren eine paginierte Benutzerl
 mit Namensfeld, Gruppenauswahl und AJAX-Speichern. Namen und Gruppen werden
 atomar gespeichert. Löschen erfordert eine ausdrückliche Bestätigung und ist
 endgültig; bestehende Sitzungen des gelöschten Kontos verlieren ihren Zugriff.
-Gruppen selbst sind nicht frei editierbar.
+Gruppen selbst sind nicht frei editierbar. Unter jeder Gruppenauswahl (Bearbeiten
+und „Benutzer anlegen“) erklärt ein Hinweis die Rechte der gewählten Gruppe; über
+der Benutzerliste fasst „Was dürfen die Gruppen?“ alle drei zusammen. Beide Texte
+kommen aus `UserGroup::description()` (auch in `groups` der Benutzer-API) und
+müssen bei Änderungen an `permissions()` mitgepflegt werden.
 Die Registrierung bietet Administratoren dieselbe Auswahl; öffentliche
 Ersteinrichtung erzwingt immer Administrator, unabhängig von übermittelten Werten.
 

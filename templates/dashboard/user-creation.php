@@ -28,11 +28,12 @@
             <?php endforeach; ?>
             <div class="general-field">
                 <label for="create-user-group">Gruppe</label>
-                <select id="create-user-group" name="group" required aria-describedby="create-user-group-error">
+                <select id="create-user-group" name="group" required aria-describedby="create-user-group-hint create-user-group-error">
                     <?php foreach (\Vizyon\Feature\Auth\Model\UserGroup::options() as $group): ?>
-                    <option value="<?= $escape($group['value']) ?>" <?= $group['value'] === 'editor' ? 'selected' : '' ?>><?= $escape($group['label']) ?></option>
+                    <option value="<?= $escape($group['value']) ?>" data-description="<?= $escape($group['description']) ?>" <?= $group['value'] === 'editor' ? 'selected' : '' ?>><?= $escape($group['label']) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <p id="create-user-group-hint" class="general-hint group-hint" aria-live="polite"></p>
                 <p id="create-user-group-error" class="field-error" hidden></p>
             </div>
         </fieldset>

@@ -21,6 +21,16 @@ enum UserGroup: string
         };
     }
 
+    /** Explains in plain German what the group may do; mirrors permissions() for editors choosing a group. */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Administrator => 'Voller Zugriff: Seiten und Abschnitte, allgemeine Inhalte, SEO und Einstellungen, Popups, Statistik, Benutzer und API-Zugänge, dazu Blog und Kommentare.',
+            self::Editor => 'Blog: Beiträge schreiben, bearbeiten, veröffentlichen, zurückziehen und löschen, Kommentare moderieren. Kein Zugriff auf Seiten, Einstellungen, Popups, Statistik oder Benutzer.',
+            self::Moderator => 'Nur Kommentare: freigeben, ausblenden und löschen. Beiträge sieht er lediglich zur Einordnung, bearbeiten kann er sie nicht.',
+        };
+    }
+
     /** Defines the shared, deny-by-default capability matrix for all features. */
     public function permissions(): array
     {
@@ -43,6 +53,7 @@ enum UserGroup: string
     /** Supplies the same group definitions to API and forms. */
     public static function options(): array
     {
-        return array_map(fn (self $group): array => ['value' => $group->value, 'label' => $group->label()], self::cases());
+        return array_map(fn (self $group): array => ['value' => $group->value, 'label' => $group->label(),
+            'description' => $group->description()], self::cases());
     }
 }

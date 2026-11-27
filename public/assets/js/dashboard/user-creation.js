@@ -1,4 +1,5 @@
 import { snackbar } from './snackbar.js';
+import { groupHint } from './group-hint.js';
 
 /** Creates team accounts in the dashboard without changing the current route. */
 export class UserCreation {
@@ -20,6 +21,7 @@ export class UserCreation {
             if (!this.busy) this.passwordVisible(this.get('password').type === 'password');
         });
         this.passwordVisible(false);
+        this.updateGroupHint = groupHint(this.get('group'), this.get('group-hint'));
     }
 
     get(key) { return this.root.querySelector(`#create-user-${key}`); }
@@ -32,6 +34,7 @@ export class UserCreation {
         this.generation++;
         this.busy = false;
         this.get('form').reset();
+        this.updateGroupHint();
         this.passwordVisible(false);
         this.clearErrors();
         this.get('error').hidden = true;

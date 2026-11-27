@@ -24,6 +24,7 @@
                     <p id="user-count" class="users-count" hidden></p>
                     <button id="add-user" type="button" class="button button-primary" aria-haspopup="dialog" aria-controls="create-user-dialog" hidden>Benutzer anlegen</button>
                 </div>
+                <?php require __DIR__ . '/group-help.php'; ?>
                 <p id="users-empty" class="cms-notice" hidden>Keine Benutzer auf dieser Seite. Lege einen Benutzer an oder gehe zur vorherigen Seite.</p>
                 <ul id="users-index" class="users-index" aria-label="Benutzer"></ul>
                 <nav id="users-pagination" class="user-pagination" aria-label="Benutzerseiten" hidden><button id="users-previous" class="button button-secondary" type="button">Zurück</button><span id="users-page"></span><button id="users-next" class="button button-secondary" type="button">Weiter</button></nav>

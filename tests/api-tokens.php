@@ -65,6 +65,13 @@ try {
     [$status, $data, $response] = $send('GET', '/api/v1/dashboard', null, $bearer);
     authCheck($status === 200 && $data['data']['user']['id'] === $adminId && !$response->hasHeader('Set-Cookie'), 'Bearer authentication must resolve the owner without cookies.');
     authCheck($session->starts === $starts && $session->get('user_id') === $cookieUser && !$container->get(RequestIdentity::class)->bearer(), 'Bearer state must neither touch sessions nor survive the request.');
+    [$status, $data] = $send('POST', '/api/v1/admin/general/social-profiles', ['profiles' => [['label' => 'Instagram', 'url' => 'https://www.instagram.com/x', 'visible' => false]]], $bearer);
+    authCheck($status === 200 && $data['data']['socialProfiles'][0]['visible'] === false, 'Bearer writes accept social visibility without CSRF.');
+    [$status, $data] = $send('GET', '/api/v1/admin/general/social-profiles', null, $bearer);
+    authCheck($status === 200 && count($data['data']['socialProfiles']) === 1, 'Bearer reads include hidden social profiles.');
+    [$status, $data] = $send('GET', '/api/v1/admin/users', null, $bearer);
+    authCheck($status === 200 && isset($data['data']['groups'][0]['value'], $data['data']['groups'][0]['label'], $data['data']['groups'][0]['description']),
+        'Bearer user listings keep group value/label and add descriptions.');
     [, $listing] = $send('GET', $tokenUrl); authCheck($listing['data']['tokens'][0]['lastUsedAt'] !== null, 'Successful authentication updates last use.');
     $wrong = substr($plain, 0, -1) . ($plain[-1] === 'a' ? 'b' : 'a');
     foreach (['Bearer ' . $wrong, 'Basic example', 'Bearer invalid', ''] as $authorization) {

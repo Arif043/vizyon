@@ -37,4 +37,11 @@ try {
     foreach (glob($limitDirectory . '/*') ?: [] as $file) unlink($file);
     if (is_dir($limitDirectory)) rmdir($limitDirectory);
 }
+foreach (UserGroup::options() as $option) {
+    authCheck(strlen($option['description']) > 20, "Group {$option['value']} explains its abilities.");
+}
+authCheck(str_contains(UserGroup::Moderator->description(), 'Kommentare') && !UserGroup::Moderator->permissions()['managePosts'],
+    'The moderator help matches the permission matrix.');
+authCheck(str_contains(UserGroup::Editor->description(), 'Kein Zugriff auf Seiten') && !UserGroup::Editor->permissions()['manageWebsite'],
+    'The editor help matches the permission matrix.');
 echo "User group integration checks passed.\n";

@@ -4,12 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { UserManagement } from '../public/assets/js/dashboard/users.js';
 
-const rowSource = await readFile(new URL('../public/assets/js/dashboard/user-row.js', import.meta.url), 'utf8');
-const rowUrl = `data:text/javascript;base64,${Buffer.from(rowSource).toString('base64')}`;
-const { userRow } = await import(rowUrl);
+import { userRow } from '../public/assets/js/dashboard/user-row.js';
 const authViewSource = await readFile(new URL('../public/assets/js/auth/view.js', import.meta.url), 'utf8');
 const { AuthView } = await import(`data:text/javascript;base64,${Buffer.from(authViewSource).toString('base64')}`);
-const groups = [{ value: 'administrator', label: 'Administrator' }, { value: 'editor', label: 'Redakteur' }, { value: 'moderator', label: 'Moderator' }];
+const groups = [{ value: 'administrator', label: 'Administrator', description: 'Voller Zugriff.' },
+    { value: 'editor', label: 'Redakteur', description: 'Blog.' }, { value: 'moderator', label: 'Moderator', description: 'Nur Kommentare.' }];
 
 function element(tag = '') {
     return { tag, dataset: {}, children: [], hidden: true, disabled: false,
@@ -22,7 +21,7 @@ function element(tag = '') {
 }
 function setupDom() {
     globalThis.document = { createElement: element };
-    globalThis.Option = class { constructor(label, value) { this.textContent = label; this.value = value; } };
+    globalThis.Option = class { constructor(label, value) { this.textContent = label; this.value = value; this.dataset = {}; } };
 }
 function fixture(api, onChange = async () => {}) {
     const nodes = Object.fromEntries(['users-retry', 'users-previous', 'users-next', 'users-list', 'users-error',
@@ -31,6 +30,26 @@ function fixture(api, onChange = async () => {}) {
     return { manager: new UserManagement(root, api, onChange), nodes };
 }
 
+test('the group hint follows the selected group', async () => {
+    const { groupHint } = await import('../public/assets/js/dashboard/group-hint.js');
+    const options = [{ dataset: { description: 'Blog.' } }, { dataset: { description: 'Nur Kommentare.' } }];
+    let selected = 0; let listener;
+    const select = { get selectedOptions() { return [options[selected]]; }, addEventListener(name, callback) { listener = callback; } };
+    const hint = { textContent: '' };
+    groupHint(select, hint);
+    assert.equal(hint.textContent, 'Blog.');
+    selected = 1; listener();
+    assert.equal(hint.textContent, 'Nur Kommentare.');
+});
+
+test('the overview explains every group from the server definitions', async () => {
+    const help = await readFile(new URL('../templates/dashboard/group-help.php', import.meta.url), 'utf8');
+    assert.match(help, /<details class="group-help">/);
+    assert.match(help, /UserGroup::options\(\)/);
+    assert.match(await readFile(new URL('../templates/dashboard/panels.php', import.meta.url), 'utf8'), /group-help\.php/);
+    assert.match(await readFile(new URL('../templates/dashboard/user-creation.php', import.meta.url), 'utf8'), /create-user-group-hint/);
+});
+
 test('row uses literal account text, linked labels and the selected group', () => {
     setupDom();
     const row = userRow({ id: 2, username: '<img onerror=alert(1)>', group: 'moderator' }, groups);
@@ -38,6 +57,8 @@ test('row uses literal account text, linked labels and the selected group', () =
     assert.equal(row.children[1].children[0].htmlFor, row.querySelector('input').id);
     assert.equal(row.querySelector('input').required, true);
     assert.equal(row.querySelector('select').value, 'moderator');
+    assert.deepEqual(row.querySelector('select').children.map(option => option.dataset.description), ['Voller Zugriff.', 'Blog.', 'Nur Kommentare.']);
+    assert.equal(row.querySelector('select')['aria-describedby'], 'group-2-hint');
     assert.deepEqual(row.querySelector('select').children.map(option => option.textContent), ['Administrator', 'Redakteur', 'Moderator']);
 });
 

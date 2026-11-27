@@ -1,11 +1,13 @@
+import { groupHint } from './group-hint.js';
+
 /** Creates linked, visible labels without interpreting account data as HTML. */
-function field(labelText, control) {
+function field(labelText, control, ...extra) {
     const container = document.createElement('div');
     container.className = 'user-field';
     const label = document.createElement('label');
     label.htmlFor = control.id;
     label.textContent = labelText;
-    container.append(label, control);
+    container.append(label, control, ...extra);
     return container;
 }
 
@@ -25,9 +27,24 @@ function groupInput(user, groups) {
     const select = document.createElement('select');
     select.id = `group-${user.id}`;
     select.name = 'group';
-    groups.forEach(group => { select.add(new Option(group.label, group.value)); });
+    groups.forEach(group => {
+        const option = new Option(group.label, group.value);
+        option.dataset.description = group.description ?? '';
+        select.add(option);
+    });
     select.value = user.group;
     return select;
+}
+
+function groupField(user, groups) {
+    const select = groupInput(user, groups);
+    const hint = document.createElement('p');
+    hint.id = `group-${user.id}-hint`;
+    hint.className = 'general-hint group-hint';
+    hint.setAttribute('aria-live', 'polite');
+    select.setAttribute('aria-describedby', hint.id);
+    groupHint(select, hint);
+    return field('Gruppe', select, hint);
 }
 
 function action(text, type) {
@@ -61,7 +78,7 @@ export function userRow(user, groups) {
     actions.append(action('Speichern', 'submit'), password, remove, tokens);
     form.setAttribute('aria-label', `Benutzer ${user.username} bearbeiten`);
     form.append(username, field('Vollständiger Name', nameInput(user)),
-        field('Gruppe', groupInput(user, groups)), actions);
+        groupField(user, groups), actions);
     return form;
 }
 
