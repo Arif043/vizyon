@@ -111,6 +111,32 @@ Kein direkter Datenbankzugriff und kein API-Token im Website-Template.
 Vollständige Beispiele, Rückgabeformate und Mobile-Medien im Core unter
 `docs/CONTENT-API.md`.
 
+## Security-Header der Website
+
+Der Core sendet für jede Antwort Sicherheits-Header. Für die eigenen Seiten
+(auch Vorschau, Medien, `robots.txt`, `sitemap.xml`) legt `config/security.php`
+sie fest: ein Array `Header-Name => Wert`. Ein Eintrag ersetzt den Core-Standard,
+`null` entfernt ihn, ein in einer Route gesetzter Header hat immer Vorrang.
+`/admin` und die JSON-API behalten ihre festen, strengen Header.
+
+```php
+return [
+    'Content-Security-Policy' => "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; "
+        . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+    'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+];
+```
+
+Die Policy muss alles erlauben, was die Templates laden (Fonts, Analytics, Inline-Skripte).
+Kommentare, Popups und Statistik des CMS brauchen `'self'`; `blob:` in `img-src` und
+`media-src` ist für ungespeicherte Uploads in der Vorschau nötig.
+
+Die Starter-Vorlage liefert die Datei bereits aktiv aus: Skripte nur von der eigenen
+Website, keine Inline-Skripte, keine fremden Hosts, dazu eine `Permissions-Policy`.
+Für Fonts, Analytics oder Inline-Skripte die Policy vorher erweitern, sonst blockt der
+Browser sie. Bestehende Websites ohne die Datei erhalten nur die Core-Standards
+(unter anderem `frame-ancestors 'self'`).
+
 ## Bestehende Websites aktualisieren
 
 Nach Backup auf die aktuelle Mindestversion aktualisieren:

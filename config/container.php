@@ -21,7 +21,13 @@ $container->addShared(PhpRenderer::class, fn () => new PhpRenderer(dirname(__DIR
 $container->addShared(ResponseFactoryInterface::class, ResponseFactory::class);
 $container->addShared(ApiExceptionMiddleware::class)->addArguments([JsonResponder::class, ResponseFactoryInterface::class]);
 $container->addShared(ClientAddress::class, fn () => ClientAddress::fromList($container->get('settings')['trusted_proxies'] ?? ''));
-$container->addShared(SecurityHeadersMiddleware::class, fn () => new SecurityHeadersMiddleware($container->get('settings')['base_path']));
+$container->addShared(SecurityHeadersMiddleware::class, function () use ($container): SecurityHeadersMiddleware {
+    $settings = $container->get('settings'); 
+    $file = $settings['website_security_config'] ?? '';
+    $headers = is_file($file) ? require $file : [];
+    if (!is_array($headers)) throw new InvalidArgumentException('config/security.php must return an array of headers.');
+    return new SecurityHeadersMiddleware($settings['base_path'], $headers);
+});
 $container->addShared(EntityManagerInterface::class, fn () => EntityManagerFactory::create($container->get('settings')));
 (require dirname(__DIR__) . '/src/Feature/Auth/dependencies.php')($container);
 (require dirname(__DIR__) . '/src/Feature/ApiAccess/dependencies.php')($container);

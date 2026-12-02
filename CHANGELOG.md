@@ -6,6 +6,7 @@
 - Rate-limit counters expire and are removed automatically; IPv6 clients share one budget per /64 network.
 - New `TRUSTED_PROXIES` setting (IPs/CIDR ranges): only then is `X-Forwarded-For` used for rate limits. Login and setup additionally have a per-account budget of twice the per-address one.
 - Every response carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a `Content-Security-Policy` (strict for the CMS and JSON, `frame-ancestors 'self'` for website pages) and, over HTTPS, `Strict-Transport-Security`. Headers set by a route are kept.
+- Website projects set the headers of their own pages in the optional `config/security.php` (`Header-Name => value`, `null` removes a default); the CMS shell and JSON API ignore it.
 - Statistics collection allows at most 30 new page views per client and minute; updates of existing views keep the previous budget.
 - Reading public comments no longer starts a session. The CSRF token moved from the comment list to `GET …/comments/token`; the bundled comment script fetches it before submitting. Custom integrations that read `csrfToken` from the list must switch to the new endpoint.
 - Passwords are hashed from their exact bytes (`vzp2`). Existing entity-encoded hashes still verify and are upgraded on the next successful login; no migration is required.

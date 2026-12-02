@@ -9,7 +9,8 @@ $storageDirectory = is_file($projectDirectory . '/config/storage.php')
 return [
     'project_directory' => $projectDirectory,
     'website_config' => $projectDirectory . '/config/website.php',
-    'content_config' => $projectDirectory . '/config/cms.json',
+    'website_security_config' => $projectDirectory . '/config/security.php',
+    'content_config' =>$projectDirectory . '/config/cms.json',
     'website_templates' => $projectDirectory . '/templates',
     'website_origin' => rtrim(getenv('WEBSITE_ORIGIN') ?: '', '/'),
     'routing_directory' => $projectDirectory . '/var/website',
