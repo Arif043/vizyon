@@ -1,4 +1,10 @@
 /* Shell: sidebar navigation on desktop, compact bar with drawer below 64rem. */
+/* Every area reserves the scrollbar space, so switching areas of different heights never shifts the layout. */
+html:has(.cms-shell) { scrollbar-gutter: stable; }
+/* Loading notices appear only when a request is noticeably slow; fast loads never flash them. */
+.cms-notice[role="status"][id$="-loading"]:not([hidden]) { animation: loading-reveal var(--duration-fast) var(--ease-standard) var(--delay-loading) backwards; }
+@keyframes loading-reveal { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cms-notice[role="status"][id$="-loading"]:not([hidden]) { animation-duration: 1ms; } }
 .cms-shell { min-height: 100vh; min-height: 100dvh; background: var(--color-background); }
 .cms-appbar { position: sticky; top: var(--space-0); z-index: 5; display: grid; background: var(--color-sidebar); border-bottom: var(--border-width) solid var(--color-border); }
 .cms-appbar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: calc(var(--touch-target) + var(--space-4)); padding: var(--space-2) var(--space-4); }

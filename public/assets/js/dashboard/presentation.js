@@ -1,5 +1,6 @@
 import { SettingsSection } from './settings-section.js';
 import { LanguageChoices } from './language-choices.js';
+import { attachLegendTagInfo } from './tag-info.js';
 
 /** Uses server-owned choices for website language, timezone and display formats. */
 export class Presentation extends SettingsSection {
@@ -7,6 +8,7 @@ export class Presentation extends SettingsSection {
         super(root, api, 'presentation', '/api/v1/admin/general/presentation');
         this.onPolicy = onPolicy;
         this.languages = new LanguageChoices(this.get('languages-options'), () => this.defaults());
+        attachLegendTagInfo(this.get('languages'), 'languages', () => this.languages.value());
     }
 
     async read() {

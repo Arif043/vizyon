@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { seoTags, renderTag, fieldValue, tagInfo, attachTagInfo } from '../public/assets/js/dashboard/tag-info.js';
+import { seoTags, renderTag, fieldValue, tagInfo, attachTagInfo, tagsFor, attachLegendTagInfo, attachListTagInfo } from '../public/assets/js/dashboard/tag-info.js';
 import { fields } from '../public/assets/js/dashboard/seo-validation.js';
 import { fixture, detail, definition } from './Feature/Content/ui-fixture.mjs';
 
@@ -33,13 +33,38 @@ function setup(key = 'description', value = '') {
     return { wrapper, label, field, parts: tagInfo(field, label, key) };
 }
 
-const jsonLdOnly = ['websiteName', 'websiteAlternateName', 'publisherName', 'logo'];
-
-test('every tag-writing SEO field has a mapping; JSON-LD-only fields have none', () => {
-    for (const key of [...Object.keys(fields), 'preview', 'logo', 'title', 'imageAlt', 'image']) {
-        if (jsonLdOnly.includes(key)) assert.equal(seoTags[key], undefined, key); else assert.ok(seoTags[key]?.length, key);
+test('every head-writing general field has a mapping, JSON-LD fields included', () => {
+    for (const key of [...Object.keys(fields), 'preview', 'logo', 'title', 'imageAlt', 'image', 'defaultTitle', 'favicon', 'social', 'languages']) {
+        assert.ok(tagsFor(key, 'x')?.length, key);
     }
-    assert.doesNotMatch(Object.values(seoTags).flat().join('\n'), /ld\+json/);
+    for (const key of ['websiteName', 'websiteAlternateName', 'publisherName', 'logo', 'social']) assert.match(tagsFor(key, 'x').join(''), /application\/ld\+json/, key);
+    assert.equal(tagsFor('timezone', 'x'), null);
+});
+
+test('multi-value fields write one tag per value, the favicon its generated set', () => {
+    assert.deepEqual(tagsFor('languages', ['de-DE', 'en-GB']), ['<link rel="alternate" hreflang="de-DE" href="…">', '<meta property="og:locale" content="de_DE">',
+        '<link rel="alternate" hreflang="en-GB" href="…">', '<meta property="og:locale" content="en_GB">']);
+    assert.match(tagsFor('social', ['https://a.example/x"y']).join(''), /"sameAs":\["https:\/\/a\.example\/x\\"y"\]/);
+    assert.equal(tagsFor('favicon', '/media/abc/icon').length, 4);
+    assert.match(tagsFor('favicon', '/media/abc/icon')[0], /href="\/media\/abc\/ico"/);
+    assert.equal(tagsFor('favicon', 'bild.png (URL entsteht beim Speichern)').length, 1);
+    assert.equal(renderTag(tagsFor('websiteName')[0], 'A "<b>" & B'), '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","url":"…","name":"A \\"\\u003Cb\\u003E\\" \\u0026 B"}</script>');
+});
+
+test('checkbox groups get the button inside their legend; lists a named row before them', () => {
+    globalThis.document = { createElement: element };
+    const fieldset = element('fieldset'); fieldset.id = 'presentation-languages';
+    const legend = element('legend'); legend.textContent = 'Sprachen'; legend.classList.add = name => { legend.className += ` ${name}`; };
+    legend.querySelector = () => null; fieldset.append(legend, element('div'));
+    attachLegendTagInfo(fieldset, 'languages', () => ['de-DE']);
+    assert.equal(legend.children[0].className, 'tag-info');
+    assert.equal(fieldset.children[1].id, 'presentation-languages-tags');
+    const host = element('fieldset'); const list = element('ol'); list.id = 'social-list'; host.append(list);
+    list.before = (...nodes) => { for (const item of nodes) host.insertBefore(item, list); };
+    attachListTagInfo(list, 'Profile', 'social', () => []);
+    assert.equal(host.children[0].className, 'field-label-row');
+    assert.equal(host.children[1].id, 'social-list-tags');
+    assert.equal(host.children[2], list);
 });
 
 test('mapping covers every field-driven tag SeoHead and SeoSettings render', async () => {

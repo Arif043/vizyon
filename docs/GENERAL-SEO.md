@@ -15,9 +15,11 @@ siehe [CONFIGURATION.md](CONFIGURATION.md). Es gibt keinen speziellen
 Unter **Allgemein → Allgemeines SEO** schiebt sich eine eigene Seite herein
 (`#general/seo`, zurück über „‹ Allgemein“).
 Ein Info-Icon neben jedem Feld, das HTML-Tags erzeugt, zeigt diese Tags mit dem
-aktuellen Wert (Zuordnung in `public/assets/js/dashboard/tag-info.js`). Felder, die nur
-strukturierte Daten (JSON-LD) speisen – Website-Name, Kurzname, Herausgeber, Logo –
-haben kein Icon. Jedes Feld hat eine kurze Beschreibung darunter. Administratoren können speichern,
+aktuellen Wert und ihren Bedingungen (Zuordnung in `public/assets/js/dashboard/head-tags.js`).
+Das gilt in ganz **Allgemein**: Standardtitel, Favicon, alle SEO-Felder einschließlich der
+JSON-LD-Felder (Website-Name, Kurzname, Herausgeber, Logo), Social-Media-Profile (`sameAs`)
+und die unterstützten Sprachen (`hreflang`, `og:locale`), außerdem Seitentitel und
+seitenspezifisches SEO. Jedes Feld hat eine kurze Beschreibung darunter. Administratoren können speichern,
 andere Gruppen sehen die Werte schreibgeschützt. Schließen/Escape behalten den
 Entwurf bis zum Verlassen des Dashboards. Während des Speicherns wird Schließen
 verhindert. Fehler erhalten Eingaben und bieten eine Wiederholung.

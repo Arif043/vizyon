@@ -72,6 +72,7 @@
     --duration-fast: 150ms;
     --duration-normal: 200ms;
     --duration-loading: 1000ms;
+    --delay-loading: 1000ms;
     --ease-standard: ease-out;
 }
 

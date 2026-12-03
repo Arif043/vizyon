@@ -27,6 +27,9 @@
 .general-field > label, .field-label-row > label { font-weight: var(--font-weight-medium); }
 /* Info toggle beside a label: reveals which <head> tags the field writes. */
 .field-label-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.field-label-row > .field-label { font-weight: var(--font-weight-medium); }
+legend.field-label-legend { display: flex; align-items: center; gap: var(--space-1); }
+.tag-info-note { color: var(--color-text-muted); }
 .tag-info { display: inline-grid; place-items: center; flex: 0 0 var(--touch-target); width: var(--touch-target); height: var(--touch-target); margin-block: calc((var(--line-height-body) * 1em - var(--touch-target)) / 2); padding: var(--space-0); border: none; border-radius: var(--radius-full); color: var(--color-text-muted); background: none; cursor: pointer; }
 .tag-info svg { width: var(--icon-size); height: var(--icon-size); }
 .tag-info:hover, .tag-info[aria-expanded="true"] { color: var(--color-primary); }

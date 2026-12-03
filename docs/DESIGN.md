@@ -245,6 +245,7 @@ Farb-, Schriftgrößen- und Abstandswerte in Komponenten verwenden.
     --duration-fast: 150ms;
     --duration-normal: 200ms;
     --duration-loading: 1000ms;
+    --delay-loading: 1000ms;
     --ease-standard: ease-out;
 }
 ```
@@ -286,12 +287,14 @@ beschrifteten, per Tastatur bedienbaren Scrollbereich.
 - **Formulare:** sichtbare, verknüpfte Labels oberhalb der Felder. Eingaben
   mindestens `--touch-target` hoch; Innenabstände aus der Abstandsskala.
   Fehler am Feld mit `aria-describedby` und `aria-invalid` verbinden.
-  Felder, die `<head>`-Tags erzeugen (SEO), tragen neben dem Label ein
+  Felder, die `<head>`-Tags erzeugen (Titel, Favicon, SEO, JSON-LD, Profile, Sprachen),
+  tragen neben dem Label, in Checkbox-Gruppen in der Legend, ein
   Info-Icon (`tag-info.js`, Toggletip mit `aria-expanded`): Es klappt eine Liste
   der erzeugten Tags in Monospace auf, gefüllt mit dem aktuellen Feldwert und so
   maskiert, wie die Website ihn ausgibt (Attribut, `<title>`-Text, JSON-LD); der Wert
-  aktualisiert sich beim Tippen. Leere Felder werden als leer benannt. Escape schließt nur das Panel. Die
-  Zuordnung spiegelt `SeoHead::build()`; `tests/tag-info.mjs` gleicht sie mit
+  aktualisiert sich beim Tippen. Bedingungen (Startseite, WEBSITE_ORIGIN) stehen gedämpft darunter.
+  Leere Felder werden als leer benannt. Escape schließt nur das Panel. Die
+  Zuordnung (`head-tags.js`) spiegelt `SeoHead::build()` und `FaviconSet::links()`; `tests/tag-info.mjs` gleicht sie mit
   `SeoHead.php` und `SeoSettings.php` ab.
 - **Elementformulare (Abschnitte, Beiträge, Popups, allgemeine Inhalte):** Abschnitts-
   und Beitragseditor nutzen die volle Spalte (`data-view="focus"`, keine Seitenliste).
@@ -633,7 +636,7 @@ Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 
 | Zustand | Darstellung und Verhalten |
 | --- | --- |
-| Laden | Sofort „Wird geladen …“ oder Skeleton anzeigen; Region mit `aria-busy` markieren und doppelte Aktionen verhindern. |
+| Laden | „Wird geladen …“ oder Skeleton nach `--delay-loading` (1 s) einblenden, damit schnelle Ladevorgänge nicht flackern; Region mit `aria-busy` markieren und doppelte Aktionen verhindern. |
 | Fehler | Verständliche Meldung und Button „Erneut versuchen“; vorhandene Eingaben erhalten. |
 | Leer | Ursache oder Kontext erklären und eine passende Aktion anbieten, etwa „Ersten Eintrag erstellen“. |
 | Erfolg | Daten rendern, Ladeanzeige entfernen und `aria-busy` zurücksetzen; Speichern sichtbar bestätigen. |

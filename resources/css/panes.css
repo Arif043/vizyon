@@ -1,7 +1,6 @@
 /* List/detail layout shared by Inhalt, Popups and Benutzer.
    Below 80rem one pane shows at a time; from 80rem list and detail sit side by side.
    "focus" (section and blog editors) always uses the full column without the list. */
-html:has(.cms-shell:is([data-area="content"], [data-area="popups"])) { scrollbar-gutter: stable; }
 #content-status:has(~ #content-split[inert]) > #content-loading,
 #campaign-loading:has(~ #campaign-split #campaign-form[inert]) {
     position: fixed;

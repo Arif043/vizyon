@@ -1,6 +1,7 @@
 import { SettingsSection } from './settings-section.js';
 import { dialogs } from './action-dialog.js';
 import { platformName, profileHost } from './social-platforms.js';
+import { attachListTagInfo } from './tag-info.js';
 
 const LIMIT = 20;
 
@@ -14,6 +15,7 @@ export class SocialProfiles extends SettingsSection {
         this.get('list').addEventListener('click', event => this.action(event));
         this.get('list').addEventListener('input', event => this.edited(event));
         this.get('list').addEventListener('change', event => { if (event.target.dataset.input === 'visible') this.edited(event); });
+        attachListTagInfo(this.get('list'), 'Profile', 'social', () => this.payload().profiles.filter(item => item.visible && item.url.trim()).map(item => item.url.trim()));
     }
 
     /** Editors need hidden profiles too; the public read only lists visible ones. */

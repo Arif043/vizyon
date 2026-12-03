@@ -1,6 +1,7 @@
 import { ImageUpload } from '../images/upload.js';
 import { snackbar } from './snackbar.js';
 import { present } from './settings-pager.js';
+import { attachTagInfo } from './tag-info.js';
 
 /** Owns AJAX website defaults; optional editing stays separate from automatic optimization. */
 export class GeneralSettings {
@@ -32,6 +33,14 @@ export class GeneralSettings {
             () => this.get('remove-favicon').checked ? null : this.faviconEditUrl, () => this.admin && !this.busy,
             { noun: 'Favicon', label: this.get('favicon-picker-label'), empty: this.get('general-empty'), remove: { button: this.get('favicon-remove'), checkbox: this.get('remove-favicon'), stored: () => this.faviconEditUrl } });
         this.get('remove-favicon').addEventListener('change', () => this.imageUpload.refresh());
+        attachTagInfo(this.get('default-title'), 'defaultTitle');
+        attachTagInfo(this.get('website-favicon'), 'favicon', () => this.faviconValue());
+    }
+    /** Favicon head value: a new file's name until saving creates its URL, else the saved URL. */
+    faviconValue() {
+        const file = this.get('website-favicon').files?.[0];
+        if (file) return `${file.name} (URL entsteht beim Speichern)`;
+        return this.get('remove-favicon').checked ? '' : this.faviconUrl || '';
     }
 
     get(id) { return this.root.querySelector(`#${id}`); }
