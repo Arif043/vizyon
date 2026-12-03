@@ -6,37 +6,53 @@ namespace Vizyon\Feature\Blog\Controller;
 
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Feature\Blog\Service\BlogService;
+use Vizyon\Feature\Blog\Service\{BlogService, PostScope};
 use Vizyon\Shared\Http\{ApiException, JsonResponder};
 
 /** Maps authenticated HTTP requests to blog use cases without persistence logic. */
 final class BlogController
 {
     /** Receives identity, application logic and JSON response rendering. */
-    public function __construct(private AuthService $auth, private BlogService $blog, private JsonResponder $json) {}
+    public function __construct(private AuthService $auth, private BlogService $blog, private JsonResponder $json, private PostScope $scope) {}
+    /** Discovers blogs usable by the current account. */
+    public function catalog(Request $request, Response $response): Response
+    {
+        return $this->json->respond($response, ['data' => $this->blog->catalog($this->auth->requireUser(),
+            PostScope::locale($request->getQueryParams()['locale'] ?? null))]);
+    }
     /** Reads a bounded page of post summaries. */
     public function overview(Request $request, Response $response, array $args): Response
     {
-        $offset = $request->getQueryParams()['offset'] ?? '0';
+        $actor = $this->auth->requireUser();
+        $query = $request->getQueryParams();
+        $offset = $query['offset'] ?? '0';
         if (!is_string($offset) || !preg_match('/\A\d{1,7}\z/', $offset)) throw new ApiException(422, 'invalid_offset', 'Ungültige Seitennummer.');
-        return $this->json->respond($response, ['data' => $this->blog->overview($this->auth->requireUser(), $args['key'], $this->locale($request), (int) $offset, $this->search($request))]);
+        $scope = $this->target($request, null);
+        return $this->json->respond($response, ['data' => $this->blog->overview($actor, $scope['pageKey'], $scope['locale'], (int) $offset, $this->search($request))]);
     }
     /** Reads only the selected scoped post. */
     public function detail(Request $request, Response $response, array $args): Response
     {
-        return $this->json->respond($response, ['data' => $this->blog->detail($this->auth->requireUser(), $args['key'], $this->locale($request), $args['id'])]);
+        $actor = $this->auth->requireUser();
+        $scope = $this->target($request, $args['id']);
+        return $this->json->respond($response, ['data' => $this->blog->detail($actor, $scope['pageKey'], $scope['locale'], $args['id'])]);
     }
-    /** Saves directly visible posts or deletes them, protected by CSRF. */
+    /** Creates or updates directly visible posts. */
     public function save(Request $request, Response $response, array $args): Response
     {
-        return $this->json->respond($response, ['data' => $this->blog->save($this->auth->requireUser(), $args['key'],
-            $this->locale($request), $args['id'] ?? null, $this->body($request), $request->getMethod() === 'DELETE', $request->getUploadedFiles())]);
+        $actor = $this->auth->requireUser();
+        $id = $args['id'] ?? null;
+        $scope = $this->target($request, $id);
+        return $this->json->respond($response, ['data' => $this->blog->save($actor, $scope['pageKey'],
+            $scope['locale'], $id, $this->body($request), false, $request->getUploadedFiles())], $id === null ? 201 : 200);
     }
     /** Supports the CMS's existing POST-based delete convention. */
     public function delete(Request $request, Response $response, array $args): Response
     {
-        return $this->json->respond($response, ['data' => $this->blog->save($this->auth->requireUser(), $args['key'],
-            $this->locale($request), $args['id'], $this->body($request), true, $request->getUploadedFiles())]);
+        $actor = $this->auth->requireUser();
+        $scope = $this->target($request, $args['id']);
+        return $this->json->respond($response, ['data' => $this->blog->save($actor, $scope['pageKey'],
+            $scope['locale'], $args['id'], $this->body($request), true, $request->getUploadedFiles())]);
     }
     private function body(Request $request): mixed
     {
@@ -50,14 +66,16 @@ final class BlogController
     public function publication(Request $request, Response $response, array $args): Response
     {
         if ($request->getUploadedFiles()) throw new ApiException(422, 'invalid_blog', 'Bitte Dateien über das Beitragsformular speichern.');
-        return $this->json->respond($response, ['data' => $this->blog->publication($this->auth->requireUser(), $args['key'],
-            $this->locale($request), $args['id'], $this->body($request), $args['action'] === 'publish')]);
+        $actor = $this->auth->requireUser();
+        $scope = $this->target($request, $args['id']);
+        return $this->json->respond($response, ['data' => $this->blog->publication($actor, $scope['pageKey'],
+            $scope['locale'], $args['id'], $this->body($request), $args['action'] === 'publish')]);
     }
-    private function locale(Request $request): ?string
+    private function target(Request $request, ?string $id): array
     {
-        $locale = $request->getQueryParams()['locale'] ?? null;
-        if ($locale !== null && (!is_string($locale) || strlen($locale) > 12)) throw new ApiException(422, 'invalid_locale', 'Bitte eine gültige Inhaltssprache auswählen.');
-        return $locale;
+        $query = $request->getQueryParams();
+        if ($id !== null) return $this->scope->resolve($id, $query);
+        return ['pageKey' => PostScope::pageKey($query['pageKey'] ?? null), 'locale' => PostScope::locale($query['locale'] ?? null)];
     }
 
     private function search(Request $request): string

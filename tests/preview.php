@@ -105,7 +105,7 @@ try {
         'payload' => ['version' => 0, 'schemaHash' => $hash, 'elements' => [], 'body' => 'Erster Gartentag']], $csrf);
     $body = $html($created['data']['url'])[1];
     authCheck(str_contains($body, 'data-post="erster-gartentag"') && str_contains($body, 'Erster Gartentag'), 'New posts are previewed on their future URL.');
-    [, $posts] = authRequest($app, 'GET', '/api/v1/admin/content/journal/blog?locale=de-DE');
+    [, $posts] = authRequest($app, 'GET', '/api/v1/posts?pageKey=journal&locale=de-DE');
     authCheck(($posts['data']['total'] ?? count($posts['data']['posts'] ?? [])) === 0, 'Post previews never create posts.');
 
     authRequest($app, 'POST', '/api/v1/auth/logout', [], $csrf);

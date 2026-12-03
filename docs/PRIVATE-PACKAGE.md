@@ -8,10 +8,10 @@ Dieses Repository ist die Composer-Bibliothek `vizyon/core`, mit Namespace
 den Download auf berechtigte Entwickler und Build-Systeme. Der Starter verwendet
 das vorhandene Core-Remote `https://github.com/Arif043/vizyon.git`.
 Vor der ersten Remote-Installation Repository-Sichtbarkeit und Zugang prüfen.
-Stabile Versionen werden als unveränderliche Tags veröffentlicht. Diese Vorlage
-ist für `v2.4.0` vorbereitet; vor Remote-Installation muss der Tag veröffentlicht sein.
-Die lokale Release-Version steht in `VERSION`;
-der geprüfte Build-Ablauf ist in [RELEASE.md](RELEASE.md) beschrieben.
+Die neue Serie beginnt mit `1.0.0` am Git-Tag `v1.0.0`. Wer vom
+ursprünglichen Stand mit derselben Versionsnummer wechselt, muss in der
+Lockdatei auch die Commit-Referenz prüfen. Build und Upgrade sind in
+[RELEASE.md](RELEASE.md) beschrieben.
 
 Der Core enthält Features, CMS-Views, Assets und Doctrine-Migrationen.
 Das Website-Projekt besitzt Frontcontroller, `config/website.php`,
@@ -24,32 +24,32 @@ damit Doctrine bereits ausgeführte Migrationen nicht erneut ausführt.
 
 `starter/` enthält die Vorlage für das private GitHub-Template-Repository
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter).
-Neue Website daraus erstellen und klonen. Voraussetzung ist ein berechtigter
-Composer-Zugang zum Core und dessen veröffentlichter `v2.4.0`-Tag oder neuer.
-Im neuen Website-Ordner:
+Für die neue Serie die Dateien aus `starter/` in das Website-Projekt
+kopieren. Composer kann den Core aus dem privaten Repository beziehen.
+Für eine Installation aus dem ZIP das Archiv entpacken und vor
+`composer install` den Pfad konfigurieren. Im neuen Website-Ordner:
 
 ```sh
+composer config --json repositories.vizyon-local '{"type":"path","url":"/absoluter/pfad/zum/entpackten/core","options":{"symlink":false,"versions":{"vizyon/core":"1.0.0"}}}'
 composer install
 cp .env.example .env
 # Eigene DB-Zugänge und WEBSITE_ORIGIN in .env konfigurieren.
 AUTH_COOKIE_SECURE=false composer start
 ```
 
-Der vorbereitete VCS-Eintrag lädt `vizyon/core` mit `^2.4.0` von GitHub.
-Keine benachbarten Core-Ordner und keine Manifeständerungen pro Website nötig.
 Website-Seiten sind zunächst leer; `/admin` funktioniert, `/` liefert 404.
 Der Starter ist kein weiteres Kundenprojekt und gehört nicht ins Core-Release.
 
 ## Privates Repository einbinden
 
-Im Starter bereits vorbereitet; der Tag `v2.4.0` muss auf GitHub existieren:
+Sobald die neue Serie in der gewählten privaten Paketquelle verfügbar ist:
 
 ```json
 {
   "repositories": [
     { "type": "vcs", "url": "https://github.com/Arif043/vizyon.git" }
   ],
-  "require": { "vizyon/core": "^2.4.0" }
+  "require": { "vizyon/core": "^1.0.0" }
 }
 ```
 
@@ -61,12 +61,11 @@ Versionswechsel erfolgen bewusst im Website-Projekt mit
 `composer update vizyon/core --with-dependencies`; dessen `composer.lock`
 wird eingecheckt. Builds verwenden `composer install`, nicht ungeprüfte Updates.
 Das konkrete Website-Projekt versioniert seine eigene Lockdatei.
-Ein Wechsel von 1.x auf 2.x ist bewusst mit
-`composer require vizyon/core:^2.4.0 --with-all-dependencies` vorzunehmen:
-Speichern ist anschließend direkt öffentlich. Vorher Backup und Integrationen
-prüfen; Details in [DIRECT-SAVE.md](DIRECT-SAVE.md).
-Websites mit Core 2.0 bis 2.3 nutzen denselben Befehl. Eigene Kommentar-Clients
-benötigen ab 2.4 den [separaten CSRF-Abruf](COMMENTS.md).
+Für den Wechsel von der bisherigen Serie zuerst die neue Paketquelle
+einrichten und dann `composer require vizyon/core:^1.0.0 --with-all-dependencies`
+ausführen. Vorher Backup und Integrationen prüfen. Eigene Blog-Clients
+verwenden die [gemeinsame Blog-API](BLOG-API.md). Eigene Gastkommentar-Clients
+benötigen den [separaten CSRF-Abruf](COMMENTS.md).
 Danach stehen `$content` und `$postContent` automatisch in Website-Templates
 bereit. Details zu den Komfortmethoden: [CONTENT-API.md](CONTENT-API.md).
 

@@ -18,7 +18,7 @@ test('mobile editor uses fluid touch-sized tools and a viewport-aware growing wr
 
 test('Quill hydrates saved formatting and sends Delta plus derived plain text via AJAX', async () => {
     const saved = { id: 'a'.repeat(32), version: 1, title: 'Titel', excerpt: '', body: 'Fett', bodyDelta: delta };
-    const { browser, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: saved } : page());
+    const { browser, api } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: saved } : page());
     await browser.load(hash);
     const quill = browser.blog.richText.quill;
     assert.deepEqual(quill.getContents(), delta); assert.equal(quill.historyClears, 1);
@@ -36,7 +36,7 @@ test('Quill hydrates saved formatting and sends Delta plus derived plain text vi
 });
 
 test('legacy plain text survives Quill initialization; post switches clear undo history', async () => {
-    const { browser } = fixture(async url => url.includes('/blog/') ? { ...page(), post: { id: 'a'.repeat(32), version: 1, title: 'Alt', excerpt: '', body: 'Alter Text\n\nAbsatz' } } : page());
+    const { browser } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: { id: 'a'.repeat(32), version: 1, title: 'Alt', excerpt: '', body: 'Alter Text\n\nAbsatz' } } : page());
     await browser.load(hash);
     assert.equal(browser.blog.richText.payload().body, 'Alter Text\n\nAbsatz');
     await browser.load('#content/journal/blog/posts/new');
@@ -44,7 +44,7 @@ test('legacy plain text survives Quill initialization; post switches clear undo 
 });
 
 test('server errors keep Quill formatting; readonly access disables the editing surface', async () => {
-    const { browser, nodes, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: { id: 'a'.repeat(32), version: 1, title: 'Text', excerpt: '', bodyDelta: delta } } : page());
+    const { browser, nodes, api } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: { id: 'a'.repeat(32), version: 1, title: 'Text', excerpt: '', bodyDelta: delta } } : page());
     await browser.load(hash);
     api.request = async () => { throw Object.assign(new Error('Text prüfen'), { status: 422, fields: { body: 'Ungültiger Text' } }); };
     await browser.blog.save();

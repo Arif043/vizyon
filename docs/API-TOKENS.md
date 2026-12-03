@@ -39,25 +39,19 @@ Zugriffe nicht an ein persönliches Mitarbeiterkonto gebunden sind.
 
 ## API-Verwendung
 
-Für neue Fremdsysteme bietet die [High-Level-API](INTEGRATION-API.md) unter
-`/api/v1/integration` einfachere Payloads ohne interne Config- und Versionstokens.
-Sie akzeptiert ausschließlich Bearer-Tokens. Die folgenden Verwaltungsendpunkte
-bleiben kompatibel und unterstützen weiterhin sowohl Browser- als auch Token-Zugriff.
+Dashboard und externe Clients verwenden dieselben API-Endpunkte.
+Die [Blog-API](BLOG-API.md) unterstützt zum Anlegen eines Beitrags einen
+kurzen JSON-Request. Bei Änderungen schützen Version und Konfigurationsstand
+vor unbeabsichtigtem Überschreiben.
 
 ```sh
-curl --fail-with-body https://example.org/api/v1/admin/content \
+curl --fail-with-body 'https://example.org/api/v1/posts?pageKey=journal' \
   -H 'Authorization: Bearer <API-TOKEN>'
 ```
 
-Bearer-Authentifizierung gilt für `/api/v1/admin/*`, `/api/v1/integration/*` und `/api/v1/dashboard`,
-einschließlich eines konfigurierten `APP_BASE_PATH`. Es werden dieselben Endpunkte
-und JSON-/Multipart-Formate wie im CMS verwendet. Ein Redakteur erstellt Beiträge
-beispielsweise über `POST /api/v1/admin/content/{pageKey}/blog`; zuerst Kontext
-und `schemaHash` laden, dann `version: 0`, `body` und konfigurierte Elemente senden.
-
-Beitragssuche (`q`), Beitragsdetails sowie Kommentarerstellung und -listen sind
-in [EXTERNAL-BLOG-API.md](EXTERNAL-BLOG-API.md) mit Payloads und Rechten beschrieben.
-Die bestehende Verwaltungsroute für Kommentare akzeptiert dafür zusätzlich `POST`.
+Bearer-Authentifizierung gilt für `/api/v1/blogs`, `/api/v1/posts` und dessen
+Unterpfade sowie für `/api/v1/admin/*` und `/api/v1/dashboard`.
+Das schließt einen konfigurierten `APP_BASE_PATH` ein.
 
 Für Bearer-Anfragen sind weder Cookies noch CSRF-Token nötig. Sie öffnen keine
 PHP-Session und ändern keine Browser-Anmeldung. Cookie-basierte Mutationen bleiben

@@ -105,10 +105,12 @@ try {
         $tokens['version'] = $page['data']['values']['version'];
         [$status] = $send($app, $url . '/sections/hero', [...$tokens, 'elements' => ['headline' => 'Visible immediately']], $csrf);
         if ($status !== 200) throw new RuntimeException('Installed section save failed.');
-        [$status, $blog] = $send($app, $url . '/blog');
+        [$status, $blog] = $send($app, '/api/v1/posts?pageKey=check');
         if ($status !== 200) throw new RuntimeException('Installed blog catalog failed.');
-        [$status] = $send($app, $url . '/blog', ['schemaHash' => $blog['data']['schemaHash'], 'version' => 0, 'body' => 'Public on save', 'elements' => ['author' => 'Artifact author']], $csrf);
-        if ($status !== 200) throw new RuntimeException('Installed blog save failed.');
+        [$status, $savedPost] = $send($app, '/api/v1/posts?pageKey=check', ['body' => 'Public on save', 'elements' => ['author' => 'Artifact author']], $csrf);
+        if ($status !== 201 || ($savedPost['data']['post']['status'] ?? null) !== 'published') {
+            throw new RuntimeException('Installed shared blog API did not publish the new post.');
+        }
         $container = Vizyon\Core\ApplicationFactory::container(getcwd());
         $reader = $container->get(Vizyon\Api\CmsReader::class);
         $public = $reader->page('check', 'de-DE'); $posts = $reader->posts('check', 'de-DE');

@@ -107,7 +107,7 @@ test('blog publication and withdrawal notify only after success, never after fai
     snackbar.show = message => messages.push(message);
     const page = { ...detail('journal'), blog: { topic: 'journal', label: 'Blog', elements: {} } };
     const post = { id: 'a'.repeat(32), version: 1, body: 'Text', status: 'draft', elements: {} };
-    api.request = async url => url.includes('/blog/') ? { ...page, post } : page;
+    api.request = async url => url.startsWith('/api/v1/posts/') ? { ...page, post } : page;
     try {
         await browser.load('#content/journal/blog/posts/' + post.id); assert.deepEqual(messages, []);
         api.request = async () => { throw new Error('Offline'); }; await browser.blog.publication(true);

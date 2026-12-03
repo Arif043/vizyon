@@ -12,7 +12,7 @@ const listing = posts => ({ ...page(), posts, total: posts.length, offset: 0, li
 
 test('blog overview shows its name only in the heading and restores deeper navigation', async () => {
     const data = { ...page(), label: 'Gartenjournal', blog: { ...page().blog, label: 'Gartenjournal' } };
-    const { browser, nodes } = fixture(async url => url.includes('/blog?') ? listing([]) : data);
+    const { browser, nodes } = fixture(async url => url.startsWith('/api/v1/posts?') ? listing([]) : data);
     await browser.load(hash);
     assert.equal(nodes['content-blog-heading'].textContent, 'Gartenjournal');
     assert.equal(nodes['content-blog-context'].textContent, 'Inhaltssprache: de-DE');
@@ -48,7 +48,7 @@ test('blog list exposes loading, empty CTA, success and retry without page reloa
     finish(listing([])); await pending;
     assert.equal(nodes['content-blog'].hidden, false); assert.equal(nodes['content-blog-empty'].hidden, false);
     assert.equal(nodes['content-blog-create'].href, hash + '/posts/new');
-    api.request = async url => url.includes('/blog?') ? listing([{ ...post(), title: '<literal>' }]) : page();
+    api.request = async url => url.startsWith('/api/v1/posts?') ? listing([{ ...post(), title: '<literal>' }]) : page();
     await browser.load(hash, true);
     assert.equal(nodes['content-blog-posts'].children[0].children[0].textContent, '<literal> · Ausgeblendet');
     api.request = async () => { throw new Error('Verbindung fehlt'); }; await browser.load(hash, true);
@@ -56,7 +56,7 @@ test('blog list exposes loading, empty CTA, success and retry without page reloa
 });
 
 test('blog navigation retains legacy links without hijacking an actual section named blog', async () => {
-    const { browser, nodes, api } = fixture(async url => url.includes('/blog?') ? listing([]) : page());
+    const { browser, nodes, api } = fixture(async url => url.startsWith('/api/v1/posts?') ? listing([]) : page());
     await browser.load('#content/journal/sections/blog');
     assert.equal(browser.hash, hash); assert.equal(location.hash, hash);
     assert.equal(browser.data.blogView, true); assert.equal(browser.data.sectionKey, undefined);
@@ -79,7 +79,7 @@ test('new posts save with AJAX, receive a stable deep link and block duplicate s
     let finish; let calls = 0;
     api.request = (url, form) => {
         const payload = JSON.parse(form.get('payload'));
-        calls++; assert.match(url, /journal\/blog\?locale=de-DE$/); assert.equal(payload.elements.title, 'Neuer Titel'); assert.equal(payload.version, 0);
+        calls++; assert.match(url, /posts\?pageKey=journal&locale=de-DE$/); assert.equal(payload.elements.title, 'Neuer Titel'); assert.equal(payload.version, 0);
         return new Promise(resolve => { finish = resolve; });
     };
     const pending = browser.blog.save(); await browser.blog.save();
@@ -90,7 +90,7 @@ test('new posts save with AJAX, receive a stable deep link and block duplicate s
 });
 
 test('post field errors and stale versions preserve text, show linked errors and require deliberate reload', async () => {
-    const { browser, nodes, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: post() } : page());
+    const { browser, nodes, api } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: post() } : page());
     await browser.load(hash + '/posts/' + id); browser.blog.elements.state.title.value = 'Mein Entwurf'; browser.dirty = true;
     api.request = async () => { throw Object.assign(new Error('Titel prüfen'), { status: 422, fields: { 'elements.title': 'Ungültiger Titel' } }); };
     await browser.blog.save();
@@ -102,12 +102,12 @@ test('post field errors and stale versions preserve text, show linked errors and
 });
 
 test('deletion requires confirmation, carries version tokens and returns to the blog list', async () => {
-    const { browser, nodes, api } = fixture(async url => url.includes('/blog/') ? { ...page(), post: post() } : page());
+    const { browser, nodes, api } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: post() } : page());
     await browser.load(hash + '/posts/' + id);
     let deletes = 0;
     api.request = async (url, payload) => {
-        if (payload) { deletes++; assert.match(url, /\/delete\?locale=/); assert.equal(payload.version, 1); return { ...page(), post: null }; }
-        return url.includes('/blog?') ? listing([]) : page();
+        if (payload) { deletes++; assert.match(url, /\/delete\?pageKey=journal&locale=/); assert.equal(payload.version, 1); return { ...page(), post: null }; }
+        return url.startsWith('/api/v1/posts?') ? listing([]) : page();
     };
     dialogs.confirm = () => false; await browser.blog.save(true); assert.equal(deletes, 0);
     dialogs.confirm = () => true; await browser.blog.save(true);
@@ -121,7 +121,7 @@ test('readonly editors cannot write and late blog responses cannot replace a sus
     assert.equal(nodes['content-blog-fields'].disabled, true); assert.equal(nodes['content-blog-save'].hidden, true);
     await browser.blog.save(); assert.equal(browser.saving, false);
     let finish;
-    browser.api.request = async url => url.includes('/blog?') ? new Promise(resolve => { finish = resolve; }) : page();
+    browser.api.request = async url => url.startsWith('/api/v1/posts?') ? new Promise(resolve => { finish = resolve; }) : page();
     const pending = browser.load(hash); await Promise.resolve(); await Promise.resolve();
     browser.suspend(); finish(listing([post()])); await pending;
     assert.equal(nodes['content-blog'].hidden, true);

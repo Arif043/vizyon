@@ -15,6 +15,14 @@ final class CommentService
 {
     /** Receives persistence, feature policy and a separate abuse budget. */
     public function __construct(private EntityManagerInterface $manager, private CommentScope $scope, private CommentRateLimiter $limiter) {}
+    /** Fills optional comment metadata for authenticated authors. */
+    public function create(User $actor, string $key, string $locale, string $id, mixed $body, string $address): array
+    {
+        if (!is_array($body)) throw new ApiException(422, 'invalid_comment', 'Ungültige Kommentardaten.');
+        $body['authorName'] ??= $actor->toArray()['fullName'];
+        $body['requestId'] ??= bin2hex(random_bytes(16));
+        return ['postId' => $id, 'requestId' => $body['requestId'], ...$this->submit($key, $locale, $id, $body, $address, $actor)];
+    }
     /** Returns approved display data only; disabled blogs expose no stored comments. */
     public function publicList(string $key, ?string $locale, string $id, int $offset): array
     {

@@ -93,17 +93,17 @@ try {
         [$status] = $send('GET', '/api/v1/admin/users', null, $roleHeader); authCheck($status === 403, 'Role tokens cannot borrow the administrator cookie.');
         [$status] = $send('POST', $tokenUrl, ['name' => 'Privilege escalation'], $roleHeader); authCheck($status === 403, 'Non-admin tokens cannot provision more access.');
         [, $page] = $send('GET', '/api/v1/admin/content/journal', null, $roleHeader);
-        [$status, $saved] = $send('POST', '/api/v1/admin/content/journal/blog', ['version' => 0, 'schemaHash' => $page['data']['schemaHash'], 'body' => 'API post'], $roleHeader);
-        authCheck($status === ($group === UserGroup::Editor ? 200 : 403), 'Bearer mutations use the exact existing role policy without cookie CSRF.');
+        [$status, $saved] = $send('POST', '/api/v1/posts?pageKey=journal', ['version' => 0, 'schemaHash' => $page['data']['schemaHash'], 'body' => 'API post'], $roleHeader);
+        authCheck($status === ($group === UserGroup::Editor ? 201 : 403), 'Bearer mutations use the exact existing role policy without cookie CSRF.');
         if ($group === UserGroup::Editor) {
             $postId = $saved['data']['post']['id'];
             $actor = $manager->find(User::class, $userId); $actor->changeGroup(UserGroup::Moderator); $manager->flush();
-            [$status] = $send('POST', '/api/v1/admin/content/journal/blog', ['version' => 0, 'schemaHash' => $page['data']['schemaHash'], 'body' => 'Denied'], $roleHeader);
+            [$status] = $send('POST', '/api/v1/posts?pageKey=journal', ['version' => 0, 'schemaHash' => $page['data']['schemaHash'], 'body' => 'Denied'], $roleHeader);
             authCheck($status === 403, 'Demotion must immediately constrain existing tokens.');
         }
         $comment = new BlogComment($manager->find(BlogPost::class, $postId), CommentInput::fromInput(['authorName' => 'Visitor', 'body' => 'API moderation', 'requestId' => bin2hex(random_bytes(16))]));
         $manager->persist($comment); $manager->flush();
-        [$status] = $send('POST', '/api/v1/admin/content/journal/blog/' . $postId . '/comments/' . $comment->toArray(true)['id'] . '/approve', ['version' => $comment->version(), 'schemaHash' => $page['data']['schemaHash']], $roleHeader);
+        [$status] = $send('POST', '/api/v1/posts/' . $postId . '/comments/' . $comment->toArray(true)['id'] . '/approve', ['version' => $comment->version(), 'schemaHash' => $page['data']['schemaHash']], $roleHeader);
         authCheck($status === 200, 'Both editorial and moderator API tokens can moderate comments without CSRF.');
         $manager->createQueryBuilder()->update(User::class, 'u')->set('u.active', ':active')->where('u.id = :id')->setParameter('id', $userId)->setParameter('active', false)->getQuery()->execute();
         [$status] = $send('GET', '/api/v1/dashboard', null, $roleHeader); authCheck($status === 401, 'Suspending an owner immediately invalidates its tokens.');

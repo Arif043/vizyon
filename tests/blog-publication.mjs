@@ -9,12 +9,12 @@ const page = () => ({ ...detail('journal'), blog: { topic: 'garden', label: 'Blo
 const draft = () => ({ id, version: 1, body: 'Text', elements: {}, status: 'draft', hasUnpublishedChanges: false });
 
 test('publication is confirmed, CSRF API uses versioned AJAX and prevents duplicate submissions', async () => {
-    const { browser, api, nodes } = fixture(async url => url.includes('/blog/') ? { ...page(), post: draft() } : page());
+    const { browser, api, nodes } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: draft() } : page());
     await browser.load(hash);
     assert.equal(nodes['content-blog-publish'].hidden, false); assert.equal(nodes['content-blog-unpublish'].hidden, true);
     let calls = 0; let finish;
     api.request = (url, payload) => {
-        calls++; assert.match(url, /\/publish\?locale=de-DE$/);
+        calls++; assert.match(url, /\/publish\?pageKey=journal&locale=de-DE$/);
         assert.deepEqual(payload, { version: 1, schemaHash: 'hash' });
         return new Promise(resolve => { finish = resolve; });
     };
@@ -31,7 +31,7 @@ test('publication is confirmed, CSRF API uses versioned AJAX and prevents duplic
 });
 
 test('published posts never show an update-publication button, including newer drafts', async () => {
-    const { browser, nodes } = fixture(async url => url.includes('/blog/')
+    const { browser, nodes } = fixture(async url => url.startsWith('/api/v1/posts/')
         ? { ...page(), post: { ...draft(), status: 'published', hasUnpublishedChanges: true } } : page());
     await browser.load(hash);
     assert.equal(nodes['content-blog-publish'].hidden, true);
@@ -42,7 +42,7 @@ test('published posts never show an update-publication button, including newer d
 });
 
 test('unsaved edits cannot be published and publication errors preserve text and expose retry/conflicts', async () => {
-    const { browser, api, nodes } = fixture(async url => url.includes('/blog/') ? { ...page(), post: draft() } : page());
+    const { browser, api, nodes } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: draft() } : page());
     await browser.load(hash); browser.dirty = true;
     let calls = 0; api.request = async () => { calls++; };
     await browser.blog.publication(true);
@@ -60,7 +60,7 @@ test('unsaved edits cannot be published and publication errors preserve text and
 
 test('withdrawal retains local unsaved text; readonly users cannot publish', async () => {
     const published = { ...draft(), status: 'published', version: 2 };
-    const { browser, api, nodes } = fixture(async url => url.includes('/blog/') ? { ...page(), post: published } : page());
+    const { browser, api, nodes } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: published } : page());
     await browser.load(hash);
     browser.blog.richText.quill.userContents({ ops: [{ insert: 'Privat\n' }] });
     api.request = async url => { assert.match(url, /\/unpublish\?/); return { ...page(), post: { ...draft(), version: 3 } }; };

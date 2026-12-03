@@ -1,4 +1,4 @@
-# Frontend- und Verwaltungs-API
+# Vizyon-API für Websites, Dashboard und externe Clients
 
 ## Öffentliche Website
 
@@ -31,10 +31,10 @@ Die Inhaltssprache wird mit `?locale=de-DE` übergeben.
 | --- | --- |
 | `GET /` | Konfigurierte Seiten auflisten |
 | `GET /{key}` | Titel, SEO, Abschnitte und Entwurfs-/Veröffentlichungsstatus laden |
-| `POST /{key}` | Titel und SEO als Entwurf speichern |
-| `POST /{key}/sections/{section}` | Vollständigen Abschnitt samt Medien als Entwurf speichern |
-| `POST /{key}/publish` | Vollständige gespeicherte Seite veröffentlichen |
-| `POST /{key}/unpublish` | Veröffentlichung zurückziehen, Entwurf erhalten |
+| `POST /{key}` | Titel und SEO speichern und direkt sichtbar machen |
+| `POST /{key}/sections/{section}` | Vollständigen Abschnitt samt Medien speichern und direkt sichtbar machen |
+| `POST /{key}/publish` | Gespeicherte Seite anzeigen |
+| `POST /{key}/unpublish` | Gespeicherte Seite ausblenden |
 
 Metadaten verwenden `{title, seo, version, schemaHash}`. Abschnitte verwenden
 ein Multipart-Formular: `payload` enthält JSON mit `{elements, version, schemaHash}`;
@@ -53,7 +53,7 @@ Seitenveröffentlichung `sections.hero.elements.title`. Fehler stehen unter
 - Eigene Passwörter und Administrator-Resets: [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).
 - Öffentliche Gastkommentare und Moderation: [COMMENTS.md](COMMENTS.md).
 - Blogbearbeitung und Veröffentlichung: [BLOG.md](BLOG.md).
-- High-Level-API für Fremdsysteme: [INTEGRATION-API.md](INTEGRATION-API.md).
+- Gemeinsame Blog- und Kommentar-Endpunkte: [BLOG-API.md](BLOG-API.md).
 - Benutzergebundene Bearer-Tokens: [API-TOKENS.md](API-TOKENS.md).
 - Zustimmungspflichtige Website-Statistik: [STATISTICS.md](STATISTICS.md).
 - Zeitgesteuerte Popup-Auslieferung: [POPUPS.md](POPUPS.md).

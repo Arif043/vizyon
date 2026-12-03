@@ -35,7 +35,7 @@ $config = ['schemaVersion' => 1, 'revision' => 'fields', 'general' => [], 'conte
     'minimal' => ['label' => 'Nur Editor', 'order' => 1, 'path' => '/minimal', 'sections' => [], 'blog' => ['topic' => 'plain']],
 ]];
 file_put_contents($directory . '/cms.json', json_encode($config));
-$url = '/api/v1/admin/content/journal/blog';
+$url = '/api/v1/posts'; $collection = $url . '?pageKey=journal';
 $upload = static function (string $name) use ($directory): UploadedFile {
     $file = $directory . '/' . $name; $image = imagecreatetruecolor(32, 32); imagepng($image, $file);
     return new UploadedFile($file, 'untrusted.php', 'application/x-php', filesize($file));
@@ -51,15 +51,15 @@ try {
     authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
-    [, $context] = authRequest($app, 'GET', $url); $hash = $context['data']['schemaHash'];
-    [$status, $minimal] = $send('/api/v1/admin/content/minimal/blog', ['version' => 0, 'schemaHash' => $hash, 'body' => 'Nur Inhalt']);
-    authCheck($status === 200 && $minimal['data']['post']['elements'] === [], 'A post with only editor content must save without title or excerpt.');
+    [, $context] = authRequest($app, 'GET', $collection); $hash = $context['data']['schemaHash'];
+    [$status, $minimal] = $send('/api/v1/posts?pageKey=minimal', ['version' => 0, 'schemaHash' => $hash, 'body' => 'Nur Inhalt']);
+    authCheck($status === 201 && $minimal['data']['post']['elements'] === [], 'A post with only editor content must save without title or excerpt.');
     $values = SectionDefaults::values($definitions, 'new');
     $values = [...$values, 'headline' => 'Konfiguriert', 'price' => 0, 'date' => '2028-02-29', 'link' => ['url' => '/minimal', 'label' => 'Mehr'], 'image' => ['upload' => 'f0', 'alt' => 'Garten']];
     $values['container']['elements']['nested'][0]['elements']['text'] = 'Verschachtelt';
     $input = ['schemaHash' => $hash, 'version' => 0, 'bodyDelta' => ['ops' => [['insert' => "Inhalt\n"]]], 'elements' => $values];
-    [$status, $saved] = $send($url, $input, ['f0' => $upload('first.png')]);
-    authCheck($status === 200, 'Configured fields and optimized media must save atomically: ' . json_encode($saved));
+    [$status, $saved] = $send($collection, $input, ['f0' => $upload('first.png')]);
+    authCheck($status === 201, 'Configured fields and optimized media must save atomically: ' . json_encode($saved));
     $post = $saved['data']['post']; $id = $post['id']; $first = $post['elements']['image']['mediaId']; $storage = $container->get(MediaStorage::class);
     authCheck(is_file($storage->path($first, 'webp')) && !is_file($storage->path($first, 'source')), 'Blog uploads must keep only optimized files.');
     authCheck(array_is_list($post['media']) && $post['elements']['price'] === 0, 'Return list-shaped media and typed zero values.');
@@ -87,7 +87,7 @@ try {
     [$status] = $send($url . '/' . $id, $unknown); authCheck($status === 422, 'Unconfigured custom values must not be persisted.');
     $changed = $config; unset($changed['content']['journal']['blog']['elements']['headline']);
     file_put_contents($directory . '/cms.json', json_encode($changed));
-    [, $newContext] = authRequest($app, 'GET', $url);
+    [, $newContext] = authRequest($app, 'GET', $collection);
     $removed = $post['elements']; unset($removed['headline']);
     [$status] = $send($url . '/' . $id, [...$input, 'version' => $post['version'], 'schemaHash' => $newContext['data']['schemaHash'], 'elements' => $removed]);
     authCheck($status === 409, 'Removing a configured field must not silently erase its saved values.');
@@ -103,7 +103,7 @@ try {
     });
     $bad = [...$input, 'version' => 0, 'elements' => [...$values, 'image' => ['upload' => 'f0', 'alt' => 'Rollback']]];
     $before = glob($directory . '/media/*');
-    [$status] = $send($url, $bad, ['f0' => $upload('flush-rollback.png')]);
+    [$status] = $send($collection, $bad, ['f0' => $upload('flush-rollback.png')]);
     authCheck($status === 500 && glob($directory . '/media/*') === $before, 'Failed Doctrine flush must discard all staged blog derivatives.');
     $reader = new Doctrine\ORM\EntityManager($manager->getConnection(), $manager->getConfiguration());
     authCheck($reader->getRepository(BlogPost::class)->count([]) === 1, 'A failed write must not create a partial post.');

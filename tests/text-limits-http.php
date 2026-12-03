@@ -56,8 +56,8 @@ try {
     authCheck($status === 200 && $reader->page('home', 'de-DE')['title'] === $text, 'Long metadata must survive saving.');
     [$status] = $send('/api/v1/admin/general/content', [...$tokens, 'elements' => ['text' => $text]], $csrf);
     authCheck($status === 200 && $reader->generalContent('de-DE')['elements']['text'] === $text, 'Long general content must save and read unchanged.');
-    [$status, $post] = $send('/api/v1/admin/content/home/blog', [...$tokens, 'body' => 'Post body', 'elements' => ['text' => $text]], $csrf);
-    authCheck($status === 200 && $post['data']['post']['elements']['text'] === $text, 'Configured blog fields must accept long text independently of the editor limit.');
+    [$status, $post] = $send('/api/v1/posts?pageKey=home', [...$tokens, 'body' => 'Post body', 'elements' => ['text' => $text]], $csrf);
+    authCheck($status === 201 && $post['data']['post']['elements']['text'] === $text, 'Configured blog fields must accept long text independently of the editor limit.');
     [$status, $campaign] = $send('/api/v1/admin/popups', [...$tokens, 'template' => 'notice', 'name' => 'Notice', 'pageKeys' => ['home'],
         'startsAt' => null, 'endsAt' => null, 'priority' => 0, 'delay' => 0, 'elements' => ['text' => $text]], $csrf);
     authCheck($status === 200 && $campaign['data']['campaign']['elements']['text'] === $text, 'Long popup fields must save without truncation.');

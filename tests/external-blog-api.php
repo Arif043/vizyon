@@ -60,34 +60,34 @@ try {
         [, $token] = $send('POST', '/api/v1/admin/users/' . $user['data']['id'] . '/tokens', ['name' => 'External Blog'], $csrf);
         $tokens[$group] = ['Authorization' => 'Bearer ' . $token['data']['plainToken']];
     }
-    $base = '/api/v1/admin/content/journal/blog';
-    [$status, $context] = $send('GET', $base, null, $tokens['editor']);
+    $base = '/api/v1/posts'; $collection = $base . '?pageKey=journal';
+    [$status, $context] = $send('GET', $collection, null, $tokens['editor']);
     authCheck($status === 200, 'Blog context unavailable: ' . json_encode($context['error'] ?? []));
     $hash = $context['data']['schemaHash'];
     $input = ['version' => 0, 'schemaHash' => $hash, 'body' => 'Text des Beitrags', 'elements' => ['title' => 'API Garten 100%']];
-    [$status, $saved, $response] = $send('POST', $base, $input, $tokens['editor']);
-    authCheck($status === 200 && !$response->hasHeader('Set-Cookie') && $response->getHeaderLine('Cache-Control') === 'no-store', 'Editors create drafts with Bearer authentication, without cookies or CSRF.');
+    [$status, $saved, $response] = $send('POST', $collection, $input, $tokens['editor']);
+    authCheck($status === 201 && !$response->hasHeader('Set-Cookie') && $response->getHeaderLine('Cache-Control') === 'no-store', 'Editors create drafts with Bearer authentication, without cookies or CSRF.');
     $post = $saved['data']['post'];
-    $send('POST', str_replace('/journal/', '/other/', $base), $input, $tokens['editor']);
-    $send('POST', $base . '?locale=en-GB', $input, $tokens['editor']);
-    [, $draft] = $send('POST', $base, [...$input, 'elements' => ['title' => 'Andere Nachricht']], $tokens['editor']);
-    [, $results] = $send('GET', $base . '?q=GARTEN', null, $tokens['editor']);
+    $send('POST', $base . '?pageKey=other', $input, $tokens['editor']);
+    $send('POST', $collection . '&locale=en-GB', $input, $tokens['editor']);
+    [, $draft] = $send('POST', $collection, [...$input, 'elements' => ['title' => 'Andere Nachricht']], $tokens['editor']);
+    [, $results] = $send('GET', $collection . '&q=GARTEN', null, $tokens['editor']);
     authCheck($results['data']['total'] === 1 && $results['data']['posts'][0]['id'] === $post['id'], 'Title search must find scoped posts.');
-    [, $results] = $send('GET', $base . '?q=missing', null, $tokens['editor']);
+    [, $results] = $send('GET', $collection . '&q=missing', null, $tokens['editor']);
     authCheck($results['data']['total'] === 0 && $results['data']['posts'] === [], 'Search must filter both count and rows.');
-    [, $results] = $send('GET', $base . '?q=%25&offset=1', null, $tokens['editor']);
+    [, $results] = $send('GET', $collection . '&q=%25&offset=1', null, $tokens['editor']);
     authCheck($results['data']['total'] === 1 && $results['data']['posts'] === [], 'Literal wildcard search and pagination must agree.');
     foreach (['_', '!', "' OR 1=1"] as $needle) {
-        [, $results] = $send('GET', $base . '?q=' . rawurlencode($needle), null, $tokens['editor']);
+        [, $results] = $send('GET', $collection . '&q=' . rawurlencode($needle), null, $tokens['editor']);
         authCheck($results['data']['total'] === 0, 'Wildcards and SQL-like input must be searched literally.');
     }
-    foreach (['?q[]=x', '?q=' . str_repeat('x', 201)] as $query) {
-        [$status] = $send('GET', $base . $query, null, $tokens['editor']);
+    foreach (['&q[]=x', '&q=' . str_repeat('x', 201)] as $query) {
+        [$status] = $send('GET', $collection . $query, null, $tokens['editor']);
         authCheck($status === 422, 'Invalid searches need validation errors.');
     }
     [$status, $detail] = $send('GET', $base . '/' . $post['id'], null, $tokens['editor']);
     authCheck($status === 200 && $detail['data']['post']['body'] === $input['body'], 'Post details must be readable by the editor token.');
-    [$status] = $send('POST', $base, $input, $tokens['moderator']);
+    [$status] = $send('POST', $collection, $input, $tokens['moderator']);
     authCheck($status === 403, 'Moderator tokens must not create posts.');
     [, $published] = $send('POST', $base . '/' . $post['id'] . '/publish', ['version' => $post['version'], 'schemaHash' => $hash], $tokens['editor']);
     $comments = $base . '/' . $post['id'] . '/comments';
@@ -111,7 +111,7 @@ try {
     [$status] = $send('POST', '/api/v1/content/journal/blog/' . $post['id'] . '/comments', $comment, $tokens['editor']);
     authCheck($status === 401, 'Tokens must not bypass the public browser form boundary.');
     foreach (['other', 'journal'] as $key) {
-        $url = str_replace('/journal/', '/' . $key . '/', $comments) . '?locale=' . ($key === 'journal' ? 'en-GB' : 'de-DE');
+        $url = $comments . '?pageKey=' . $key . '&locale=' . ($key === 'journal' ? 'en-GB' : 'de-DE');
         [$status] = $send('POST', $url, $comment, $tokens['editor']);
         authCheck($status === 404, 'Token comments must not cross page or language scopes.');
     }
@@ -123,7 +123,7 @@ try {
     $send('POST', $comments . '/settings', ['commentMode' => 'direct', 'version' => $queue['data']['postVersion'], 'schemaHash' => $hash], $tokens['editor']);
     [$status, $receipt] = $send('POST', $comments, $comment, $tokens['moderator']);
     authCheck($status === 200 && $receipt['data']['published'], 'Direct publishing policy must also apply to token comments.');
-    require __DIR__ . '/Feature/ApiAccess/high-level.php';
+    require __DIR__ . '/Feature/ApiAccess/shared-blog.php';
 } finally {
     $manager->getConnection()->close();
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

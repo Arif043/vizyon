@@ -27,14 +27,14 @@ export class CommentModeration {
         this.get('list').replaceChildren(); this.get('success').hidden = true;
         return this.load();
     }
-    path(suffix = '') { return this.editor.path(this.page, `/${this.post.id}/comments${suffix}`); }
+    path(suffix = '', filters = {}) { return this.editor.path(this.page, `/${this.post.id}/comments${suffix}`, filters); }
     async load() {
         if (this.busy) return false;
         const sequence = ++this.sequence; const generation = this.browser.generation;
         this.begin('Kommentare werden geladen …'); this.retry = () => this.load();
         try {
             const status = this.get('filter').value;
-            const data = await this.browser.api.request(this.path() + `&offset=${this.offset}` + (status ? `&status=${status}` : ''));
+            const data = await this.browser.api.request(this.path('', { offset: this.offset, ...(status ? { status } : {}) }));
             if (sequence !== this.sequence || generation !== this.browser.generation) return false;
             this.data = data; this.render(data); return true;
         } catch (error) {

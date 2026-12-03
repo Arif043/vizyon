@@ -25,7 +25,10 @@ export class BlogEditor {
         });
     }
     get(name) { return this.browser.get(`blog-${name}`); }
-    path(page, suffix = '') { return `/api/v1/admin/content/${page.key}/blog${suffix}?locale=${encodeURIComponent(page.locale)}`; }
+    path(page, suffix = '', filters = {}) {
+        const query = new URLSearchParams({ pageKey: page.key, locale: page.locale, ...filters });
+        return `/api/v1/posts${suffix}?${query}`;
+    }
     hash(page, post = '') { return `#content/${page.key}/blog${post ? '/posts/' + post : ''}`; }
     async load(page, id, current, comments = false) {
         page = { ...page, canEdit: page.canEditPosts ?? page.canEdit };
@@ -35,7 +38,7 @@ export class BlogEditor {
         if (this.scope !== scope) this.offset = 0;
         this.scope = scope;
         const data = id === 'new' ? { post: { id: null, version: 0, body: '' } }
-            : await this.browser.api.request(this.path(page, id ? '/' + id : '') + (!id ? '&offset=' + this.offset : ''));
+            : await this.browser.api.request(id ? this.path(page, '/' + id) : this.path(page, '', { offset: this.offset }));
         if (!current()) return;
         this.page = page; this.post = data.post || null;
         this.browser.get('blog').hidden = false;

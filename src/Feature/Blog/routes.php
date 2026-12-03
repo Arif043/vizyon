@@ -10,13 +10,14 @@ use Vizyon\Shared\Http\ApiExceptionMiddleware;
 
 return static function (App $app): void {
     (require __DIR__ . '/comments.routes.php')($app);
-    $app->group('/api/v1/admin/content/{key:[a-z][a-z0-9_]{0,79}}/blog', function (RouteCollectorProxy $routes): void {
-        $routes->get('', [BlogController::class, 'overview']);
-        $routes->get('/{id:[a-f0-9]{32}}', [BlogController::class, 'detail']);
-        $routes->post('', [BlogController::class, 'save'])->add(CsrfMiddleware::class);
-        $routes->post('/{id:[a-f0-9]{32}}', [BlogController::class, 'save'])->add(CsrfMiddleware::class);
-        $routes->post('/{id:[a-f0-9]{32}}/delete', [BlogController::class, 'delete'])->add(CsrfMiddleware::class);
-        $routes->post('/{id:[a-f0-9]{32}}/{action:publish|unpublish}', [BlogController::class, 'publication'])->add(CsrfMiddleware::class);
-        $routes->delete('/{id:[a-f0-9]{32}}', [BlogController::class, 'save'])->add(CsrfMiddleware::class);
-    })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+    $app->group('/api/v1', function (RouteCollectorProxy $routes): void {
+        $post = '/posts/{id:[a-f0-9]{32}}';
+        $routes->get('/blogs', [BlogController::class, 'catalog']);
+        $routes->get('/posts', [BlogController::class, 'overview']);
+        $routes->get($post, [BlogController::class, 'detail']);
+        $routes->post('/posts', [BlogController::class, 'save']);
+        $routes->post($post, [BlogController::class, 'save']);
+        $routes->post($post . '/delete', [BlogController::class, 'delete']);
+        $routes->post($post . '/{action:publish|unpublish}', [BlogController::class, 'publication']);
+    })->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
 };

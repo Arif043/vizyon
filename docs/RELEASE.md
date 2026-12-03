@@ -1,10 +1,12 @@
 # Release und Wiederherstellung
 
-## Version 2.4.0
+## Version 1.0.0 der neuen Serie
 
-`VERSION` definiert `2.4.0`. Der Build erzeugt ein lokales Archiv des privaten
-Core. Der Starter verlangt `^2.4.0`. Alle Änderungen stehen in
-[CHANGELOG.md](../CHANGELOG.md).
+`VERSION` definiert `1.0.0`. Die neue Serie startet auf Basis des aktuellen
+Core unter dem Tag `v1.0.0`. Der Starter verlangt `^1.0.0`.
+Der ursprüngliche Build aus der früheren Serie ist dem Commit `e9d6654` zugeordnet.
+Für die lokale Installation kann das neue Archiv als Paketquelle dienen.
+Alle Änderungen stehen in [CHANGELOG.md](../CHANGELOG.md).
 
 Website-Projekte können Sicherheitsheader in `config/security.php` festlegen.
 Der Core erzeugt die Sitemap automatisch und stellt Templates `$dates` für
@@ -14,6 +16,7 @@ in [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) und in [GENERAL-SEO.md](GENE
 Eigene Kommentar-Clients holen den CSRF-Token vor dem POST über
 `GET …/comments/token` und senden das Sitzungscookie beim Abschicken mit.
 Das mitgelieferte Skript nutzt den neuen Endpunkt. Siehe [COMMENTS.md](COMMENTS.md).
+Dashboard und externe Blog-Clients verwenden die gemeinsame [Blog-API](BLOG-API.md).
 
 ```sh
 composer install --no-interaction
@@ -34,7 +37,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-2.4.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-1.0.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
@@ -42,10 +45,9 @@ Entwicklungsvorlage; für Kundenprojekte den Core aus einem privaten VCS-Tag ode
 einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
-geprüft. Nach Veröffentlichung von `v2.4.0` zusätzlich
-`composer release:verify -- --github` für den echten privaten Download ausführen.
-Das separate Starter-Repository erst danach pushen, damit seine Mindestversion
-bereits installierbar ist. Beide lokalen Vorlagen müssen vorher übereinstimmen.
+geprüft. Nach Veröffentlichung prüft
+`composer release:verify -- --github` den privaten Download vom Tag `v1.0.0`.
+Erst nach diesem Test die neue Starter-Vorlage separat veröffentlichen.
 
 ## Installation
 
@@ -75,21 +77,19 @@ Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
    Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
    anschließend `composer assets`, damit die aktualisierten Browser-Module
-   bereitgestellt werden. 2.4.0 enthält keine zusätzliche Migration gegenüber 2.3.0;
-   der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
+   bereitgestellt werden. Der neue Build enthält keine zusätzliche Migration
+   gegenüber 2.4.0 der bisherigen Serie.
+   Der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
-**Wechsel von 2.0 bis 2.3:** Nach Backup und Veröffentlichung von 2.4.0
-`composer require vizyon/core:^2.4.0 --with-all-dependencies` ausführen, die neue
-Lockdatei versionieren und die Website prüfen. Bestehende Templates funktionieren
-weiter. Eigene Kommentar-Clients vor dem Umschalten auf den neuen Token-Abruf umstellen.
-
-**Wechsel von 1.x:** Derselbe Befehl installiert den direkten Speicherablauf.
-Ab 2.0 veröffentlicht Speichern unmittelbar. Fremdsysteme
-dürfen Save-/Create-Endpunkte nicht mehr als privaten Entwurfsspeicher verwenden.
-Bestehende unveröffentlichte Änderungen werden nicht pauschal veröffentlicht.
-Tabellenpräfixe, Daten und Secrets bleiben erhalten. Details: [DIRECT-SAVE.md](DIRECT-SAVE.md).
+**Wechsel von der bisherigen Serie:** Nach Backup zuerst die Paketquelle auf
+den neuen Build umstellen. Dann `composer require vizyon/core:^1.0.0 --with-all-dependencies`
+ausführen, die neue Lockdatei versionieren und die Website prüfen.
+Externe Blog-Clients vor dem Umschalten auf die gemeinsame API umstellen.
+Beim Wechsel vom historischen 1.0.0 berücksichtigen, dass Speichern im neuen
+Build direkt veröffentlicht. Daten, Tabellenpräfixe und Secrets bleiben erhalten.
+Details stehen in [DIRECT-SAVE.md](DIRECT-SAVE.md) und [BLOG-API.md](BLOG-API.md).
 
 ## Backup und Restore
 

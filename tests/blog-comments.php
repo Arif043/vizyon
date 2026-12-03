@@ -37,8 +37,8 @@ try {
     $send('POST', '/api/v1/auth/setup', $admin, $csrf);
     [, $session] = $send('POST', '/api/v1/auth/login', $admin, $csrf); $csrf = $session['data']['csrfToken'];
     $send('POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
-    $base = '/api/v1/admin/content/journal/blog'; [, $context] = $send('GET', $base); $hash = $context['data']['schemaHash'];
-    [, $saved] = $send('POST', $base, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Published post'], $csrf); $post = $saved['data']['post'];
+    $base = '/api/v1/posts'; $collection = $base . '?pageKey=journal'; [, $context] = $send('GET', $collection); $hash = $context['data']['schemaHash'];
+    [, $saved] = $send('POST', $collection, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Published post'], $csrf); $post = $saved['data']['post'];
     $public = '/api/v1/content/journal/blog/' . $post['id'] . '/comments?locale=de-DE';
     $moderation = $base . '/' . $post['id'] . '/comments';
     [$status] = $send('GET', $public); authCheck($status === 200, 'Saved posts expose their configured comment endpoint immediately.');
@@ -135,7 +135,7 @@ try {
     [$status] = $send('POST', $public, [...$input, 'requestId' => sprintf('%032x', 100)], $csrf, '203.0.113.10');
     authCheck($status === 200, 'A lost-response retry must still work after the posting budget is exhausted.');
     [, $session] = $send('POST', '/api/v1/auth/login', $admin, $csrf); $csrf = $session['data']['csrfToken'];
-    [, $context] = $send('GET', $base); $hash = $context['data']['schemaHash'];
+    [, $context] = $send('GET', $collection); $hash = $context['data']['schemaHash'];
     [$status, $saved] = $send('POST', $base . '/' . $post['id'] . '/unpublish', ['version' => $post['version'], 'schemaHash' => $hash], $csrf);
     authCheck($status === 200, 'Moderation must not silently change the blog draft version.'); $post = $saved['data']['post'];
     [$status] = $send('GET', $public); authCheck($status === 404, 'Withdrawing a post also hides its approved comments and form.');

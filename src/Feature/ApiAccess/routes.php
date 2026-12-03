@@ -8,7 +8,6 @@ use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, RequireAdminMiddleware, Sess
 use Vizyon\Shared\Http\ApiExceptionMiddleware;
 
 return static function (App $app): void {
-    (require __DIR__ . '/integration.routes.php')($app);
     $app->group('/api/v1/admin/users/{id:[0-9]+}/tokens', function (RouteCollectorProxy $routes): void {
         $routes->get('', [TokenController::class, 'index']);
         $routes->post('', [TokenController::class, 'create']);

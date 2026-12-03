@@ -74,7 +74,7 @@ try {
         const listing = () => ({ enabled: mode !== 'disabled', commentMode: mode, postVersion,
             schemaHash: 'test', comments: [comment], total: 1, offset: 0, limit: 50 });
         const api = { contentLocale: 'de-DE', basePath: '', request: async (url, payload) => {
-            if (!url.includes('/comments')) return url.includes('/blog/') ? { ...page, post } : page;
+            if (!url.includes('/comments')) return url.startsWith('/api/v1/posts/') ? { ...page, post } : page;
             if (url.includes('/settings?')) {
                 if (payload.version !== postVersion || payload.schemaHash !== 'test') throw new Error('Wrong policy version');
                 mode = payload.commentMode; postVersion++; settingsWrites++; return listing();
@@ -115,7 +115,7 @@ try {
     await evaluate(`(async () => {
         const browser = window.commentTestBrowser;
         const original = browser.api.request;
-        browser.api.request = async (url, payload) => url.includes('/blog?')
+        browser.api.request = async (url, payload) => url.startsWith('/api/v1/posts?')
             ? { posts: [{ id: 'a'.repeat(32), title: 'Ein sehr langer Testbeitrag '.repeat(12), status: 'published' }], total: 1, limit: 50 }
             : original(url, payload);
         await browser.load('#content/journal/blog');

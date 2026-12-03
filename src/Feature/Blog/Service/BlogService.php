@@ -21,6 +21,20 @@ final class BlogService
     /** Receives persistence and configured page authorization through DI. */
     public function __construct(private EntityManagerInterface $manager, private ContentService $content,
         private SectionMedia $media, private MediaCleanup $cleanup, private BlogPaths $paths) {}
+    /** Lists configured blogs and their writable elements for the selected language. */
+    public function catalog(User $actor, ?string $locale): array
+    {
+        $catalog = $this->content->overview($actor, $locale); $blogs = [];
+        if ($catalog['locale'] === null) return ['locale' => null, 'blogs' => []];
+        foreach ($catalog['pages'] as $page) {
+            if (!$page['postsEnabled']) continue;
+            $detail = $this->content->detail($actor, $page['key'], $catalog['locale']);
+            if (!$detail['languageAvailable']) continue;
+            $blogs[] = ['pageKey' => $page['key'], 'label' => $page['label'], 'canCreatePosts' => $detail['canEditPosts'],
+                'elements' => $detail['blog']['elements']];
+        }
+        return ['locale' => $catalog['locale'], 'blogs' => $blogs];
+    }
     /** Lists summaries with stable pagination, without manufacturing posts. */
     public function overview(User $actor, string $key, ?string $locale, int $offset, string $query = ''): array
     {
@@ -40,6 +54,7 @@ final class BlogService
     public function save(User $actor, string $key, ?string $locale, ?string $id, mixed $body, bool $delete = false, array $files = []): array
     {
         $page = $this->context($actor, $key, $locale, true);
+        if ($id === null && !$delete) $body = $this->creation($page, $body);
         $input = BlogInput::fromInput($body, $page['schemaHash'], $delete);
         $post = $id === null ? null : $this->post($page, $id);
         if (($post?->version() ?? 0) !== $input->version) throw $this->conflict();
@@ -73,7 +88,9 @@ final class BlogService
     public function publication(User $actor, string $key, ?string $locale, string $id, mixed $body, bool $publish): array
     {
         $page = $this->context($actor, $key, $locale, true);
-        $input = BlogInput::fromInput($body, $page['schemaHash'], true); $post = $this->post($page, $id);
+        $post = $this->post($page, $id);
+        if ($body === null || $body === []) $body = ['version' => $post->version(), 'schemaHash' => $page['schemaHash']];
+        $input = BlogInput::fromInput($body, $page['schemaHash'], true);
         if ($post->version() !== $input->version) throw $this->conflict();
         $values = $publish ? $this->publishable($page, $post) : [];
         try {
@@ -118,6 +135,14 @@ final class BlogService
             $refs[$id] = $item;
         }
         return $refs;
+    }
+    /** Supplies defaults for creation requests without editor concurrency tokens. */
+    private function creation(array $page, mixed $body): mixed
+    {
+        if (!is_array($body) || array_key_exists('version', $body) || array_key_exists('schemaHash', $body) || !is_array($body['elements'] ?? [])) return $body;
+        $defaults = SectionDefaults::values($page['blog']['elements'], bin2hex(random_bytes(16)));
+        return [...$body, 'version' => 0, 'schemaHash' => $page['schemaHash'],
+            'elements' => array_replace($defaults, $body['elements'] ?? [])];
     }
     private function context(User $actor, string $key, ?string $locale, bool $write = false): array
     {

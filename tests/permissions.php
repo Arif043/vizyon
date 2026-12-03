@@ -34,8 +34,8 @@ try {
     [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
     authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => '', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
     [, $context] = authRequest($app, 'GET', '/api/v1/admin/content/journal'); $hash = $context['data']['schemaHash'];
-    $blog = '/api/v1/admin/content/journal/blog';
-    [, $saved] = authRequest($app, 'POST', $blog, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Private editorial draft'], $csrf);
+    $blog = '/api/v1/posts'; $collection = $blog . '?pageKey=journal';
+    [, $saved] = authRequest($app, 'POST', $collection, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Private editorial draft'], $csrf);
     $id = $saved['data']['post']['id'];
     foreach (UserGroup::cases() as $group) {
         $actor = new User($group->value, 'unused', $group); $manager->persist($actor); $manager->flush();
@@ -60,8 +60,8 @@ try {
                 authCheck($status === 403, "Forged writes to $path must fail for {$group->value}.");
             }
         }
-        [$status, $created] = authRequest($app, 'POST', $blog, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Role-specific post'], $csrf);
-        authCheck($status === ($group === UserGroup::Moderator ? 403 : 200), 'Only administrators and editors may create posts.');
+        [$status, $created] = authRequest($app, 'POST', $collection, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Role-specific post'], $csrf);
+        authCheck($status === ($group === UserGroup::Moderator ? 403 : 201), 'Only administrators and editors may create posts.');
         if ($group !== UserGroup::Moderator) {
             $createdPost = $created['data']['post'];
             foreach (['publish', 'unpublish', 'delete'] as $action) {
@@ -87,7 +87,7 @@ try {
         authCheck($status === ($group === UserGroup::Moderator ? 403 : 200), 'Moderators cannot change comment acceptance settings.');
         if ($group === UserGroup::Editor) {
             $actor->changeGroup(UserGroup::Moderator); $manager->flush();
-            [$status] = authRequest($app, 'POST', $blog, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Denied after demotion'], $csrf);
+            [$status] = authRequest($app, 'POST', $collection, ['version' => 0, 'schemaHash' => $hash, 'body' => 'Denied after demotion'], $csrf);
             authCheck($status === 403, 'Existing sessions must lose editor rights immediately after demotion.');
         }
     }

@@ -16,7 +16,7 @@ return static function (App $app): void {
         $routes->get('/token', [CommentController::class, 'token']);
         $routes->post('', [CommentController::class, 'submit'])->add(CsrfMiddleware::class);
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
-    $app->group('/api/v1/admin' . $scope, function (RouteCollectorProxy $routes): void {
+    $app->group('/api/v1/posts/{id:[a-f0-9]{32}}/comments', function (RouteCollectorProxy $routes): void {
         $routes->get('', [CommentController::class, 'overview']);
         $routes->post('', [CommentController::class, 'create'])->add(CsrfMiddleware::class);
         $routes->post('/settings', [CommentController::class, 'settings'])->add(CsrfMiddleware::class);

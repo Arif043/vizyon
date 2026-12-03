@@ -50,8 +50,8 @@ test('moderators navigate directly to comments and cannot change acceptance sett
     const { browser, nodes } = fixture(async (url, payload) => {
         if (payload) writes++;
         if (url.includes('/comments')) return { comments: [], total: 0, limit: 50, canConfigure: false, enabled: true };
-        if (url.includes('/blog/')) return { post: { id, title: 'Post' } };
-        if (url.includes('/blog')) return { posts: [{ id, title: 'Post' }], total: 1, limit: 50 };
+        if (url.startsWith('/api/v1/posts/')) return { post: { id, title: 'Post' } };
+        if (url.startsWith('/api/v1/posts?')) return { posts: [{ id, title: 'Post' }], total: 1, limit: 50 };
         return page(false);
     });
     await browser.load('#content/journal/blog');

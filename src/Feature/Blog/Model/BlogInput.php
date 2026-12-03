@@ -14,8 +14,9 @@ final readonly class BlogInput
     public static function fromInput(mixed $body, string $hash, bool $delete = false): self
     {
         if (!is_array($body) || array_diff(array_keys($body), $delete ? ['version', 'schemaHash'] : ['version', 'schemaHash', 'elements', 'body', 'bodyDelta'])
-            || !is_int($body['version'] ?? null) || $body['version'] < 0 || !is_array($body['elements'] ?? [])) throw new ApiException(422, 'invalid_blog', 'Ungültige Beitragsdaten.');
-        if (($body['schemaHash'] ?? null) !== $hash) throw new ApiException(409, 'blog_config_changed', 'Die Config wurde geändert. Bitte den Blog neu laden.');
+            || !is_int($body['version'] ?? null) || $body['version'] < 0 || !is_string($body['schemaHash'] ?? null)
+            || !is_array($body['elements'] ?? [])) throw new ApiException(422, 'invalid_blog', 'Ungültige Beitragsdaten.');
+        if ($body['schemaHash'] !== $hash) throw new ApiException(409, 'blog_config_changed', 'Die Config wurde geändert. Bitte den Blog neu laden.');
         if (strlen(json_encode($body['elements'] ?? [], JSON_THROW_ON_ERROR)) > 8388608) throw new ApiException(422, 'invalid_blog', 'Zusätzliche Elemente dürfen maximal 8 MiB umfassen.');
         $delta = !$delete && isset($body['bodyDelta']) ? RichText::validate($body['bodyDelta']) : null;
         $text = $delete ? '' : ($delta !== null ? RichText::text($delta) : ($body['body'] ?? ''));

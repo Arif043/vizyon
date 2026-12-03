@@ -146,26 +146,9 @@ erfolgt per `offset`. Schreibzugriffe benötigen Sitzung und CSRF-Token.
 
 ## API und Installation
 
-Unter `/api/v1/admin/content/{key}/blog`:
-
-- `GET ?locale=de-DE&offset=0`: Beitragsliste.
-- `POST`: Beitrag anlegen (`version: 0`, `schemaHash`, `elements`, `bodyDelta`).
-- `GET /{id}?locale=de-DE`: Beitrag laden.
-- `POST /{id}?locale=de-DE`: aktualisieren mit der geladenen Version.
-- `POST /{id}/delete?locale=de-DE`: löschen mit `version` und `schemaHash`.
-- `POST /{id}/publish?locale=de-DE`: gespeicherten Entwurf veröffentlichen/aktualisieren.
-- `POST /{id}/unpublish?locale=de-DE`: Veröffentlichung zurückziehen.
-
-Veröffentlichungsaktionen akzeptieren nur `version` und `schemaHash`, keine
-Dateien oder ungespeicherten Felder. Administrative Antworten enthalten
-`status` (`draft`/`published`), `publishedAt` und `hasUnpublishedChanges`.
-
-Dateien werden als Multipart-Felder `f0` bis `f19` übertragen; `payload` enthält
-die JSON-Metadaten samt Editorinhalt und Elementwerten. Datei-Platzhalter nutzen
-`{"upload":"f0"}`. Ohne Dateien akzeptiert die API weiterhin JSON. Top-Level-
-`title` und `excerpt` entfallen; sie gehören ausschließlich in `elements`, sofern
-die Config solche Felder definiert. Antworten enthalten `post.elements` und
-eine stets listenförmige `post.media`-Liste.
+Dashboard und externe Clients verwenden die gemeinsame [Blog-API](BLOG-API.md)
+unter `/api/v1/blogs` und `/api/v1/posts`. Dort stehen auch das gemeinsame
+JSON-Format, Multipart-Uploads und die Versionsprüfung.
 
 Die Migrationen bis `Version20261022090000` zuerst mit exportierter
 `DATABASE_WRITE_URL` über `composer migrate` ausführen. Bei Paketinstallationen danach

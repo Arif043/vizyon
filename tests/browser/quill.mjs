@@ -115,7 +115,7 @@ try {
                     if (payload.version !== post.version) throw new Error('Wrong version');
                     post = { ...post, version: post.version + 1, status: url.includes('/unpublish?') ? 'draft' : 'published' };
                 }
-                return url.includes('/blog/') ? { ...page, post } : page;
+                return url.startsWith('/api/v1/posts/') ? { ...page, post } : page;
             } };
             const browser = new ContentBrowser(root, api); window.confirm = () => true;
             await browser.load('#content/journal/blog/posts/' + post.id);

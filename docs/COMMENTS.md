@@ -79,13 +79,14 @@ Ausgewertet wird `REMOTE_ADDR`; `X-Forwarded-For` zählt nur, wenn die Gegenstel
 `TRUSTED_PROXIES` steht (siehe `docs/AUTH.md`). IPv6-Clients teilen sich ein Budget pro
 /64-Netz; abgelaufene Zählerdateien werden automatisch entfernt. Produktionscookies benötigen HTTPS.
 
-Moderation verwendet `/api/v1/admin/content/{key}/blog/{postId}/comments`:
+Moderation verwendet `/api/v1/posts/{postId}/comments`.
 `GET` unterstützt `offset` und optional `status=pending|approved|hidden`.
-`POST /{commentId}/approve|hide|delete` verlangt CMS-Sitzung, CSRF-Token sowie
+`POST /{commentId}/approve|hide|delete` verlangt Anmeldung sowie
 `version` des Kommentars und den geladenen `schemaHash`. Kommentare ändern nicht
 den Versionsstand des Beitragsentwurfs.
 `POST /settings` speichert `commentMode=disabled|moderated|direct`, den
-Beitrags-Versionsstand `version` und `schemaHash`, ebenfalls mit Sitzung und CSRF.
+Beitrags-Versionsstand `version` und `schemaHash`. Bei Sitzung ist für beide
+Schreibaktionen ein CSRF-Token nötig. Bearer-Clients verwenden dieselbe [Blog-API](BLOG-API.md).
 Nur Administratoren und Redakteure dürfen diese Kommentar-Einstellung ändern.
 Moderatoren können ausschließlich vorhandene Kommentare moderieren. Der Beitrags-
 Versionsstand wird dabei aktualisiert, ohne Text oder Veröffentlichung zu ändern.
