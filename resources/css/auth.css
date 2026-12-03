@@ -28,8 +28,29 @@ label { font-weight: var(--font-weight-medium); }
 input, select { width: 100%; min-width: 0; min-height: var(--touch-target); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); padding: var(--space-3) var(--space-4); background: var(--color-surface); color: var(--color-text); font: inherit; }
 input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--color-error); }
 input::placeholder { color: var(--color-text-muted); }
-.password-field { display: flex; gap: var(--space-2); align-items: stretch; }
-.password-toggle { min-height: var(--touch-target); min-width: var(--touch-target); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-small); }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) max-content; }
+.password-field input { border-start-end-radius: 0; border-end-end-radius: 0; }
+.password-field :focus-visible { z-index: 1; }
+.password-toggle {
+    display: grid;
+    place-items: center;
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-control-border);
+    border-inline-start: 0;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+}
+.password-toggle:hover, .password-toggle[aria-pressed="true"] { background: var(--color-primary-soft); color: var(--color-primary); }
+.password-toggle > span { grid-area: 1 / 1; }
+.password-toggle[aria-pressed="false"] > :last-child,
+.password-toggle[aria-pressed="true"] > :first-child { visibility: hidden; }
 .field-hint, .form-caption { font-size: var(--font-size-small); color: var(--color-text-muted); }
 .field-error { font-size: var(--font-size-small); color: var(--color-error); }
 .form-caption { text-align: center; margin-top: var(--space-4); }

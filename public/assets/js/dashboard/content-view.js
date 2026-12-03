@@ -2,6 +2,25 @@
 export class ContentView {
     constructor(root) { this.root = root; this.pages = []; }
     get(id) { return this.root.querySelector(`#content-${id}`); }
+    /** Clears the loading state and releases navigation controls. */
+    finishLoading() {
+        const split = this.get('split');
+        split.inert = false;
+        split.setAttribute('aria-busy', 'false');
+        this.get('loading').hidden = true;
+    }
+    /** Switches panes and breadcrumb together when the destination is ready. */
+    prepare(key, section, blog, split) {
+        this.get('section').hidden = this.get('detail').hidden = this.get('blog').hidden = this.get('empty').hidden = true;
+        this.get('split').inert = false;
+        if (split) this.get('split').dataset.view = blog || section ? 'focus' : key ? 'detail' : 'overview';
+        else this.get('overview').hidden = true;
+        this.get('breadcrumb').hidden = !key;
+        this.get('page-back').hidden = this.get('current').hidden = !section && !blog;
+        this.get('current').textContent = blog ? 'Blog' : section ? 'Abschnitt' : '';
+        this.get('page-back').href = `#content/${key}`;
+        this.get('page-back').textContent = 'Zur Seite';
+    }
     overview(data, locale = data.locale) {
         this.pages = data.pages; this.locale = locale;
         this.restricted = data.canEdit === false;
@@ -9,6 +28,14 @@ export class ContentView {
         this.get('empty').hidden = data.pages.length !== 0;
         this.get('empty-message').textContent = data.configured ? 'Noch keine Seiten in der Inhaltskonfiguration definiert.' : 'Noch keine Inhaltskonfiguration vorhanden. Dein Website-Entwickler kann config/cms.json bereitstellen.';
         this.filter();
+    }
+    /** Updates the selection without replacing focused links or disturbing the list's scroll position. */
+    select(key) {
+        this.active = key;
+        for (const link of this.get('pages').querySelectorAll('a[data-content-page]')) {
+            if (link.dataset.contentPage === key) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        }
     }
     filter() {
         const term = this.get('search').value.trim().toLocaleLowerCase();
@@ -55,6 +82,6 @@ export class ContentView {
         this.get('section-context').textContent = `${data.label} · Inhaltssprache: ${data.locale}`;
         this.get('section-empty').hidden = section.elements.length !== 0;
         this.get('section').hidden = false;
-        this.get('section-title').focus();
+        return section;
     }
 }

@@ -56,6 +56,7 @@ export class ContentBrowser {
     reset() {
         this.dialog.close(true);
         ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
+        this.view.finishLoading();
         this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('seo-fields').replaceChildren(); this.get('pages').replaceChildren();
         this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
         this.elements.clear(); this.get('blog').hidden = true;
@@ -63,7 +64,7 @@ export class ContentBrowser {
     suspend() {
         this.dialog.close(true);
         ++this.generation; this.loaded = false;
-        this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
+        this.view.finishLoading();
     }
     async navigate(event) {
         const link = event.target.closest('a[data-content-page]');
@@ -84,40 +85,45 @@ export class ContentBrowser {
             return;
         }
         const generation = ++this.generation;
-        this.begin(false); this.get('breadcrumb').hidden = !key; this.showView(blog || section ? 'focus' : key ? 'detail' : 'overview');
-        this.get('page-back').hidden = this.get('current').hidden = !section && !blog;
-        this.get('current').textContent = blog ? 'Blog' : section ? 'Abschnitt' : '';
-        this.get('page-back').href = `#content/${key}`; this.get('page-back').textContent = 'Zur Seite';
+        const hold = key && !blog && (!this.get('detail').hidden || !this.get('section').hidden);
+        const prepare = () => this.view.prepare(key, section, blog, this.split);
+        this.get('split').inert = !!hold;
+        this.begin(false);
+        if (!hold) prepare();
         this.retry = () => this.load(hash, true);
         try {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation !== this.generation) return;
+            if (hold) prepare();
             const blogView = blog || (section === 'blog' && data.blog && !data.sections.some(item => item.key === 'blog'));
             if (blogView && post && post !== 'new' && data.canEditPosts === false) comments = true;
+            if (!blogView) this.get('loading').hidden = true;
             if (blogView) {
                 await this.blog.load(data, post, () => generation === this.generation, comments);
                 if (generation !== this.generation) return;
             } else if (section) {
-                this.view.section(data, section);
-                const selected = data.sections.find(item => item.key === section);
+                const selected = this.view.section(data, section);
                 this.elements.render(selected.definitions || {}, data.canEdit, selected.values, data.media || []);
-            }
-            else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
+                this.get('section-title').focus();
+            } else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else { this.view.active = ''; this.view.overview(data); }
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
-            if (blogView) this.showView('focus'); else if (key) { this.syncList(key, locale, generation); if (!section) this.dialog.sync(setting); }
+            if (!blogView && key) { this.syncList(key, locale, generation); if (!section) this.dialog.sync(setting); }
             this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
-        } catch (error) { if (generation === this.generation) this.error(error); }
+        } catch (error) {
+            if (generation !== this.generation) return;
+            if (this.get('split').inert) prepare();
+            this.get('loading').hidden = true;
+            this.error(error);
+        }
         finally { if (generation === this.generation) this.finish(); }
     }
-    /** Exposes the active pane to the list/detail layout. */
-    showView(view) { if (this.split) this.get('split').dataset.view = view; }
     /** Keeps the page list beside the detail; failures leave the detail usable. */
     async syncList(key, locale, generation) {
         if (!this.split) return;
-        this.view.active = key;
-        if (this.view.locale === locale && this.view.pages.length) return this.view.filter();
+        this.view.select(key);
+        if (this.view.locale === locale && this.view.pages.length) return;
         try {
             const data = await this.api.request(`/api/v1/admin/content${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation === this.generation && data.pages.length) this.view.overview(data, locale);
@@ -129,24 +135,21 @@ export class ContentBrowser {
         if (!saving) this.dialog.close();
         this.get('error').hidden = this.get('success').hidden = true;
         this.get('loading').textContent = saving ? 'Änderungen werden gespeichert …' : 'Inhalte werden geladen …';
-        this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true');
+        this.get('loading').hidden = false; this.get('split').setAttribute('aria-busy', 'true');
         this.get('retry').hidden = false; this.get('reload').hidden = true;
         if (!saving) {
             this.loaded = false; this.data = null;
             this.blog.comments.close();
-            this.get('blog').hidden = true;
-            this.get('section').hidden = this.get('detail').hidden = this.get('empty').hidden = true;
-            if (!this.split) this.get('overview').hidden = true;
         }
         this.form.access(this.data?.canEdit || false, true);
-        this.publication.render(this.data, true);
+        if (!this.get('split').inert) this.publication.render(this.data, true);
         this.form.errors();
         this.elements.access(saving); this.elements.errors();
         this.blog.elements.errors();
     }
     finish() {
         this.dialog.setBusy(false);
-        this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
+        this.view.finishLoading();
         this.form.access(this.data?.canEdit || false, false);
         this.elements.access(false);
         this.publication.render(this.data);

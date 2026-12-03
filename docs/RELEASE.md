@@ -1,25 +1,19 @@
 # Release und Wiederherstellung
 
-## Version 2.3.0
+## Version 2.4.0
 
-`VERSION` definiert `2.3.0`. Der Build erzeugt ein lokales Release-Archiv, kein
-veröffentlichtes Git-Tag und keinen Remote-Release. Der Core bleibt
-privat. Neue Features und aktuelle Grenzen stehen in `CHANGELOG.md`.
-Neu: Nutzer können ihr eigenes Passwort ändern; Administratoren können alle
-Nutzerpasswörter zurücksetzen. Andere Sitzungen und API-Tokens werden atomar
-widerrufen. Bei erkannter abgelaufener oder widerrufener Dashboard-Sitzung öffnet
-sich direkt die Anmeldung. Siehe [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).
-Konfigurierte Textfelder erlauben weiterhin bis zu 500.000 Unicode-Zeichen;
-ohne `validation.maxLength` gelten 10.000. Inhalts-Payloads sind auf 8 MiB begrenzt.
-Für große Textfelder bei MariaDB/MySQL `max_allowed_packet` auf mindestens
-64 MiB (`67108864`) einstellen; PHP-/Webserver-Anfragelimits ebenfalls beachten.
-Die Komfortmethoden und Array-API bleiben kompatibel. Der aktuelle Starter verlangt `^2.3.0`;
-keine zusätzliche Schema-Migration gegenüber 2.1.
+`VERSION` definiert `2.4.0`. Der Build erzeugt ein lokales Archiv des privaten
+Core. Der Starter verlangt `^2.4.0`. Alle Änderungen stehen in
+[CHANGELOG.md](../CHANGELOG.md).
 
-Der Bildeditor bündelt Zod 4.6.7 statt der verwundbaren transitiven 3.x-Version.
-Der feste Override lässt Jimp 1.6.1 unverändert; Plugin-/Filtertests und ein
-Regressionstest für übergroße Arrays prüfen die Kompatibilität. Das gebündelte
-Worker-Asset wurde neu gebaut. Details in [IMAGE-EDITOR.md](IMAGE-EDITOR.md).
+Website-Projekte können Sicherheitsheader in `config/security.php` festlegen.
+Der Core erzeugt die Sitemap automatisch und stellt Templates `$dates` für
+lokalisierte Datumsangaben bereit. Details stehen in der Starter-Doku,
+in [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) und in [GENERAL-SEO.md](GENERAL-SEO.md).
+
+Eigene Kommentar-Clients holen den CSRF-Token vor dem POST über
+`GET …/comments/token` und senden das Sitzungscookie beim Abschicken mit.
+Das mitgelieferte Skript nutzt den neuen Endpunkt. Siehe [COMMENTS.md](COMMENTS.md).
 
 ```sh
 composer install --no-interaction
@@ -40,7 +34,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-2.3.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-2.4.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
@@ -48,7 +42,7 @@ Entwicklungsvorlage; für Kundenprojekte den Core aus einem privaten VCS-Tag ode
 einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
-geprüft. Nach Veröffentlichung von `v2.3.0` zusätzlich
+geprüft. Nach Veröffentlichung von `v2.4.0` zusätzlich
 `composer release:verify -- --github` für den echten privaten Download ausführen.
 Das separate Starter-Repository erst danach pushen, damit seine Mindestversion
 bereits installierbar ist. Beide lokalen Vorlagen müssen vorher übereinstimmen.
@@ -80,16 +74,16 @@ Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
    `composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction`.
    Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
-   anschließend `composer assets`, damit auch Passwortdialog und Sitzungsbehandlung
-   bereitgestellt werden. 2.3.0 enthält keine zusätzliche Migration gegenüber 2.1.0;
+   anschließend `composer assets`, damit die aktualisierten Browser-Module
+   bereitgestellt werden. 2.4.0 enthält keine zusätzliche Migration gegenüber 2.3.0;
    der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
-**Wechsel von 2.0/2.1/2.2.0/2.2.1:** Nach Backup und Veröffentlichung von 2.3.0
-`composer require vizyon/core:^2.3.0 --with-all-dependencies` ausführen, die neue
+**Wechsel von 2.0 bis 2.3:** Nach Backup und Veröffentlichung von 2.4.0
+`composer require vizyon/core:^2.4.0 --with-all-dependencies` ausführen, die neue
 Lockdatei versionieren und die Website prüfen. Bestehende Templates funktionieren
-weiter; Komfortmethoden können schrittweise übernommen werden.
+weiter. Eigene Kommentar-Clients vor dem Umschalten auf den neuen Token-Abruf umstellen.
 
 **Wechsel von 1.x:** Derselbe Befehl installiert den direkten Speicherablauf.
 Ab 2.0 veröffentlicht Speichern unmittelbar. Fremdsysteme

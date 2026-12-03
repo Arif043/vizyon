@@ -144,7 +144,6 @@ root.querySelector('.password-toggle').addEventListener('click', event => {
     view.get('password').type = visible ? 'text' : 'password';
     event.currentTarget.setAttribute('aria-pressed', String(visible));
     event.currentTarget.setAttribute('aria-label', visible ? 'Passwort verbergen' : 'Passwort anzeigen');
-    event.currentTarget.textContent = visible ? 'Verbergen' : 'Anzeigen';
 });
 const dispose = installNavigation(api.basePath, navigate);
 root.addEventListener('pageleave', () => { dispose(); onboarding.dispose(); }, { once: true });

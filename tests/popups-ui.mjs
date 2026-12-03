@@ -35,6 +35,35 @@ test('campaign writes use versioned multipart AJAX, block duplicates and retain 
     ui.get('name').value = 'Retained'; ui.changed(); api.request = async () => { throw Object.assign(new Error('Conflict'), { status: 409 }); };
     await ui.save(); assert.equal(ui.get('name').value, 'Retained'); assert.equal(ui.dirty, true); assert.equal(ui.get('reload').hidden, false);
 });
+test('switching campaigns keeps the editor visible and preserves the sidebar links', async () => {
+    const first = detail().campaign;
+    const next = { ...first, id: 'b'.repeat(32), name: 'Next campaign' };
+    const list = { ...overview(), campaigns: [first, next] };
+    const { ui, api } = setup(async url => url.includes(id) ? detail() : list);
+    ui.split = true;
+    await ui.load('#popups/' + id);
+    const firstLink = ui.get('list').children[0].children[0];
+    let respond;
+    api.request = url => url.includes(next.id) ? new Promise(resolve => { respond = resolve; }) : Promise.resolve(list);
+    const pending = ui.load('#popups/' + next.id);
+    assert.equal(ui.get('form').hidden, false);
+    assert.equal(ui.get('form').inert, true);
+    assert.equal(ui.get('title').textContent, first.name);
+    assert.equal(ui.get('loading').hidden, false);
+    respond({ ...detail(), campaign: next });
+    await pending;
+    assert.equal(ui.get('form').inert, false);
+    assert.equal(ui.get('title').textContent, next.name);
+    assert.equal(ui.get('title').focused, true);
+    assert.equal(ui.get('list').children[0].children[0], firstLink);
+    assert.equal(firstLink.getAttribute('aria-current'), undefined);
+    assert.equal(ui.get('list').children[1].children[0].getAttribute('aria-current'), 'page');
+    api.request = async () => { throw new Error('Offline'); };
+    await ui.load('#popups/' + id);
+    assert.equal(ui.get('form').hidden, true);
+    assert.equal(ui.get('form').inert, false);
+    assert.equal(ui.get('retry').hidden, false);
+});
 test('publication only sends saved tokens and requires explicit confirmation', async () => {
     const { ui, api } = setup(async () => detail()); await ui.load('#popups/' + id); let calls = 0;
     api.request = async (url, input) => { calls++; assert.match(url, /\/publish\?locale=de-DE$/); assert.deepEqual(input, { version: 2, schemaHash: 'hash' }); return detail(); };

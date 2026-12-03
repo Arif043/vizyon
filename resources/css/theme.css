@@ -83,6 +83,7 @@ button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: var(--color-primary); text-underline-offset: var(--space-1); }
 button { cursor: pointer; }
+button.password-toggle { -webkit-user-select: none; user-select: none; }
 button:disabled { cursor: wait; }
 [hidden] { display: none !important; }
 :focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }

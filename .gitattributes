@@ -2,3 +2,5 @@
 /starter export-ignore
 /.github export-ignore
 /AGENTS.md export-ignore
+/.impeccable export-ignore
+/design-qa.md export-ignore

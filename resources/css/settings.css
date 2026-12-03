@@ -95,5 +95,5 @@
     .settings-panel .settings-row-link { padding-inline: var(--space-6) var(--space-4); }
     .general-content { padding-inline: var(--space-6); }
 }
-.robots-sitemap { display: grid; gap: var(--space-2); justify-items: start; }
+.robots-sitemap { display: grid; gap: var(--space-2); justify-items: start; margin-block-start: var(--space-6); }
 .robots-sitemap h3, .robots-sitemap p { margin: var(--space-0); }

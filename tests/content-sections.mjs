@@ -58,6 +58,53 @@ test('empty, missing and failed section navigation expose recovery and preserve 
     assert.equal(nodes['content-error'].hidden, true); assert.equal(nodes['content-section'].hidden, false);
 });
 
+test('page and section views stay in place until the requested view is ready', async () => {
+    const { browser, nodes, api } = fixture(async () => data());
+    browser.split = true;
+    await browser.load('#content/home');
+    let respond;
+    api.request = () => new Promise(resolve => { respond = resolve; });
+    const opening = browser.load('#content/home/sections/hero');
+    assert.equal(nodes['content-detail'].hidden, false);
+    assert.equal(nodes['content-split'].dataset.view, 'detail');
+    assert.equal(nodes['content-split'].inert, true);
+    assert.equal(nodes['content-loading'].hidden, false);
+    respond(data());
+    await opening;
+    assert.equal(nodes['content-detail'].hidden, true);
+    assert.equal(nodes['content-section'].hidden, false);
+    assert.equal(nodes['content-split'].inert, false);
+    assert.equal(nodes['content-section-title'].focused, true);
+
+    const returning = browser.load('#content/home');
+    assert.equal(nodes['content-section'].hidden, false);
+    assert.equal(nodes['content-split'].dataset.view, 'focus');
+    respond(data());
+    await returning;
+    assert.equal(nodes['content-section'].hidden, true);
+    assert.equal(nodes['content-detail'].hidden, false);
+});
+
+test('switching pages keeps the current detail and sidebar links in place while loading', async () => {
+    const pages = [detail('home'), detail('contact')];
+    const { browser, nodes, api } = fixture(async path => path.includes('/home') ? data() : { pages, locale: 'de-DE' });
+    browser.split = true;
+    await browser.load('#content/home');
+    const firstLink = nodes['content-pages'].children[0].children[0];
+    nodes['content-pages'].querySelectorAll = () => nodes['content-pages'].children.map(item => item.children[0]);
+    let respond;
+    api.request = () => new Promise(resolve => { respond = resolve; });
+    const switching = browser.load('#content/contact');
+    assert.equal(nodes['content-detail'].hidden, false);
+    assert.equal(nodes['content-title'].textContent, 'home');
+    respond(pages[1]);
+    await switching;
+    assert.equal(nodes['content-title'].textContent, 'contact');
+    assert.equal(nodes['content-pages'].children[0].children[0], firstLink);
+    assert.equal(firstLink.getAttribute('aria-current'), undefined);
+    assert.equal(nodes['content-pages'].children[1].children[0].getAttribute('aria-current'), 'page');
+});
+
 test('section navigation protects unsaved metadata, rejects writes and ignores stale responses', async () => {
     let finish;
     const { browser, nodes, api } = fixture(async () => data());

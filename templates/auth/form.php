@@ -15,7 +15,10 @@
             <label for="password">Passwort</label>
             <div class="password-field">
                 <input id="password" name="password" type="password" autocomplete="<?= $mode === 'login' ? 'current-password' : 'new-password' ?>" aria-describedby="password-hint" required>
-                <button class="password-toggle" type="button" aria-controls="password" aria-label="Passwort anzeigen" aria-pressed="false">Anzeigen</button>
+                <button class="password-toggle" type="button" aria-controls="password" aria-label="Passwort anzeigen" aria-pressed="false">
+                    <span aria-hidden="true">Anzeigen</span>
+                    <span aria-hidden="true">Verbergen</span>
+                </button>
             </div>
             <p id="password-hint" class="field-hint"><?= $mode === 'login' ? 'Verwende das Passwort deines CMS-Kontos.' : 'Mindestens 12 Zeichen' ?></p>
         </div>

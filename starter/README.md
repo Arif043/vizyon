@@ -7,7 +7,7 @@ Der private Vizyon-Core wird über Composer eingebunden.
 
 Die Composer-Konfiguration bezieht `vizyon/core` direkt aus dem privaten
 GitHub-Repository `Arif043/vizyon`. Voraussetzung: Zugriff auf dieses Repository
-und ein veröffentlichter stabiler `v2.3.0`-Tag oder neuer. Eine lokale ZIP-Datei oder ein
+und ein veröffentlichter stabiler `v2.4.0`-Tag oder neuer. Eine lokale ZIP-Datei oder ein
 benachbarter Core-Ordner sind nicht nötig.
 
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter) als
@@ -46,9 +46,8 @@ Vorher keine Migration starten. Eine eigene `composer.lock` versionieren.
 
 Composer installiert den Core nach `vendor/vizyon/core/` und
 veröffentlicht die CMS-Assets automatisch. Die `composer.json` muss dafür nicht
-bearbeitet werden. `^2.3.0` verlangt mindestens 2.3.0 mit Passwortänderung,
-Admin-Passwort-Reset und direkter Anmeldung bei Sitzungsablauf. Komfortmethoden,
-verbesserte SEO-Dateiauswahl und Textlimits bis 500.000 Zeichen bleiben enthalten.
+bearbeitet werden. `^2.4.0` verlangt mindestens 2.4.0 mit konfigurierbaren
+Website-Sicherheitsheadern, automatischer Sitemap und Datumsformatierung.
 Es erlaubt neuere kompatible 2.x-Versionen; die Lockdatei hält
 die tatsächlich installierte Version fest. Updates bewusst mit
 `composer update vizyon/core --with-dependencies` durchführen.
@@ -142,12 +141,13 @@ Browser sie. Bestehende Websites ohne die Datei erhalten nur die Core-Standards
 Nach Backup auf die aktuelle Mindestversion aktualisieren:
 
 ```sh
-composer require vizyon/core:^2.3.0 --with-all-dependencies
+composer require vizyon/core:^2.4.0 --with-all-dependencies
 ```
 
-Die neue Lockdatei versionieren und `composer assets` ausführen. 2.3.0 ist zu
-2.0/2.1/2.2.0/2.2.1 kompatibel und benötigt keine zusätzliche Datenbankmigration.
-Bestehende Templates müssen nicht geändert werden.
+Die neue Lockdatei versionieren und `composer assets` ausführen. Für ein Update
+von 2.3.0 auf 2.4.0 ist keine zusätzliche Datenbankmigration nötig.
+Eigene Kommentar-Clients rufen den CSRF-Token vor dem Absenden über
+`GET …/comments/token` ab. Das mitgelieferte Skript verwendet den neuen Endpunkt.
 
 Bestehende 1.x-Websites wechseln erst nach Backup und Prüfung ihrer Integrationen
 mit demselben Befehl auf den direkten Speicherablauf.

@@ -1,7 +1,6 @@
 import { SettingsSection } from './settings-section.js';
 
 const reasons = {
-    origin: 'Keine Sitemap: WEBSITE_ORIGIN ist nicht gesetzt. Ohne öffentliche Adresse gibt es keine absoluten URLs.',
     noindex: 'Keine Sitemap: Unter „Allgemeines SEO“ steht „Suchmaschinen“ auf „Nicht indexieren“.',
     empty: 'Keine Sitemap: Es gibt keine indexierbaren Seiten mit Website-Adresse.',
 };

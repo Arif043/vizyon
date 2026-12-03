@@ -30,11 +30,11 @@ export class Campaigns {
     }
     reset() {
         ++this.generation; this.data = this.campaign = null; this.dirty = false; this.elements.clear();
-        this.get('list').replaceChildren();
-        for (const key of ['overview', 'form', 'error', 'success', 'loading']) this.get(key).hidden = true;
-        this.root.setAttribute('aria-busy', 'false');
+        this.listKey = null; this.get('list').replaceChildren();
+        for (const key of ['overview', 'form', 'error', 'success']) this.get(key).hidden = true;
+        this.finishLoading();
     }
-    suspend() { ++this.generation; this.data = null; this.get('loading').hidden = true; }
+    suspend() { ++this.generation; this.data = null; this.finishLoading(); }
     async navigate(event) {
         const link = event.target.closest('a[data-campaign-link]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -47,15 +47,22 @@ export class Campaigns {
             history.replaceState(null, '', this.hash || '#popups');
             if (this.data?.locale) this.restoreLocale(this.data.locale); return;
         }
-        const generation = ++this.generation; this.begin(false); this.hash = route ? hash : '#popups';
+        const generation = ++this.generation;
+        this.get('form').inert = !!id && !this.get('form').hidden;
+        this.begin(false); this.hash = route ? hash : '#popups';
         this.retry = () => this.load(this.hash, true);
         try {
             const data = await this.api.request(this.path(id === 'new' ? '' : id));
             if (generation !== this.generation) return;
+            if (this.get('form').inert) this.form.errors();
+            this.finishLoading();
             this.data = data; this.campaign = data.campaign || null; this.dirty = false;
             if (id && (this.campaign || Object.keys(data.templates).length)) { this.showView('detail'); this.get('form').hidden = false; this.form.render(data, this.campaign); this.get('title').focus(); this.syncList(id, generation); }
             else this.overview();
-        } catch (error) { if (generation === this.generation) this.error(error); }
+        } catch (error) {
+            if (generation !== this.generation) return;
+            this.get('form').hidden = true; this.finishLoading(); this.error(error);
+        }
         finally { if (generation === this.generation) this.finish(); }
     }
     showView(view) { if (this.split) this.get('split').dataset.view = view; }
@@ -74,14 +81,28 @@ export class Campaigns {
         const configured = Object.keys(data.templates).length > 0;
         this.get('unconfigured').hidden = configured; this.get('new').hidden = !configured || !data.canEdit;
         this.get('count').textContent = `${rows.length} ${rows.length === 1 ? 'Kampagne' : 'Kampagnen'} · ${data.locale}`;
-        this.get('list').replaceChildren(...rows.map(campaign => {
-            const item = elementNode('li'); const link = elementNode('a', campaign.name); link.href = `#popups/${campaign.id}`; link.dataset.campaignLink = '';
-            if (campaign.id === active) link.setAttribute('aria-current', 'page');
-            const meta = elementNode('span', '', 'campaign-meta'); const state = elementNode('span', campaignStates[campaign.status], 'campaign-state'); state.dataset.status = campaign.status;
-            meta.append(state, elementNode('span', `${campaign.templateChanged ? 'Vorlage prüfen · ' : ''}${campaign.pageKeys.length ? campaign.pageKeys.map(key => data.pages[key]?.label || key).join(', ') : 'Alle Seiten'}`));
-            link.append(meta);
-            item.append(link); return item;
+        this.renderList(rows, data.pages, active);
+    }
+    /** Reuses sidebar links when refreshed campaign summaries are unchanged. */
+    renderList(rows, pages, active) {
+        const summaries = rows.map(({ id, name, status, templateChanged, pageKeys }) => ({
+            id, name, status, targets: `${templateChanged ? 'Vorlage prüfen · ' : ''}${pageKeys.length ? pageKeys.map(key => pages[key]?.label || key).join(', ') : 'Alle Seiten'}`,
         }));
+        const key = JSON.stringify(summaries);
+        if (key !== this.listKey) {
+            this.listKey = key;
+            this.links = summaries.map(({ id, name, status, targets }) => {
+                const link = elementNode('a', name); link.href = `#popups/${id}`; link.dataset.campaignLink = id;
+                const meta = elementNode('span', '', 'campaign-meta'); const state = elementNode('span', campaignStates[status], 'campaign-state'); state.dataset.status = status;
+                meta.append(state, elementNode('span', targets)); link.append(meta);
+                return link;
+            });
+            this.get('list').replaceChildren(...this.links.map(link => { const item = elementNode('li'); item.append(link); return item; }));
+        }
+        for (const link of this.links) {
+            if (link.dataset.campaignLink === active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        }
     }
     async save() {
         if (this.saving || !this.data?.canEdit || !this.get('form').reportValidity()) return;
@@ -115,12 +136,18 @@ export class Campaigns {
     begin(saving) {
         this.get('loading').textContent = saving ? 'Kampagne wird gespeichert …' : 'Kampagnen werden geladen …';
         this.get('loading').hidden = false; this.get('error').hidden = this.get('success').hidden = true;
+        this.get('split').setAttribute('aria-busy', 'true');
+        if (this.get('form').inert) return;
         if (!saving) { this.get('form').hidden = true; if (!this.split) this.get('overview').hidden = true; }
-        this.root.setAttribute('aria-busy', 'true'); this.form.errors(); this.elements.access(true); this.form.access();
+        this.form.errors(); this.elements.access(true); this.form.access();
         this.get('settings').disabled = this.get('delivery').disabled = true;
         for (const action of ['save', 'publish', 'unpublish', 'delete']) this.get(action).disabled = true;
     }
-    finish() { this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false'); this.form.access(); }
+    finishLoading() {
+        this.get('form').inert = false; this.get('loading').hidden = true;
+        this.get('split').setAttribute('aria-busy', 'false');
+    }
+    finish() { this.finishLoading(); this.form.access(); }
     error(error) {
         this.get('error-message').textContent = error.message; this.form.errors(error.fields);
         this.get('error').hidden = false; this.get('retry').hidden = [403, 409, 422].includes(error.status);

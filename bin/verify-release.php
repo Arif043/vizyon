@@ -47,6 +47,7 @@ try {
         <main>
             <h1><?= $escape($content->text('hero', 'headline') ?? 'Missing') ?></h1>
             <p><?= $escape($postContent->text('author') ?? 'No author') ?></p>
+            <time><?= $escape($dates->date('2026-10-09') ?? '') ?></time>
         </main>
         PHP;
     file_put_contents($site . '/templates/website/release-check.php', $template);
@@ -60,6 +61,7 @@ try {
     $run(['composer', 'install', '--no-dev', '--no-interaction', '--prefer-dist'], $site);
     if (trim(file_get_contents($site . '/vendor/vizyon/core/VERSION')) !== $version) throw new RuntimeException('Installed core version differs from the release under test.');
     $script = <<<'PHP'
+        putenv('WEBSITE_ORIGIN=https://example.test');
         $app = require getcwd() . '/bootstrap.php';
         $send = static function ($app, $path, $body = null, $csrf = null) {
             $request = (new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest($body === null ? 'GET' : 'POST', $path)->withHeader('Content-Type', 'application/json');
@@ -87,6 +89,9 @@ try {
         $installedVersion = trim(file_get_contents(getcwd() . '/vendor/vizyon/core/VERSION'));
         if ($dashboard->getStatusCode() !== 200 || !str_contains((string) $dashboard->getBody(), '<span class="cms-version">Version ' . $installedVersion . '</span>')) {
             throw new RuntimeException('Installed dashboard version display failed.');
+        }
+        if ($dashboard->hasHeader('Permissions-Policy') || !str_contains($dashboard->getHeaderLine('Content-Security-Policy'), "worker-src 'self' blob:")) {
+            throw new RuntimeException('Installed dashboard did not retain the Core security policy.');
         }
         foreach (['vendor/quill/quill.js', 'vendor/jimp/editor-worker.js', 'js/dashboard/page-publication.js', 'js/dashboard/password-change.js'] as $asset) {
             if (!is_file(getcwd() . '/public/assets/vizyon/' . $asset)) throw new RuntimeException('Installed editor assets missing.');
@@ -124,6 +129,13 @@ try {
             if ($response->getStatusCode() !== 200 || !str_contains($html, '<h1>Visible immediately</h1>') || !str_contains($html, '<p>' . $author . '</p>')) {
                 throw new RuntimeException('Installed website template convenience views failed.');
             }
+            if (!str_contains($html, '<time>09.10.2026</time>') || !str_contains($response->getHeaderLine('Permissions-Policy'), 'camera=()')) {
+                throw new RuntimeException('Installed website date formatting or starter security policy failed.');
+            }
+        }
+        $sitemap = $app->handle((new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('GET', '/sitemap.xml'));
+        if ($sitemap->getStatusCode() !== 200 || !str_contains((string) $sitemap->getBody(), '<loc>https://example.test/check</loc>')) {
+            throw new RuntimeException('Installed website sitemap did not include the indexable page.');
         }
         [$status, $changed] = $send($app, '/api/v1/admin/account/password',
             ['currentPassword' => $credentials['password'], 'password' => 'artifact-rotated-password'], $csrf);
@@ -138,7 +150,7 @@ try {
         PHP;
     $run([PHP_BINARY, '-r', $script], $site);
     $source = $github ? 'private GitHub release with unchanged starter manifest' : 'archive with a local test repository (GitHub access not tested)';
-    fwrite(STDOUT, "Starter installed {$source}: version, setup, routing, assets, public saves, read-only reads, template views and password change/login passed.\n");
+    fwrite(STDOUT, "Starter installed {$source}: version, setup, routing, assets, public saves, read-only reads, template views, security headers, sitemap and password change/login passed.\n");
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($iterator as $entry) { if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname()); } rmdir($temporary);

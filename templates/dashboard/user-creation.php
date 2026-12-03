@@ -19,7 +19,7 @@
                 <input id="create-user-<?= $key ?>" name="<?= $key ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" required <?= $max ? 'maxlength="' . $max . '"' : '' ?> <?= $key === 'username' ? 'minlength="3" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" autocapitalize="none" spellcheck="false"' : '' ?> aria-describedby="<?= $key === 'password' ? 'create-user-password-hint ' : ($key === 'username' ? 'create-user-username-hint ' : '') ?>create-user-<?= $key ?>-error">
                 <?php if ($key === 'username'): ?><p id="create-user-username-hint" class="general-hint">3–64 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich; keine E-Mail-Adresse.</p><?php endif; ?>
                 <?php if ($key === 'password'): ?>
-                    <button id="create-user-password-toggle" type="button" class="button button-secondary" aria-controls="create-user-password" aria-label="Passwort anzeigen" aria-pressed="false">Anzeigen</button>
+                    <button id="create-user-password-toggle" type="button" class="button button-secondary password-toggle" aria-controls="create-user-password" aria-label="Passwort anzeigen" aria-pressed="false">Anzeigen</button>
                 </div>
                 <?php endif; ?>
                 <?php if ($key === 'password'): ?><p id="create-user-password-hint" class="general-hint">Mindestens 12 Zeichen</p><?php endif; ?>

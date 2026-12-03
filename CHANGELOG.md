@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.4.0
+
+- Website templates receive `$dates` for formatting dates and timestamps with the CMS display settings.
+- The sitemap includes indexable localized pages and published blog posts, adds last-modified timestamps, and is linked from robots.txt when available.
+- Social profiles can be hidden from public templates, API responses and structured data while remaining editable in the CMS.
+- Admin previews support unsaved content, including local media. Navigation between content pages, sections and popup campaigns keeps the previous view visible until loading completes.
+- The sign-in password toggle keeps its width when switching states. Password toggle labels are no longer selectable. The robots.txt editor gives the sitemap status its own spacing.
 
 - Media byte ranges are streamed directly from the file instead of being copied to temporary storage.
 - Rate-limit counters expire and are removed automatically; IPv6 clients share one budget per /64 network.
@@ -10,6 +16,8 @@
 - Statistics collection allows at most 30 new page views per client and minute; updates of existing views keep the previous budget.
 - Reading public comments no longer starts a session. The CSRF token moved from the comment list to `GET …/comments/token`; the bundled comment script fetches it before submitting. Custom integrations that read `csrfToken` from the list must switch to the new endpoint.
 - Passwords are hashed from their exact bytes (`vzp2`). Existing entity-encoded hashes still verify and are upgraded on the next successful login; no migration is required.
+
+The starter now requires `^2.4.0`. Updating from 2.3.0 does not require an additional database migration. Republish CMS assets when updating.
 
 ## 2.3.0
 

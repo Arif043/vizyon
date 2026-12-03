@@ -174,8 +174,9 @@ export function startDashboard(root) {
                 history.replaceState(null, '', content.hash || '#content');
                 renderArea(root, 'content', true); return;
             }
-            renderArea(root, areaFromHash(location.hash), true);
-            if (areaFromHash(location.hash) !== 'content') content.suspend();
+            const area = areaFromHash(location.hash);
+            renderArea(root, area, !['content', 'popups'].includes(area) || root.dataset.area !== area);
+            if (area !== 'content') content.suspend();
             if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
             if (areaFromHash(location.hash) === 'general') loadGeneral();
             if (areaFromHash(location.hash) === 'content') content.load(location.hash);

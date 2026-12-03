@@ -19,7 +19,7 @@
                 <label for="password-<?= $key ?>"><?= $label ?></label>
                 <div class="user-password-control">
                     <input id="password-<?= $key ?>" name="<?= $key ?>" type="password" autocomplete="<?= $autocomplete ?>" required aria-describedby="password-<?= $key ?>-hint password-<?= $key ?>-error">
-                    <button id="password-<?= $key ?>-toggle" class="button button-secondary" type="button" aria-controls="password-<?= $key ?>" aria-label="<?= $label ?> anzeigen" aria-pressed="false">Anzeigen</button>
+                    <button id="password-<?= $key ?>-toggle" class="button button-secondary password-toggle" type="button" aria-controls="password-<?= $key ?>" aria-label="<?= $label ?> anzeigen" aria-pressed="false">Anzeigen</button>
                 </div>
                 <p id="password-<?= $key ?>-hint" class="general-hint"><?= $key === 'password' ? '12 bis 72 Bytes. Sonderzeichen und Leerzeichen sind erlaubt; Unicode-Zeichen können mehrere Bytes belegen.' : 'Bestätige die Änderung mit deinem bisherigen Passwort.' ?></p>
                 <p id="password-<?= $key ?>-error" class="field-error" aria-live="polite" hidden></p>

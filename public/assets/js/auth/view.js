@@ -55,7 +55,6 @@ export class AuthView {
         this.get('password').type = 'password';
         this.root.querySelector('.password-toggle').setAttribute('aria-pressed', 'false');
         this.root.querySelector('.password-toggle').setAttribute('aria-label', 'Passwort anzeigen');
-        this.root.querySelector('.password-toggle').textContent = 'Anzeigen';
         this.form.querySelectorAll('input').forEach(input => {
             input.setCustomValidity('');
             input.removeAttribute('aria-invalid');

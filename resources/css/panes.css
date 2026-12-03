@@ -1,6 +1,17 @@
 /* List/detail layout shared by Inhalt, Popups and Benutzer.
    Below 80rem one pane shows at a time; from 80rem list and detail sit side by side.
    "focus" (section and blog editors) always uses the full column without the list. */
+html:has(.cms-shell:is([data-area="content"], [data-area="popups"])) { scrollbar-gutter: stable; }
+#content-status:has(~ #content-split[inert]) > #content-loading,
+#campaign-loading:has(~ #campaign-split #campaign-form[inert]) {
+    position: fixed;
+    inset-inline-end: var(--space-4);
+    inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+    max-inline-size: calc(100% - var(--space-8));
+    margin: var(--space-0);
+    pointer-events: none;
+    z-index: 6;
+}
 .split { display: grid; gap: var(--space-6); min-width: 0; }
 .split > * { min-width: 0; }
 .pane-list { display: grid; align-content: start; gap: var(--space-3); }
@@ -42,6 +53,7 @@ dialog[data-page] .dialog-actions > [id$="-close"] { display: none; }
 @media (min-width: 80rem) {
     .split { grid-template-columns: var(--list-pane-width) minmax(0, 1fr); align-items: start; gap: var(--space-8); }
     .split[data-view="focus"] { grid-template-columns: minmax(0, 1fr); }
+    :is(#content-split, #campaign-split):not([data-view="focus"]) > .pane-detail { grid-column: 2; grid-row: 1; }
     .split[data-view="detail"] > .pane-list { display: grid; }
     .pane-list { position: sticky; top: var(--space-8); max-height: calc(100dvh - var(--space-16)); padding-inline-end: var(--space-1); overflow-y: auto; }
     .split[data-view="overview"] > .pane-detail { display: block; }
