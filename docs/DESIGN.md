@@ -622,7 +622,7 @@ nur ab 64rem; darunter ein Hinweis statt der Oberfläche. Oben Titel mit Seite, 
 Sprache, ein Segment-Umschalter Desktop/Mobil (Radios, 48 px hoch), eine Statuszeile und
 „Schließen“. Links die Website auf `--color-surface-muted`, mobil 390 px breit mit Kontur
 und Popover-Schatten. Rechts eine 20–26rem breite Leiste: zuerst die Abschnittsliste als
-Buttons, nach Auswahl „Alle Abschnitte“, Abschnittsformular und eine fixierte Fußleiste
+Buttons; ein Klick auf der Seite zeigt nur das Feld (Kontextzeile Abschnitt · Container, Feldname als Überschrift), die Liste den ganzen Abschnitt; darunter eine fixierte Fußleiste
 mit „Abschnitt speichern“. Laden zeigt eine Hinweiskarte mit pulsierendem Punkt über der
 Seite, Fehler eine Karte mit „Erneut versuchen“; nicht anklickbare Seiten und Seiten ohne
 Abschnitte haben eigene Hinweise. Im Rahmen nutzt `visual-frame.css` eigene Variablen

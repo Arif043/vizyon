@@ -36,8 +36,9 @@
             </div>
             <form id="visual-section" class="visual-section" novalidate hidden>
                 <button id="visual-back" type="button" class="button button-secondary visual-back">Alle Abschnitte</button>
+                <p id="visual-section-context" class="general-hint visual-section-context"></p>
                 <h3 id="visual-section-title" tabindex="-1"></h3>
-                <p class="general-hint">Änderungen erscheinen sofort links, nur für dich. „Abschnitt speichern“ übernimmt sie auf die Website.</p>
+                <p class="general-hint">Änderungen erscheinen sofort links, nur für dich. Speichern übernimmt den ganzen Abschnitt auf die Website.</p>
                 <p id="visual-element-readonly" class="cms-notice" hidden>Deine Gruppe kann die Formulare ansehen, aber nicht bearbeiten.</p>
                 <p id="visual-element-status" class="general-hint" role="status"></p>
                 <ul id="visual-element-errors" class="field-errors"></ul>

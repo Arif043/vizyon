@@ -46,3 +46,26 @@ test('the editor is desktop-only and its dialog exposes every state', async () =
     for (const id of ['visual-loading', 'visual-error', 'visual-retry', 'visual-unmarked', 'visual-sections-empty', 'visual-element-save', 'visual-element-fields'])
         assert.match(html, new RegExp(`id="${id}"`));
 });
+
+test('a picked field hides every other block but keeps its containers', async () => {
+    const { isolateField, showAllFields, fieldBlock, fieldDefinitions } = await import('../public/assets/js/dashboard/visual-fields.js');
+    const element = (tagName, children = []) => {
+        const node = { tagName, children, parentElement: null, attributes: {}, open: false,
+            setAttribute(name) { this.attributes[name] = ''; }, removeAttribute(name) { delete this.attributes[name]; } };
+        for (const child of children) child.parentElement = node;
+        return node;
+    };
+    const target = element('DIV'); const sibling = element('DIV'); const legend = element('LEGEND');
+    const details = element('DETAILS', [element('SUMMARY'), target, sibling]);
+    const other = element('FIELDSET'); const group = element('FIELDSET', [legend, details]);
+    const host = element('FIELDSET', [group, other]);
+    host.querySelectorAll = () => [sibling, other, details.children[0]].filter(node => 'data-visual-hidden' in node.attributes);
+    isolateField(host, target);
+    assert.ok('data-visual-hidden' in sibling.attributes && 'data-visual-hidden' in other.attributes && 'data-visual-hidden' in details.children[0].attributes);
+    assert.ok(!('data-visual-hidden' in legend.attributes) && !('data-visual-hidden' in target.attributes) && details.open);
+    showAllFields(host);
+    assert.ok(!('data-visual-hidden' in other.attributes));
+    assert.equal(fieldBlock({ input: { closest: selector => selector } }, { type: 'link' }), '.element-group');
+    assert.equal(fieldBlock({ input: { closest: selector => selector } }, { type: 'number' }), '.general-field');
+    assert.deepEqual(fieldDefinitions(definitions, 'elements.items.a1.elements.name').map(item => item.type), ['container', 'text']);
+});

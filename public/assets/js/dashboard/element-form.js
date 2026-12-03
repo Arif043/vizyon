@@ -37,6 +37,7 @@ export class ElementForm {
         const host = this.get('fields'); host.replaceChildren(); host.disabled = this.busy || !this.canEdit;
         host.append(elementNode('legend', 'Konfigurierte Elemente', 'sr-only'));
         this.map(host, this.definitions, this.state);
+        this.drawn?.(); // lets a host (visual editor) adjust the fresh controls
         if (focusId) {
             const target = this.root.querySelector(`#${focusId}`);
             if (target && !target.disabled) target.focus(); else { host.tabIndex = -1; host.focus(); }

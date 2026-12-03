@@ -2,7 +2,7 @@ import { ElementForm } from './element-form.js';
 import { dialogs } from './action-dialog.js';
 import { previewBody } from './preview.js';
 import { VisualFrame } from './visual-frame.js';
-import { fieldLabels, findControl, revealControl } from './visual-fields.js';
+import { fieldBlock, fieldDefinitions, fieldLabels, findControl, isolateField, revealControl, showAllFields } from './visual-fields.js';
 
 const REFRESH_DELAY = 600;
 
@@ -16,6 +16,7 @@ export class VisualEditor {
         this.browser = browser; this.api = browser.api; this.dialog = browser.root.querySelector?.('#visual-editor');
         if (typeof this.dialog?.showModal !== 'function' || typeof this.dialog.querySelector !== 'function') return;
         this.form = new ElementForm(this.dialog, () => this.changed(), 'visual-element'); this.form.basePath = this.api.basePath;
+        this.form.drawn = () => this.focusField(); this.focusPath = '';
         this.frame = new VisualFrame(this.get('frames'), `${browser.root.dataset.assetsPath}/css/visual-frame.css`, {
             loaded: count => this.loaded(count), failed: message => this.failed(message),
             pick: fields => this.openSection(fields[0].section, fields[0].path), label: fields => this.label(fields[0]),
@@ -79,25 +80,40 @@ export class VisualEditor {
     }
     async overview() {
         if (!await this.discard(true)) return;
-        this.sectionKey = ''; this.form.clear(); this.frame.highlight({ section: '', path: '' });
+        this.sectionKey = ''; this.focusPath = ''; this.form.clear(); this.frame.highlight({ section: '', path: '' });
         this.get('section').hidden = true; this.get('overview').hidden = false;
         if (this.dialog.open) this.get('panel-title').focus();
     }
+    /** A click on the page shows only that field; the section list shows the whole section. */
     async openSection(key, path = '', fromList = false) {
         if (this.saving) return;
-        if (key !== this.sectionKey) {
-            const section = this.page.sections.find(item => item.key === key);
-            if (!section || !await this.discard(true)) return;
+        const section = this.page.sections.find(item => item.key === key);
+        if (!section || (key !== this.sectionKey && !await this.discard(true))) return;
+        const fresh = key !== this.sectionKey;
+        this.focusPath = fromList ? '' : path;
+        if (fresh) {
             this.sectionKey = key; this.form.render(section.definitions || {}, this.page.canEdit, section.values, this.page.media || []);
             this.form.errors(); this.form.access(false); this.saveStatus('');
-            this.get('section-title').textContent = section.label;
             this.get('overview').hidden = true; this.get('section').hidden = false;
-            if (!path) this.get('section-title').focus();
-        }
+        } else this.focusField();
         this.frame.highlight({ section: key, path });
         if (fromList) this.frame.reveal(key);
         const control = path ? findControl(this.form.controls, path) : null;
-        if (control) revealControl(control);
+        if (control) revealControl(control); else this.get('section-title').focus();
+    }
+    /** Applies the field focus to the freshly drawn form and names it in the panel heading. */
+    focusField() {
+        const section = this.page.sections.find(item => item.key === this.sectionKey);
+        const chain = this.focusPath ? fieldDefinitions(section?.definitions || {}, this.focusPath) : [];
+        const block = chain.length ? fieldBlock(findControl(this.form.controls, this.focusPath), chain.at(-1)) : null;
+        if (block) isolateField(this.get('element-fields'), block); else showAllFields(this.get('element-fields'));
+        this.get('section-title').textContent = block ? chain.at(-1).label : section?.label || '';
+        this.get('section-context').textContent = block ? [section.label, ...chain.slice(0, -1).map(item => item.label)].join(' · ') : 'Ganzer Abschnitt';
+    }
+    /** Errors outside the shown field would be invisible, so the whole section opens. */
+    reveal(fields) {
+        if (Object.keys(fields).some(path => !path.startsWith(this.focusPath))) { this.focusPath = ''; this.focusField(); }
+        this.form.errors(fields);
     }
     label(field) {
         const section = this.page.sections.find(item => item.key === field.section);
@@ -136,7 +152,7 @@ export class VisualEditor {
     async save() {
         if (this.saving || !this.page.canEdit || !this.sectionKey) return;
         const fields = this.form.validate();
-        if (Object.keys(fields).length) { this.form.errors(fields); return this.saveStatus('Bitte die markierten Felder korrigieren.', true); }
+        if (Object.keys(fields).length) { this.reveal(fields); return this.saveStatus('Bitte die markierten Felder korrigieren.', true); }
         let payload;
         try { payload = this.form.payload(this.page); } catch (error) { return this.saveStatus(error.message, true); }
         const key = this.sectionKey; clearTimeout(this.timer); ++this.generation;
@@ -150,7 +166,7 @@ export class VisualEditor {
             this.frame.load(this.savedUrl());
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {});
-            this.form.errors(error.fields || {}); this.saveStatus(error.message, true);
+            this.reveal(error.fields || {}); this.saveStatus(error.message, true);
         } finally { this.saving = false; this.form.access(false); }
     }
 }

@@ -2,7 +2,7 @@
 
 „Visuell bearbeiten“ (Seitendetail unter **Inhalt**) öffnet die Seite so, wie die Website
 sie zeigt. Beim Überfahren werden bearbeitbare Inhalte rot umrandet und mit Abschnitt und
-Feld beschriftet. Ein Klick öffnet rechts das Formular dieses Abschnitts direkt am Feld.
+Feld beschriftet. Ein Klick zeigt rechts nur dieses Feld, mit Abschnitt und Container als Überschrift.
 Eingaben erscheinen nach kurzer Pause links als private Vorschau; „Abschnitt speichern“
 übernimmt den Abschnitt wie im normalen Abschnittseditor direkt auf die Website
 ([DIRECT-SAVE.md](DIRECT-SAVE.md)).
@@ -13,10 +13,11 @@ Eingaben erscheinen nach kurzer Pause links als private Vorschau; „Abschnitt s
   Dialog zeigt einen Hinweis.
 - Umschalter **Desktop/Mobil** zeigt die Seite in voller Breite oder 390 px breit. Bearbeiten
   geht in beiden Ansichten.
-- Rechts stehen alle Abschnitte als Liste. Leere Felder sind auf der Seite nicht sichtbar und
+- Rechts stehen alle Abschnitte als Liste; sie öffnet den ganzen Abschnitt. Leere Felder sind auf der Seite nicht sichtbar und
   damit nicht anklickbar; sie werden über den Abschnitt erreicht. Die Liste ist auch der
   Tastaturweg.
-- Gespeichert wird je Abschnitt. Wechsel des Abschnitts, „Alle Abschnitte“, „Schließen“ und
+- Gespeichert wird je Abschnitt, auch wenn nur ein Feld zu sehen ist. Fehler in anderen
+  Feldern blenden den ganzen Abschnitt ein. Wechsel des Abschnitts, „Alle Abschnitte“, „Schließen“ und
   Esc fragen nach, wenn Eingaben ungespeichert sind. Das Neuladen der Verwaltung ebenso.
 - Links der Website sind im Rahmen deaktiviert, Formulare senden nicht, Popups und Statistik
   sind aus.

@@ -39,7 +39,6 @@
             <h2 id="content-title" tabindex="-1"></h2>
             <p id="content-path" class="muted"></p>
             <p id="content-language" class="general-hint"></p>
-            <button id="content-visual-open" type="button" class="button button-secondary content-visual-open" aria-haspopup="dialog" hidden>Visuell bearbeiten</button>
         </header>
         <p id="content-readonly" class="cms-notice" hidden>Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.</p>
         <section id="content-publication" class="content-setting-row" aria-label="Sichtbarkeit" hidden>
@@ -95,7 +94,10 @@
         </form>
         <p id="content-draft-hint" class="general-hint content-draft-hint">Speichern übernimmt Änderungen direkt auf die Website – für die ausgewählte Inhaltssprache.</p>
         <section id="content-section-list" class="content-sections" aria-labelledby="content-sections-title">
-            <h3 id="content-sections-title">Abschnitte</h3>
+            <div class="content-sections-heading">
+                <h3 id="content-sections-title">Abschnitte</h3>
+                <button id="content-visual-open" type="button" class="button button-secondary content-visual-open" aria-haspopup="dialog" hidden>Visuell bearbeiten</button>
+            </div>
             <p class="general-hint">Öffne einen Abschnitt, um seine konfigurierten Elemente anzusehen.</p>
             <p id="content-sections-empty" class="muted" hidden>Für diese Seite sind keine Abschnitte konfiguriert.</p>
             <ul id="content-sections" class="content-list"></ul>
