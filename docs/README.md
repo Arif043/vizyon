@@ -16,6 +16,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [NAVIGATION.md](NAVIGATION.md) | Haupttabs, PageNavigation und redaktionelle Ansichten |
 | [CONTENT.md](CONTENT.md) | Implementierte Seitenübersicht und sprachabhängige Metadaten-Entwürfe |
 | [PREVIEW.md](PREVIEW.md) | Private Vorschau ungespeicherter Änderungen für Seiten, Abschnitte, Beiträge, Popups und allgemeine Inhalte |
+| [VISUAL-EDITOR.md](VISUAL-EDITOR.md) | Seite visuell bearbeiten: Felder auf der Website anklicken, Abschnitt daneben bearbeiten |
 | [ELEMENT-FORMS.md](ELEMENT-FORMS.md) | Rekursive Eingabemasken, Abschnittsentwürfe und atomare Medienübernahme |
 | [STATISTICS.md](STATISTICS.md) | Website-Erfassung, sechs Kennzahlen, Einwilligung und Statistikansicht |
 | [API.md](API.md) | Vorgeschlagener Vertrag zwischen Frontend und CMS |

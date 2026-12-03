@@ -53,4 +53,7 @@ Kampagnenname/-einstellungen und Seitentitel/SEO werden wie beim Speichern gepr�
 `PreviewReader::previewPage()` ([CMS-READ-API.md](CMS-READ-API.md)) bleibt ein
 getrennter PHP-Vertrag für gespeicherte Entwürfe und wird hier nicht verwendet.
 
+Seitenvorschauen starten vom veröffentlichten Stand, bei ausgeblendeten Seiten vom gespeicherten
+Bearbeitungsstand (`PageState`). Den visuellen Editor beschreibt [VISUAL-EDITOR.md](VISUAL-EDITOR.md).
+
 Tests: `composer test:preview` (`tests/preview.php`), `tests/preview-ui.mjs`.

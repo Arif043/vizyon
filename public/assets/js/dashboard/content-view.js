@@ -59,6 +59,7 @@ export class ContentView {
         this.get('current').textContent = this.get('title').textContent = data.label;
         this.get('path').textContent = data.path || 'Kein Website-Pfad für diese Sprache konfiguriert.';
         this.get('language').textContent = `Inhaltssprache: ${data.locale}`;
+        this.get('visual-open').hidden = !(data.canEdit && data.path && data.sections.length);
         this.get('sections').replaceChildren();
         for (const section of data.sections) {
             const item = document.createElement('li'); const link = document.createElement('a');

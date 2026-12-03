@@ -194,7 +194,7 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
         if (areaFromHash(location.hash) === 'general') customGeneral.load();
     }, { signal: controller.signal });
-    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
+    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
     root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });

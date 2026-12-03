@@ -4,26 +4,24 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Preview\Service;
 
-use Vizyon\Api\CmsReader;
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Content\Model\{PageInput, SectionInput};
 use Vizyon\Feature\Content\Service\{ContentCatalog, ContentService};
 use Vizyon\Feature\Preview\Model\{PreviewDocument, PreviewTarget, PreviewUploads};
 use Vizyon\Shared\Http\ApiException;
 
-/** Previews unsaved page title/SEO or one unsaved section over the page the website shows now. */
+/** Previews unsaved page title/SEO or one unsaved section over the page the website shows now (PageState). */
 final class PagePreview implements PreviewBuilder
 {
     /** Reuses the editor's access policy and the public reader for everything not being edited. */
     public function __construct(private ContentService $content, private ContentCatalog $catalog,
-        private CmsReader $reader, private string $basePath) {}
+        private PageState $state, private string $basePath) {}
 
     public function build(User $actor, PreviewTarget $target, mixed $payload, PreviewUploads $uploads): PreviewDocument
     {
         $detail = $this->content->detail($actor, $target->key, $target->locale);
         if (!$detail['canEdit']) throw new ApiException(403, 'content_forbidden', 'Dein Zugang oder die gewählte Seitensprache erlaubt keine Vorschau dieser Seite.');
-        $current = $this->reader->page($detail['key'], $detail['locale']) ?? [];
-        $current = ['title' => '', 'seo' => [], 'sections' => [], 'media' => [], ...$current];
+        $current = $this->state->current($detail['key'], $detail['locale']);
         $content = $target->kind === 'section'
             ? $this->section($detail, (string) $target->section, $payload, $uploads, $current)
             : $this->metadata($detail, $payload, $current);

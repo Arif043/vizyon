@@ -617,6 +617,18 @@ direkt am Zugang, Widerrufen daneben beziehungsweise mobil darunter.
 Während Schreibvorgängen sind Schließen und doppelte Aktionen gesperrt. Unsichere
 Erstellungsfehler bieten Listenaktualisierung statt automatischer Wiederholung.
 
+„Visuell bearbeiten“ ([VISUAL-EDITOR.md](VISUAL-EDITOR.md)) ist ein Vollbild-Dialog,
+nur ab 64rem; darunter ein Hinweis statt der Oberfläche. Oben Titel mit Seite, Pfad und
+Sprache, ein Segment-Umschalter Desktop/Mobil (Radios, 48 px hoch), eine Statuszeile und
+„Schließen“. Links die Website auf `--color-surface-muted`, mobil 390 px breit mit Kontur
+und Popover-Schatten. Rechts eine 20–26rem breite Leiste: zuerst die Abschnittsliste als
+Buttons, nach Auswahl „Alle Abschnitte“, Abschnittsformular und eine fixierte Fußleiste
+mit „Abschnitt speichern“. Laden zeigt eine Hinweiskarte mit pulsierendem Punkt über der
+Seite, Fehler eine Karte mit „Erneut versuchen“; nicht anklickbare Seiten und Seiten ohne
+Abschnitte haben eigene Hinweise. Im Rahmen nutzt `visual-frame.css` eigene Variablen
+(`--vizyon-visual-*`, Werte aus `--color-primary`): gestrichelte Kontur für den aktiven
+Abschnitt, 2 px rote Kontur bei Hover und Auswahl, ein rotes Etikett „Abschnitt · Feld“.
+
 Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 
 | Zustand | Darstellung und Verhalten |

@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Vizyon\Api;
 
 use Vizyon\Feature\Content\Model\MediaValueResolver;
+use Vizyon\Feature\Visual\Model\FieldMarks;
 
 /** Read-only convenience view of CMS documents; never queries persistence or renders HTML. */
 final class Content
 {
+    private const DATE = '/\A(\d{4})-(\d{2})-(\d{2})\z/D';
     private MediaValueResolver $media;
     private ?string $instanceId = null;
     private ?self $generalView = null;
+    private ?FieldMarks $marks = null;
+    /** @var list<string> section key, element keys and instance IDs leading to this scope */
+    private array $trail = [];
 
     /** Accepts page sections, document-owned media (map or list), and optional general custom content. */
     public function __construct(private array $values = [], array $media = [], private readonly array $generalContent = [])
@@ -31,76 +36,93 @@ final class Content
         return new self(self::map($document['elements'] ?? null), self::map($document['media'] ?? null));
     }
 
+    /** Internal: the visual editor's render marks every text, link and medium with its field. */
+    public function withMarks(FieldMarks $marks): self
+    {
+        $view = clone $this; $view->marks = $marks; $view->trail = [];
+        return $view;
+    }
+
     /** Resolves path segments while transparently unwrapping single container instances. */
     public function value(string ...$path): mixed
     {
-        $value = $this->values;
-        foreach ($path as $key) {
-            if (self::instance($value)) $value = $value['elements'];
-            if (!is_array($value) || !array_key_exists($key, $value)) return null;
-            $value = $value[$key];
-        }
-        return $value;
+        [$value, $trail] = $this->resolve($path);
+        return $this->marks === null ? $value : $this->marks->raw($value, $trail);
     }
 
     /** Returns trimmed text or null, leaving escaping and website fallbacks to the caller. */
-    public function text(string ...$path): ?string { return self::filled($this->value(...$path)); }
+    public function text(string ...$path): ?string
+    {
+        [$value, $trail] = $this->resolve($path);
+        return $this->mark(self::filled($value), $trail);
+    }
 
     /** Returns finite numeric values without coercing strings or losing zero. */
     public function number(string ...$path): int|float|null
     {
-        $value = $this->value(...$path);
-        return is_int($value) || (is_float($value) && is_finite($value)) ? $value : null;
+        [$value, $trail] = $this->resolve($path);
+        if (!is_int($value) && !(is_float($value) && is_finite($value))) return null;
+        $this->marks?->probe($trail, $value, 'number');
+        return $value;
     }
 
     /** Returns a valid ISO calendar date; formatting remains a website concern. */
     public function date(string ...$path): ?string
     {
-        $value = $this->text(...$path);
-        if ($value === null || !preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/D', $value, $parts)) return null;
-        return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ? $value : null;
+        [$value, $trail] = $this->resolve($path); $value = self::filled($value);
+        if ($value === null || !preg_match(self::DATE, $value, $parts) || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) return null;
+        $this->marks?->probe($trail, $value, 'date');
+        return $value;
     }
 
     /** Returns the URL of a CMS link value; labels remain accessible through value(). */
     public function link(string ...$path): ?string
     {
-        $value = $this->value(...$path);
-        return is_array($value) ? self::filled($value['url'] ?? null) : null;
+        [$value, $trail] = $this->resolve($path);
+        return is_array($value) ? $this->mark(self::filled($value['url'] ?? null), $trail, true) : null;
     }
 
     /** @return array{src: string, alt: string, mobile: array{src: string, alt: string}|null}|null */
-    public function image(string ...$path): ?array { return $this->media->image($this->value(...$path)); }
+    public function image(string ...$path): ?array
+    {
+        [$value, $trail] = $this->resolve($path);
+        return $this->marks?->medium($this->media->image($value), $trail) ?? $this->media->image($value);
+    }
 
     /** @return array{src: string, mobile: array{src: string}|null}|null */
-    public function video(string ...$path): ?array { return $this->media->video($this->value(...$path)); }
+    public function video(string ...$path): ?array
+    {
+        [$value, $trail] = $this->resolve($path);
+        return $this->marks?->medium($this->media->video($value), $trail) ?? $this->media->video($value);
+    }
 
     /** @return list<array{src: string, alt: string, mobile: array{src: string, alt: string}|null}> */
     public function images(string ...$path): array
     {
-        $items = $this->value(...$path);
+        [$items, $trail] = $this->resolve($path);
         if (!is_array($items) || !array_is_list($items)) return [];
         $images = [];
-        foreach ($items as $item) if (($image = $this->media->image($item)) !== null) $images[] = $image;
+        foreach ($items as $item) if (($image = $this->media->image($item)) !== null) $images[] = $this->marks?->medium($image, $trail) ?? $image;
         return $images;
     }
 
     /** Scopes a section or a single container, without changing the parent view. */
     public function container(string ...$path): ?self
     {
-        $value = $this->value(...$path);
-        if (self::instance($value)) return $this->scope($value['elements'], $value['id']);
+        [$value, $trail] = $this->resolve($path);
+        if (self::instance($value)) return $this->scope($value['elements'], $value['id'], self::extend($trail, $value['id'], 'elements'));
         if (!is_array($value) || array_is_list($value)) return null;
         if (array_key_exists('id', $value) && array_key_exists('elements', $value)) return null;
-        return $this->scope($value);
+        return $this->scope($value, null, $trail);
     }
 
     /** @return list<self> Saved order and stable instance IDs are preserved. */
     public function containers(string ...$path): array
     {
-        $items = $this->value(...$path);
+        [$items, $trail] = $this->resolve($path);
         if (!is_array($items) || !array_is_list($items)) return [];
         $scopes = [];
-        foreach ($items as $item) if (self::instance($item)) $scopes[] = $this->scope($item['elements'], $item['id']);
+        foreach ($items as $item) if (self::instance($item)) $scopes[] = $this->scope($item['elements'], $item['id'], self::extend($trail, $item['id'], 'elements'));
         return $scopes;
     }
 
@@ -120,10 +142,31 @@ final class Content
     /** Convenience equivalent of general()->link(). */
     public function generalLink(string ...$path): ?string { return $this->general()->link(...$path); }
 
-    private function scope(array $values, ?string $id = null): self
+    private function scope(array $values, ?string $id, ?array $trail): self
     {
-        $scope = clone $this; $scope->values = $values; $scope->instanceId = $id;
+        $scope = clone $this; $scope->values = $values; $scope->instanceId = $id; $scope->trail = $trail ?? [];
+        if ($trail === null) $scope->marks = null;
         return $scope;
+    }
+
+    /** @return array{mixed, ?list<string>} the value and its editor trail; list positions are skipped */
+    private function resolve(array $path): array
+    {
+        $value = $this->values; $trail = $this->trail;
+        foreach ($path as $key) {
+            if (self::instance($value)) { $trail = self::extend($trail, $value['id'], 'elements'); $value = $value['elements']; }
+            if (!is_array($value) || !array_key_exists($key, $value)) return [null, null];
+            if (!array_is_list($value)) $trail = self::extend($trail, (string) $key);
+            $value = $value[$key];
+        }
+        return [$value, $trail];
+    }
+
+    private static function extend(?array $trail, string ...$parts): ?array { return $trail === null ? null : [...$trail, ...$parts]; }
+
+    private function mark(?string $value, ?array $trail, bool $after = false): ?string
+    {
+        return $value === null || $this->marks === null ? $value : $this->marks->mark($value, $trail, $after);
     }
 
     private static function instance(mixed $value): bool

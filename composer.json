@@ -85,6 +85,7 @@
         "test:website-routing": "php tests/website-routing.php",
         "test:website-http": "php tests/website-http.php",
         "test:preview": "php tests/preview.php",
+        "test:visual": "php tests/visual-editor.php",
         "test:sitemap": "php tests/sitemap.php",
         "test:dates": "php tests/dates.php",
         "test:website-languages": "php tests/website-languages.php",

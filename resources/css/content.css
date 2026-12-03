@@ -54,11 +54,11 @@
 #content-section-form > .preferences-actions { margin-top: var(--space-6); }
 
 /* Element editor shared by sections, popups and general content (blog: blog-editor.css). */
-:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields) { display: grid; gap: var(--space-6); min-width: 0; border: none; margin: var(--space-0); padding: var(--space-0); }
-:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields) :is(input, textarea, select) { font: inherit; max-width: 100%; }
-:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields) :is(textarea, select) { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
-:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields) textarea { resize: vertical; }
-:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields) [aria-invalid="true"] { border-color: var(--color-error); }
+:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields, #visual-element-fields) { display: grid; gap: var(--space-6); min-width: 0; border: none; margin: var(--space-0); padding: var(--space-0); }
+:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields, #visual-element-fields) :is(input, textarea, select) { font: inherit; max-width: 100%; }
+:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields, #visual-element-fields) :is(textarea, select) { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
+:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields, #visual-element-fields) textarea { resize: vertical; }
+:is(#content-element-fields, #campaign-element-fields, #general-content-element-fields, #visual-element-fields) [aria-invalid="true"] { border-color: var(--color-error); }
 .element-group, .element-instance { display: grid; min-width: 0; gap: var(--space-4); margin: var(--space-0); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
 .element-group > legend, .element-instance > legend { font-weight: var(--font-weight-medium); padding-inline: var(--space-2); overflow-wrap: anywhere; }
 /* Only the outermost level draws a box; nested groups are headed sections inside it. */
