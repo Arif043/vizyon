@@ -50,6 +50,23 @@ Seitenveröffentlichung `sections.hero.elements.title`. Fehler stehen unter
 
 ## Weitere Schnittstellen
 
+### llms.txt
+
+Unter „Allgemein → llms.txt“ pflegen Administratoren eine websiteweite
+Markdown-Übersicht. `GET` und `POST /api/v1/admin/settings/llms` liefern
+`data.content`, `data.published` und `data.url`. Beim Speichern enthält JSON
+das Feld `content`. Der Text beginnt mit einer Markdown-H1 und bleibt auf
+65.535 Bytes begrenzt. Leerer Inhalt zieht die Datei zurück.
+
+`GET /llms.txt` liefert gespeicherten Inhalt als UTF-8-Klartext. Ohne Inhalt
+antwortet die Route mit HTTP 404. Unterverzeichnisinstallationen verwenden
+`APP_BASE_PATH`. Bestehende Installationen führen vor dem Deploy die
+Migration `Version20261203090000` aus und veröffentlichen die CMS-Assets neu.
+Eine bereits physisch im DocumentRoot vorhandene Datei liefert der
+Webserver direkt aus. Für die Pflege im CMS diese statische Datei zuerst übernehmen.
+
+### Weitere Funktionen
+
 - Eigene Passwörter und Administrator-Resets: [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).
 - Öffentliche Gastkommentare und Moderation: [COMMENTS.md](COMMENTS.md).
 - Blogbearbeitung und Veröffentlichung: [BLOG.md](BLOG.md).

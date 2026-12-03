@@ -27,6 +27,8 @@ final class WebsiteSettings
     private ?array $presentation = null;
     #[ORM\Column(name: 'robots_txt', type: 'text', nullable: true)]
     private ?string $robotsTxt = null;
+    #[ORM\Column(name: 'llms_txt', type: 'text', nullable: true)]
+    private ?string $llmsTxt = null;
     #[ORM\ManyToOne(targetEntity: Media::class)]
     #[ORM\JoinColumn(name: 'seo_preview_id', nullable: true)]
     private ?Media $seoPreview = null;
@@ -65,6 +67,11 @@ final class WebsiteSettings
     public function robotsTxt(): ?string { return $this->robotsTxt; }
     /** Stores validated crawler instructions independently of website metadata. */
     public function setRobotsTxt(?string $content): void { $this->robotsTxt = $content; }
+
+    /** Returns published Markdown or null while the file is absent. */
+    public function llmsTxt(): ?string { return $this->llmsTxt; }
+    /** Publishes or withdraws the validated document. */
+    public function setLlmsTxt(LlmsInput $input): void { $this->llmsTxt = $input->content; }
 
     /** Replaces website-wide head metadata without changing title or favicon. */
     public function setSeo(SeoSettings $seo): void { $this->seo = $seo->values; }

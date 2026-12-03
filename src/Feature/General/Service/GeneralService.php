@@ -7,6 +7,7 @@ namespace Vizyon\Feature\General\Service;
 use Vizyon\Feature\Auth\Model\SetupClaim;
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\General\Model\GeneralInput;
+use Vizyon\Feature\General\Model\LlmsInput;
 use Vizyon\Feature\General\Model\SeoSettings;
 use Vizyon\Feature\General\Model\SocialProfiles;
 use Vizyon\Feature\General\Model\PresentationSettings;
@@ -60,6 +61,12 @@ final class GeneralService
     public function saveRobots(User $actor, ?string $content): WebsiteSettings
     {
         return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setRobotsTxt($content));
+    }
+
+    /** Commits the Markdown file under the same lock as other website settings. */
+    public function saveLlms(User $actor, LlmsInput $input): WebsiteSettings
+    {
+        return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setLlmsTxt($input));
     }
 
     /** Coordinates validated SEO/media updates under the same installation lock as other settings. */

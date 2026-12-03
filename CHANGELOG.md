@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Administrators can publish and withdraw a Markdown document at `/llms.txt` from General settings. Existing installations must run the additive migration.
+
 ## 1.0.0
 
 - Vizyon CMS manages multilingual pages, blog posts, popup campaigns, media, SEO, and website settings. Saving makes changes visible directly on the website. Editors can preview unsaved changes before saving.

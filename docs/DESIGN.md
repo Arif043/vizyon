@@ -33,6 +33,10 @@ Der Dialog verwendet sichtbare Labels, verknüpfte Feldfehler, Ladezustand und
 Snackbar; Speichern wirkt sofort. Eine leere Datei und die Standardvorlage
 werden ausdrücklich erklärt. Schließen erhält lokale Änderungen.
 
+„Allgemein“ zeigt daneben llms.txt als Einstellungszeile mit Markdown-Textarea,
+Leerzustand und Link zur veröffentlichten Datei. Speichern eines leeren
+Felds blendet die Datei aus.
+
 Vizyon verwendet ein klares, helles Rot-Weiß-Theme. Weiß dominiert die Flächen;
 Rot kennzeichnet primäre Aktionen, aktive Navigation und ausgewählte Elemente.
 Dunkle Schrift und großzügige Abstände sorgen für gute Lesbarkeit;
@@ -89,7 +93,7 @@ Unterseite im neuen Tab. Buttons bleiben Aktionen vorbehalten (z. B. „Anzeigen
 bei der Sichtbarkeit). Die Einstellungen öffnen im
 iOS-Stil als eingeschobene Seite statt als Modal (`settings-pager.js`): Die Zeilen
 weichen, oben führt „‹ Allgemein“ zurück, darunter steht der Seitentitel groß.
-Jede Seite hat eine eigene URL (`#general/general|seo|social|presentation|robots`);
+Jede Seite hat eine eigene URL (`#general/general|seo|social|presentation|robots|llms`);
 Browser-Zurück, Escape und „‹ Allgemein“ schließen sie, Entwürfe bleiben erhalten,
 der Fokus kehrt zur auslösenden Zeile zurück. „Speichern“ bleibt unten sichtbar.
 Seitentitel und Seiten-SEO einer Inhaltsseite folgen demselben Muster

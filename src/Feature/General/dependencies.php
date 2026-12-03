@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\General\Controller\GeneralController;
+use Vizyon\Feature\General\Controller\LlmsController;
 use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\General\Service\SeoMediaService;
 use Vizyon\Feature\Localization\Service\RoutingPublicationService;
@@ -13,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 
 return static function (Container $container): void {
+    $container->addShared(LlmsController::class)->addArguments([GeneralService::class, AuthService::class, JsonResponder::class, 'settings']);
     $container->addShared(\Vizyon\Feature\General\Service\RobotsService::class, fn () => new \Vizyon\Feature\General\Service\RobotsService(
         $container->get(GeneralService::class), $container->get('settings'), fn () => $container->get(\Vizyon\Feature\Website\Service\SitemapService::class)));
     $container->addShared(\Vizyon\Feature\General\Controller\RobotsController::class)->addArguments([

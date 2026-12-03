@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RobotsSettings } from '../public/assets/js/dashboard/robots.js';
+import { LlmsSettings } from '../public/assets/js/dashboard/llms.js';
 
 function element(id = '') {
     return { id, hidden: true, value: '', dataset: {}, events: {}, children: [],
@@ -14,14 +15,44 @@ globalThis.document = { createElement: () => element() };
 const saved = { content: 'User-agent: *\nDisallow: /private/\n', defaultContent: 'User-agent: *\nDisallow: /admin\n',
     usingDefault: false, url: '/robots.txt' };
 
-function fixture(api = { request: async () => saved }) {
+function fixture(api = { request: async () => saved }, key = 'robots') {
     const nodes = {};
     const get = id => nodes[id] ??= element(id);
-    const field = get('robots-content'); field.dataset.field = 'content';
+    const field = get(`${key}-content`); field.dataset.field = 'content';
     const root = { querySelector: selector => get(selector.slice(1)), querySelectorAll: () => [field] };
-    const section = new RobotsSettings(root, api);
+    const section = new (key === 'robots' ? RobotsSettings : LlmsSettings)(root, api);
     return { section, get };
 }
+
+test('llms.txt loads, retries, publishes and withdraws using the same editor', async () => {
+    let respond;
+    const api = { request: () => new Promise((resolve, reject) => { respond = { resolve, reject }; }) };
+    const { section, get } = fixture(api, 'llms');
+    const empty = { content: '', published: false, url: '/site/llms.txt' };
+    section.setAccess(true);
+    const opening = section.open();
+    assert.equal(get('llms-loading').hidden, false);
+    respond.reject(new Error('Offline'));
+    await opening;
+    assert.equal(get('llms-error').focused, true);
+    api.request = async () => empty;
+    await section.retry();
+    assert.equal(get('llms-empty').hidden, false);
+    assert.equal(get('llms-public').hidden, true);
+    api.request = async (path, { content }) => {
+        assert.equal(path, '/api/v1/admin/settings/llms');
+        return { ...empty, content, published: Boolean(content) };
+    };
+    get('llms-content').value = '# Beispiel';
+    await section.save();
+    assert.equal(get('llms-public').hidden, false);
+    assert.equal(get('llms-public-link').href, '/site/llms.txt');
+    assert.equal(get('llms-success').hidden, false);
+    get('llms-content').value = '';
+    await section.save();
+    assert.equal(get('llms-public').hidden, true);
+    assert.equal(get('llms-success').textContent, 'llms.txt ist ausgeblendet.');
+});
 
 test('robots dialog shows loading, loaded values, public link and default/empty states', async () => {
     let finish;

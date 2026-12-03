@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, RequireAdminMiddleware, SessionMiddleware};
 use Vizyon\Feature\General\Controller\GeneralController;
+use Vizyon\Feature\General\Controller\LlmsController;
 use Vizyon\Shared\Http\ApiExceptionMiddleware;
 use Slim\App;
 
 return static function (App $app): void {
+    $app->get('/api/v1/admin/settings/llms', [LlmsController::class, 'read'])
+        ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+    $app->post('/api/v1/admin/settings/llms', [LlmsController::class, 'save'])
+        ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->get('/api/v1/admin/settings/robots', [\Vizyon\Feature\General\Controller\RobotsController::class, 'read'])
         ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->post('/api/v1/admin/settings/robots', [\Vizyon\Feature\General\Controller\RobotsController::class, 'save'])

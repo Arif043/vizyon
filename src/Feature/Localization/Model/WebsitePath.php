@@ -10,6 +10,7 @@ final class WebsitePath
     /** Includes legacy authentication aliases until their redirects are retired. */
     public static function reserved(string $path): bool
     {
-        return (bool) preg_match('~\A/(?:admin|api|assets|media|health|login|register)(?:/|\z)~i', $path);
+        return strcasecmp($path, '/llms.txt') === 0
+            || (bool) preg_match('~\A/(?:admin|api|assets|media|health|login|register)(?:/|\z)~i', $path);
     }
 }
