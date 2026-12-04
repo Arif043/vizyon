@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- "Sichtbarkeit" of a content page opens its own page (`#content/<page>/visibility`) like page title and SEO, with status, explanation and Anzeigen/Ausblenden.
+- The visual editor's mobile view takes preset widths (360 to 1024 px) or any width via a drag handle, also operable by keyboard. The browser remembers the width.
+- No migration.
+
 ## 1.1.0
 
 - Administrators can publish and withdraw a Markdown document at `/llms.txt` from General settings. Existing installations must run the additive migration.

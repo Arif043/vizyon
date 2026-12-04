@@ -5,7 +5,7 @@ Der private Vizyon-Core wird über Composer eingebunden.
 
 ## Neues Website-Projekt
 
-Diese Vorlage erwartet den Core der neuen Serie ab `1.1.0`. Composer bezieht
+Diese Vorlage erwartet den Core der neuen Serie ab `1.2.0`. Composer bezieht
 ihn vom privaten Core-Repository, beginnend beim Tag `v1.0.0`.
 Für eine lokale Installation kann das neue Core-ZIP als Paketquelle dienen.
 
@@ -19,7 +19,7 @@ Für eine Installation aus dem ZIP im Website-Projekt den absoluten Pfad
 zum entpackten Core eintragen:
 
 ```sh
-composer config --json repositories.vizyon-local '{"type":"path","url":"/absoluter/pfad/zum/entpackten/core","options":{"symlink":false,"versions":{"vizyon/core":"1.1.0"}}}'
+composer config --json repositories.vizyon-local '{"type":"path","url":"/absoluter/pfad/zum/entpackten/core","options":{"symlink":false,"versions":{"vizyon/core":"1.2.0"}}}'
 ```
 
 Für den regulären Download über HTTPS einen GitHub-Token mit Leserechten auf das Core-Repository über
@@ -159,7 +159,7 @@ Browser sie. Bestehende Websites ohne die Datei erhalten nur die Core-Standards
 Nach Backup die Paketquelle für den neuen Build einrichten und aktualisieren:
 
 ```sh
-composer require vizyon/core:^1.1.0 --with-all-dependencies
+composer require vizyon/core:^1.2.0 --with-all-dependencies
 ```
 
 Die neue Lockdatei versionieren und `composer assets` ausführen. Für ein Update
