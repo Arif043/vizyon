@@ -11,8 +11,10 @@ Eingaben erscheinen nach kurzer Pause links als private Vorschau; „Abschnitt s
 
 - Nur auf großen Bildschirmen (ab 64rem Breite). Darunter fehlt der Einstieg; ein offener
   Dialog zeigt einen Hinweis.
-- Umschalter **Desktop/Mobil** zeigt die Seite in voller Breite oder 390 px breit. Bearbeiten
-  geht in beiden Ansichten.
+- Umschalter **Desktop/Mobil** zeigt die Seite in voller Breite oder schmal. Bei „Mobil“
+  wählt **Breite** eine Vorgabe (360, 390, 430, 768, 1024 px); der Griff am rechten Rand
+  stellt jede Breite ab 320 px ein, auch per Pfeiltasten (10 px), Pos1 und Ende. Der Browser
+  merkt sich die Breite. Bearbeiten geht in allen Breiten.
 - Rechts stehen alle Abschnitte als Liste; sie öffnet den ganzen Abschnitt. Leere Felder sind auf der Seite nicht sichtbar und
   damit nicht anklickbar; sie werden über den Abschnitt erreicht. Die Liste ist auch der
   Tastaturweg.

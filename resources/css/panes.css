@@ -45,7 +45,7 @@ dialog[data-page] .seo-header { flex-direction: column; align-items: flex-start;
 dialog[data-page] .seo-header h2 { font-size: var(--font-size-h2); }
 dialog[data-page] .dialog-actions { display: flex; bottom: var(--space-0); margin: var(--space-6) var(--space-0) var(--space-0); padding-inline: var(--space-0); }
 dialog[data-page] .dialog-actions > [id$="-close"] { display: none; }
-#content-detail[data-paged] > :not(#content-form), #content-detail[data-paged] #content-form > :not(dialog) { display: none; }
+#content-detail[data-paged] > :not(#content-form, dialog[data-page]), #content-detail[data-paged] #content-form > :not(dialog) { display: none; }
 @keyframes page-push { from { opacity: 0; transform: translateX(var(--space-8)); } }
 @media (prefers-reduced-motion: reduce) { dialog[data-page][open], .settings-row-link { animation: none; transition: none; } }
 

@@ -10,10 +10,13 @@ export class PagePublication {
     render(data, busy = false) {
         const browser = this.browser, visible = !!data?.canEdit && !data.sectionKey && !data.blogView;
         browser.get('publication').hidden = !visible;
+        if (!visible && browser.get('visibility-dialog').open) browser.dialog.close(true); // read-only or no page: no visibility page
         if (!visible) return;
         const published = data.status === 'published';
-        browser.get('publication-status').textContent = published ? 'Die gespeicherten Inhalte sind auf der Website sichtbar.'
+        const status = published ? 'Die gespeicherten Inhalte sind auf der Website sichtbar.'
             : data.values.version > 0 ? 'Die Seiteninhalte sind ausgeblendet. Speichern macht Änderungen wieder sichtbar.' : 'Noch keine Inhalte gespeichert.';
+        browser.get('publication-status').textContent = status;
+        browser.get('visibility-summary').textContent = published ? 'Auf der Website sichtbar.' : data.values.version > 0 ? 'Ausgeblendet.' : 'Noch keine Inhalte gespeichert.';
         browser.get('publish').hidden = published || !data.values.version;
         browser.get('unpublish').hidden = !published;
         browser.get('publish').disabled = busy;

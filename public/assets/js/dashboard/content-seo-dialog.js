@@ -1,10 +1,10 @@
 import { present, guardPageLink, pageChrome } from './settings-pager.js';
 
-const kinds = ['title', 'seo'];
+const kinds = ['title', 'seo', 'visibility'];
 
 /**
- * Shares page behavior between the title and SEO rows of a content page: each opens as a
- * pushed page with its own URL (`#content/<page>/title|seo`) and pops back to the page.
+ * Shares page behavior between the visibility, title and SEO rows of a content page: each opens as a
+ * pushed page with its own URL (`#content/<page>/visibility|title|seo`) and pops back to the page.
  */
 export class ContentSeoDialog {
     constructor(root, pageKey = () => '') {

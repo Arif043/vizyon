@@ -2,6 +2,7 @@ import { ElementForm } from './element-form.js';
 import { dialogs } from './action-dialog.js';
 import { previewBody } from './preview.js';
 import { VisualFrame } from './visual-frame.js';
+import { VisualViewport } from './visual-viewport.js';
 import { fieldBlock, fieldDefinitions, fieldLabels, findControl, isolateField, revealControl, showAllFields } from './visual-fields.js';
 
 const REFRESH_DELAY = 600;
@@ -30,7 +31,7 @@ export class VisualEditor {
         this.get('back').addEventListener('click', () => this.overview());
         this.get('retry').addEventListener('click', () => this.reload());
         this.get('section').addEventListener('submit', event => { event.preventDefault(); this.save(); });
-        for (const radio of this.dialog.querySelectorAll('input[name="visual-device"]')) radio.addEventListener('change', () => { this.get('stage').dataset.device = radio.value; });
+        this.viewport = new VisualViewport(this.dialog);
     }
     get(id) { return this.dialog.querySelector(`#visual-${id}`); }
     savedUrl() { return `${this.api.basePath}/admin/visual/${this.page.key}?locale=${encodeURIComponent(this.page.locale)}`; }

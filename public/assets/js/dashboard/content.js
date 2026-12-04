@@ -20,7 +20,7 @@ export function contentRoute(hash) {
     if (comments) return { key: comments[1], section: '', blog: true, post: comments[2], comments: true };
     const blog = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog(?:\/posts\/(new|[a-f0-9]{32}))?$/.exec(hash);
     if (blog) return { key: blog[1], section: '', blog: true, ...(blog[2] ? { post: blog[2] } : {}) };
-    const setting = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/(title|seo)$/.exec(hash);
+    const setting = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/(title|seo|visibility)$/.exec(hash);
     if (setting) return { key: setting[1], section: '', setting: setting[2] };
     const match = /^#(?:content|pages)(?:\/([a-z][a-z0-9_]{0,79})(?:\/sections\/([a-z][a-z0-9_]{0,79})(?:\/posts\/(new|[a-f0-9]{32}))?)?)?$/.exec(hash);
     if (match?.[3] && match[2] !== 'blog') return { key: '', section: '' };

@@ -69,3 +69,12 @@ test('a picked field hides every other block but keeps its containers', async ()
     assert.equal(fieldBlock({ input: { closest: selector => selector } }, { type: 'number' }), '.general-field');
     assert.deepEqual(fieldDefinitions(definitions, 'elements.items.a1.elements.name').map(item => item.type), ['container', 'text']);
 });
+
+test('the mobile frame width stays between 320 px and the stage width', async () => {
+    const { clampWidth } = await import('../public/assets/js/dashboard/visual-viewport.js');
+    assert.equal(clampWidth(100, 1000), 320);
+    assert.equal(clampWidth(768, 1000), 768);
+    assert.equal(clampWidth(Infinity, 1000), 1000);
+    assert.equal(clampWidth('abc', 1000), 390);
+    assert.equal(clampWidth(500, 200), 320);
+});

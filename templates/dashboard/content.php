@@ -41,13 +41,25 @@
             <p id="content-language" class="general-hint"></p>
         </header>
         <p id="content-readonly" class="cms-notice" hidden>Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.</p>
-        <section id="content-publication" class="content-setting-row" aria-label="Sichtbarkeit" hidden>
-            <div class="general-field"><h3>Sichtbarkeit</h3><p id="content-publication-status" class="general-hint" role="status"></p></div>
-            <div class="preferences-actions">
-                <button id="content-publish" class="button button-secondary" type="button">Anzeigen</button>
-                <button id="content-unpublish" class="button button-secondary" type="button" hidden>Ausblenden</button>
-            </div>
+        <section id="content-publication" class="content-setting-row" aria-labelledby="content-visibility-setting-title" hidden>
+            <a id="content-visibility-open" class="settings-row-link" href="#content" aria-controls="content-visibility-dialog">
+                <div class="general-field"><h3 id="content-visibility-setting-title">Sichtbarkeit</h3><span id="content-visibility-summary" class="general-hint"></span></div>
+                <?php require __DIR__ . '/row-chevron.php'; ?>
+            </a>
         </section>
+        <dialog id="content-visibility-dialog" class="seo-dialog content-settings-dialog" data-page aria-labelledby="content-visibility-dialog-title" aria-describedby="content-publication-status">
+            <header class="seo-header">
+                <h2 id="content-visibility-dialog-title" tabindex="-1">Sichtbarkeit</h2>
+            </header>
+            <p id="content-publication-status" class="general-hint" role="status"></p>
+            <p class="general-hint">Gilt für diese Seite und die ausgewählte Inhaltssprache. Ausblenden nimmt die Inhalte von der Website, gespeicherte Werte bleiben erhalten. Anzeigen macht den gespeicherten Stand wieder sichtbar.</p>
+            <div id="content-visibility-status"></div>
+            <footer class="dialog-actions">
+                <button id="content-visibility-close" type="button" class="button button-secondary">Schließen</button>
+                <button id="content-publish" class="button button-primary" type="button">Anzeigen</button>
+                <button id="content-unpublish" class="button button-primary" type="button" hidden>Ausblenden</button>
+            </footer>
+        </dialog>
         <form id="content-form" novalidate>
             <section class="content-setting-row" aria-labelledby="content-title-setting-title">
                 <a id="content-title-open" class="settings-row-link" href="#content" aria-controls="content-title-dialog">

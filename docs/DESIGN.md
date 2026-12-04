@@ -90,14 +90,14 @@ Website-Inhalte“ steht als eigenes Panel darunter. Einstellungszeilen sind
 Navigationszellen: Die ganze Zeile ist ein Link (`.settings-row-link`) mit Titel,
 Beschreibung oder aktuellem Wert und einem Pfeil rechts; Strg/Cmd-Klick öffnet die
 Unterseite im neuen Tab. Buttons bleiben Aktionen vorbehalten (z. B. „Anzeigen“
-bei der Sichtbarkeit). Die Einstellungen öffnen im
+auf der Sichtbarkeitsseite). Die Einstellungen öffnen im
 iOS-Stil als eingeschobene Seite statt als Modal (`settings-pager.js`): Die Zeilen
 weichen, oben führt „‹ Allgemein“ zurück, darunter steht der Seitentitel groß.
 Jede Seite hat eine eigene URL (`#general/general|seo|social|presentation|robots|llms`);
 Browser-Zurück, Escape und „‹ Allgemein“ schließen sie, Entwürfe bleiben erhalten,
 der Fokus kehrt zur auslösenden Zeile zurück. „Speichern“ bleibt unten sichtbar.
-Seitentitel und Seiten-SEO einer Inhaltsseite folgen demselben Muster
-(`#content/<seite>/title|seo`, zurück mit „‹ <Seitenname>“). Kurze Aufgaben
+Sichtbarkeit, Seitentitel und Seiten-SEO einer Inhaltsseite folgen demselben Muster
+(`#content/<seite>/visibility|title|seo`, zurück mit „‹ <Seitenname>“). Kurze Aufgaben
 (Benutzer anlegen, Passwort, API-Zugänge, Bestätigungen) und der Bildeditor
 bleiben Modale.
 
@@ -109,8 +109,8 @@ Editor oder Einstellungen zur Kommentarannahme. Seitenfelder und Abschnitte
 bleiben außerhalb der Administratorgruppe verborgen; APIs prüfen Rechte separat.
 
 „Inhalt“ verwendet eine schlichte, durchsuchbare Seitenliste und eine eigene
-Detailansicht mit einer kompakten Sichtbarkeitszeile: textlicher Status,
-„Anzeigen“ beziehungsweise „Ausblenden“. Speichern übernimmt Änderungen sofort;
+Detailansicht. Die Sichtbarkeitszeile zeigt den Status kurz und öffnet eine eigene
+Seite mit Erklärung und „Anzeigen“ beziehungsweise „Ausblenden“ in der Fußleiste. Speichern übernimmt Änderungen sofort;
 es gibt keinen getrennten Entwurfs-/Veröffentlichungsschritt. Ungespeicherte Eingaben
 bleiben lokal. Ladezustand,
 Versionskonflikt mit Neuladen, verlinkte Abschnittsfehler und Snackbar entsprechen
@@ -623,8 +623,9 @@ Erstellungsfehler bieten Listenaktualisierung statt automatischer Wiederholung.
 „Visuell bearbeiten“ ([VISUAL-EDITOR.md](VISUAL-EDITOR.md)) ist ein Vollbild-Dialog,
 nur ab 64rem; darunter ein Hinweis statt der Oberfläche. Oben Titel mit Seite, Pfad und
 Sprache, ein Segment-Umschalter Desktop/Mobil (Radios, 48 px hoch), eine Statuszeile und
-„Schließen“. Links die Website auf `--color-surface-muted`, mobil 390 px breit mit Kontur
-und Popover-Schatten. Rechts eine 20–26rem breite Leiste: zuerst die Abschnittsliste als
+„Schließen“. Links die Website auf `--color-surface-muted`, mobil in wählbarer Breite (Auswahl mit
+Vorgaben neben dem Umschalter, runder Ziehgriff als `role="slider"` am rechten Rand mit
+Breitenanzeige darunter) mit Kontur und Popover-Schatten. Rechts eine 20–26rem breite Leiste: zuerst die Abschnittsliste als
 Buttons; ein Klick auf der Seite zeigt nur das Feld (Kontextzeile Abschnitt · Container, Feldname als Überschrift), die Liste den ganzen Abschnitt; darunter eine fixierte Fußleiste
 mit „Abschnitt speichern“. Laden zeigt eine Hinweiskarte mit pulsierendem Punkt über der
 Seite, Fehler eine Karte mit „Erneut versuchen“; nicht anklickbare Seiten und Seiten ohne

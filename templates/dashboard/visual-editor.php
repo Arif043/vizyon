@@ -14,12 +14,25 @@
             <label><input type="radio" name="visual-device" value="desktop" checked><span>Desktop</span></label>
             <label><input type="radio" name="visual-device" value="mobile"><span>Mobil</span></label>
         </fieldset>
+        <div id="visual-width-field" class="visual-width" hidden>
+            <label for="visual-width">Breite</label>
+            <select id="visual-width">
+                <option value="">Eigene Breite</option>
+                <option value="360">360 px · Kleines Smartphone</option>
+                <option value="390">390 px · Smartphone</option>
+                <option value="430">430 px · Großes Smartphone</option>
+                <option value="768">768 px · Tablet hochkant</option>
+                <option value="1024">1024 px · Tablet quer</option>
+            </select>
+        </div>
         <p id="visual-frame-status" class="general-hint visual-frame-status" role="status"></p>
         <button id="visual-close" type="button" class="button button-secondary">Schließen</button>
     </header>
     <div class="visual-body">
         <div id="visual-stage" class="visual-stage" data-device="desktop">
-            <div id="visual-frames" class="visual-frames"></div>
+            <div id="visual-frames" class="visual-frames">
+                <div id="visual-resize" class="visual-resize" role="slider" tabindex="0" aria-label="Breite der Mobilansicht" aria-valuemin="320" aria-orientation="horizontal"><span id="visual-width-value" class="visual-width-value" aria-hidden="true"></span></div>
+            </div>
             <p id="visual-loading" class="cms-notice visual-state" role="status"><span class="visual-loading-dot" aria-hidden="true"></span>Seite wird geladen …</p>
             <div id="visual-error" class="cms-notice cms-error visual-state" role="alert" hidden>
                 <p id="visual-error-message"></p>
