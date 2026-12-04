@@ -14,8 +14,11 @@ use Psr\Http\Server\{MiddlewareInterface, RequestHandlerInterface};
  */
 final readonly class SecurityHeadersMiddleware implements MiddlewareInterface
 {
-    /** The CMS ships only same-origin scripts; blob:/data: cover image editing and upload previews. */
-    private const ADMIN_POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    /**
+     * The CMS ships only same-origin scripts and stylesheets, no inline styles (scripts style through
+     * the CSSOM, which CSP allows); blob:/data: cover image editing and upload previews.
+     */
+    private const ADMIN_POLICY = "default-src 'self'; script-src 'self'; style-src 'self'; "
         . "img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; "
         . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
@@ -57,8 +60,18 @@ final readonly class SecurityHeadersMiddleware implements MiddlewareInterface
         $headers = ['x-content-type-options' => ['X-Content-Type-Options', 'nosniff'], 'x-frame-options' => ['X-Frame-Options', 'SAMEORIGIN'],
             'referrer-policy' => ['Referrer-Policy', 'strict-origin-when-cross-origin'],
             'content-security-policy' => ['Content-Security-Policy', $policy]];
-        if ($request->getUri()->getScheme() === 'https') $headers['strict-transport-security'] = ['Strict-Transport-Security', 'max-age=31536000'];
+        if ($this->secure($request)) $headers['strict-transport-security'] = ['Strict-Transport-Security', 'max-age=31536000'];
         return $headers;
+    }
+
+    /**
+     * HTTPS directly or behind a TLS-terminating proxy (X-Forwarded-Proto). A forged header only adds
+     * HSTS to the forger's own response, and browsers ignore HSTS received over plain HTTP.
+     */
+    private function secure(ServerRequestInterface $request): bool
+    {
+        $forwarded = strtolower(trim(explode(',', $request->getHeaderLine('X-Forwarded-Proto'))[0]));
+        return $request->getUri()->getScheme() === 'https' || $forwarded === 'https';
     }
 
     /** Strict for the CMS and JSON; website templates keep control over their own resources. */

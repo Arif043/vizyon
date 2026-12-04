@@ -148,10 +148,15 @@ Die Policy muss alles erlauben, was die Templates laden (Fonts, Analytics, Inlin
 Kommentare, Popups und Statistik des CMS brauchen `'self'`; `blob:` in `img-src` und
 `media-src` ist für ungespeicherte Uploads in der Vorschau nötig.
 
-Die Starter-Vorlage liefert die Datei bereits aktiv aus: Skripte nur von der eigenen
-Website, keine Inline-Skripte, keine fremden Hosts, dazu eine `Permissions-Policy`.
-Für Fonts, Analytics oder Inline-Skripte die Policy vorher erweitern, sonst blockt der
-Browser sie. Bestehende Websites ohne die Datei erhalten nur die Core-Standards
+Die Starter-Vorlage liefert die Datei bereits aktiv aus: Skripte und Styles nur von der
+eigenen Website, keine Inline-Skripte, keine Inline-Styles (`style="…"`, `<style>`), keine
+fremden Hosts, dazu eine `Permissions-Policy`. CSS gehört in Stylesheet-Dateien; Skripte
+dürfen weiter `element.style` setzen. Für Fonts, Analytics oder Inline-Code die Policy
+vorher erweitern, sonst blockt der Browser sie.
+
+Über HTTPS sendet der Core `Strict-Transport-Security: max-age=31536000`, auch hinter
+einem Proxy, der `X-Forwarded-Proto: https` setzt. Unterstützen alle Subdomains HTTPS,
+den Header in `config/security.php` um `includeSubDomains` erweitern. Bestehende Websites ohne die Datei erhalten nur die Core-Standards
 (unter anderem `frame-ancestors 'self'`).
 
 ## Bestehende Websites aktualisieren

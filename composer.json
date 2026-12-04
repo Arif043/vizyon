@@ -86,6 +86,7 @@
         "test:website-http": "php tests/website-http.php",
         "test:preview": "php tests/preview.php",
         "test:visual": "php tests/visual-editor.php",
+        "test:security-headers": "php tests/security-headers.php",
         "test:sitemap": "php tests/sitemap.php",
         "test:dates": "php tests/dates.php",
         "test:website-languages": "php tests/website-languages.php",
