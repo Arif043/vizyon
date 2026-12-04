@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Administrators can publish and withdraw a Markdown document at `/llms.txt` from General settings. Existing installations must run the additive migration.
+- "Visuell bearbeiten" opens a page as the website renders it. Editable values are outlined on hover; a click shows that field beside the page, typing updates a private preview, and saving takes the section live. Text, links, media, `value()`, numbers and dates are detected without template changes. Desktop only. See [VISUAL-EDITOR.md](docs/VISUAL-EDITOR.md).
+- Previews of hidden pages start from the saved editing state instead of template fallbacks.
+- Every General setting that writes head output shows its HTML tags: default title, favicon, JSON-LD fields, social profiles and supported languages.
+- Switching dashboard areas no longer shifts the layout, and loading notices appear only after one second.
 
 ## 1.0.0
 
