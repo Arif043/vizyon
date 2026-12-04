@@ -1,9 +1,10 @@
 # Release und Wiederherstellung
 
-## Version 1.2.0
+## Version 1.2.1
 
-`VERSION` definiert `1.2.0` (Tag `v1.2.0`). Die neue Serie startete mit `v1.0.0`.
-Der Starter verlangt `^1.2.0`. 1.2.0 bringt keine Migration. Seit 1.1.0 neu sind
+`VERSION` definiert `1.2.1` (Tag `v1.2.1`). Die neue Serie startete mit `v1.0.0`.
+Der Starter verlangt `^1.2.1`. 1.2.1 bringt keine Migration; die CSP des CMS
+erlaubt keine Inline-Styles mehr, HSTS kommt auch hinter TLS-Proxys. Seit 1.1.0 neu sind
 `/llms.txt` (additive Migration `Version20261203090000`) und „Visuell bearbeiten“
 ([VISUAL-EDITOR.md](VISUAL-EDITOR.md)).
 Das mitgelieferte Website-Register `config/website.php` ist wieder leer.
@@ -40,7 +41,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-1.2.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-1.2.1.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
@@ -49,7 +50,7 @@ einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
 geprüft. Nach Veröffentlichung prüft
-`composer release:verify -- --github` den privaten Download vom Tag `v1.2.0`.
+`composer release:verify -- --github` den privaten Download vom Tag `v1.2.1`.
 Erst nach diesem Test die neue Starter-Vorlage separat veröffentlichen.
 
 ## Installation
@@ -80,14 +81,14 @@ Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
    Installationseigene Konfiguration und `var/` einbinden; nichts daraus löschen.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
    anschließend `composer assets`, damit die aktualisierten Browser-Module
-   bereitgestellt werden. 1.2.0 bringt keine neue Migration; wer von 1.0.0
+   bereitgestellt werden. 1.2.1 bringt keine neue Migration; wer von 1.0.0
    kommt, erhält die additive Migration `Version20261203090000` für `/llms.txt`.
    Der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
 **Wechsel von der bisherigen Serie:** Nach Backup zuerst die Paketquelle auf
-den neuen Build umstellen. Dann `composer require vizyon/core:^1.2.0 --with-all-dependencies`
+den neuen Build umstellen. Dann `composer require vizyon/core:^1.2.1 --with-all-dependencies`
 ausführen, die neue Lockdatei versionieren und die Website prüfen.
 Externe Blog-Clients vor dem Umschalten auf die gemeinsame API umstellen.
 Beim Wechsel vom historischen 1.0.0 berücksichtigen, dass Speichern im neuen

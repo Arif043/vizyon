@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
 - The CMS Content Security Policy no longer allows inline styles (`style-src 'self'`). The Starter's `config/security.php` drops `'unsafe-inline'` as well; websites with `style="…"` or `<style>` must move that CSS into stylesheets or extend their policy.
 - `Strict-Transport-Security: max-age=31536000` is also sent behind a TLS-terminating proxy that sets `X-Forwarded-Proto: https`.
+- No migration.
 
 ## 1.2.0
 

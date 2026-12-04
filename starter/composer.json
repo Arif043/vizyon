@@ -10,7 +10,7 @@
         }
     ],
     "require": {
-        "vizyon/core": "^1.2.0"
+        "vizyon/core": "^1.2.1"
     },
     "autoload": {
         "psr-4": { "Website\\": "src/" }
