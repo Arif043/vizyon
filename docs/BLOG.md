@@ -144,6 +144,37 @@ automatisch neu zu. Solche Änderungen benötigen eine bewusste Inhaltsmigration
 Listen liefern höchstens 50 Zusammenfassungen ohne Beitragstext; Pagination
 erfolgt per `offset`. Schreibzugriffe benötigen Sitzung und CSRF-Token.
 
+## Bilder im Beitragstext
+
+Der Editor fügt Bilder als eigene Blöcke in den Text ein: über „Bild einfügen“ in
+der Toolbar, das Plus an einer leeren Zeile, per Ziehen oder Einfügen aus der
+Zwischenablage. PNG, JPEG oder WebP, maximal 20 MB je Bild, bis zu 30 Bilder pro
+Beitrag. Ein Klick (oder Enter) auf ein Bild öffnet das Bild-Panel mit
+Bildunterschrift (500 Zeichen), optionalem Alternativtext (300 Zeichen), Breite
+(„Textbreite“ oder „Breit“), „Bild bearbeiten“ und „Bild entfernen“.
+
+Neue Bilder bleiben bis zum Speichern im Browser (`blob:`-Vorschau) und werden wie
+Medienfelder hochgeladen, optimiert (WebP) und dem Beitrag zugeordnet
+(`cms_blog_post_media`). Im Delta steht nur eine Medien-ID, nie eine URL:
+
+```json
+{"insert": {"figure": {"mediaId": "<32 Hex>", "alt": "", "caption": "Unser Beet", "size": "wide", "width": 1600, "height": 1067}}}
+```
+
+`width` und `height` misst der Server an der gespeicherten Datei. Entfernte Bilder
+löscht das Speichern, sofern die veröffentlichte Fassung sie nicht mehr braucht.
+Bilder zählen nicht zu den 100.000 Zeichen. Keine Migration nötig.
+
+`bodyHtml` enthält je Bild:
+
+```html
+<figure class="post-image post-image-wide"><img src="/media/<id>/file" alt="" width="1600" height="1067" loading="lazy" decoding="async"><figcaption>Unser Beet</figcaption></figure>
+```
+
+Website-Stylesheets gestalten `.post-image`, `.post-image-wide` und `figcaption`,
+etwa `img { max-width: 100%; height: auto; }` und für breite Bilder einen negativen
+seitlichen Rand auf großen Bildschirmen. Ohne Media-Query bleiben sie textbreit.
+
 ## API und Installation
 
 Dashboard und externe Clients verwenden die gemeinsame [Blog-API](BLOG-API.md)

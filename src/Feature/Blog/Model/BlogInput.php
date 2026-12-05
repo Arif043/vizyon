@@ -26,4 +26,6 @@ final readonly class BlogInput
         }
         return new self($body['version'], $text, $delta, $body['elements'] ?? []);
     }
+    /** The same input with its body images resolved to stored media. */
+    public function withDelta(?array $delta): self { return new self($this->version, $this->body, $delta, $this->elements); }
 }

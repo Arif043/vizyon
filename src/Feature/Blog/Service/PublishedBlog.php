@@ -28,12 +28,12 @@ final class PublishedBlog
     private function document(array $row): array
     {
         $document = $row['publication']; $media = [];
-        $ids = SectionDefaults::mediaIds($document['elements']);
+        $ids = SectionDefaults::mediaIds([$document['elements'], $document['bodyDelta'] ?? []]);
         foreach ($ids ? $this->manager->getRepository(Media::class)->findBy(['id' => array_values($ids)]) : [] as $item) {
             if ($item->ready()) $media[] = $item->toArray();
         }
         return ['id' => $row['id'], ...$document, 'slug' => $row['publishedSlug'], 'publishedAt' => $row['publishedAt']->format(DATE_ATOM),
-            'bodyHtml' => RichTextRenderer::render($document['bodyDelta'], $document['body']), 'media' => $media];
+            'bodyHtml' => RichTextRenderer::render($document['bodyDelta'], $document['body'], array_column($media, 'url', 'id')), 'media' => $media];
     }
     /** Public detail reads reject drafts, removed topics, foreign locales and unsafe segments. */
     public function post(string $pageKey, string $locale, string $slug): ?array

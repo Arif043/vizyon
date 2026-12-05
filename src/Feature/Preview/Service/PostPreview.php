@@ -6,7 +6,7 @@ namespace Vizyon\Feature\Preview\Service;
 
 use DateTimeImmutable;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Blog\Model\{BlogInput, PostFields, PostSlug};
+use Vizyon\Feature\Blog\Model\{BlogInput, PostFields, PostImages, PostSlug};
 use Vizyon\Feature\Blog\Service\{BlogService, RichTextRenderer};
 use Vizyon\Feature\Content\Model\SectionInput;
 use Vizyon\Feature\Preview\Model\{PreviewDocument, PreviewTarget, PreviewUploads};
@@ -27,12 +27,13 @@ final class PostPreview implements PreviewBuilder
         $definitions = $data['blog']['elements']; $post = $data['post'] ?? null;
         $media = PreviewMedia::of($post['media'] ?? [], $uploads);
         $values = (new SectionInput($media->accept(...)))->values($definitions, $input->elements, $post['elements'] ?? []);
+        $delta = PostImages::accept($input->bodyDelta, $media->accept(...));
         $title = PostFields::label($definitions, $values, $input->body);
         return new PreviewDocument($data['key'], $data['locale'], post: [
-            'id' => $post['id'] ?? 'preview', 'title' => $title, 'body' => $input->body, 'bodyDelta' => $input->bodyDelta,
+            'id' => $post['id'] ?? 'preview', 'title' => $title, 'body' => $input->body, 'bodyDelta' => $delta,
             'elements' => $values, 'slug' => $post['slug'] ?? PostSlug::fromTitle($title),
             'publishedAt' => $post['publishedAt'] ?? (new DateTimeImmutable())->format(DATE_ATOM),
-            'bodyHtml' => RichTextRenderer::render($input->bodyDelta, $input->body),
+            'bodyHtml' => RichTextRenderer::render($delta, $input->body, array_column($media->documents(), 'url', 'id')),
             'media' => array_values($media->documents()), 'commentsEnabled' => false,
         ]);
     }

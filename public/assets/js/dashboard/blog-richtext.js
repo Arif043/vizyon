@@ -1,6 +1,7 @@
 import { loadQuill } from './quill-loader.js';
 import { linkError } from './element-core.js';
 import { dialogs } from './action-dialog.js';
+import { BlogImages } from './blog-images.js';
 
 /** Owns Quill lifetime, accessible controls and typed document exchange. */
 export class BlogRichText {
@@ -8,11 +9,13 @@ export class BlogRichText {
         this.browser = browser; this.changed = changed;
         this.toolbar = browser.get('blog-toolbar'); this.host = browser.get('blog-editor');
         this.get = name => browser.get(`blog-${name}`);
+        this.images = new BlogImages(this);
     }
     async render(post, current) {
         const Quill = await loadQuill(this.browser.root.dataset.assetsPath);
         if (!current()) return;
         if (!this.quill) this.create(Quill);
+        this.images.load(post.media, this.browser.api.basePath || '');
         if (post.bodyDelta) this.quill.setContents(post.bodyDelta, 'silent');
         else this.quill.setText(post.body || '', 'silent');
         this.quill.history.clear(); this.feedback();
@@ -20,12 +23,14 @@ export class BlogRichText {
     create(Quill) {
         const editor = this;
         this.icons(Quill);
+        const uploader = this.images.register(Quill);
         this.quill = new Quill(this.host, {
-            formats: ['bold', 'italic', 'underline', 'strike', 'header', 'list', 'blockquote', 'link'],
+            formats: ['bold', 'italic', 'underline', 'strike', 'header', 'list', 'blockquote', 'link', 'figure'],
             placeholder: 'Schreibe deinen Beitrag …', readOnly: true,
-            modules: { history: { userOnly: true }, toolbar: { container: this.toolbar,
-                handlers: { link(value) { editor.link(value); } } } },
+            modules: { history: { userOnly: true }, uploader, toolbar: { container: this.toolbar,
+                handlers: { link(value) { editor.link(value); }, figure() { editor.images.pick(); } } } },
         });
+        this.images.attach(this.quill);
         this.quill.root.id = 'content-blog-body';
         for (const [key, value] of Object.entries({ role: 'textbox', 'aria-multiline': 'true',
             'aria-labelledby': 'content-blog-body-label', 'aria-describedby': 'content-blog-body-help content-blog-body-error' })) this.quill.root.setAttribute(key, value);
@@ -34,17 +39,20 @@ export class BlogRichText {
         });
         this.quill.on('editor-change', () => this.buttons());
     }
-    payload() {
+    /** Text, document and the body's new image files, numbered after `offset` existing uploads. */
+    payload(offset = 0) {
         if (!this.quill) throw new Error('Der Texteditor ist noch nicht verfügbar. Bitte erneut versuchen.');
         const body = this.quill.getText().slice(0, -1);
         if ([...body].length > 100000) throw Object.assign(new Error('Maximal 100.000 Zeichen im Beitragstext erlaubt.'), { status: 422, fields: { body: 'Bitte den Beitragstext kürzen.' } });
-        return { body, bodyDelta: { ops: this.quill.getContents().ops } };
+        const { ops, files } = this.images.payload(this.quill.getContents().ops, offset);
+        return { body, bodyDelta: { ops }, files };
     }
     access(editable) {
         this.editable = editable;
         this.quill?.enable(editable);
         this.quill?.root.setAttribute('aria-readonly', String(!editable));
         for (const control of this.toolbar.querySelectorAll('button, select')) control.disabled = !editable;
+        this.images.access(editable);
     }
     feedback() {
         this.get('body-empty').hidden = this.quill.getText().trim() !== '';
@@ -60,7 +68,7 @@ export class BlogRichText {
     icons(Quill) {
         const icons = Quill.import('ui/icons');
         for (const button of this.toolbar.querySelectorAll('button')) {
-            const name = [...button.classList].find(value => value.startsWith('ql-'))?.slice(3);
+            const found = [...button.classList].find(value => value.startsWith('ql-'))?.slice(3), name = found === 'figure' ? 'image' : found;
             const icon = typeof icons[name] === 'string' ? icons[name] : icons[name]?.[button.value];
             if (!icon) continue;
             const label = button.getAttribute('aria-label') || button.textContent;

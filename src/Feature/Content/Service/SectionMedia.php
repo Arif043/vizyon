@@ -37,7 +37,7 @@ final class SectionMedia
         if (!is_array($value) || array_diff(array_keys($value), ['mediaId', 'upload', 'alt'])
             || isset($value['mediaId']) === isset($value['upload'])) ElementValue::fail($path, 'Bitte eine gültige Datei auswählen.');
         $result = $definition['type'] === 'image' ? ['alt' => ElementValue::text($value['alt'] ?? '', [], $path . '.alt')] : [];
-        if ($definition['type'] === 'image' && !($definition['decorative'] ?? false) && trim($result['alt']) === '') ElementValue::fail($path . '.alt', 'Bitte einen Alternativtext eingeben.');
+        if ($definition['type'] === 'image' && !($definition['decorative'] ?? false) && !($definition['optionalAlt'] ?? false) && trim($result['alt']) === '') ElementValue::fail($path . '.alt', 'Bitte einen Alternativtext eingeben.');
         if (($definition['decorative'] ?? false) && ($result['alt'] ?? '') !== '') ElementValue::fail($path . '.alt', 'Dekorative Bilder benötigen einen leeren Alternativtext.');
         if (isset($value['upload'])) {
             $token = $value['upload'];
@@ -86,6 +86,14 @@ final class SectionMedia
         if (isset($value['upload'])) { $value['mediaId'] = $this->prepared[$value['upload']]->id(); unset($value['upload']); }
         if (isset($value['mobile'])) $value['mobile'] = $this->reference($value['mobile']);
         return $value;
+    }
+    /** Replaces one accepted upload token with its stored media ID, after prepare(). */
+    public function resolve(array $value): array { return $this->reference($value); }
+    /** Pixel size of a stored image, so pages can reserve its space before it loads. */
+    public function dimensions(string $id): array
+    {
+        $size = @getimagesize($this->storage->path($id, 'webp'));
+        return $size ? ['width' => $size[0], 'height' => $size[1]] : [];
     }
     /** Supplies staged ORM entities for the atomic draft commit. */
     public function items(): array { return $this->prepared; }

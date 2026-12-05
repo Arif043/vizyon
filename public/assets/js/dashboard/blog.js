@@ -125,7 +125,8 @@ export class BlogEditor {
         const summary = this.browser.get('element-errors'); summary.replaceChildren();
         this.elements.errors(Object.fromEntries(Object.entries(fields).filter(([path]) => path.startsWith('elements'))));
         for (const field of ['body']) {
-            const input = field === 'body' ? this.richText.field() : this.get(field); const error = this.get(`${field}-error`); const message = fields[field];
+            const input = field === 'body' ? this.richText.field() : this.get(field); const error = this.get(`${field}-error`);
+            const message = fields[field] || Object.entries(fields).find(([path]) => path.startsWith(`${field}.`))?.[1];
             error.hidden = !message; error.textContent = message || '';
             if (message) {
                 input.setAttribute('aria-invalid', 'true');
@@ -137,9 +138,12 @@ export class BlogEditor {
     }
     /** The open post's save payload; its preview sends exactly the same data. */
     request() {
-        const payload = { version: this.post.version, schemaHash: this.page.schemaHash, ...this.richText.payload() };
         const request = this.elements.payload({ values: { version: this.post.version }, schemaHash: this.page.schemaHash });
-        request.set('payload', JSON.stringify({ ...JSON.parse(request.get('payload')), ...payload }));
+        const offset = [...request.keys()].filter(name => /^f\d+$/.test(name)).length;
+        const { files, ...body } = this.richText.payload(offset);
+        if (offset + files.length > 20) throw Object.assign(new Error('Pro Speichervorgang maximal 20 neue Dateien. Bitte zwischendurch speichern.'), { status: 422, fields: { body: 'Zu viele neue Bilder auf einmal.' } });
+        files.forEach((file, index) => request.append(`f${offset + index}`, file));
+        request.set('payload', JSON.stringify({ ...JSON.parse(request.get('payload')), version: this.post.version, schemaHash: this.page.schemaHash, ...body }));
         return request;
     }
     async save(remove = false) {
@@ -164,6 +168,7 @@ export class BlogEditor {
             else {
                 this.post = data.post; this.page = { ...this.page, ...data }; browser.data = { ...browser.data, ...data };
                 this.elements.render(this.page.blog.elements || {}, this.page.canEdit, this.post.elements, this.post.media || []);
+                await this.richText.render(this.post, () => generation === browser.generation);
                 browser.hash = this.hash(this.page, this.post.id); history.replaceState(null, '', browser.hash);
                 browser.get('success').hidden = false;
                 browser.get('success').textContent = 'Beitrag gespeichert. Die Änderungen sind auf der Website sichtbar.';

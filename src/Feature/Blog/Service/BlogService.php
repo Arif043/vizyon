@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Blog\Service;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Vizyon\Feature\Auth\Model\{SetupClaim, User};
-use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost, PostFields, PublicationRules};
+use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost, PostFields, PostImages, PublicationRules};
 use Vizyon\Feature\Content\Service\{ContentService, SectionMedia};
 use Vizyon\Feature\Content\Model\{SectionDefaults, SectionInput};
 use Vizyon\Feature\Media\Model\Media;
@@ -60,11 +60,13 @@ final class BlogService
         if (($post?->version() ?? 0) !== $input->version) throw $this->conflict();
         $definitions = $page['blog']['elements'];
         $old = $post === null ? [] : PostFields::values($post, $definitions, $id);
-        $batch = $this->media->batch($files, SectionDefaults::mediaIds($old));
+        $batch = $this->media->batch($files, SectionDefaults::mediaIds([$old, $post?->toArray()['bodyDelta'] ?? []]));
         try {
             $values = $delete ? [] : (new SectionInput($batch->accept(...)))->values($definitions, $input->elements, $old);
+            $delta = $delete ? null : PostImages::accept($input->bodyDelta, $batch->accept(...));
             if (!$delete) PublicationRules::check($definitions, $values, $input->body);
             $values = $batch->prepare($values, $delete ? [] : $definitions);
+            $input = $input->withDelta(PostImages::resolve($delta, $batch->resolve(...), $batch->dimensions(...)));
             [$post, $previous] = $this->manager->wrapInTransaction(fn () => $this->write($actor, $page, $post, $input, $values, $batch->items(), $delete));
         } catch (Throwable $error) { $batch->discard(); if ($error instanceof OptimisticLockException) throw $this->conflict(); throw $error; }
         foreach ($previous as $item) { try { $this->cleanup->purge($item); } catch (Throwable $error) { error_log('Blog cleanup: ' . $error->getMessage()); } }
@@ -74,7 +76,7 @@ final class BlogService
     {
         $this->guard($actor, $page, $post, $input->version);
         $post ??= new BlogPost($page['key'], $page['blog']['topic'], $page['locale']);
-        $previous = $post->media(); $refs = $this->references($values, $prepared);
+        $previous = $post->media(); $refs = $this->references([$values, $input->bodyDelta ?? []], $prepared);
         if ($delete) $post->unpublish();
         $post->content(PostFields::label($page['blog']['elements'], $values, $input->body), $input->body, $input->bodyDelta, $values, $refs);
         if (!$delete) $post->publish($values, $this->paths->reserve($post, $page));

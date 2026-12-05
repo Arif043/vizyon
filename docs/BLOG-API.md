@@ -51,6 +51,9 @@ liefert HTTP 409. Speichern macht Beiträge direkt auf der Website sichtbar.
 Beiträge mit Dateien werden an dieselben Endpunkte als `multipart/form-data`
 gesendet. `payload` enthält dieselben JSON-Felder. Dateien werden als `f0` bis
 `f19` übertragen und im passenden Element etwa mit `{"upload":"f0"}` referenziert.
+Bilder im Beitragstext sind Delta-Blöcke `{"insert":{"figure":{"upload":"f1","caption":"…","alt":"","size":"text"}}}`
+(`size`: `text` oder `wide`); gespeicherte Bilder stehen dort mit `mediaId`.
+Format und Grenzen beschreibt [BLOG.md](BLOG.md#bilder-im-beitragstext).
 Anzeigen und Ausblenden akzeptieren ein leeres Objekt oder das vollständige
 Paar aus `version` und `schemaHash`.
 

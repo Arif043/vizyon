@@ -48,12 +48,18 @@
                         </span>
                         <span class="blog-toolbar-group" role="group" aria-label="Links und Formatierung">
                         <button type="button" class="ql-link" aria-pressed="false">Link</button>
+                        <button type="button" class="ql-figure" aria-label="Bild einfügen" title="Bild einfügen">Bild</button>
                         <button type="button" class="ql-clean">Formatierung entfernen</button>
                         </span>
                     </div>
-                    <div id="content-blog-editor"></div>
+                    <div class="blog-editor-stage">
+                        <div id="content-blog-editor"></div>
+                        <button id="content-blog-insert-image" type="button" class="blog-insert-image" aria-label="Bild einfügen" title="Bild einfügen" tabindex="-1" hidden>+</button>
+                    </div>
+                    <input id="content-blog-image-file" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
                 </div>
-                <p id="content-blog-body-help" class="general-hint">Formatiere Text mit der Toolbar. Bilder und Videos werden über die konfigurierten Medienfelder gepflegt.</p>
+                <p id="content-blog-body-help" class="general-hint">Formatiere Text mit der Toolbar. Bilder fügst du über „Bild einfügen“, das Plus an einer leeren Zeile, per Ziehen oder Einfügen ein (PNG, JPEG oder WebP, maximal 20 MB, bis zu 30 pro Beitrag). Neue Bilder werden beim Speichern hochgeladen.</p>
+                <?php require __DIR__ . '/blog-image-panel.php'; ?>
                 <p id="content-blog-body-empty" class="general-hint" role="status">Noch kein Beitragstext. Schreibe deinen ersten Absatz.</p>
                 <p id="content-blog-body-count" class="general-hint"></p>
                 <p id="content-blog-body-error" class="field-error" hidden></p>

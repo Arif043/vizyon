@@ -103,7 +103,7 @@ final class BlogPost
     }
     private function syncMedia(array $media): void
     {
-        $published = SectionDefaults::mediaIds($this->publication['elements'] ?? []);
+        $published = SectionDefaults::mediaIds($this->publication ?? []);
         foreach ($this->media->toArray() as $item) if (!isset($media[$item->id()]) && !isset($published[$item->id()])) $this->media->removeElement($item);
         foreach ($media as $item) if (!$this->media->contains($item)) $this->media->add($item);
     }
@@ -126,7 +126,7 @@ final class BlogPost
     }
     private function retainDraftAndPublishedMedia(): void
     {
-        $ids = SectionDefaults::mediaIds($this->elements ?? []); $draft = [];
+        $ids = SectionDefaults::mediaIds([$this->elements ?? [], $this->bodyDelta ?? []]); $draft = [];
         foreach ($this->media as $item) if (isset($ids[$item->id()])) $draft[$item->id()] = $item;
         $this->syncMedia($draft);
     }

@@ -15,6 +15,11 @@
 .demo-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
 .demo-card h2, .demo-card p { margin: 0; }
 .demo-prose { max-width: var(--text-max); }
+/* Images inside a post body (RichTextRenderer): text width by default, wide ones leave the text column on large screens. */
+.demo-prose .post-image { display: grid; gap: var(--space-2); margin: var(--space-6) 0; }
+.demo-prose .post-image img { justify-self: center; max-width: 100%; height: auto; }
+.demo-prose .post-image figcaption { font-size: var(--font-size-small); color: var(--color-text-muted); text-align: center; }
+@media (min-width: 64rem) { .demo-prose .post-image-wide { margin-inline: calc(var(--space-16) * -1); } }
 .demo-footer { padding: var(--space-6) var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-small); }
 .demo-footer p { margin: 0; }
 .demo-social { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-2) 0; padding: 0; list-style: none; }

@@ -45,6 +45,7 @@
         "test:blog": "php tests/blog.php",
         "test:blog-migration": "php tests/blog-migration.php",
         "test:blog-richtext": "php tests/blog-richtext.php",
+        "test:blog-images": "php tests/blog-images.php",
         "test:blog-elements": "php tests/blog-elements.php",
         "test:blog-publication": "php tests/blog-publication.php",
         "test:blog-urls": "php tests/blog-urls.php",

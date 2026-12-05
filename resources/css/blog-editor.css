@@ -29,6 +29,25 @@
 #content-blog-element-fields textarea { resize: vertical; }
 #content-blog-element-fields [aria-invalid="true"] { border-color: var(--color-error); }
 #content-blog-element-errors a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+/* Images in the post body: one block each, chosen like a button; settings in the panel below. */
+.blog-editor-stage { position: relative; min-width: 0; }
+.blog-editor-shell .ql-editor figure.blog-figure { display: grid; gap: var(--space-2); margin: var(--space-0) var(--space-0) var(--space-4); cursor: pointer; border-radius: var(--radius-control); }
+.blog-editor-shell .ql-editor figure.blog-figure img { display: block; justify-self: center; width: auto; max-width: 100%; height: auto; border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.blog-editor-shell .ql-editor figure.blog-figure figcaption { font-size: var(--font-size-small); line-height: var(--line-height-body); color: var(--color-text-muted); text-align: center; }
+.blog-editor-shell .ql-editor figure.blog-figure .blog-figure-empty { font-style: italic; opacity: 0.7; }
+.blog-editor-shell .ql-editor figure.blog-figure:hover, .blog-editor-shell .ql-editor figure.blog-figure-selected { outline: var(--border-width) solid var(--color-primary); outline-offset: var(--space-1); }
+.blog-editor-shell .ql-editor figure.blog-figure:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--space-1); }
+.blog-insert-image { position: absolute; top: var(--insert-top, 0); inset-inline-end: var(--space-2); display: inline-flex; justify-content: center; align-items: center; width: var(--touch-target); height: var(--touch-target); padding: var(--space-0); font: inherit; font-size: var(--font-size-h3); line-height: 1; color: var(--color-text-muted); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-full); cursor: pointer; translate: 0 -25%; }
+.blog-insert-image:hover { color: var(--color-primary); border-color: var(--color-primary); }
+.blog-insert-image[hidden] { display: none; }
+.blog-image-panel { display: grid; gap: var(--space-4); min-width: 0; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.blog-image-panel[hidden] { display: none; }
+.blog-image-panel h3 { margin: var(--space-0); font-size: var(--font-size-body); font-weight: var(--font-weight-medium); }
+.blog-image-size { display: flex; flex-wrap: wrap; gap: var(--space-0) var(--space-6); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.blog-image-size > legend { margin-bottom: var(--space-2); padding: var(--space-0); font-weight: var(--font-weight-medium); }
+.blog-image-choice { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target); cursor: pointer; }
+/* Beats `.general-field input:not([type="checkbox"])`: the panel sits inside the body field. */
+.blog-image-size .blog-image-choice input { flex: none; width: var(--icon-size); height: var(--icon-size); min-height: auto; margin: var(--space-0); padding: var(--space-0); accent-color: var(--color-primary); }
 @media (min-width: 48rem) {
     .blog-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-inline: var(--space-6); }
     .blog-toolbar-group { display: inline-flex; flex-wrap: wrap; }
@@ -37,4 +56,6 @@
     .blog-editor-shell .ql-editor h2 { margin-bottom: var(--space-6); font-size: var(--font-size-h1); }
     .blog-editor-shell .ql-editor h3 { font-size: var(--font-size-h2); }
     .blog-editor-shell .ql-editor.ql-blank::before { left: var(--space-12); right: var(--space-12); }
+    .blog-editor-shell .ql-editor figure.blog-figure-wide { margin-inline: calc(var(--space-8) * -1); }
+    .blog-image-panel { padding: var(--space-6); }
 }
