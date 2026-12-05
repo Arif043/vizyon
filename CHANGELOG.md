@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.2
 
 - "SEO-Titelvorlage" is removed from General SEO. The head title is the page's SEO title, else its page title, else the default title from "Titel und Favicon". Stored templates are ignored and dropped on the next save. No migration.
 
