@@ -30,7 +30,7 @@ Für eine Installation aus dem ZIP das Archiv entpacken und vor
 `composer install` den Pfad konfigurieren. Im neuen Website-Ordner:
 
 ```sh
-composer config --json repositories.vizyon-local '{"type":"path","url":"/absoluter/pfad/zum/entpackten/core","options":{"symlink":false,"versions":{"vizyon/core":"1.2.2"}}}'
+composer config --json repositories.vizyon-local '{"type":"path","url":"/absoluter/pfad/zum/entpackten/core","options":{"symlink":false,"versions":{"vizyon/core":"1.3.0"}}}'
 composer install
 cp .env.example .env
 # Eigene DB-Zugänge und WEBSITE_ORIGIN in .env konfigurieren.
@@ -49,7 +49,7 @@ Sobald die neue Serie in der gewählten privaten Paketquelle verfügbar ist:
   "repositories": [
     { "type": "vcs", "url": "https://github.com/Arif043/vizyon.git" }
   ],
-  "require": { "vizyon/core": "^1.2.2" }
+  "require": { "vizyon/core": "^1.3.0" }
 }
 ```
 
@@ -62,7 +62,7 @@ Versionswechsel erfolgen bewusst im Website-Projekt mit
 wird eingecheckt. Builds verwenden `composer install`, nicht ungeprüfte Updates.
 Das konkrete Website-Projekt versioniert seine eigene Lockdatei.
 Für den Wechsel von der bisherigen Serie zuerst die neue Paketquelle
-einrichten und dann `composer require vizyon/core:^1.2.2 --with-all-dependencies`
+einrichten und dann `composer require vizyon/core:^1.3.0 --with-all-dependencies`
 ausführen. Vorher Backup und Integrationen prüfen. Eigene Blog-Clients
 verwenden die [gemeinsame Blog-API](BLOG-API.md). Eigene Gastkommentar-Clients
 benötigen den [separaten CSRF-Abruf](COMMENTS.md).

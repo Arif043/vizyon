@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - Blog posts take images inside the text, like Medium: toolbar button, "+" on an empty line, drag and drop or paste; caption, optional alt text and two widths (text, wide). Images upload with the post and render as `<figure class="post-image">` in `bodyHtml`. Websites style `.post-image` and `.post-image-wide`. No migration. See [BLOG.md](docs/BLOG.md#bilder-im-beitragstext).
 
