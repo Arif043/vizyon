@@ -1,10 +1,10 @@
 export const fields = { description: 'seo-description-field', author: 'seo-author', robots: 'seo-robots',
     ogSiteName: 'seo-site-name',
-    titleTemplate: 'seo-title-template', websiteName: 'seo-website-name', websiteAlternateName: 'seo-website-alternate-name',
+    websiteName: 'seo-website-name', websiteAlternateName: 'seo-website-alternate-name',
     publisherName: 'seo-publisher-name', previewAlt: 'seo-preview-alt', googleVerification: 'seo-google-verification' };
-export const localized = ['description', 'titleTemplate', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
+export const localized = ['description', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
 const limits = { description: 500, author: 200, robots: 32, ogSiteName: 200,
-    titleTemplate: 300, websiteName: 200, websiteAlternateName: 200, publisherName: 200, previewAlt: 300, googleVerification: 256 };
+    websiteName: 200, websiteAlternateName: 200, publisherName: 200, previewAlt: 300, googleVerification: 256 };
 
 /** Early UX feedback only; server-side validation remains authoritative. */
 export function validateSeo(values) {

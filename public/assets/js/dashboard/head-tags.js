@@ -20,7 +20,7 @@ function favicon(value) {
 }
 
 export const headTags = {
-    title, titleTemplate: title, defaultTitle: title,
+    title, defaultTitle: title,
     description: [meta('name', 'description'), meta('property', 'og:description'), meta('name', 'twitter:description')],
     author: [meta('name', 'author')],
     robots: [meta('name', 'robots')],

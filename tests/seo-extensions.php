@@ -54,12 +54,12 @@ try {
     $logo = $general['seoMedia']['logo']['id'];
     authCheck(is_file($storage->path($first, 'webp')) && !is_file($storage->path($first, 'source')), 'Only optimized preview files may remain.');
     $head = SeoHead::build($general, ['title' => 'Services', 'home' => true], 'en-GB', '/en/', ['en-GB' => '/en/'], 'https://example.com');
-    authCheck($head['seoTitle'] === 'Services – Example', 'Title templates must resolve tokens.');
+    authCheck($head['seoTitle'] === 'Services', 'The page title is the head title; a stored title template is ignored.');
     authCheck(in_array(['name' => 'twitter:card', 'content' => 'summary_large_image'], $head['headTags'], true)
-        && in_array(['name' => 'twitter:title', 'content' => 'Services – Example'], $head['headTags'], true)
+        && in_array(['name' => 'twitter:title', 'content' => 'Services'], $head['headTags'], true)
         && in_array(['name' => 'twitter:description', 'content' => 'English'], $head['headTags'], true), 'Generate sharing tags from effective page content and images.');
-    $freeTitle = SeoHead::build([...$general, 'seo' => [...$general['seo'], 'titleTemplate' => 'Mein freier Titel {Zusatz}']], ['title' => 'Services'], 'de-DE', '/', [], 'https://example.com');
-    authCheck($freeTitle['seoTitle'] === 'Mein freier Titel {Zusatz}', 'Free title text must render without requiring placeholders.');
+    $fallback = SeoHead::build([...$general, 'defaultTitle' => 'Standard'], [], 'de-DE', '/', [], 'https://example.com');
+    authCheck($fallback['seoTitle'] === 'Standard', 'Pages without a title use the default title.');
     authCheck(in_array(['name' => 'description', 'content' => 'English'], $head['headTags'], true), 'Translated metadata must override general defaults.');
     authCheck(count($head['structuredData']) === 2 && $head['structuredData'][1]['logo'] === 'https://example.com' . $general['seoMedia']['logo']['url'], 'Homepage must expose website and organization JSON-LD.');
     authCheck($head['headLinks'][0]['href'] === 'https://example.com/en/', 'Canonical links must use the trusted origin.');
@@ -68,7 +68,7 @@ try {
     $withoutImage = SeoHead::build([...$general, 'seoMedia' => []], ['seo' => ['title' => 'Page title']], 'de-DE', '/', [], 'https://example.com');
     authCheck(in_array(['name' => 'twitter:card', 'content' => 'summary'], $withoutImage['headTags'], true), 'Without an image generate the compact sharing card.');
     authCheck(!in_array('twitter:site', array_column($head['headTags'], 'name'), true), 'Do not generate account tags from general SEO or social links.');
-    foreach ([['titleTemplate' => str_repeat('x', 301)], ['googleVerification' => '<meta>'], ['translations' => ['xx' => []]],
+    foreach ([['websiteName' => str_repeat('x', 201)], ['googleVerification' => '<meta>'], ['translations' => ['xx' => []]],
         ['translations' => ['en-GB' => ['publisherName' => 'No']]]] as $invalid) {
         try { SeoSettings::fromInput($invalid); throw new RuntimeException('Invalid SEO accepted.'); }
         catch (ApiException $error) { authCheck($error->status === 422, 'Invalid SEO must be rejected.'); }

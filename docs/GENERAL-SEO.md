@@ -29,8 +29,8 @@ Konkrete Hinweise stehen direkt am Feld; beim Korrigieren verschwinden sie,
 sobald der Wert gültig ist. Eine fokussierbare Fehlerübersicht verlinkt alle
 betroffenen Felder, wechselt nötigenfalls zur fehlerhaften Textsprache und öffnet
 „Erweitert“. Größen-/Formatfehler an Bildern werden dem jeweiligen Upload zugeordnet.
-Backend-Fehler liefern `error.fields` mit Schlüsseln wie `titleTemplate`, `preview`
-oder `translations.en-GB.titleTemplate`. Eingabefehler zeigen keinen wirkungslosen
+Backend-Fehler liefern `error.fields` mit Schlüsseln wie `websiteName`, `preview`
+oder `translations.en-GB.websiteName`. Eingabefehler zeigen keinen wirkungslosen
 Retry-Button; Verbindungsfehler bieten weiterhin „Erneut versuchen“.
 
 SEO wird per nativem `fetch` unabhängig von Titel/Favicon gespeichert. Die
@@ -38,7 +38,7 @@ Head-Vorschau ist escaped Text, kein ausgeführtes HTML. Leere Felder entfernen
 ihren Tag; eine leere Konfiguration erzeugt keine zusätzlichen Tags.
 
 „Head-Tags ansehen“ zeigt eine illustrative Startseiten-Ausgabe einschließlich
-Titelvorlage, Meta-Tags und WebSite-/Organization-JSON-LD. Es berücksichtigt die
+Titel, Meta-Tags und WebSite-/Organization-JSON-LD. Es berücksichtigt die
 ausgewählte Textsprache, gespeicherte Bilder und Social-Profile. Eine neue
 Bildauswahl bzw. Entfernung blendet die bisherigen Bild-Tags in der Vorschau aus;
 die neue URL steht erst nach erfolgreichem Speichern bereit. Ohne konfigurierte
@@ -71,17 +71,17 @@ Speichern entfernt sie aus der SEO-Konfiguration; keine Migration erforderlich.
 
 ## Website-Identität, Titel und Bilder
 
-`titleTemplate` erlaubt freien Text (300 Zeichen), ohne vorgeschriebene Struktur.
-`{Seitentitel}` und `{Website-Name}` werden optional ersetzt, beispielsweise in
-`{Seitentitel} – {Website-Name}`. Ohne diese Platzhalter wird der eingegebene Text
-direkt als Titel verwendet; andere geschweifte Klammern bleiben normaler Text.
+Der Titel (`<title>`, `og:title`, `twitter:title`) kommt aus dem SEO-Titel der
+Seite, sonst aus ihrem Seitentitel, sonst aus dem Standardtitel unter „Titel und
+Favicon“. Die frühere SEO-Titelvorlage (`titleTemplate`) ist entfernt; gespeicherte
+Werte werden ignoriert und beim nächsten Speichern verworfen.
 `websiteName` und `websiteAlternateName` (je 200 Zeichen) beschreiben
 die Website, `publisherName` (200 Zeichen) den Herausgeber. `previewAlt` (300 Zeichen)
 beschreibt das Standard-Vorschaubild. Verifizierung steht unter **Erweitert**;
 nur den content-Wert eintragen, kein HTML. Es erfolgt keine Verbindung zu Google.
 
 Der Textsprachwähler bietet aktive Sprachen und bereits gespeicherte Übersetzungen.
-`translations[locale]` kann Beschreibung, Titelvorlage, Open-Graph-Websitename,
+`translations[locale]` kann Beschreibung, Open-Graph-Websitename,
 Website-Name/Kurzname und Bildalternativtext überschreiben. Leere Übersetzungswerte
 erben die allgemeine Vorgabe. Andere Felder und Bilddateien gelten für alle Sprachen.
 Es werden keine automatischen Übersetzungen erstellt.

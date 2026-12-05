@@ -5,7 +5,6 @@
     <p id="seo-locale-hint" class="general-hint">Leere sprachabhängige Felder übernehmen die allgemeine Vorgabe. Herausgeber, Bilder und Verifizierung gelten für alle Sprachen.</p>
 </div>
 <?php foreach ([
-    'title-template' => ['SEO-Titelvorlage', 300, 'template', 'Freier Text, maximal 300 Zeichen. Optional: {Seitentitel} und {Website-Name}. Ohne Platzhalter wird dein Text unverändert verwendet. Ein vollständiger Seiten-SEO-Titel hat Vorrang.'],
     'website-name' => ['Website-Name', 200, 'website-name', 'Offizieller Name deiner Website. Suchmaschinen können ihn in den Suchergebnissen über der Adresse anzeigen. Wirkt auf der Startseite, sobald WEBSITE_ORIGIN gesetzt ist.'],
     'website-alternate-name' => ['Kurzname / alternativer Website-Name', 200, 'website-alternate-name', 'Optionale Kurzform des Website-Namens, die Suchmaschinen alternativ verwenden dürfen. Wirkt nur zusammen mit einem Website-Namen.'],
     'publisher-name' => ['Herausgeber / Organisation', 200, 'publisher-name', 'Unternehmen oder Person hinter der Website. Suchmaschinen verknüpfen den Namen mit Logo und Social-Media-Profilen.'],

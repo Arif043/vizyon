@@ -150,24 +150,24 @@ test('head preview is escaped text with proper name/property attributes', () => 
     assert.match(output, /property="og:site_name"/);
     assert.equal(headPreview({}), '');
     assert.equal(source.includes('innerHTML ='), false);
-    assert.match(headPreview({ titleTemplate: 'Mein freier Titel {Zusatz}' }), /<title>Mein freier Titel \{Zusatz\}<\/title>/);
+    assert.equal(headPreview({ titleTemplate: 'Retired' }), '');
 });
 
 test('sharing tags are automatic and retired account fields have no effect', () => {
-    const output = headPreview({ titleTemplate: 'Page', description: 'Description', twitterSite: '@old', twitterCard: 'summary_large_image' });
+    const output = headPreview({ description: 'Description', twitterSite: '@old', twitterCard: 'summary_large_image' }, { defaultTitle: 'Page' });
     assert.match(output, /name="twitter:card" content="summary"/);
     assert.match(output, /name="twitter:title" content="Page"/);
     assert.match(output, /name="twitter:description" content="Description"/);
     assert.equal(output.includes('twitter:site'), false);
-    const withImage = headPreview({ titleTemplate: 'Page' }, { seoMedia: { preview: { url: '/media/image/file' } } });
+    const withImage = headPreview({}, { defaultTitle: 'Page', seoMedia: { preview: { url: '/media/image/file' } } });
     assert.match(withImage, /name="twitter:card" content="summary_large_image"/);
 });
 
-test('preview includes title templates, website identity, publisher and saved image metadata', () => {
-    const output = headPreview({ titleTemplate: '{Seitentitel} – {Website-Name}', websiteName: 'Example',
+test('preview includes the default title, website identity, publisher and saved image metadata', () => {
+    const output = headPreview({ websiteName: 'Example',
         websiteAlternateName: 'EX', publisherName: 'Example GmbH', previewAlt: 'Unser Team' },
     { defaultTitle: 'Startseite', origin: 'https://example.com', seoMedia: { preview: { url: '/media/preview/file' }, logo: { url: '/media/logo/file' } } });
-    assert.match(output, /<title>Startseite – Example<\/title>/);
+    assert.match(output, /<title>Startseite<\/title>/);
     assert.match(output, /"@type": "WebSite"/);
     assert.match(output, /"alternateName": "EX"/);
     assert.match(output, /"@type": "Organization"/);
@@ -237,40 +237,40 @@ test('empty PHP translation arrays become keyed objects before adding a locale',
 test('blur explains the exact error without stealing focus; correction clears the error', () => {
     const { seo, nodes } = fixture({});
     seo.render({});
-    nodes['seo-title-template'].value = 'x'.repeat(301);
-    nodes['seo-title-template'].events.blur();
-    assert.equal(nodes['seo-title-template'].attributes['aria-invalid'], 'true');
-    assert.match(nodes['seo-title-template-error'].textContent, /300/);
+    nodes['seo-website-name'].value = 'x'.repeat(201);
+    nodes['seo-website-name'].events.blur();
+    assert.equal(nodes['seo-website-name'].attributes['aria-invalid'], 'true');
+    assert.match(nodes['seo-website-name-error'].textContent, /200/);
     assert.equal(nodes['seo-error']?.focused, undefined);
-    nodes['seo-title-template'].value = 'Ein beliebiger Titel';
-    nodes['seo-title-template'].events.input();
-    assert.equal(nodes['seo-title-template-error'].hidden, true);
-    assert.equal(nodes['seo-title-template'].attributes['aria-invalid'], undefined);
+    nodes['seo-website-name'].value = 'Ein beliebiger Titel';
+    nodes['seo-website-name'].events.input();
+    assert.equal(nodes['seo-website-name-error'].hidden, true);
+    assert.equal(nodes['seo-website-name'].attributes['aria-invalid'], undefined);
 });
 
 test('invalid submit focuses a linked summary, blocks the request and preserves drafts', async () => {
     let calls = 0;
     const { seo, nodes } = fixture({ request: async () => { calls++; } });
     seo.setAccess(true);
-    seo.render({ titleTemplate: '<b>Invalid</b>', googleVerification: '<meta content="abc">' });
+    seo.render({ websiteName: '<b>Invalid</b>', googleVerification: '<meta content="abc">' });
     await seo.save();
     assert.equal(calls, 0);
     assert.equal(nodes['seo-error'].focused, true);
     assert.equal(nodes['seo-retry'].hidden, true);
     assert.equal(nodes['seo-error-links'].children.length, 2);
-    assert.equal(nodes['seo-title-template'].value, '<b>Invalid</b>');
-    nodes['seo-error-links'].children.map(item => item.children[0]).find(link => link.href === '#seo-title-template').events.click({ preventDefault() {} });
-    assert.equal(nodes['seo-title-template'].focused, true);
+    assert.equal(nodes['seo-website-name'].value, '<b>Invalid</b>');
+    nodes['seo-error-links'].children.map(item => item.children[0]).find(link => link.href === '#seo-website-name').events.click({ preventDefault() {} });
+    assert.equal(nodes['seo-website-name'].focused, true);
 });
 
 test('server field links switch to the erroneous locale and open collapsed advanced fields', async () => {
     const { seo, nodes } = fixture({});
-    seo.render({ description: 'General', translations: { 'en-GB': { titleTemplate: 'Invalid English' } } });
-    await seo.error(Object.assign(new Error('Invalid'), { status: 422, fields: { 'translations.en-GB.titleTemplate': 'Missing token' } }));
+    seo.render({ description: 'General', translations: { 'en-GB': { websiteName: 'Invalid English' } } });
+    await seo.error(Object.assign(new Error('Invalid'), { status: 422, fields: { 'translations.en-GB.websiteName': 'Missing token' } }));
     nodes['seo-error-links'].children[0].children[0].events.click({ preventDefault() {} });
     assert.equal(seo.locale, 'en-GB');
-    assert.equal(nodes['seo-title-template'].value, 'Invalid English');
-    assert.equal(nodes['seo-title-template-error'].hidden, false);
+    assert.equal(nodes['seo-website-name'].value, 'Invalid English');
+    assert.equal(nodes['seo-website-name-error'].hidden, false);
     const details = {};
     nodes['seo-google-verification'].closest = () => details;
     await seo.error(Object.assign(new Error('Invalid'), { status: 422, fields: { googleVerification: 'Only code, no HTML' } }));

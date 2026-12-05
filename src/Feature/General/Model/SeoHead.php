@@ -15,10 +15,7 @@ final class SeoHead
         $defaults = SeoSettings::fromInput($general['seo'] ?? [])->localized($locale)->values;
         $overrides = $page['seo'] ?? [];
         $values = array_replace($defaults, array_intersect_key($overrides, $defaults));
-        $name = $values['websiteName'] ?: ($values['ogSiteName'] ?: $general['defaultTitle']);
-        $title = trim($page['title'] ?? '') ?: $general['defaultTitle'];
-        $title = trim($overrides['title'] ?? '') ?: ($values['titleTemplate'] === '' ? $title
-            : str_replace(['{Seitentitel}', '{Website-Name}'], [$title, $name], $values['titleTemplate']));
+        $title = trim($overrides['title'] ?? '') ?: (trim($page['title'] ?? '') ?: $general['defaultTitle']);
         $tags = self::tags($general, $values, $overrides, $title, $origin);
         if ($locale !== null) $tags[] = ['property' => 'og:locale', 'content' => str_replace('-', '_', $locale)];
         if ($origin !== '') $tags[] = ['property' => 'og:url', 'content' => self::absolute($canonical, $origin)];

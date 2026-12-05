@@ -50,8 +50,8 @@ try {
         authCheck($body['data'] === $expected, 'Validation errors must preserve existing metadata.');
     }
     $headTags = $expected['headTags'];
-    [$status, $invalid] = authRequest($app, 'POST', '/api/v1/admin/general/seo', ['titleTemplate' => str_repeat('x', 301), 'googleVerification' => '<meta>'], $csrf);
-    authCheck($status === 422 && isset($invalid['error']['fields']['titleTemplate'], $invalid['error']['fields']['googleVerification']), 'HTTP validation must expose actionable errors for every invalid field.');
+    [$status, $invalid] = authRequest($app, 'POST', '/api/v1/admin/general/seo', ['websiteName' => str_repeat('x', 201), 'googleVerification' => '<meta>'], $csrf);
+    authCheck($status === 422 && isset($invalid['error']['fields']['websiteName'], $invalid['error']['fields']['googleVerification']), 'HTTP validation must expose actionable errors for every invalid field.');
     ob_start();
     require dirname(__DIR__) . '/templates/website/seo-head.php';
     $html = ob_get_clean();

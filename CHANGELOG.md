@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- "SEO-Titelvorlage" is removed from General SEO. The head title is the page's SEO title, else its page title, else the default title from "Titel und Favicon". Stored templates are ignored and dropped on the next save. No migration.
+
 ## 1.2.1
 
 - The CMS Content Security Policy no longer allows inline styles (`style-src 'self'`). The Starter's `config/security.php` drops `'unsafe-inline'` as well; websites with `style="…"` or `<style>` must move that CSS into stylesheets or extend their policy.

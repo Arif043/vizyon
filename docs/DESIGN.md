@@ -529,7 +529,7 @@ ein zugeordneter Hinweis erklärt Platzhalter, Feldabhängigkeiten und noch nich
 gespeicherte Bilddateien. Sie führt keine Scripts aus und löst keine Speicherung aus.
 
 Der SEO-Dialog bietet einen Textsprachwähler mit allgemeiner Vorgabe und
-Sprachvarianten. Website-Identität, Titelvorlage und Bildfelder verwenden dieselben
+Sprachvarianten. Website-Identität und Bildfelder verwenden dieselben
 Formular-Tokens; die optionale Search-Console-Verifizierung bleibt unter
 „Erweitert“ eingeklappt. Vorhandene Bilder erscheinen als Vorschau direkt unter
 dem Label (kein „ansehen“-Link; nur Videos ohne Vorschau behalten ihn), neue

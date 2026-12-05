@@ -10,18 +10,19 @@ use Vizyon\Shared\Http\ApiException;
 final readonly class SeoSettings
 {
     private const LIMITS = ['description' => 500, 'author' => 200, 'robots' => 32,
-        'ogSiteName' => 200,
-        'titleTemplate' => 300, 'websiteName' => 200, 'websiteAlternateName' => 200,
+        'ogSiteName' => 200, 'websiteName' => 200, 'websiteAlternateName' => 200,
         'publisherName' => 200, 'previewAlt' => 300, 'googleVerification' => 256];
-    public const LOCALIZED = ['description', 'titleTemplate', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
+    public const LOCALIZED = ['description', 'ogSiteName', 'websiteName', 'websiteAlternateName', 'previewAlt'];
+
+    /** Retired fields may still exist in stored JSON or older clients; never expose or render them. */
+    private const RETIRED = ['twitterCard', 'twitterSite', 'titleTemplate'];
 
     private function __construct(public array $values) {}
 
     /** Validates a complete metadata update; empty fields remove their tags. */
     public static function fromInput(mixed $input): self
     {
-        // Retired fields may still exist in stored JSON or older clients; never expose or render them.
-        if (is_array($input)) unset($input['twitterCard'], $input['twitterSite']);
+        if (is_array($input)) $input = array_diff_key($input, array_flip(self::RETIRED));
         if (!is_array($input) || array_diff(array_keys($input), [...array_keys(self::LIMITS), 'translations'])) {
             self::invalid(['seo' => 'Die SEO-Einstellungen enthalten unbekannte Felder oder ein ungültiges Datenformat. Bitte das Dashboard neu laden.']);
         }
@@ -64,6 +65,7 @@ final readonly class SeoSettings
         if (!is_array($translations) || count($translations) > 12) { $errors['translations'] = 'Maximal 12 gültige Sprachvarianten sind erlaubt.'; return []; }
         $result = [];
         foreach ($translations as $locale => $fields) {
+            if (is_array($fields)) $fields = array_diff_key($fields, array_flip(self::RETIRED));
             if (!isset(PresentationSettings::options()['language'][$locale]) || !is_array($fields)
                 || array_diff(array_keys($fields), self::LOCALIZED)) { $errors['translations.' . $locale] = 'Ungültige Sprache oder nicht übersetzbare Felder. Bitte die Sprachvariante prüfen.'; continue; }
             try {

@@ -14,9 +14,7 @@ export function headPreview(values, context = {}) {
     const output = Object.entries(tags).filter(([key]) => text(values[key])).map(([key, [attribute, name]]) =>
         meta(attribute, name, text(values[key])));
     const origin = context.origin || 'https://example.invalid';
-    const name = text(values.websiteName) || text(values.ogSiteName) || context.defaultTitle || '{Website-Name}';
-    const pageTitle = context.defaultTitle || '{Seitentitel}';
-    const title = values.titleTemplate ? text(values.titleTemplate).replaceAll('{Seitentitel}', () => pageTitle).replaceAll('{Website-Name}', () => name) : context.defaultTitle;
+    const title = context.defaultTitle;
     if (title) output.unshift(`<title>${escape(title)}</title>`, meta('property', 'og:title', title), meta('name', 'twitter:title', title));
     if (text(values.description)) output.push(meta('property', 'og:description', text(values.description)), meta('name', 'twitter:description', text(values.description)));
     if (title || text(values.description) || context.seoMedia?.preview?.url) output.push(meta('name', 'twitter:card', context.seoMedia?.preview?.url ? 'summary_large_image' : 'summary'));
