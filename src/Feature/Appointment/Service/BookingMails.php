@@ -6,7 +6,7 @@ namespace Vizyon\Feature\Appointment\Service;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, BookingMailText, BookingPolicy, IcsCalendar, Utc};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, BookingMailText, IcsCalendar, Utc};
 use Vizyon\Feature\Mail\Model\{MailAttachment, MailMessage, MailSettings, OutboxMail};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
 
@@ -14,13 +14,17 @@ use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
 final class BookingMails
 {
     /** Builds cancel links from WEBSITE_ORIGIN only, never from request headers. */
-    public function __construct(private MailOutbox $outbox, private MailTransport $transport, private MailSettings $settings, private string $origin, private string $basePath) {}
+    public function __construct(private MailOutbox $outbox, private MailTransport $transport, private MailSettings $settings,
+        private AppointmentRules $rules, private string $origin, private string $basePath) {}
 
     /** Returns the visitor's cancel page, or null without a configured website origin. */
     public function cancelUrl(string $token): ?string
     {
         return $this->origin === '' ? null : $this->origin . $this->basePath . '/appointments/cancel#' . $token;
     }
+
+    /** True when e-mails can carry cancel links, that is when WEBSITE_ORIGIN is set. */
+    public function cancelLinks(): bool { return $this->origin !== ''; }
 
     /** True when the SMTP host is configured; otherwise e-mails wait in the outbox. */
     public function configured(): bool { return $this->transport->configured(); }
@@ -34,10 +38,16 @@ final class BookingMails
     /** Confirms a new booking to the visitor and informs the assigned member; a passed deadline leaves the cancel link out. */
     public function booked(AppointmentBooking $booking, string $token, AppointmentStaff $staff, DateTimeZone $zone, DateTimeImmutable $now): array
     {
-        $details = $booking->details(); $url = $this->cancelUrl($token); $deadline = BookingPolicy::cancelDeadline($details['startsAt']);
-        $cancel = $url === null || $deadline <= $now ? null : ['url' => $url, 'deadline' => $deadline];
-        return [$this->send('confirmation', $details['email'], $details['name'], $details, $zone, 'PUBLISH', 0, $cancel),
+        $details = $booking->details();
+        return [$this->send('confirmation', $details['email'], $details['name'], $details, $zone, 'PUBLISH', 0, $this->cancel($token, $details['startsAt'], $now)),
             $this->send('staff_booked', $staff->email(), $staff->name(), $details, $zone, 'PUBLISH', 0)];
+    }
+
+    /** Reminds the visitor; $token is null when the link cannot be rebuilt (old booking or replaced key). No calendar file. */
+    public function reminder(AppointmentBooking $booking, ?string $token, DateTimeZone $zone, DateTimeImmutable $now): OutboxMail
+    {
+        $details = $booking->details();
+        return $this->send('reminder', $details['email'], $details['name'], $details, $zone, null, 0, $token === null ? null : $this->cancel($token, $details['startsAt'], $now));
     }
 
     /** Informs the member and confirms the cancellation to the visitor. */
@@ -49,7 +59,7 @@ final class BookingMails
         return $mails;
     }
 
-    /** Tells the visitor that the operator cancelled. */
+    /** Tells the visitor that the operator cancelled, with the reason if one was given. */
     public function operatorCancelled(AppointmentBooking $booking, DateTimeZone $zone): array
     {
         $details = $booking->details();
@@ -65,14 +75,26 @@ final class BookingMails
         return $mails;
     }
 
-    private function send(string $kind, string $to, string $name, array $details, DateTimeZone $zone, string $method, int $sequence, ?array $cancel = null): OutboxMail
+    /** Returns the cancel link with its deadline, or null without WEBSITE_ORIGIN or after the deadline. */
+    private function cancel(string $token, DateTimeImmutable $startsAt, DateTimeImmutable $now): ?array
+    {
+        $url = $this->cancelUrl($token); $deadline = $this->rules->policy()->cancelDeadline($startsAt);
+        return $url === null || $deadline <= $now ? null : ['url' => $url, 'deadline' => $deadline];
+    }
+
+    private function send(string $kind, string $to, string $name, array $details, DateTimeZone $zone, ?string $method, int $sequence, ?array $cancel = null): OutboxMail
     {
         [$subject, $lines] = BookingMailText::compose($kind, $details, $zone, $cancel);
+        $files = $method === null ? [] : [$this->calendar($details, $method, $sequence)];
+        return $this->outbox->queue(new MailMessage('appointment.' . $kind, $to, $name, $subject, implode("\n", $lines) . "\n", $this->html($lines), $files));
+    }
+
+    private function calendar(array $details, string $method, int $sequence): MailAttachment
+    {
         $calendar = IcsCalendar::event($method, ['uid' => 'appointment-' . $details['calendarId'] . '@' . $this->host(), 'sequence' => $sequence,
             'startsAt' => $details['startsAt'], 'endsAt' => $details['endsAt'], 'summary' => $details['typeName'], 'location' => $details['location'],
             'description' => '', 'organizer' => $this->settings->from === '' ? null : $this->settings->from], Utc::now());
-        $file = new MailAttachment($method === 'CANCEL' ? 'cancel.ics' : 'appointment.ics', 'text/calendar', $calendar);
-        return $this->outbox->queue(new MailMessage('appointment.' . $kind, $to, $name, $subject, implode("\n", $lines) . "\n", $this->html($lines), [$file]));
+        return new MailAttachment($method === 'CANCEL' ? 'cancel.ics' : 'appointment.ics', 'text/calendar', $calendar);
     }
 
     private function html(array $lines): string

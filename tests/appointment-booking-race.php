@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
 use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, AppointmentType, OpeningInterval};
-use Vizyon\Feature\Appointment\Service\{BookingRateLimiter, BookingService};
+use Vizyon\Feature\Appointment\Service\{BookingRateLimiter, CancelKey, BookingService};
 use Vizyon\Feature\Auth\Model\SetupClaim;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Shared\Http\ApiException;
@@ -29,6 +29,7 @@ function raceContainer(string $url, string $prefix, string $directory): \Psr\Con
     $container->extend('settings')->setConcrete($settings);
     $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($directory . '/cms.json'));
     $container->extend(BookingRateLimiter::class)->setConcrete(new BookingRateLimiter($directory . '/limits-' . getmypid()));
+    $container->extend(CancelKey::class)->setConcrete(new CancelKey($directory . '/secrets'));
     return $container;
 }
 

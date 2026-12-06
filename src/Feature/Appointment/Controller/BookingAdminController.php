@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Appointment\Controller;
 
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
-use Vizyon\Feature\Appointment\Service\BookingAdmin;
+use Vizyon\Feature\Appointment\Service\{BookingAdmin, BookingMetrics};
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Shared\Http\JsonResponder;
 
@@ -13,12 +13,19 @@ use Vizyon\Shared\Http\JsonResponder;
 final class BookingAdminController
 {
     /** Receives the signed-in user, the use cases and JSON rendering. */
-    public function __construct(private AuthService $auth, private BookingAdmin $bookings, private JsonResponder $json) {}
+    public function __construct(private AuthService $auth, private BookingAdmin $bookings, private BookingMetrics $metrics, private JsonResponder $json) {}
 
     /** Lists bookings of a range of days with optional filters. */
     public function listing(Request $request, Response $response): Response
     {
         return $this->respond($response, $this->bookings->listing($this->auth->requireUser(), $request->getQueryParams()));
+    }
+
+    /** Returns booking counts per status and type for a range of appointment days (statistics area). */
+    public function metrics(Request $request, Response $response): Response
+    {
+        $query = $request->getQueryParams();
+        return $this->respond($response, $this->metrics->report($this->auth->requireUser(), $query['from'] ?? null, $query['to'] ?? null));
     }
 
     /** Returns one booking and the members it could be moved to. */

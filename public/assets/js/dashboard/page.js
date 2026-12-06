@@ -12,6 +12,7 @@ import { Presentation } from './presentation.js';
 import { ContentLanguage } from './content-language.js';
 import { ContentBrowser } from './content.js';
 import { Statistics } from './statistics.js';
+import { AppointmentStatistics } from './appointment-statistics.js';
 import { GeneralContent } from './general-content.js';
 import { Campaigns } from './campaigns.js';
 import { Appointments } from './appointments.js';
@@ -41,7 +42,7 @@ export function startDashboard(root) {
     const customGeneral = new GeneralContent(get('general-content'), api, locale => contentLanguage.select(locale));
     const content = new ContentBrowser(get('content-browser'), api, locale => contentLanguage.select(locale));
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
-    const statistics = new Statistics(get('statistics-panel'), api);
+    const statistics = new Statistics(get('statistics-panel'), api, new AppointmentStatistics(get('appointment-statistics'), api, () => root.dataset.appointments === 'true'));
     const blogs = new BlogsOverview(get('blogs-overview'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
     const appointments = new Appointments(get('appointments'), api);

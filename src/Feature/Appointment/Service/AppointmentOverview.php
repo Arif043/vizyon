@@ -14,9 +14,9 @@ use Vizyon\Feature\Auth\Model\User;
 final class AppointmentOverview
 {
     /** Receives access rules and persistence. */
-    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access) {}
+    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private AppointmentRules $rules) {}
 
-    /** Returns hours, exceptions, types, staff with upcoming absences and linkable accounts. */
+    /** Returns hours, exceptions, types, staff with upcoming absences, linkable accounts and the booking rules. */
     public function view(User $actor): array
     {
         $context = $this->access->context($actor);
@@ -26,7 +26,7 @@ final class AppointmentOverview
                 $this->manager->getRepository(OpeningOverride::class)->findBy([], ['day' => 'ASC', 'startMinute' => 'ASC', 'id' => 'ASC'])),
             'types' => $this->types($staff),
             'staff' => $this->staff($staff, $context['timezone']),
-            'users' => $context['linkUsers'] ? $this->users() : []];
+            'users' => $context['linkUsers'] ? $this->users() : [], 'settings' => $this->rules->view()];
     }
 
     /** Returns the weekly hours with a revision that detects concurrent changes. */

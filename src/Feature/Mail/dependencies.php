@@ -13,5 +13,6 @@ return static function (Container $container): void {
     $container->addShared(MailTransport::class, fn () => new SmtpTransport($container->get(MailSettings::class)));
     $container->addShared(MailOutbox::class)->addArguments([EntityManagerInterface::class, MailTransport::class]);
     $container->addShared(MailSendCommand::class, fn () => new MailSendCommand(
-        $container->get(MailOutbox::class), $container->get('settings')['project_directory'] . '/var/mail'));
+        $container->get(MailOutbox::class), $container->get('settings')['project_directory'] . '/var/mail',
+        $container->has('mail.tasks') ? $container->get('mail.tasks') : []));
 };

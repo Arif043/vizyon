@@ -65,6 +65,16 @@ final class OutboxMailRepository extends EntityRepository
             ->setParameter('cutoff', $claimedBefore)->getQuery()->execute();
     }
 
+    /** Deletes finished (sent or failed) e-mails of a purpose prefix created before a moment; returns how many. */
+    public function purge(string $purposePrefix, DateTimeImmutable $createdBefore): int
+    {
+        if (preg_match('/\A[a-z][a-z.]*\z/', $purposePrefix) !== 1) throw new \InvalidArgumentException('Invalid purpose prefix.');
+        return $this->createQueryBuilder('m')->delete()
+            ->where('m.purpose LIKE :purpose')->andWhere('m.status IN (:finished)')->andWhere('m.createdAt < :cutoff')
+            ->setParameter('purpose', $purposePrefix . '%')->setParameter('finished', [OutboxMail::SENT, OutboxMail::FAILED])
+            ->setParameter('cutoff', $createdBefore)->getQuery()->execute();
+    }
+
     /** Counts e-mails per state for status output. */
     public function countByStatus(): array
     {

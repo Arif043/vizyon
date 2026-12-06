@@ -50,6 +50,12 @@ final class MailOutbox
         return $result;
     }
 
+    /** Deletes sent and failed e-mails of a purpose prefix (for example "appointment.") created before a moment, to honour retention periods. */
+    public function purge(string $purposePrefix, DateTimeImmutable $createdBefore): int
+    {
+        return $this->repository()->purge($purposePrefix, $createdBefore->setTimezone(new DateTimeZone('UTC')));
+    }
+
     /** Counts e-mails per state. */
     public function status(): array
     {

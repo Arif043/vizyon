@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
 use Vizyon\Feature\Appointment\Model\AppointmentBooking;
-use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AvailabilityLoader, BookingRateLimiter, PublicAppointments};
+use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AvailabilityLoader, BookingRateLimiter, CancelKey, PublicAppointments};
 use Vizyon\Feature\Auth\Service\{SessionStore, LoginRateLimiter};
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
@@ -22,6 +22,7 @@ $container->extend('settings')->setConcrete($settings);
 $session = new MemorySession(); $container->extend(SessionStore::class)->setConcrete($session);
 $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory . '/limits'));
 $container->extend(BookingRateLimiter::class)->setConcrete(new BookingRateLimiter($directory . '/bookings'));
+$container->extend(CancelKey::class)->setConcrete(new CancelKey($directory . '/secrets'));
 $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory . '/routing'));
 $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($directory . '/cms.json'));
 $now = new DateTimeImmutable('2026-12-05 10:00', new DateTimeZone('UTC'));

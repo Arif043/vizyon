@@ -5,6 +5,7 @@
         <a id="appointment-tab-hours" href="#appointments/hours" data-appointment-link>Öffnungszeiten</a>
         <a id="appointment-tab-types" href="#appointments/types" data-appointment-link>Terminarten</a>
         <a id="appointment-tab-staff" href="#appointments/staff" data-appointment-link>Mitarbeiter</a>
+        <a id="appointment-tab-settings" href="#appointments/settings" data-appointment-link>Einstellungen</a>
     </nav>
     <p id="appointment-loading" class="cms-notice" role="status" hidden>Termine werden geladen …</p>
     <div id="appointment-error" class="cms-notice cms-error" role="alert" tabindex="-1" hidden>
@@ -17,4 +18,5 @@
     <?php require __DIR__ . '/appointment-hours.php'; ?>
     <?php require __DIR__ . '/appointment-types.php'; ?>
     <?php require __DIR__ . '/appointment-staff.php'; ?>
+    <?php require __DIR__ . '/appointment-settings.php'; ?>
 </div>

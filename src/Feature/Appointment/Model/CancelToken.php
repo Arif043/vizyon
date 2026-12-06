@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Appointment\Model;
 
-/** Random cancel tokens; only their SHA-256 hash is stored, so a database copy cannot cancel bookings. */
+/**
+ * Cancel tokens derived from a random seed and the installation's private key. The database keeps the seed and the
+ * SHA-256 hash only: a database copy alone cannot cancel bookings, but reminders can repeat the link.
+ */
 final class CancelToken
 {
-    /** Returns [token, hash]; the token is 43 URL-safe characters. */
-    public static function create(): array
+    /** Returns [token, hash, seed]; the token is 43 URL-safe characters. */
+    public static function create(string $key): array
     {
-        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        return [$token, self::hash($token)];
+        $seed = bin2hex(random_bytes(16)); $token = self::derive($key, $seed);
+        return [$token, self::hash($token), $seed];
+    }
+
+    /** Recomputes the token of a seed. */
+    public static function derive(string $key, string $seed): string
+    {
+        return rtrim(strtr(base64_encode(hash_hmac('sha256', 'appointment-cancel:' . $seed, $key, true)), '+/', '-_'), '=');
     }
 
     /** Hashes a token for lookup; null for anything that cannot be a token. */

@@ -142,3 +142,22 @@ test('statistics templates expose semantic metrics, labeled dates and explicit c
     assert.match(dashboard, /label for="statistics-from"/); assert.match(visitor, /type="checkbox" data-statistics="consent"/);
     assert.doesNotMatch(dashboard + visitor, /style=|innerHTML/);
 });
+
+test('booking metrics follow the statistics period only when appointments are enabled', async () => {
+    const { AppointmentStatistics } = await import(await inline('dashboard/appointment-statistics.js'));
+    const paths = []; let enabled = false;
+    const { root, api } = fixture(async path => { paths.push(path); return { from: '2026-10-01', to: '2026-10-15', timezone: 'Europe/Berlin',
+        summary: { total: 4, held: 2, upcoming: 0, noShow: 1, cancelledByCustomer: 1, cancelledByStaff: 0, noShowRate: 33.3, cancellationRate: 25 },
+        types: [{ name: 'Erstgespräch', total: 4, held: 2, upcoming: 0, noShow: 1, cancelledByCustomer: 1, cancelledByStaff: 0, noShowRate: 33.3, cancellationRate: 25 }] }; });
+    const get = name => root.querySelector(`#appointment-statistics-${name}`);
+    const metrics = new AppointmentStatistics(root, api, () => enabled);
+    await metrics.load('from=2026-10-01&to=2026-10-15'); assert.equal(root.hidden, true); assert.equal(paths.length, 0);
+    enabled = true; await metrics.load('from=2026-10-01&to=2026-10-15');
+    assert.equal(paths[0], '/api/v1/admin/appointments/bookings/metrics?from=2026-10-01&to=2026-10-15');
+    assert.equal(root.hidden, false); assert.equal(get('results').hidden, false); assert.equal(get('loading').hidden, true);
+    assert.equal(get('metrics').children[4].children[1].textContent, '33,3 %'); assert.equal(get('types').children[0].children[0].textContent, 'Erstgespräch');
+    assert.equal(get('types-mobile').children[0].children[0].textContent, 'Erstgespräch');
+    api.request = async () => { throw new Error('Offline'); }; await metrics.load('from=2026-10-01&to=2026-10-15');
+    assert.equal(get('error').hidden, false); assert.equal(get('error-message').textContent, 'Offline');
+    metrics.reset(); assert.equal(root.hidden, true);
+});

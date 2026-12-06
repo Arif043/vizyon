@@ -2,13 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './Feature/Content/ui-fixture.mjs';
 import { Appointments, appointmentRoute } from '../public/assets/js/dashboard/appointments.js';
+import { calendarRange, shiftAnchor, rangeLabel } from '../public/assets/js/dashboard/appointment-calendar.js';
 
 const type = { id: 4, version: 2, texts: { 'de-DE': { name: 'Erstgespräch', description: '' } }, duration: 45, slotInterval: 15, bufferBefore: 0,
     bufferAfter: 10, leadMinutes: 240, windowDays: 60, position: 0, location: 'Praxis', active: true, staffIds: [7] };
 const member = { id: 7, version: 3, name: 'Anna Berg', email: 'anna@example.org', active: true, user: null, dailyLimit: null, typeIds: [4], absences: [] };
 const state = (extra = {}) => ({ timezone: 'Europe/Berlin', locales: ['de-DE', 'en-GB'], defaultLocale: 'de-DE', linkUsers: true,
     hours: { revision: 'r1', intervals: [{ weekday: 1, start: '09:00', end: '12:00' }, { weekday: 6, start: '10:00', end: '24:00' }] },
-    exceptions: [], types: [type], staff: [member], users: [{ id: 1, label: 'Admin' }], ...extra });
+    exceptions: [], types: [type], staff: [member], users: [{ id: 1, label: 'Admin' }],
+    settings: { cancelHours: 24, reminderHours: 48, retentionMonths: 6, openPerEmail: 3, version: 0, sender: null, mailConfigured: false, cancelLinks: true }, ...extra });
 
 function setup(request) {
     const { root, api } = fixture(request);
@@ -19,6 +21,7 @@ function setup(request) {
 test('routes map tabs and ids, unknown routes fall back to bookings', () => {
     assert.deepEqual(appointmentRoute('#appointments'), { tab: 'bookings', id: '' });
     assert.deepEqual(appointmentRoute('#appointments/hours'), { tab: 'hours', id: '' });
+    assert.deepEqual(appointmentRoute('#appointments/settings'), { tab: 'settings', id: '' });
     assert.deepEqual(appointmentRoute('#appointments/bookings/31'), { tab: 'bookings', id: 31 });
     assert.deepEqual(appointmentRoute('#appointments/types/new'), { tab: 'types', id: 'new' });
     assert.deepEqual(appointmentRoute('#appointments/staff/12'), { tab: 'staff', id: 12 });
@@ -79,6 +82,7 @@ test('staff writes keep the account link and turn all-day absences into whole lo
 const booking = (extra = {}) => ({ id: 31, version: 2, status: 'confirmed', start: '2026-12-07T09:00', end: '2026-12-07T09:30', startsAt: '2026-12-07T08:00:00+00:00',
     type: { id: 4, name: 'Erstgespräch' }, staff: { id: 7, name: 'Anna Berg' }, location: 'Praxis', name: 'Vera Gast', email: 'vera@example.org',
     phone: '', message: '', locale: 'de-DE', note: '', createdAt: '2026-12-01T10:00:00+00:00', ...extra });
+const range = path => ({ from: /from=([\d-]+)/.exec(path)[1], to: /to=([\d-]+)/.exec(path)[1] });
 const listing = (bookings, mail = { configured: true, cancelLinks: true }) => ({ timezone: 'Europe/Berlin', from: '2026-12-07', to: '2026-12-20', bookings, mail,
     staff: [{ id: 7, name: 'Anna Berg' }, { id: 8, name: 'Ben Kurz' }], types: [{ id: 4, name: 'Erstgespräch' }] });
 
@@ -111,7 +115,47 @@ test('a booking detail offers cancel, reassignment and a versioned note; conflic
     await ui.editors.bookings.saveNote();
     assert.equal(ui.dirty, true); assert.equal(get('reload').hidden, false); assert.equal(get('booking-note').value, 'Rückruf');
     api.request = async (path, payload) => { sent = [path, payload]; return { booking: booking({ version: 4, status: 'cancelled_by_staff' }), candidates: [], cancelHours: 24 }; };
-    await ui.editors.bookings.cancel();
-    assert.deepEqual(sent, ['/api/v1/admin/appointments/bookings/31/cancel', { version: 3 }]);
+    get('booking-cancel').events.click(); assert.equal(get('booking-cancel-form').hidden, false); assert.equal(get('booking-cancel').attributes['aria-expanded'], 'true');
+    get('booking-reason').value = ' Krankheit '; await ui.editors.bookings.cancel();
+    assert.deepEqual(sent, ['/api/v1/admin/appointments/bookings/31/cancel', { version: 3, reason: 'Krankheit' }]); assert.equal(get('booking-cancel-form').hidden, true);
     assert.equal(get('booking-cancel').hidden, true); assert.equal(get('booking-assign-form').hidden, true);
+});
+
+test('calendar ranges cover whole weeks from Monday and whole months', () => {
+    assert.deepEqual(calendarRange('week', '2026-12-10'), { from: '2026-12-07', to: '2026-12-13' });
+    assert.deepEqual(calendarRange('month', '2026-12-10'), { from: '2026-12-01', to: '2026-12-31' });
+    assert.deepEqual(calendarRange('month', '2027-02-14'), { from: '2027-02-01', to: '2027-02-28' });
+    assert.equal(shiftAnchor('month', '2026-12-31', 1), '2027-01-01'); assert.equal(shiftAnchor('week', '2026-12-10', -1), '2026-12-03');
+    assert.equal(rangeLabel('month', { from: '2026-12-01', to: '2026-12-31' }), 'Dezember 2026');
+});
+
+test('week and month views load their period, list every day and open a day as a list', async () => {
+    const paths = [];
+    const { ui, get } = setup(async path => { paths.push(path); return path.includes('/bookings') ? { ...listing([booking(), booking({ id: 33, anonymized: true, name: '', status: 'cancelled_by_customer' })]), ...range(path) } : state(); });
+    await ui.load('#appointments'); ui.editors.bookings.anchor = '2026-12-10';
+    await ui.editors.bookings.setView('week');
+    assert.match(paths.at(-1), /from=2026-12-07&to=2026-12-13/); assert.equal(get('booking-split').dataset.view, 'calendar');
+    assert.equal(get('booking-nav').hidden, false); assert.equal(get('booking-from-field').hidden, true); assert.equal(get('view-week').attributes['aria-pressed'], 'true');
+    const week = get('booking-calendar').children[0]; assert.equal(week.children.length, 7); assert.equal(get('booking-days').hidden, true);
+    assert.equal(week.children[0].children[1].children.length, 2); assert.equal(week.children[1].children[1].textContent, 'Keine Buchungen');
+    assert.equal(week.children[0].children[1].children[1].children[0].children[1].textContent, 'Anonymisiert');
+    await ui.editors.bookings.shift(1); assert.match(paths.at(-1), /from=2026-12-14&to=2026-12-20/);
+    await ui.editors.bookings.setView('month'); assert.match(paths.at(-1), /from=2026-12-01&to=2026-12-31/);
+    const month = get('booking-calendar').children[0]; assert.equal(month.children.length, 7 + 1 + 31);
+    const monday = month.children[7 + 1 + 6]; assert.match(monday.children[0].attributes['aria-label'], /Montag, 7\. Dezember: 2 Buchungen/);
+    await monday.children[0].events.click(); assert.match(paths.at(-1), /from=2026-12-07&to=2026-12-07/);
+    assert.equal(get('booking-split').dataset.view, 'overview'); assert.equal(get('booking-calendar').hidden, true);
+});
+
+test('the settings tab shows the rules and the sender and saves them versioned', async () => {
+    const { ui, api, get } = setup(async () => state()); await ui.load('#appointments/settings');
+    assert.equal(get('settings').hidden, false); assert.equal(get('settings-reminderHours').value, '48');
+    assert.match(get('sender').children[1].textContent, /MAIL_FROM fehlt/);
+    get('settings-cancelHours').value = '12'; get('settings-form').events.input(); assert.equal(get('settings-dirty').hidden, false);
+    let sent; api.request = async (path, payload) => { sent = [path, payload]; return state({ settings: { ...state().settings, cancelHours: 12, version: 1 } }); };
+    await ui.editors.settings.save();
+    assert.deepEqual(sent, ['/api/v1/admin/appointments/settings', { version: 0, cancelHours: 12, reminderHours: 48, retentionMonths: 6, openPerEmail: 3 }]);
+    assert.equal(ui.dirty, false); assert.equal(ui.editors.settings.version, 1);
+    api.request = async () => { throw Object.assign(new Error('Bitte prüfen.'), { status: 422, fields: { retentionMonths: 'Bitte 1 bis 60.' } }); };
+    await ui.editors.settings.save(); assert.equal(get('settings-retentionMonths-error').textContent, 'Bitte 1 bis 60.');
 });

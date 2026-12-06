@@ -14,11 +14,10 @@ use Vizyon\Shared\Http\ApiException;
 final class BookingChanges
 {
     public const UNAVAILABLE = 'unavailable';
-    private const FIELDS = ['cancel' => [], 'no-show' => [], 'confirm' => [], 'note' => ['note'], 'assign' => ['staffId']];
+    private const FIELDS = ['cancel' => ['reason'], 'no-show' => [], 'confirm' => [], 'note' => ['note'], 'assign' => ['staffId']];
 
-    /** Receives e-mails, the outbox, the clock and whether cancel links can be built. */
-    public function __construct(private BookingMails $mails, private MailOutbox $outbox,
-        private PublicAppointments $public, private bool $cancelLinks) {}
+    /** Receives e-mails, the outbox and the clock. */
+    public function __construct(private BookingMails $mails, private MailOutbox $outbox, private PublicAppointments $public) {}
 
     /** Validates the body of an action before the transaction starts. */
     public function read(string $action, mixed $input): array
@@ -26,6 +25,7 @@ final class BookingChanges
         $fields = FieldReader::from($input, ['version', ...self::FIELDS[$action]]);
         $values = match ($action) {
             'note' => ['note' => $fields->text('note', 0, 2000, true)],
+            'cancel' => ['reason' => $fields->text('reason', 0, 500, true)],
             'assign' => ['staffId' => $fields->int('staffId', 1, PHP_INT_MAX)],
             default => [],
         };
@@ -39,7 +39,7 @@ final class BookingChanges
         $status = $booking->status();
         if ($action === 'note') { $booking->annotate($values['note']); return []; }
         if ($action === 'cancel' && $status === AppointmentBooking::CONFIRMED) {
-            $booking->changeStatus(AppointmentBooking::CANCELLED_BY_STAFF);
+            $booking->changeStatus(AppointmentBooking::CANCELLED_BY_STAFF, $values['reason']);
             return $this->mails->operatorCancelled($booking, $zone);
         }
         if ($action === 'no-show' && $status === AppointmentBooking::CONFIRMED && $booking->startsAt() <= $this->public->now()) {
@@ -56,7 +56,7 @@ final class BookingChanges
     /** Tells the CMS whether e-mails leave the server and whether they can carry cancel links. */
     public function mailState(): array
     {
-        return ['configured' => $this->mails->configured(), 'cancelLinks' => $this->cancelLinks];
+        return ['configured' => $this->mails->configured(), 'cancelLinks' => $this->mails->cancelLinks()];
     }
 
     /** The refusal for an action that does not fit the booking (any more). */

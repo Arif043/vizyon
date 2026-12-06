@@ -5,13 +5,14 @@ import { HoursEditor } from './appointment-hours.js';
 import { TypeEditor } from './appointment-types.js';
 import { StaffEditor } from './appointment-staff.js';
 import { BookingEditor } from './appointment-bookings.js';
+import { SettingsEditor } from './appointment-settings.js';
 
-const tabs = ['bookings', 'hours', 'types', 'staff'];
+const tabs = ['bookings', 'hours', 'types', 'staff', 'settings'];
 const titles = { bookings: 'booking', types: 'type', staff: 'staff' };
 
-/** Parses #appointments (bookings), #appointments/bookings/id, #appointments/hours and #appointments/types|staff[/new|/id]. */
+/** Parses #appointments (bookings), #appointments/bookings/id, #appointments/hours|settings and #appointments/types|staff[/new|/id]. */
 export function appointmentRoute(hash) {
-    if (hash === '#appointments/hours') return { tab: 'hours', id: '' };
+    if (hash === '#appointments/hours' || hash === '#appointments/settings') return { tab: hash.slice(14), id: '' };
     const booking = /^#appointments\/bookings\/([1-9][0-9]{0,8})$/.exec(hash);
     if (booking) return { tab: 'bookings', id: Number(booking[1]) };
     const match = /^#appointments\/(types|staff)(?:\/(new|[1-9][0-9]{0,8}))?$/.exec(hash);
@@ -19,12 +20,12 @@ export function appointmentRoute(hash) {
     return { tab: match[1], id: match[2] === 'new' ? 'new' : match[2] ? Number(match[2]) : '' };
 }
 
-/** The appointment area: one shared state, four tabs, versioned AJAX writes and four visible states. */
+/** The appointment area: one shared state, five tabs, versioned AJAX writes and four visible states. */
 export class Appointments {
     constructor(root, api) {
         this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#appointments';
         this.get = key => root.querySelector(`#appointment-${key}`);
-        this.editors = { bookings: new BookingEditor(this), hours: new HoursEditor(this), types: new TypeEditor(this), staff: new StaffEditor(this) };
+        this.editors = { bookings: new BookingEditor(this), hours: new HoursEditor(this), types: new TypeEditor(this), staff: new StaffEditor(this), settings: new SettingsEditor(this) };
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash); });
         root.addEventListener('click', event => this.navigate(event));

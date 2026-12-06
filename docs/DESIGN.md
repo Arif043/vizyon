@@ -346,11 +346,24 @@ Feldvalidierung bleiben unmittelbar im Formular, niemals nur in einer Snackbar.
 Abmeldung und Verlassen des Dashboards entfernen Meldungen und Timer; vor
 erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
 
-„Termine“ hat vier Tabs (Linkleiste mit `aria-current`, mobil waagerecht
-scrollbar). Buchungen ist der Standard-Tab: Filter (Zeitraum, Mitarbeiter,
-Terminart, Status) über einer Liste je Tag, im Detail Fakten als Definitionsliste,
-Aktionen, Zuweisung und interne Notiz; fehlt SMTP oder `WEBSITE_ORIGIN`, steht eine
-Warnung über der Liste. Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
+„Termine“ hat fünf Tabs (Linkleiste mit `aria-current`, mobil waagerecht
+scrollbar). Buchungen ist der Standard-Tab: Umschalter Liste/Woche/Monat
+(Segmentgruppe mit `aria-pressed`), Filter (Zeitraum, Mitarbeiter, Terminart,
+Status) über einer Liste je Tag, im Detail Fakten als Definitionsliste, Aktionen,
+Zuweisung und interne Notiz; fehlt SMTP oder `WEBSITE_ORIGIN`, steht eine
+Warnung über der Liste. Woche und Monat ersetzen die Liste, blättern mit
+Zurück/Heute/Weiter und nutzen ab 80rem die volle Breite (`data-view="calendar"`).
+Die Breite des Kalenders selbst entscheidet (Container Query, er steht im
+Listenbereich): Die Woche zeigt sieben Tage untereinander und erst ab 52rem
+Kalenderbreite als sieben Spalten; leere Tage sagen „Keine Buchungen“. Der Monat
+ist ein Raster mit sieben Spalten; jeder Tag ist ein 48-Pixel-Button mit der Zahl
+bestätigter Buchungen und öffnet seine Liste, ab 52rem Kalenderbreite stehen bis
+zu drei Einträge darunter. Einträge sind rot getönte Chips mit
+Uhrzeit und Name, Abgesagtes ist gedämpft und durchgestrichen, heute trägt
+`aria-current="date"` und einen roten Rand. „Termin absagen“ klappt ein Feld für
+eine optionale Begründung auf (`aria-expanded`), erst „Absage senden“ fragt
+nach. Einstellungen: vier Zahlenfelder mit Einheit und Erklärung, darunter
+Absender und Versand nur zur Ansicht. Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
 Uhrzeitfeldern rechts, ruhige Aktionen „Zeitraum hinzufügen“/„Entfernen“), darunter
 Ausnahmen als Liste mit Löschen und einem Formular. Terminarten und Mitarbeiter sind
 Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`); Abwesenheiten stehen

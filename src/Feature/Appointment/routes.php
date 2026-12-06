@@ -16,9 +16,10 @@ return static function (App $app): void {
         $id = '{id:[1-9][0-9]{0,8}}';
         $routes->get('', [Admin::class, 'overview']);
         $routes->get('/bookings', [Bookings::class, 'listing']);
+        $routes->get('/bookings/metrics', [Bookings::class, 'metrics']);
         $routes->get("/bookings/{$id}", [Bookings::class, 'detail']);
         $writes = [
-            '/hours' => [Admin::class, 'saveHours'], '/exceptions' => [Admin::class, 'exception'], "/exceptions/{$id}/delete" => [Admin::class, 'exception'],
+            '/settings' => [Admin::class, 'saveSettings'], '/hours' => [Admin::class, 'saveHours'], '/exceptions' => [Admin::class, 'exception'], "/exceptions/{$id}/delete" => [Admin::class, 'exception'],
             '/types' => [Admin::class, 'saveType'], "/types/{$id}" => [Admin::class, 'saveType'], "/types/{$id}/delete" => [Admin::class, 'deleteType'],
             '/staff' => [Admin::class, 'saveStaff'], "/staff/{$id}" => [Admin::class, 'saveStaff'], "/staff/{$id}/delete" => [Admin::class, 'deleteStaff'],
             "/staff/{$id}/absences" => [Admin::class, 'absence'], '/absences/{absence:[1-9][0-9]{0,8}}/delete' => [Admin::class, 'absence'],

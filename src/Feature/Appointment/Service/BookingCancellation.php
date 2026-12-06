@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Appointment\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, BookingPolicy, CancelToken, LocalTime};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, CancelToken, LocalTime};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\Http\ApiException;
 
 /** Shows and cancels a booking by its secret token; GET never changes anything. */
 final class BookingCancellation
 {
-    /** Receives the booking store, the serialized writer and e-mails. */
+    /** Receives the booking store, the serialized writer, e-mails and the cancel deadline. */
     public function __construct(private EntityManagerInterface $manager, private PublicAppointments $public, private AppointmentWriter $writer,
-        private BookingMails $mails, private MailOutbox $outbox) {}
+        private BookingMails $mails, private MailOutbox $outbox, private AppointmentRules $rules) {}
 
     /** Returns the booking summary, whether it can still be cancelled online and the operator contact. */
     public function view(string $token): array
@@ -41,14 +41,14 @@ final class BookingCancellation
 
     private function summary(AppointmentBooking $booking, \DateTimeZone $zone): array
     {
-        $deadline = BookingPolicy::cancelDeadline($booking->startsAt());
+        $deadline = $this->rules->policy()->cancelDeadline($booking->startsAt());
         return ['booking' => $booking->publicView($zone), 'cancellable' => $this->cancellable($booking),
             'deadline' => $deadline->setTimezone($zone)->format(LocalTime::MOMENT), 'contact' => $this->mails->contact()];
     }
 
     private function cancellable(AppointmentBooking $booking): bool
     {
-        return $booking->status() === AppointmentBooking::CONFIRMED && $this->public->now() < BookingPolicy::cancelDeadline($booking->startsAt());
+        return $booking->status() === AppointmentBooking::CONFIRMED && $this->public->now() < $this->rules->policy()->cancelDeadline($booking->startsAt());
     }
 
     private function find(string $token): AppointmentBooking

@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Appointment\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, AppointmentType, BookingPolicy, FieldReader, LocalTime};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, AppointmentType, FieldReader, LocalTime};
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Shared\Http\ApiException;
 
@@ -18,7 +18,7 @@ final class BookingAdmin
 
     /** Receives the store, permissions, slot checks, the writer and e-mails. */
     public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private PublicAppointments $public,
-        private AppointmentWriter $writer, private BookingChanges $changes) {}
+        private AppointmentWriter $writer, private BookingChanges $changes, private AppointmentRules $rules) {}
 
     /** Lists bookings that start in a range of local days (default: today and the next 13 days), with optional filters. */
     public function listing(User $actor, array $query): array
@@ -60,7 +60,7 @@ final class BookingAdmin
     private function present(AppointmentBooking $booking, DateTimeZone $zone): array
     {
         $candidates = array_map(static fn (AppointmentStaff $staff): array => ['id' => $staff->id(), 'name' => $staff->name()], $this->candidates($booking, $zone));
-        return ['booking' => $booking->view($zone), 'candidates' => $candidates, 'cancelHours' => BookingPolicy::CANCEL_HOURS];
+        return ['booking' => $booking->view($zone), 'candidates' => $candidates, 'cancelHours' => $this->rules->policy()->cancelHours];
     }
 
     /** @return list<AppointmentStaff> active members of the type who are free for the booked period, without the current one */

@@ -1,7 +1,7 @@
-/** Renders aggregate statistics with explicit loading, error, empty and success states. */
+/** Renders aggregate statistics with explicit loading, error, empty and success states; `appointments` adds booking metrics for the same days. */
 export class Statistics {
-    constructor(root, api) {
-        this.root = root; this.api = api; this.generation = 0;
+    constructor(root, api, appointments = null) {
+        this.root = root; this.api = api; this.generation = 0; this.appointments = appointments;
         this.get = name => root.querySelector(`#statistics-${name}`);
         const end = new Date(); const start = new Date(end); start.setUTCDate(start.getUTCDate() - 29);
         this.get('from').value = start.toISOString().slice(0, 10); this.get('to').value = end.toISOString().slice(0, 10);
@@ -10,12 +10,12 @@ export class Statistics {
         this.get('retry').addEventListener('click', () => this.load());
     }
     reset() {
-        ++this.generation; this.get('results').hidden = this.get('success').hidden = this.get('error').hidden = this.get('empty').hidden = true;
+        ++this.generation; this.get('results').hidden = this.get('success').hidden = this.get('error').hidden = this.get('empty').hidden = true; this.appointments?.reset();
         this.finish();
     }
     async load() {
         const generation = ++this.generation;
-        const query = new URLSearchParams({ from: this.get('from').value, to: this.get('to').value });
+        const query = new URLSearchParams({ from: this.get('from').value, to: this.get('to').value }); this.appointments?.load(query.toString());
         for (const state of ['error', 'empty', 'success', 'results']) this.get(state).hidden = true;
         this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true'); this.access(true);
         try {

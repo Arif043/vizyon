@@ -64,6 +64,7 @@
         "test:appointment-slots": "php tests/appointment-slots.php",
         "test:appointment-bookings": "php tests/appointment-bookings.php",
         "test:appointment-booking-race": "php tests/appointment-booking-race.php",
+        "test:appointment-reminders": "php tests/appointment-reminders.php",
         "test:popup-migration": "php tests/popup-migration.php",
         "test:popup-media": "php tests/popup-media.php",
         "test:statistics-migration": "php tests/statistics-migration.php",

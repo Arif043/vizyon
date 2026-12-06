@@ -86,6 +86,12 @@ $held = fopen($directory . '/send.lock', 'c'); flock($held, LOCK_EX);
 $command->run([], $output); rewind($output);
 authCheck(str_contains(stream_get_contents($output), 'already running'), 'Parallel mail:send runs must stop quietly.');
 flock($held, LOCK_UN); fclose($held);
+$failing = new class implements Vizyon\Feature\Mail\Service\MailTask { public function run(): string { throw new RuntimeException('database gone'); } };
+$counting = new class implements Vizyon\Feature\Mail\Service\MailTask { public int $runs = 0; public function run(): string { return 'Counted ' . ++$this->runs . '.'; } };
+$output = fopen('php://memory', 'w+');
+authCheck((new MailSendCommand($outbox, $directory, [$failing, $counting]))->run([], $output) === 1 && $counting->runs === 1, 'A failing task is reported with exit code 1 and does not stop the others.');
+rewind($output); $text = stream_get_contents($output);
+authCheck(str_contains($text, 'failed: database gone') && str_contains($text, 'Counted 1.'), 'Task results are printed.');
 
 $settings = new MailSettings('smtp.example.org', 587, 'user', 'top-secret', 'starttls', 'noreply@example.org', 'Vizyon');
 authCheck((new SmtpTransport($settings))->configured() && !(new SmtpTransport(MailSettings::fromArray([])))->configured(), 'SMTP is configured only with a host.');

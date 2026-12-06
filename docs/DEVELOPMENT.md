@@ -205,6 +205,11 @@ Mit `set -a; source .env.test; set +a` geladen laufen `auth-race.php`,
 http://127.0.0.1:8025 einsehbar. `auth.php` verlangt eine leere Datenbank; vor einem
 erneuten Lauf `vizyon_test` löschen und neu anlegen.
 
+Erinnerungen und Anonymisierung der Termine laufen in `vendor/bin/vizyon mail:send`.
+Lokal einmal von Hand aufrufen oder per Cron jede Minute; die Ausgabe nennt je Lauf
+die Zahl der Erinnerungen und anonymisierten Buchungen. `composer
+test:appointment-reminders` prüft beides mit einer gestellten Uhr.
+
 ## Noch nicht eingerichtet
 
 Eine tatsächliche Entwicklungsdatenbank samt Zugangsdaten muss noch bereitgestellt

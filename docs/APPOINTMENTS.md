@@ -1,8 +1,9 @@
 # Termine (Konzept)
 
 Status: Stufe 1 (E-Mail-Versand, Config-Freigabe, Recht), Stufe 2 (Verwaltung
-im CMS) und Stufe 3 (Buchung, Absage, Buchungsliste) sind umgesetzt; Stufe 4
-und später sind Konzept.
+im CMS), Stufe 3 (Buchung, Absage, Buchungsliste) und Stufe 4 (Einstellungen,
+Erinnerungen, Wochen- und Monatsansicht, Absage mit Begründung, Anonymisierung,
+Kennzahlen) sind umgesetzt; Stufe 5 ist Konzept.
 
 ## Ziel
 
@@ -129,14 +130,20 @@ lädt dann die freien Zeitfenster neu und behält die Eingaben.
 Client-Adresse: 5 Versuche pro Stunde (`var/appointment-limits`, gehashte
 Zählerdateien). Ein verstecktes Feld fängt einfache Bots ab; die API antwortet
 dann wie bei Erfolg, speichert aber nichts. Pro E-Mail-Adresse sind höchstens 3
-zukünftige bestätigte Buchungen erlaubt. Die Werte stehen bis Stufe 4 fest in
-`BookingPolicy`.
+zukünftige bestätigte Buchungen erlaubt; der Wert ist im Tab Einstellungen
+änderbar (1–20). Versuche je Stunde und die 31 Tage je Abfrage bleiben fest
+(`BookingPolicy`).
 
-**Absage durch Besucher.** Jede Buchung erhält einen zufälligen Absage-Token.
-Gespeichert wird nur sein Hash. Der Link in der E-Mail öffnet eine Seite mit
-ausdrücklicher Bestätigung; ein reines `GET` sagt nicht ab. Bis 24 Stunden vor
-Beginn ist eine Absage möglich (ab Stufe 4 einstellbar), danach zeigt die Seite
-die Kontaktdaten des Betreibers (`MAIL_FROM_NAME`, `MAIL_FROM`). Umbuchen durch Besucher ist zunächst
+**Absage durch Besucher.** Jede Buchung erhält einen Absage-Token: ein HMAC aus
+einem zufälligen Wert je Buchung (`cancelSeed`) und dem privaten Schlüssel der
+Installation (`var/secrets/appointment-cancel-key`, beim ersten Bedarf angelegt,
+wie das Passwort-Pepper mitsichern). Die Datenbank kennt nur den zufälligen Wert
+und den SHA-256-Hash des Tokens; eine Kopie der Datenbank allein kann also nicht
+absagen, die Erinnerung kann den Link aber wiederholen. Der Link in der E-Mail
+öffnet eine Seite mit ausdrücklicher Bestätigung; ein reines `GET` sagt nicht ab.
+Bis zur Absagefrist (Standard 24 Stunden vor Beginn, im Tab Einstellungen 0–168
+Stunden) ist eine Absage möglich, danach zeigt die Seite die Kontaktdaten des
+Betreibers (`MAIL_FROM_NAME`, `MAIL_FROM`). Umbuchen durch Besucher ist zunächst
 „absagen und neu buchen“.
 
 ## Verwaltung im CMS
@@ -159,13 +166,28 @@ Termine
 - Status einer Buchung: `confirmed`, `cancelled_by_customer`, `cancelled_by_staff`
   und `no_show`. Abgesagte Buchungen geben ihr Zeitfenster sofort frei.
 - Buchungen lassen sich im CMS einem anderen freien Mitarbeiter zuweisen.
-- Sagt der Betreiber ab, erhält der Besucher eine E-Mail, auf Wunsch mit Begründung.
-- Wochen- und Monatsansicht folgen in Phase 2. Am Handy bleibt die Tagesliste
-  die Hauptansicht.
+- Sagt der Betreiber ab, erhält der Besucher eine E-Mail, auf Wunsch mit Begründung
+  (bis 500 Zeichen; sie steht auch im Detail der Buchung).
+- Buchungen lassen sich als Liste, Woche (Montag bis Sonntag) oder Monat zeigen.
+  Woche und Monat nutzen die volle Breite und blättern mit Zurück, Heute und
+  Weiter; ein Tag im Monat öffnet seine Liste, ein Eintrag die Buchung. Am Handy
+  bleibt die Tagesliste die Hauptansicht, der Monat zeigt dort nur die Zahl der
+  bestätigten Buchungen je Tag.
 - Umgesetzt sind die Tabs Buchungen (`#appointments`, Detail
   `#appointments/bookings/<id>`), Öffnungszeiten (`#appointments/hours`),
-  Terminarten (`#appointments/types[/id|/new]`) und Mitarbeiter
-  (`#appointments/staff[/id|/new]`). Der Tab Einstellungen folgt mit Stufe 4.
+  Terminarten (`#appointments/types[/id|/new]`), Mitarbeiter
+  (`#appointments/staff[/id|/new]`) und Einstellungen (`#appointments/settings`).
+- Einstellungen: Absagefrist (Stunden vor Beginn, 0–168, Standard 24),
+  Erinnerung (Stunden vor Beginn, 0 = aus, bis 168, Standard 48), Speicherdauer
+  (Monate nach dem Termin, 1–60, Standard 6) und offene Termine je E-Mail-Adresse
+  (1–20, Standard 3). Bis zum ersten Speichern gelten die Standardwerte. Absender
+  und SMTP stehen nur zur Ansicht da; sie bleiben in der `.env`.
+- Kennzahlen: Der Bereich „Statistik“ (nur Administratoren) zeigt bei
+  freigeschaltetem Modul für denselben Zeitraum einen Abschnitt „Termine“:
+  Buchungen, wahrgenommen, anstehend, nicht erschienen, vom Besucher und von uns
+  abgesagt, Quote „nicht erschienen“ (bezogen auf vergangene, nicht abgesagte
+  Termine) und Absagequote, dazu eine Zeile je Terminart. Gezählt wird nach
+  Termintag in der Zeitzone der Website; anonymisierte Buchungen zählen mit.
 - Buchungen: Zeitraum (Standard heute und 13 Tage, höchstens 93 Tage),
   Mitarbeiter, Terminart und Status filtern. Im Detail: absagen (der Besucher
   erhält eine E-Mail), „Nicht erschienen“ ab Terminbeginn und zurück, interne
@@ -216,8 +238,11 @@ Module nutzen können.
   eine E-Mail daher doppelt ankommen, aber nie verloren gehen.
 - **Wiederholungen und Erinnerungen** braucht einen regelmäßigen Aufruf:
   `vendor/bin/vizyon mail:send` per Cron jede Minute. Der Befehl verschickt bis zu
-  100 fällige Einträge je Lauf und legt ab Stufe 4 Erinnerungen an. Eine
-  Dateisperre in `var/mail/` beendet parallele Läufe ohne Fehler.
+  100 fällige Einträge je Lauf. Danach laufen die Aufgaben anderer Module
+  (`MailTask`, Container-Tag `mail.tasks`); das Termin-Modul legt dort
+  Erinnerungen an und anonymisiert. Scheitert eine Aufgabe, meldet der Befehl sie
+  und endet mit Code 1, die übrigen laufen trotzdem. Eine Dateisperre in
+  `var/mail/` beendet parallele Läufe ohne Fehler.
   `mail:send --status` zeigt SMTP-Status und Anzahl je Zustand.
 
 **E-Mails.** Alle in der Sprache der Buchung, als Text und als einfaches HTML:
@@ -228,10 +253,19 @@ Module nutzen können.
 | Buchung | Mitarbeiter | Neue Buchung mit Kontaktdaten, `.ics` |
 | Absage durch Besucher | Mitarbeiter | Hinweis, Zeitfenster wieder frei |
 | Absage durch Betreiber | Besucher | Hinweis, optionale Begründung |
-| Erinnerung (z. B. 24 h vorher) | Besucher | Erinnerung mit Absagelink |
+| Erinnerung (Standard 48 h vorher) | Besucher | Erinnerung mit Absagelink, ohne `.ics` |
 
 Die `.ics`-Datei folgt RFC 5545 mit stabiler `UID` je Buchung. Bei einer Absage
 geht `METHOD:CANCEL` hinaus, damit Kalenderprogramme den Termin entfernen.
+
+**Erinnerungen.** `mail:send` sucht bestätigte Buchungen, deren Beginn innerhalb
+der eingestellten Stunden liegt und die noch keine Erinnerung haben (`remindedAt`),
+höchstens 100 je Lauf. Wer erst nach dem Erinnerungszeitpunkt gebucht hat, bekommt
+keine (die Bestätigung ist frisch); die Buchung wird trotzdem markiert. Die
+Erinnerung wiederholt den Absagelink, solange die Absagefrist noch läuft; sonst,
+bei Buchungen von vor Stufe 4 oder nach einem neuen Schlüssel, steht dort der
+Hinweis, per Antwort abzusagen. Eine geänderte Einstellung gilt ab dem nächsten
+Lauf auch für bestehende Buchungen.
 
 ## Website-Anbindung
 
@@ -307,6 +341,11 @@ Tabellen mit dem üblichen Präfix ([TABLE-PREFIX.md](TABLE-PREFIX.md)):
   Telefon, Nachricht, Sprache, Hash des Absage-Tokens (eindeutig), `requestId`
   (eindeutig, optional), interne Notiz, Zeitstempel, Version. Index auf
   (`staff_id`, `blockedFrom`, `blockedUntil`), `startsAt` und `email`.
+  Stufe 4 ergänzt `cancelSeed`, `cancelReason`, `remindedAt` und `anonymizedAt`
+  sowie den Index (`anonymizedAt`, `endsAt`).
+- `appointment_settings` (Stufe 4): eine Zeile (`id = 1`) mit Absagefrist,
+  Erinnerung, Speicherdauer, Limit je Adresse, `updatedAt` und Version; fehlt sie,
+  gelten die Standardwerte.
 - `cms_mail_outbox`: Anlass, Empfänger, Sprache, Inhalt, Status, Versuche,
   `send_after`, letzter Fehler.
 
@@ -321,8 +360,13 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
   nennen. Da Vizyon selbst gehostet ist, gibt es keinen Drittanbieter für die
   Buchung, wohl aber für den SMTP-Versand.
 - **Speicherdauer:** Standard 6 Monate nach dem Termin, in den Einstellungen änderbar.
-  Danach anonymisiert `mail:send` die Kontaktdaten; Zeit, Terminart und Status
-  bleiben für die Statistik erhalten.
+  Danach anonymisiert `mail:send` die Kontaktdaten: Name, E-Mail, Telefon,
+  Nachricht, interne Notiz, Absagegrund, `requestId` und `cancelSeed` werden
+  geleert, `anonymizedAt` gesetzt. Zeit, Terminart, Mitarbeiter und Status
+  bleiben für die Statistik erhalten. Zugleich löscht der Lauf versendete und
+  fehlgeschlagene Termin-E-Mails (`appointment.*`) der Ausgangsliste, die vor
+  diesem Zeitpunkt entstanden sind. Die Anonymisierung läuft auch bei
+  abgeschaltetem Modul.
 - Die Daten erscheinen nicht in Logs. Die Absage-Tokens werden nur als Hash gespeichert.
 
 ## Umsetzung in Stufen
@@ -335,8 +379,9 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 3. **Buchung (umgesetzt):** Berechnung der Zeitfenster, öffentliche API,
    Website-Baustein, Bestätigungs-E-Mails mit `.ics`, Absage-Link, Buchungsliste
    im CMS, Migration `Version20261208090000`.
-4. **Ausbau:** Erinnerungen, Wochen- und Monatsansicht, Absage mit Begründung,
-   Anonymisierung, Kennzahlen in der Statistik.
+4. **Ausbau (umgesetzt):** Tab Einstellungen, Erinnerungen, Wochen- und
+   Monatsansicht, Absage mit Begründung, Anonymisierung, Kennzahlen in der
+   Statistik, Migration `Version20261209090000`.
 5. **Später:** Abgleich mit Google- oder Outlook-Kalendern, eigene Ansicht für
    Mitarbeiter, Bezahlung, Gruppentermine.
 
@@ -349,7 +394,8 @@ neuen Stand, wie `GET`.
 
 | Route | Zweck |
 | --- | --- |
-| `GET ''` | Zeitzone, Sprachen, Öffnungszeiten mit `revision`, Ausnahmen, Terminarten (mit `staffIds`), Mitarbeiter (mit anstehenden Abwesenheiten), verknüpfbare Konten (nur Administratoren) |
+| `GET ''` | Zeitzone, Sprachen, Öffnungszeiten mit `revision`, Ausnahmen, Terminarten (mit `staffIds`), Mitarbeiter (mit anstehenden Abwesenheiten), verknüpfbare Konten (nur Administratoren), `settings` (Regeln, `version`, `sender`, `mailConfigured`, `cancelLinks`) |
+| `POST /settings` | Regeln `{version, cancelHours, reminderHours, retentionMonths, openPerEmail}` speichern; `version` ist vor dem ersten Speichern `0` |
 | `POST /hours` | Ersetzt alle Wochenzeiten: `{revision, intervals: [{weekday, start, end}]}` |
 | `POST /exceptions`, `POST /exceptions/{id}/delete` | Ausnahme `{date, kind, start, end, note}` anlegen oder löschen |
 | `POST /types`, `POST /types/{id}`, `POST /types/{id}/delete` | Terminart anlegen, ändern (mit `version`) oder löschen |
@@ -373,7 +419,9 @@ Ebenfalls unter `/api/v1/admin/appointments`, mit Sitzung und `manageAppointment
 | --- | --- |
 | `GET /bookings?from=&to=&staff=&type=&status=` | Buchungen nach Beginn, dazu Filterlisten und `mail: {configured, cancelLinks}` |
 | `GET /bookings/{id}` | `{booking, candidates, cancelHours}`; `candidates` sind freie Mitarbeiter für eine Zuweisung |
-| `POST /bookings/{id}/cancel`, `/no-show`, `/confirm` | Absagen (`cancelled_by_staff`), nicht erschienen (ab Beginn), wieder bestätigen |
+| `GET /bookings/metrics?from=&to=` | Kennzahlen nach Termintag (höchstens 366 Tage): `summary` und `types` mit `total`, `held`, `upcoming`, `noShow`, `cancelledByCustomer`, `cancelledByStaff`, `noShowRate`, `cancellationRate` |
+| `POST /bookings/{id}/cancel` | Absagen (`cancelled_by_staff`), optional `{version, reason}` (bis 500 Zeichen, geht an den Besucher) |
+| `POST /bookings/{id}/no-show`, `/confirm` | Nicht erschienen (ab Beginn), wieder bestätigen |
 | `POST /bookings/{id}/note` | Interne Notiz `{version, note}` (bis 2.000 Zeichen) |
 | `POST /bookings/{id}/assign` | `{version, staffId}` an einen freien Mitarbeiter |
 
@@ -392,6 +440,13 @@ eine Aktion, die nicht zum Status passt, `409 appointment_action_unavailable`.
   (vier parallele Buchungen desselben Platzes auf MariaDB: genau eine Buchung,
   dreimal `409`; braucht `TEST_DATABASE_URL`), `tests/appointment-booking-ui.mjs`
   (Website-Widget und Absageseite) und der Buchungs-Tab in `tests/appointments-ui.mjs`.
+- **Umgesetzt (Stufe 4):** `tests/appointment-reminders.php` (Einstellungen mit
+  Konflikt und Validierung, Absagefrist und Limit aus den Einstellungen,
+  Erinnerungen einmalig mit demselben Link, ohne Link bei fehlendem Seed, keine
+  Erinnerung bei später Buchung, Absage mit Begründung, Kennzahlen,
+  Anonymisierung samt Ausgangsliste), Aufgaben in `tests/mail-outbox.php`, Woche,
+  Monat und Einstellungen in `tests/appointments-ui.mjs`, Kennzahlen in
+  `tests/statistics-ui.mjs`.
 
 - **Berechnung der Zeitfenster:** Raster, Puffer, Vorlauf, Fenster, Ausnahmen,
   Plätze, Abwesenheiten, Tageslimit, Zuteilung an Mitarbeiter, Sommer- und Winterzeit.
