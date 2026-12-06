@@ -25,8 +25,8 @@ enum UserGroup: string
     public function description(): string
     {
         return match ($this) {
-            self::Administrator => 'Voller Zugriff: Seiten und Abschnitte, allgemeine Inhalte, SEO und Einstellungen, Popups, Statistik, Benutzer und API-Zugänge, dazu Blog und Kommentare.',
-            self::Editor => 'Blog: Beiträge schreiben, bearbeiten, veröffentlichen, zurückziehen und löschen, Kommentare moderieren. Kein Zugriff auf Seiten, Einstellungen, Popups, Statistik oder Benutzer.',
+            self::Administrator => 'Voller Zugriff: Seiten und Abschnitte, allgemeine Inhalte, SEO und Einstellungen, Popups, Statistik, Benutzer und API-Zugänge, dazu Blog, Kommentare und Termine.',
+            self::Editor => 'Blog und Termine: Beiträge schreiben, bearbeiten, veröffentlichen, zurückziehen und löschen, Kommentare moderieren und Termine verwalten. Kein Zugriff auf Seiten, Einstellungen, Popups, Statistik oder Benutzer.',
             self::Moderator => 'Nur Kommentare: freigeben, ausblenden und löschen. Beiträge sieht er lediglich zur Einordnung, bearbeiten kann er sie nicht.',
         };
     }
@@ -35,7 +35,8 @@ enum UserGroup: string
     public function permissions(): array
     {
         return ['manageWebsite' => $this === self::Administrator,
-            'managePosts' => $this !== self::Moderator, 'moderateComments' => true];
+            'managePosts' => $this !== self::Moderator, 'moderateComments' => true,
+            'manageAppointments' => $this !== self::Moderator];
     }
 
     /** Validates explicit assignments; absent groups default only during creation. */

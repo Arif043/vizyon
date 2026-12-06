@@ -22,6 +22,9 @@ try {
         $container->get(RoutingPublicationService::class)->rebuild(
             fn () => $container->get(GeneralService::class)->get()->presentation());
         fwrite(STDOUT, "Published website routing to var/website/routing.json.\n");
+    } elseif ($command === 'mail:send') {
+        $container = ApplicationFactory::container(getcwd());
+        exit($container->get(\Vizyon\Feature\Mail\Controller\MailSendCommand::class)->run(array_slice($argv, 2), STDOUT));
     } elseif (in_array($command, ['migrations', 'media:worker'], true)) {
         array_splice($argv, 1, 1);
         $argc = count($argv);
@@ -29,7 +32,7 @@ try {
         $_SERVER['argc'] = $argc;
         require __DIR__ . ($command === 'migrations' ? '/migrations.php' : '/media-worker.php');
     } elseif ($command === 'help') {
-        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\nvizyon admin:recover USERNAME [--password-stdin]\n");
+        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\nvizyon mail:send [--status]\nvizyon admin:recover USERNAME [--password-stdin]\n");
     } else {
         throw new InvalidArgumentException('Unknown Vizyon command. Run vizyon help.');
     }

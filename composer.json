@@ -5,16 +5,17 @@
     "license": "proprietary",
     "require": {
         "php": "^8.4",
-        "ext-pdo": "*",
-        "ext-gd": "*",
         "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-pdo": "*",
         "ext-pdo_mysql": "*",
         "ext-session": "*",
         "doctrine/migrations": "^3.9",
         "doctrine/orm": "^3.7",
         "league/container": "^5.2",
-        "slim/slim": "^4.0",
-        "slim/psr7": "^1.0"
+        "phpmailer/phpmailer": "^7.4",
+        "slim/psr7": "^1.0",
+        "slim/slim": "^4.0"
     },
     "autoload": {
         "psr-4": {
@@ -54,6 +55,17 @@
         "test:blog-comment-migration": "php tests/blog-comment-migration.php",
         "test:statistics": "php tests/statistics.php",
         "test:popups": "php tests/popups.php",
+        "test:mail-outbox": "php tests/mail-outbox.php",
+        "test:mail-migration": "php tests/mail-migration.php",
+        "test:mail-integration": "php tests/mail-integration.php",
+        "test:appointments-config": "php tests/appointments-config.php",
+        "test:appointments": "php tests/appointments.php",
+        "test:appointments-migration": "php tests/appointments-migration.php",
+        "test:appointment-slots": "php tests/appointment-slots.php",
+        "test:appointment-bookings": "php tests/appointment-bookings.php",
+        "test:appointment-booking-race": "php tests/appointment-booking-race.php",
+        "test:appointment-reminders": "php tests/appointment-reminders.php",
+        "test:appointment-feeds": "php tests/appointment-feeds.php",
         "test:popup-migration": "php tests/popup-migration.php",
         "test:popup-media": "php tests/popup-media.php",
         "test:statistics-migration": "php tests/statistics-migration.php",
@@ -99,6 +111,7 @@
         "test:routing-publish-cli": "php tests/routing-publish-cli.php",
         "routing:publish": "php bin/vizyon routing:publish",
         "media:worker": "php -d memory_limit=256M bin/media-worker.php",
+        "mail:send": "php bin/vizyon mail:send",
         "migrate": "php bin/migrations.php migrate"
     },
     "config": {

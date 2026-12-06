@@ -3,12 +3,13 @@ export const areas = {
     content: 'Inhalt',
     blogs: 'Blogs',
     popups: 'Popups',
+    appointments: 'Termine',
     statistics: 'Statistik',
     users: 'Benutzer und Gruppen',
 };
 
 /** Areas that accounts without website management may open. */
-export const editorAreas = ['content', 'blogs'];
+export const editorAreas = ['content', 'blogs', 'appointments'];
 
 export function areaFromHash(hash) {
     const key = hash.slice(1).split('/')[0];
@@ -23,6 +24,7 @@ export function navArea(hash, key = areaFromHash(hash)) {
 
 export function renderArea(root, key, focus = false, nav = key) {
     if (root.dataset?.adminAccess === 'false' && !editorAreas.includes(key)) key = nav = 'content';
+    if (key === 'appointments' && root.dataset?.appointments !== 'true') key = nav = root.dataset?.adminAccess === 'false' ? 'content' : 'general';
     const title = areas[nav];
     if (root.dataset) root.dataset.area = key;
     const label = root.querySelector('#mobile-nav-label'); if (label) label.textContent = title;
@@ -37,10 +39,10 @@ export function renderArea(root, key, focus = false, nav = key) {
     if (focus) root.querySelector('#area-title').focus();
 }
 
-/** Reflects server-confirmed permissions and safely resolves obsolete deep links. */
-export function applyAccess(root, user) {
+/** Reflects server-confirmed permissions and safely resolves obsolete deep links; appointments need the enabled module and permission. */
+export function applyAccess(root, user, appointments = false) {
     const admin = user?.permissions?.manageWebsite ?? !!user?.admin;
-    root.dataset.adminAccess = String(admin);
-    root.querySelectorAll('.cms-nav a').forEach(link => { link.hidden = !user || !admin && !editorAreas.includes(link.dataset.area); });
+    root.dataset.adminAccess = String(admin); root.dataset.appointments = String(!!user && appointments);
+    root.querySelectorAll('.cms-nav a').forEach(link => { link.hidden = !user || !admin && !editorAreas.includes(link.dataset.area) || link.dataset.area === 'appointments' && !appointments; });
     if (user && !admin && !editorAreas.includes(areaFromHash(location.hash))) history.replaceState(null, '', '#content');
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Content\Service;
 
 use Vizyon\Feature\Content\Model\{ContentText, ElementDefinitions};
+use Vizyon\Feature\Appointment\Model\AppointmentDefinition;
 use Vizyon\Feature\Blog\Model\BlogDefinition;
 use Vizyon\Feature\Popup\Model\PopupDefinitions;
 use Vizyon\Feature\General\Model\PresentationSettings;
@@ -22,7 +23,7 @@ final class ContentCatalog
     /** Exposes a content hash for optimistic configuration-change checks. */
     public function read(): array
     {
-        if (!file_exists($this->file)) return ['configured' => false, 'hash' => null, 'revision' => null, 'general' => [], 'pages' => [], 'popups' => []];
+        if (!file_exists($this->file)) return ['configured' => false, 'hash' => null, 'revision' => null, 'general' => [], 'pages' => [], 'popups' => [], 'appointments' => ['enabled' => false]];
         try {
             $raw = @file_get_contents($this->file, false, null, 0, 1048577);
             if ($raw === false || strlen($raw) > 1048576) throw new \RuntimeException();
@@ -34,7 +35,8 @@ final class ContentCatalog
             unset($page);
             WebsitePagePaths::fromDefinitions($pages);
             new WebsiteRouter(['language' => 'de-DE', 'languages' => array_keys(PresentationSettings::options()['language'])], $pages);
-            return ['configured' => true, 'hash' => hash('sha256', $raw), 'revision' => $root['revision'], 'general' => ElementDefinitions::map($root['general']), 'pages' => $pages, 'popups' => PopupDefinitions::map($root['popups'] ?? [])];
+            return ['configured' => true, 'hash' => hash('sha256', $raw), 'revision' => $root['revision'], 'general' => ElementDefinitions::map($root['general']), 'pages' => $pages, 'popups' => PopupDefinitions::map($root['popups'] ?? []),
+                'appointments' => AppointmentDefinition::fromConfig($root['appointments'] ?? null)];
         } catch (Throwable) {
             throw new ApiException(503, 'content_config_invalid', 'config/cms.json konnte nicht gelesen werden oder enthält ungültige Inhaltsdefinitionen. Bitte die Konfiguration prüfen und erneut versuchen.');
         }
@@ -45,7 +47,7 @@ final class ContentCatalog
         if (!is_array($root) || ($root['schemaVersion'] ?? null) !== 1 || !is_string($root['revision'] ?? null)
             || trim($root['revision']) === '' || strlen($root['revision']) > 120 || !is_array($root['general'] ?? null)
             || !is_array($root['content'] ?? null) || count($root['content']) > 1000
-            || array_diff(array_keys($root), ['schemaVersion', 'revision', 'general', 'content', 'popups'])) throw new \RuntimeException();
+            || array_diff(array_keys($root), ['schemaVersion', 'revision', 'general', 'content', 'popups', 'appointments'])) throw new \RuntimeException();
     }
 
     private function ordered(array &$map): void

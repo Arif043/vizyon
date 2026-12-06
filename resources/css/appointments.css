@@ -1,0 +1,124 @@
+/* Termine: tabs, weekly hours, exceptions and absences. Lists and forms reuse the popup campaign styles. */
+
+.appointment-tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; margin-block-end: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
+.appointment-tabs a { display: inline-flex; align-items: center; flex: none; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); margin-block-end: calc(-1 * var(--border-width)); border-bottom: calc(2 * var(--border-width)) solid transparent; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-decoration: none; transition: color var(--duration-fast) var(--ease-standard); }
+.appointment-tabs a:hover { color: var(--color-text); background: var(--color-hover); }
+.appointment-tabs a[aria-current] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+
+.appointment-panel { display: grid; gap: var(--space-8); }
+.appointment-panel[hidden] { display: none; }
+#appointment-hours-form > .campaign-section:first-child { padding-block-start: var(--space-0); border-top: none; }
+
+/* Weekly hours: one row per weekday (name, then its periods), separated by lines. */
+.appointment-week { display: grid; }
+.appointment-day { display: grid; gap: var(--space-2) var(--space-4); min-width: 0; margin: var(--space-0); padding: var(--space-4) var(--space-0); border: none; border-top: var(--border-width) solid var(--color-border); }
+.appointment-day > legend { float: left; padding: var(--space-0); font-weight: var(--font-weight-bold); }
+.appointment-day-body { display: grid; gap: var(--space-2); min-width: 0; }
+.appointment-day-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.appointment-day-actions > p { margin: var(--space-0); }
+.appointment-periods { display: grid; gap: var(--space-3); }
+.appointment-periods:empty { display: none; }
+.appointment-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-2) var(--space-3); }
+.appointment-period > button { grid-column: 1 / -1; justify-self: start; }
+.appointment-period label { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.appointment-period input { width: 100%; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+
+/* Dated entries (exceptions, absences) with a quiet delete action. */
+.appointment-entries { display: grid; gap: var(--space-1); padding: var(--space-0); margin: var(--space-0); list-style: none; }
+.appointment-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--touch-target); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-muted); overflow-wrap: anywhere; }
+
+/* Names per website language. */
+.appointment-languages { display: grid; gap: var(--space-4); }
+.appointment-language { display: grid; gap: var(--space-3); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.appointment-language > legend { margin-block-end: var(--space-2); padding: var(--space-0); font-weight: var(--font-weight-medium); }
+.appointment-language textarea { width: 100%; min-height: calc(3 * var(--touch-target)); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
+.appointment-language [aria-invalid="true"] { border-color: var(--color-error); }
+.appointment-checks { display: grid; gap: var(--space-0) var(--space-4); }
+
+/* Bookings: filters, one list per day, facts of the selected booking. */
+.appointment-filters fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-3); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.appointment-filters .campaign-field:nth-of-type(n + 3), .appointment-filters button { grid-column: 1 / -1; }
+.appointment-filters input, .appointment-filters select { width: 100%; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+.appointment-days { display: grid; gap: var(--space-6); }
+.appointment-day-group { display: grid; gap: var(--space-2); }
+.appointment-day-group > h3 { margin: var(--space-0); font-size: var(--font-size-body); }
+.appointment-facts { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: var(--space-0); }
+.appointment-facts dt { color: var(--color-text-muted); }
+.appointment-facts dd { margin: var(--space-0); white-space: pre-wrap; overflow-wrap: anywhere; }
+.appointment-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.appointment-inline[hidden] { display: none; }
+.appointment-inline select { min-height: var(--touch-target); min-width: 12rem; padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+#appointment-booking-note { width: 100%; padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
+
+.campaign-actions .appointment-delete { margin-inline-start: auto; color: var(--color-error); background: transparent; border-color: transparent; }
+.campaign-actions .appointment-delete:hover { background: var(--color-error-surface); }
+
+/* Bookings as week or month: the calendar replaces the day list and takes the full width. */
+.appointment-calendar-bar { display: grid; gap: var(--space-3); }
+.appointment-views { display: flex; gap: var(--space-0); }
+.appointment-views .button { flex: 1 0 auto; padding-inline: var(--space-3); white-space: nowrap; border-radius: var(--space-0); }
+.appointment-views .button:first-child { border-start-start-radius: var(--radius-control); border-end-start-radius: var(--radius-control); }
+.appointment-views .button:last-child { border-start-end-radius: var(--radius-control); border-end-end-radius: var(--radius-control); }
+.appointment-views .button + .button { margin-inline-start: calc(-1 * var(--border-width)); }
+.appointment-views .button[aria-pressed="true"] { color: var(--color-primary); background: var(--color-primary-soft); border-color: var(--color-primary); position: relative; }
+.appointment-period-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.appointment-period-nav[hidden] { display: none; }
+.appointment-period-nav .button { padding-inline: var(--space-3); }
+.appointment-period-nav svg { width: var(--icon-size); height: var(--icon-size); }
+.appointment-period-nav h3 { margin: var(--space-0); margin-inline-start: var(--space-2); font-size: var(--font-size-body); }
+.appointment-calendar { container-type: inline-size; }
+.appointment-calendar[hidden] { display: none; }
+.appointment-calendar-week, .appointment-calendar-month { display: grid; gap: var(--space-2); margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.appointment-calendar-day, .appointment-calendar-cell { display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
+.appointment-calendar-day > h3 { margin: var(--space-0); font-size: var(--font-size-small); }
+.appointment-calendar-day > p { margin: var(--space-0); }
+:is(.appointment-calendar-day, .appointment-calendar-cell)[aria-current="date"] { border-color: var(--color-primary); }
+.appointment-chips { display: grid; gap: var(--space-1); margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.appointment-chip { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--color-primary-soft); color: var(--color-text); font-size: var(--font-size-small); text-decoration: none; overflow-wrap: anywhere; }
+.appointment-chip:hover { outline: var(--border-width) solid var(--color-primary); }
+.appointment-chip > time { font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+.appointment-chip:not([data-status="confirmed"]) { background: var(--color-surface-muted); color: var(--color-text-muted); }
+.appointment-chip:is([data-status="cancelled_by_customer"], [data-status="cancelled_by_staff"]) > span { text-decoration: line-through; }
+.appointment-calendar-month { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.appointment-calendar-head { padding-block: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-small); text-align: center; }
+.appointment-calendar-cell { padding: var(--space-0); border-radius: var(--radius-control); }
+.appointment-calendar-date { display: grid; place-items: center; gap: var(--space-0); width: 100%; min-height: var(--touch-target); padding: var(--space-1); border: none; border-radius: var(--radius-control); background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.appointment-calendar-date:hover { background: var(--color-hover); }
+.appointment-calendar-count { min-width: 1.25rem; padding: var(--space-0) var(--space-1); border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-surface); font-size: var(--font-size-small); }
+.appointment-calendar-cell > .appointment-chips, .appointment-calendar-more { display: none; }
+.appointment-calendar-more { margin: var(--space-0); padding-inline: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-small); }
+
+/* Cancel with an optional reason; settings with units. */
+.appointment-cancel-form { display: grid; gap: var(--space-3); margin-block-start: var(--space-4); }
+.appointment-cancel-form[hidden] { display: none; }
+.appointment-cancel-form textarea { width: 100%; padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
+.appointment-rules { display: grid; gap: var(--space-6); }
+.appointment-unit { display: flex; align-items: center; gap: var(--space-3); }
+.appointment-unit input { width: 7rem; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+.appointment-unit input[aria-invalid="true"] { border-color: var(--color-error); }
+.appointment-unit span { color: var(--color-text-muted); }
+
+@media (min-width: 48rem) {
+    .appointment-tabs a { padding-inline: var(--space-4); }
+    .appointment-day { grid-template-columns: 9rem minmax(0, 1fr); align-items: start; }
+    .appointment-day > legend { padding-block-start: var(--space-3); }
+    .appointment-period { grid-template-columns: repeat(2, minmax(0, 10rem)) auto; }
+    .appointment-period > button { grid-column: auto; }
+    .appointment-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .appointment-calendar-bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+}
+/* The calendar sits in the list pane, so its own width decides: seven columns and chips in the month only when they fit. */
+@container (min-width: 52rem) {
+    .appointment-calendar-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .appointment-calendar-cell { min-height: 7rem; padding-block-end: var(--space-2); }
+    .appointment-calendar-cell > .appointment-chips { display: grid; padding-inline: var(--space-1); }
+    .appointment-calendar-cell .appointment-chip { min-height: var(--space-8); }
+    .appointment-calendar-more { display: block; }
+    .appointment-calendar-date { justify-items: start; grid-auto-flow: column; justify-content: space-between; }
+}
+@media (min-width: 80rem) {
+    #appointment-booking-split[data-view="calendar"] { grid-template-columns: minmax(0, 1fr); }
+    #appointment-booking-split[data-view="calendar"] > .pane-detail { display: none; }
+    #appointment-booking-split[data-view="calendar"] > .pane-list { position: static; max-height: none; overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .appointment-tabs a { transition: none; } }

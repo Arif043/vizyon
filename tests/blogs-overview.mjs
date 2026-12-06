@@ -57,10 +57,10 @@ test('stale responses are ignored after leaving the area', async () => {
     assert.equal(nodes.results.hidden, true); assert.equal(nodes.list.children.length, 0);
 });
 
-test('editors without website rights may open the blogs area', async () => {
+test('editors without website rights may open the blogs and appointment areas', async () => {
     const source = await readFile(new URL('../public/assets/js/dashboard/areas.js', import.meta.url), 'utf8');
     const { editorAreas } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-    assert.deepEqual(editorAreas, ['content', 'blogs']);
+    assert.deepEqual(editorAreas, ['content', 'blogs', 'appointments']);
 });
 
 test('a revisit keeps the last overview visible while it refreshes', async () => {

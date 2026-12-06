@@ -17,6 +17,8 @@ return [
     'auth_limits_directory' => $projectDirectory . '/var/auth-limits',
     'auth_pepper_directory' => $storageDirectory . '/secrets',
     'comment_limits_directory' => $projectDirectory . '/var/comment-limits',
+    'appointment_limits_directory' => $projectDirectory . '/var/appointment-limits',
+    'appointment_key_directory' => $storageDirectory . '/secrets',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
     'debug' => filter_var(getenv('APP_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN),
     'base_path' => rtrim(getenv('APP_BASE_PATH') ?: '', '/'),
@@ -29,4 +31,13 @@ return [
     'media_directory' => $storageDirectory . '/media',
     'ffmpeg_binary' => getenv('FFMPEG_BINARY') ?: (is_executable('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : '/usr/bin/ffmpeg'),
     'ffprobe_binary' => getenv('FFPROBE_BINARY') ?: (is_executable('/opt/homebrew/bin/ffprobe') ? '/opt/homebrew/bin/ffprobe' : '/usr/bin/ffprobe'),
+    'mail' => [
+        'host' => getenv('MAIL_SMTP_HOST') ?: '',
+        'port' => (int) (getenv('MAIL_SMTP_PORT') ?: 587),
+        'username' => getenv('MAIL_SMTP_USER') ?: '',
+        'password' => getenv('MAIL_SMTP_PASSWORD') ?: '',
+        'encryption' => getenv('MAIL_SMTP_ENCRYPTION') ?: 'starttls',
+        'from' => getenv('MAIL_FROM') ?: '',
+        'from_name' => getenv('MAIL_FROM_NAME') ?: '',
+    ],
 ];

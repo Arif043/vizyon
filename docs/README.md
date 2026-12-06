@@ -32,6 +32,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) | Feste Social-Profile und Sprach-/Darstellungsvorgaben, API und Tests |
 | [GENERAL-CONTENT.md](GENERAL-CONTENT.md) | Konfigurierte allgemeine Felder, sprachabhängige Werte und atomare Medienübernahme |
 | [POPUPS.md](POPUPS.md) | Popup-Vorlagen, Kampagnenverwaltung, Zielseiten und zeitgesteuerte Veröffentlichung |
+| [APPOINTMENTS.md](APPOINTMENTS.md) | Konzept: Terminbuchung durch Besucher, gemeinsame Öffnungszeiten, Mitarbeiter als Plätze und E-Mail-Versand |
 | [MULTILINGUAL.md](MULTILINGUAL.md) | Aktive Sprachen, CMS-Inhaltssprache und automatische URL-Präfixe |
 | [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md) | Gemeinsamer Document Root, `/admin`, Website-Templates und HTTP-Redirects |
 | [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md) | Privater Composer-Core, Website-Starter und Build/Deployment |

@@ -346,6 +346,38 @@ Feldvalidierung bleiben unmittelbar im Formular, niemals nur in einer Snackbar.
 Abmeldung und Verlassen des Dashboards entfernen Meldungen und Timer; vor
 erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
 
+„Termine“ hat fünf Tabs (Linkleiste mit `aria-current`, mobil waagerecht
+scrollbar). Buchungen ist der Standard-Tab: Umschalter Liste/Woche/Monat
+(Segmentgruppe mit `aria-pressed`), Filter (Zeitraum, Mitarbeiter, Terminart,
+Status) über einer Liste je Tag, im Detail Fakten als Definitionsliste, Aktionen,
+Zuweisung und interne Notiz; fehlt SMTP oder `WEBSITE_ORIGIN`, steht eine
+Warnung über der Liste. Woche und Monat ersetzen die Liste, blättern mit
+Zurück/Heute/Weiter und nutzen ab 80rem die volle Breite (`data-view="calendar"`).
+Die Breite des Kalenders selbst entscheidet (Container Query, er steht im
+Listenbereich): Die Woche zeigt sieben Tage untereinander und erst ab 52rem
+Kalenderbreite als sieben Spalten; leere Tage sagen „Keine Buchungen“. Der Monat
+ist ein Raster mit sieben Spalten; jeder Tag ist ein 48-Pixel-Button mit der Zahl
+bestätigter Buchungen und öffnet seine Liste, ab 52rem Kalenderbreite stehen bis
+zu drei Einträge darunter. Einträge sind rot getönte Chips mit
+Uhrzeit und Name, Abgesagtes ist gedämpft und durchgestrichen, heute trägt
+`aria-current="date"` und einen roten Rand. „Termin absagen“ klappt ein Feld für
+eine optionale Begründung auf (`aria-expanded`), erst „Absage senden“ fragt
+nach. Einstellungen: vier Zahlenfelder mit Einheit und Erklärung, darunter
+Absender und Versand nur zur Ansicht. Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
+Uhrzeitfeldern rechts, ruhige Aktionen „Zeitraum hinzufügen“/„Entfernen“), darunter
+Ausnahmen als Liste mit Löschen und einem Formular. Terminarten und Mitarbeiter sind
+Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`); Abwesenheiten stehen
+als eigene Liste unter dem Mitarbeiterformular, darunter das Kalender-Abo: erklärender
+Hinweis, die geheime Adresse als schreibgeschütztes Feld, „Adresse kopieren“ als
+Hauptaktion, „Neue Adresse erstellen“ und „Abo beenden“ erst nach Bestätigung. Fehlt
+`WEBSITE_ORIGIN`, steht ein Hinweis da und „Adresse erstellen“ ist gesperrt.
+
+Das Buchungs-Widget der Website (`appointment-booking.css`) nutzt die Variablen aus
+`theme.css`: drei nummerierte Schritte als Fieldsets, Terminarten und Uhrzeiten als
+große Auswahlfelder (mindestens 48 Pixel), Uhrzeiten mobil im Raster ab 6rem. Das
+Bot-Feld ist visuell versteckt und `aria-hidden`; Fehler stehen am Feld und als
+Linkliste im Fehlerbereich.
+
 „Popups“ zeigt eine schlichte Kampagnenliste mit Zustand und Zielseiten, eine
 Anlegen-Aktion und eigene Detailnavigation. Kein zusätzlicher Marketing-Dashboard.
 Kampagnenname, Vorlage, Zielseiten, UTC-Zeitraum, Priorität und Verzögerung sind

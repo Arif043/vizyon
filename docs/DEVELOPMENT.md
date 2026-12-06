@@ -172,6 +172,48 @@ Reine Lesezugriffe laufen über geschützte Read-only-Sitzungen;
 `DATABASE_READ_URL` erlaubt zusätzlich einen SELECT-only-Benutzer. Website-Code
 verwendet ausschließlich die [CMS-Lese-API](CMS-READ-API.md).
 
+## Lokale Testserver
+
+Einige Tests brauchen eine echte MariaDB/MySQL-Datenbank und einen SMTP-Server.
+Lokal genügen MariaDB aus Homebrew und [Mailpit](https://mailpit.axllent.org)
+als Test-Postfach, das jede E-Mail annimmt und nichts weiterleitet:
+
+```bash
+brew install mariadb mailpit && brew services start mariadb && brew services start mailpit
+mariadb -u root -e "CREATE DATABASE vizyon_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE USER 'vizyon_test'@'127.0.0.1' IDENTIFIED BY '<passwort>';
+  GRANT ALL PRIVILEGES ON vizyon_test.* TO 'vizyon_test'@'127.0.0.1';
+  SET GLOBAL max_allowed_packet = 67108864;"
+```
+
+`max_allowed_packet` muss mindestens 64 MiB betragen (Standard bei MySQL 8), sonst
+scheitert `table-prefix-mariadb.php` an langen Texten. Die Zugangsdaten stehen in
+einer nicht versionierten `.env.test`:
+
+```
+TEST_DATABASE_URL=mysql://vizyon_test:<passwort>@127.0.0.1:3306/vizyon_test
+DATABASE_WRITE_URL=mysql://vizyon_test:<passwort>@127.0.0.1:3306/vizyon_test
+TEST_SMTP_HOST=127.0.0.1
+TEST_SMTP_PORT=1025
+VIZYON_STARTER=/pfad/zu/vizyon-starter
+```
+
+Mit `set -a; source .env.test; set +a` geladen laufen `auth-race.php`,
+`appointment-booking-race.php`, `table-prefix-mariadb.php`, `read-access.php`, `auth.php` und
+`composer test:mail-integration` gegen die echten Server. Der Mail-Test verschickt
+über Mailpit und prüft die angekommene E-Mail über dessen API; das Postfach ist unter
+http://127.0.0.1:8025 einsehbar. `auth.php` verlangt eine leere Datenbank; vor einem
+erneuten Lauf `vizyon_test` löschen und neu anlegen.
+
+Erinnerungen und Anonymisierung der Termine laufen in `vendor/bin/vizyon mail:send`.
+Lokal einmal von Hand aufrufen oder per Cron jede Minute; die Ausgabe nennt je Lauf
+die Zahl der Erinnerungen und anonymisierten Buchungen. `composer
+test:appointment-reminders` prüft beides mit einer gestellten Uhr.
+
+Kalender-Abos (`composer test:appointment-feeds`) brauchen `WEBSITE_ORIGIN`. Google
+Calendar kann `localhost` nicht abrufen; lokal die Adresse mit `curl` prüfen und für
+einen echten Abo-Test eine öffentlich erreichbare Installation nutzen.
+
 ## Noch nicht eingerichtet
 
 Eine tatsächliche Entwicklungsdatenbank samt Zugangsdaten muss noch bereitgestellt

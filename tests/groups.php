@@ -44,4 +44,7 @@ authCheck(str_contains(UserGroup::Moderator->description(), 'Kommentare') && !Us
     'The moderator help matches the permission matrix.');
 authCheck(str_contains(UserGroup::Editor->description(), 'Kein Zugriff auf Seiten') && !UserGroup::Editor->permissions()['manageWebsite'],
     'The editor help matches the permission matrix.');
+authCheck(UserGroup::Administrator->permissions()['manageAppointments'] && UserGroup::Editor->permissions()['manageAppointments']
+    && !UserGroup::Moderator->permissions()['manageAppointments'] && str_contains(UserGroup::Editor->description(), 'Termine')
+    && !str_contains(UserGroup::Moderator->description(), 'Termine'), 'Administrators and editors manage appointments, moderators do not.');
 echo "User group integration checks passed.\n";

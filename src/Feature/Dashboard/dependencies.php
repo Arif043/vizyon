@@ -14,7 +14,7 @@ use League\Container\Container;
 
 return static function (Container $container): void {
     $container->addShared(DashboardPageController::class)->addArguments([PhpRenderer::class, 'settings']);
-    $container->addShared(DashboardService::class)->addArguments([UserRepository::class, GeneralService::class]);
+    $container->addShared(DashboardService::class)->addArguments([UserRepository::class, GeneralService::class, \Vizyon\Feature\Appointment\Service\AppointmentAccess::class]);
     $container->addShared(DashboardController::class)->addArguments([
         AuthService::class, DashboardService::class, JsonResponder::class,
     ]);

@@ -30,6 +30,7 @@ prüft Definitionen, ersetzt aber keine Semantik- oder Wertvalidierung.
 | `general` | Map websiteweiter Elementdefinitionen, meist Container |
 | `content` | Map der konfigurierten Seiten |
 | `popups` | Optionale Map von Popup-Vorlagen (`label`, `order`, `elements`); Kampagnen werden im CMS verwaltet |
+| `appointments` | Optional `{ "enabled": true }` schaltet den Bereich Termine frei; fehlt der Block, ist er aus. Siehe [APPOINTMENTS.md](APPOINTMENTS.md) |
 
 Keine weiteren Root-Schlüssel; `pages`/`sections` sind keine Root-Bereiche.
 Popup-Vorlagen verwenden die vorhandenen Elementtypen; Zielseiten und
