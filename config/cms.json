@@ -147,8 +147,20 @@
                 }
             }
         },
+        "news": {
+            "label": "Aktuelles", "order": 4, "path": "/aktuelles",
+            "title": { "type": "text", "label": "Seitentitel", "order": 0, "validation": { "maxLength": 200 } },
+            "blog": {
+                "topic": "aktuelles", "label": "Neuigkeiten",
+                "elements": {
+                    "title": { "type": "text", "label": "Beitragstitel", "order": 0, "validation": { "maxLength": 200 } },
+                    "excerpt": { "type": "text", "label": "Kurzbeschreibung", "order": 1, "multiline": true, "validation": { "maxLength": 500 } }
+                }
+            },
+            "sections": {}
+        },
         "legal": {
-            "label": "Impressum (Leere Seite zum Testen)", "order": 4, "path": "/impressum",
+            "label": "Impressum (Leere Seite zum Testen)", "order": 5, "path": "/impressum",
             "sections": {}
         }
     }
