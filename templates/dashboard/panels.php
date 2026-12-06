@@ -14,6 +14,9 @@
 <section data-panel="popups" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/campaigns.php'; ?>
 </section>
+<section data-panel="appointments" aria-labelledby="area-title" hidden>
+    <?php require __DIR__ . '/appointments.php'; ?>
+</section>
 <section data-panel="users" aria-labelledby="area-title" hidden>
     <p class="muted users-access">Dein Zugang: <span id="user-username"></span> · <span id="account-role"></span></p>
     <div id="user-management" hidden>

@@ -2,11 +2,13 @@
 
 ## Status und Hauptbereiche
 
-Die CMS-Startseite unter `/admin` hat die Bereiche Allgemein, Inhalt, Popups, Statistik,
-Benutzer und Gruppen in der Seitenleiste (mobil: Menü-Button mit Schublade).
+Die CMS-Startseite unter `/admin` hat die Bereiche Allgemein, Inhalt, Blogs, Popups,
+Termine, Statistik, Benutzer und Gruppen in der Seitenleiste (mobil: Menü-Button mit
+Schublade). „Termine“ erscheint nur, wenn `cms.json` das Modul freischaltet und das
+Konto `manageAppointments` hat ([APPOINTMENTS.md](APPOINTMENTS.md)).
 Inhalt, Popups und Benutzer sind Liste/Detail-Ansichten; ab 80rem bleibt die Liste
 neben dem Detail sichtbar. Implementierte Hash-URLs:
-`/admin#general`, `/admin#content`, `/admin#popups`, `/admin#statistics`, `/admin#users`.
+`/admin#general`, `/admin#content`, `/admin#popups`, `/admin#appointments`, `/admin#statistics`, `/admin#users`.
 `#pages` bleibt ein kompatibler Alias. Seitendetails liegen unter `#content/<pageKey>`.
 Abschnitte öffnen `#content/<pageKey>/sections/<sectionKey>` mit Breadcrumb
 zur Seite und zur Übersicht. Die Ansicht zeigt zunächst die konfigurierten

@@ -1,7 +1,7 @@
 # Termine (Konzept)
 
-Status: Stufe 1 (E-Mail-Versand, Config-Freigabe, Recht) ist umgesetzt; die
-übrigen Stufen sind Konzept.
+Status: Stufe 1 (E-Mail-Versand, Config-Freigabe, Recht) und Stufe 2
+(Verwaltung im CMS) sind umgesetzt; Buchung und alles Weitere sind Konzept.
 
 ## Ziel
 
@@ -155,6 +155,14 @@ Termine
 - Sagt der Betreiber ab, erhält der Besucher eine E-Mail, auf Wunsch mit Begründung.
 - Wochen- und Monatsansicht folgen in Phase 2. Am Handy bleibt die Tagesliste
   die Hauptansicht.
+- Umgesetzt (Stufe 2) sind die Tabs Öffnungszeiten, Terminarten und Mitarbeiter
+  unter `#appointments`, `#appointments/types[/id|/new]` und
+  `#appointments/staff[/id|/new]`. Buchungen und Einstellungen folgen mit Stufe 3.
+- Der Tab erscheint nur, wenn `cms.json` das Modul freischaltet und das Konto
+  `manageAppointments` hat (`/api/v1/dashboard` liefert dafür `appointments`).
+- Ende „00:00“ in einem Uhrzeitfeld bedeutet Mitternacht und wird als `24:00`
+  gespeichert. Ganztägige Abwesenheiten werden als `00:00` bis `00:00` des Folgetags
+  gespeichert, die Liste zeigt sie als ganze Tage.
 - Laden, Fehler mit Wiederholung, leere Ergebnisse und Erfolg sind sichtbar
   ([DESIGN.md](DESIGN.md)).
 - Schreibaktionen per Fetch mit CSRF. Eine Versionsnummer verhindert stilles
@@ -238,14 +246,19 @@ oder interne Notizen heraus.
 
 Tabellen mit dem üblichen Präfix ([TABLE-PREFIX.md](TABLE-PREFIX.md)):
 
-- `appointment_service`: Terminart mit Dauer, Puffern, Raster, Vorlauf, Fenster,
-  Ort, aktiv, Reihenfolge, Version. Texte je Sprache in
-  `appointment_service_translation`.
-- `appointment_staff`: Name, E-Mail, aktiv, optional `user_id`, Tageslimit, Version.
-- `appointment_staff_service`: Zuordnung von Mitarbeitern zu Terminarten.
-- `appointment_opening_hours`: Wochentag, Beginn und Ende (lokale Uhrzeit), global.
-- `appointment_exception`: Datum, Art (`closed`/`open`), optional Beginn und Ende, global.
-- `appointment_absence`: Mitarbeiter, Beginn und Ende (lokale Zeit).
+- `appointment_type` (Stufe 2): Terminart mit Dauer, Puffern, Raster, Vorlauf,
+  Fenster, Ort, aktiv, Reihenfolge, Version. Name und Beschreibung je Sprache als
+  JSON-Spalte `texts` (`{"de-DE": {"name", "description"}}`); Pflicht ist nur der
+  Name in der Standardsprache.
+- `appointment_staff` (Stufe 2): Name, E-Mail, aktiv, optional `user_id`
+  (`ON DELETE SET NULL`), Tageslimit, Version.
+- `appointment_staff_type` (Stufe 2): Zuordnung von Mitarbeitern zu Terminarten.
+- `appointment_opening_hours` (Stufe 2): Wochentag 1–7, Beginn und Ende in Minuten
+  ab Mitternacht (lokale Uhrzeit), global.
+- `appointment_exception` (Stufe 2): Datum, Art (`closed`/`open`), optional Beginn
+  und Ende in Minuten, Notiz, global.
+- `appointment_absence` (Stufe 2): Mitarbeiter, Beginn und Ende als lokale Uhrzeit
+  ohne Zone, Notiz.
 - `appointment_booking`: Terminart, Mitarbeiter, `starts_at`/`ends_at` in UTC,
   `blocked_from`/`blocked_until` inklusive Puffer, Status, Name, E-Mail, Telefon,
   Nachricht, Sprache, Hash des Absage-Tokens, interne Notiz, Zeitstempel, Version.
@@ -273,8 +286,8 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 1. **Grundlage (umgesetzt):** Feature `Mail` mit Outbox, SMTP und `mail:send`,
    Config-Freigabe, Recht `manageAppointments`, Migration der Outbox. Die
    Termin-Tabellen kommen mit den Entities in Stufe 2.
-2. **Verwaltung:** Öffnungszeiten, Ausnahmen, Terminarten, Mitarbeiter und
-   Abwesenheiten im CMS.
+2. **Verwaltung (umgesetzt):** Öffnungszeiten, Ausnahmen, Terminarten, Mitarbeiter
+   und Abwesenheiten im CMS, Migration `Version20261207090000`, CMS-API (siehe unten).
 3. **Buchung:** Berechnung der Zeitfenster, öffentliche API, Website-Baustein,
    Bestätigungs-E-Mails mit `.ics`, Absage-Link, Buchungsliste im CMS.
 4. **Ausbau:** Erinnerungen, Wochen- und Monatsansicht, Absage mit Begründung,
@@ -282,7 +295,36 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 5. **Später:** Abgleich mit Google- oder Outlook-Kalendern, eigene Ansicht für
    Mitarbeiter, Bezahlung, Gruppentermine.
 
+## CMS-API (Stufe 2)
+
+Alle Routen liegen unter `/api/v1/admin/appointments`, brauchen eine Sitzung mit
+`manageAppointments` und das freigeschaltete Modul (sonst `403` bzw. `404`).
+Schreibende Routen sind `POST` mit CSRF-Token und antworten mit dem vollständigen
+neuen Stand, wie `GET`.
+
+| Route | Zweck |
+| --- | --- |
+| `GET ''` | Zeitzone, Sprachen, Öffnungszeiten mit `revision`, Ausnahmen, Terminarten (mit `staffIds`), Mitarbeiter (mit anstehenden Abwesenheiten), verknüpfbare Konten (nur Administratoren) |
+| `POST /hours` | Ersetzt alle Wochenzeiten: `{revision, intervals: [{weekday, start, end}]}` |
+| `POST /exceptions`, `POST /exceptions/{id}/delete` | Ausnahme `{date, kind, start, end, note}` anlegen oder löschen |
+| `POST /types`, `POST /types/{id}`, `POST /types/{id}/delete` | Terminart anlegen, ändern (mit `version`) oder löschen |
+| `POST /staff`, `POST /staff/{id}`, `POST /staff/{id}/delete` | Mitarbeiter anlegen, ändern (mit `version`) oder mit Abwesenheiten löschen |
+| `POST /staff/{id}/absences`, `POST /absences/{id}/delete` | Abwesenheit `{start, end, note}` anlegen oder löschen |
+
+- Eine veraltete `version` oder `revision` ergibt `409 appointment_conflict`;
+  ungültige Felder ergeben `422` mit `error.fields`.
+- Nur Administratoren verknüpfen Benutzerkonten; Redakteure behalten eine bestehende
+  Verknüpfung unverändert.
+- Grenzen: 100 Terminarten, 200 Mitarbeiter, 1000 Ausnahmen, 500 Abwesenheiten je
+  Mitarbeiter, 10 Zeiträume je Wochentag. Eine Abwesenheit dauert höchstens ein Jahr.
+- Schreibvorgänge laufen in einer Transaktion mit Sperre auf der Installationszeile,
+  damit gleichzeitige Änderungen nicht verloren gehen.
+
 ## Tests
+
+- **Umgesetzt (Stufe 2):** `tests/appointments.php` (HTTP, Rechte, Validierung,
+  Konflikte), `tests/appointments-migration.php` (Migration passt zum Mapping,
+  wiederaufnehmbar) und `tests/appointments-ui.mjs` (Zustände, Schreibwege, Ganztägig).
 
 - **Berechnung der Zeitfenster:** Raster, Puffer, Vorlauf, Fenster, Ausnahmen,
   Plätze, Abwesenheiten, Tageslimit, Zuteilung an Mitarbeiter, Sommer- und Winterzeit.

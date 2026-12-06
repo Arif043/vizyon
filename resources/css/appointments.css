@@ -1,0 +1,49 @@
+/* Termine: tabs, weekly hours, exceptions and absences. Lists and forms reuse the popup campaign styles. */
+
+.appointment-tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; margin-block-end: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
+.appointment-tabs a { display: inline-flex; align-items: center; flex: none; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); margin-block-end: calc(-1 * var(--border-width)); border-bottom: calc(2 * var(--border-width)) solid transparent; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-decoration: none; transition: color var(--duration-fast) var(--ease-standard); }
+.appointment-tabs a:hover { color: var(--color-text); background: var(--color-hover); }
+.appointment-tabs a[aria-current] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+
+.appointment-panel { display: grid; gap: var(--space-8); }
+.appointment-panel[hidden] { display: none; }
+#appointment-hours-form > .campaign-section:first-child { padding-block-start: var(--space-0); border-top: none; }
+
+/* Weekly hours: one row per weekday (name, then its periods), separated by lines. */
+.appointment-week { display: grid; }
+.appointment-day { display: grid; gap: var(--space-2) var(--space-4); min-width: 0; margin: var(--space-0); padding: var(--space-4) var(--space-0); border: none; border-top: var(--border-width) solid var(--color-border); }
+.appointment-day > legend { float: left; padding: var(--space-0); font-weight: var(--font-weight-bold); }
+.appointment-day-body { display: grid; gap: var(--space-2); min-width: 0; }
+.appointment-day-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.appointment-day-actions > p { margin: var(--space-0); }
+.appointment-periods { display: grid; gap: var(--space-3); }
+.appointment-periods:empty { display: none; }
+.appointment-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-2) var(--space-3); }
+.appointment-period > button { grid-column: 1 / -1; justify-self: start; }
+.appointment-period label { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.appointment-period input { width: 100%; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+
+/* Dated entries (exceptions, absences) with a quiet delete action. */
+.appointment-entries { display: grid; gap: var(--space-1); padding: var(--space-0); margin: var(--space-0); list-style: none; }
+.appointment-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--touch-target); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-muted); overflow-wrap: anywhere; }
+
+/* Names per website language. */
+.appointment-languages { display: grid; gap: var(--space-4); }
+.appointment-language { display: grid; gap: var(--space-3); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.appointment-language > legend { margin-block-end: var(--space-2); padding: var(--space-0); font-weight: var(--font-weight-medium); }
+.appointment-language textarea { width: 100%; min-height: calc(3 * var(--touch-target)); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
+.appointment-language [aria-invalid="true"] { border-color: var(--color-error); }
+.appointment-checks { display: grid; gap: var(--space-0) var(--space-4); }
+
+.campaign-actions .appointment-delete { margin-inline-start: auto; color: var(--color-error); background: transparent; border-color: transparent; }
+.campaign-actions .appointment-delete:hover { background: var(--color-error-surface); }
+
+@media (min-width: 48rem) {
+    .appointment-tabs a { padding-inline: var(--space-4); }
+    .appointment-day { grid-template-columns: 9rem minmax(0, 1fr); align-items: start; }
+    .appointment-day > legend { padding-block-start: var(--space-3); }
+    .appointment-period { grid-template-columns: repeat(2, minmax(0, 10rem)) auto; }
+    .appointment-period > button { grid-column: auto; }
+    .appointment-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .appointment-tabs a { transition: none; } }

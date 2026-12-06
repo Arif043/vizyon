@@ -3,7 +3,8 @@
 ## Unreleased
 
 - E-mail outbox with SMTP via PHPMailer: e-mails are queued with the caller's data and sent right after commit; `vizyon mail:send` (cron, every minute) retries after 1, 5, 15 and 60 minutes and gives up after five attempts. Configure `MAIL_SMTP_*`, `MAIL_FROM` and `MAIL_FROM_NAME` in `.env`. Migration `Version20261206090000` adds `cms_mail_outbox`.
-- `cms.json` accepts `"appointments": { "enabled": true }`; new permission `manageAppointments` for administrators and editors. The appointment area itself follows. See [APPOINTMENTS.md](docs/APPOINTMENTS.md).
+- `cms.json` accepts `"appointments": { "enabled": true }`; new permission `manageAppointments` for administrators and editors. See [APPOINTMENTS.md](docs/APPOINTMENTS.md).
+- New CMS area "Termine" (when enabled in `cms.json`, for administrators and editors): shared weekly opening hours, dated exceptions, appointment types with names per website language, staff members with offered types, optional CMS account link, daily limit and absences. Bookings follow in the next stage. Migration `Version20261207090000` adds the `appointment_*` tables; run `vendor/bin/vizyon migrations migrate`.
 
 ## 1.3.0
 

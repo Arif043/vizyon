@@ -346,6 +346,13 @@ Feldvalidierung bleiben unmittelbar im Formular, niemals nur in einer Snackbar.
 Abmeldung und Verlassen des Dashboards entfernen Meldungen und Timer; vor
 erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
 
+„Termine“ hat drei Tabs (Linkleiste mit `aria-current`, mobil waagerecht
+scrollbar): Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
+Uhrzeitfeldern rechts, ruhige Aktionen „Zeitraum hinzufügen“/„Entfernen“), darunter
+Ausnahmen als Liste mit Löschen und einem Formular. Terminarten und Mitarbeiter sind
+Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`); Abwesenheiten stehen
+als eigene Liste unter dem Mitarbeiterformular.
+
 „Popups“ zeigt eine schlichte Kampagnenliste mit Zustand und Zielseiten, eine
 Anlegen-Aktion und eigene Detailnavigation. Kein zusätzlicher Marketing-Dashboard.
 Kampagnenname, Vorlage, Zielseiten, UTC-Zeitraum, Priorität und Verzögerung sind
