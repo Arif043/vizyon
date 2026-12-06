@@ -15,6 +15,7 @@ const { BlogsOverview } = await import('../public/assets/js/dashboard/blogs.js')
 const ids = ['context', 'loading', 'error', 'error-message', 'retry', 'empty', 'results', 'list', 'recent', 'recent-empty'];
 function fixture(request) {
     const nodes = Object.fromEntries(ids.map(id => [id, new Node('div')]));
+    for (const state of ['loading', 'error', 'empty', 'results', 'recent-empty']) nodes[state].hidden = true;
     const root = new Node('div'); root.querySelector = selector => nodes[selector.replace('#blogs-', '')];
     const requests = []; const api = { contentLocale: 'de-DE', request: async url => { requests.push(url); return request(url); } };
     return { overview: new BlogsOverview(root, api), nodes, root, requests };
@@ -29,13 +30,13 @@ test('lists every blog with counts, actions and recent posts', async () => {
     assert.equal(requests[0], '/api/v1/blogs/overview?locale=de-DE');
     assert.equal(nodes.results.hidden, false); assert.equal(nodes.empty.hidden, true); assert.equal(nodes.loading.hidden, true);
     const [journal, news] = nodes.list.children;
-    assert.equal(journal.children[0].children[0].href, '#content/journal/blog');
+    assert.equal(journal.children[0].children[0].children[0].href, '#content/journal/blog?from=blogs');
     assert.match(text(journal), /2 sichtbar.*1 ausgeblendet.*1 Kommentar wartet/);
-    assert.equal(journal.children.at(-1).href, '#content/journal/blog/posts/new');
-    assert.match(text(news), /Noch keine Beiträge/); assert.doesNotMatch(text(news), /Kommentar/);
+    assert.equal(journal.children.at(-1).href, '#content/journal/blog/posts/new?from=blogs');
+    assert.match(text(news), /Noch keine Beiträge/); assert.doesNotMatch(text(news), /Kommentar|sichtbar/);
     assert.equal(news.children.some(child => child.href?.endsWith('/posts/new')), false);
-    assert.equal(nodes.recent.children[0].children[0].href, `#content/journal/blog/posts/${'a'.repeat(32)}`);
-    assert.equal(nodes.recent.children[1].children[0].href, `#content/news/blog/posts/${'b'.repeat(32)}/comments`);
+    assert.equal(nodes.recent.children[0].children[0].href, `#content/journal/blog/posts/${'a'.repeat(32)}?from=blogs`);
+    assert.equal(nodes.recent.children[1].children[0].href, `#content/news/blog/posts/${'b'.repeat(32)}/comments?from=blogs`);
     assert.match(text(nodes.recent.children[0]), /Ausgeblendet.*Gartenblog/);
     assert.equal(nodes['recent-empty'].hidden, true); assert.equal(nodes.context.textContent, 'Inhaltssprache: de-DE');
 });
@@ -60,4 +61,16 @@ test('editors without website rights may open the blogs area', async () => {
     const source = await readFile(new URL('../public/assets/js/dashboard/areas.js', import.meta.url), 'utf8');
     const { editorAreas } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
     assert.deepEqual(editorAreas, ['content', 'blogs']);
+});
+
+test('a revisit keeps the last overview visible while it refreshes', async () => {
+    let resolve; const data = { locale: 'de-DE', blogs: [blog], recent: [] };
+    const { overview, nodes } = fixture(() => resolve ? new Promise(done => { resolve = done; }) : data);
+    await overview.load(); assert.equal(nodes.results.hidden, false);
+    overview.reset(); resolve = () => {};
+    const loading = overview.load();
+    assert.equal(nodes.results.hidden, false); assert.equal(nodes.loading.hidden, true);
+    resolve(data); await loading;
+    assert.equal(nodes.results.hidden, false); assert.equal(nodes.loading.hidden, true);
+    overview.clear(); assert.equal(nodes.results.hidden, true);
 });

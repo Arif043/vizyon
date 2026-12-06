@@ -23,7 +23,6 @@ export class CommentModeration {
         ++this.sequence; this.page = page; this.post = post; this.offset = 0;
         this.data = null; this.get('filter').value = '';
         this.get('panel').hidden = false;
-        this.get('back').href = this.editor.hash(page);
         this.get('list').replaceChildren(); this.get('success').hidden = true;
         return this.load();
     }

@@ -1,6 +1,5 @@
 <?php declare(strict_types=1); ?>
 <section id="content-comments-panel" class="comment-section comment-moderation-page" aria-labelledby="content-blog-heading" hidden>
-    <a id="content-comments-back" href="#content" data-content-page="" class="button button-secondary">Zur Beitragsübersicht</a>
     <p class="general-hint">Alle CMS-Gruppen dürfen Kommentare verwalten; Beitragstexte bleiben unverändert.</p>
     <form id="content-comments-settings" class="comment-settings">
         <div class="general-field">

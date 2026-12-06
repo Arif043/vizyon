@@ -1,5 +1,5 @@
 import { AuthApi } from '../auth/api.js';
-import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas } from './areas.js';
+import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas, navArea } from './areas.js';
 import { BlogsOverview } from './blogs.js';
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js'; import { initials } from './user-row.js';
@@ -63,7 +63,7 @@ export function startDashboard(root) {
         contentLanguage.reset();
         content.reset();
         customGeneral.reset();
-        statistics.reset(); blogs.reset();
+        statistics.reset(); blogs.clear();
         campaigns.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
@@ -103,7 +103,7 @@ export function startDashboard(root) {
     function showAccount(data) {
         snackbar.enable(true);
         applyAccess(root, data.user);
-        renderArea(root, areaFromHash(location.hash));
+        renderArea(root, areaFromHash(location.hash), false, navArea(location.hash, areaFromHash(location.hash)));
         get('account-username').textContent = data.user.fullName || data.user.username;
         get('account-initials').textContent = initials(data.user.fullName || data.user.username); get('account-group').textContent = data.user.groupLabel;
         get('user-username').textContent = data.user.username;
@@ -181,10 +181,10 @@ export function startDashboard(root) {
             }
             if (areaFromHash(location.hash) !== 'content' && !await content.allowLeave()) {
                 history.replaceState(null, '', content.hash || '#content');
-                renderArea(root, 'content', true); return;
+                renderArea(root, 'content', true, navArea(content.hash || '#content', 'content')); return;
             }
             const area = areaFromHash(location.hash);
-            renderArea(root, area, !['content', 'popups'].includes(area) || root.dataset.area !== area);
+            renderArea(root, area, !['content', 'popups'].includes(area) || root.dataset.area !== area, navArea(location.hash, area));
             if (area !== 'content') content.suspend();
             if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
             if (areaFromHash(location.hash) === 'general') loadGeneral();
@@ -206,7 +206,7 @@ export function startDashboard(root) {
     root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
-    renderArea(root, areaFromHash(location.hash));
+    renderArea(root, areaFromHash(location.hash), false, navArea(location.hash, areaFromHash(location.hash)));
     installPageNavigation();
     load();
 }

@@ -16,9 +16,14 @@ export function areaFromHash(hash) {
     return Object.hasOwn(areas, key) ? key : 'general';
 }
 
-export function renderArea(root, key, focus = false) {
-    if (root.dataset?.adminAccess === 'false' && !editorAreas.includes(key)) key = 'content';
-    const title = areas[key];
+/** A blog opened from the overview shows in the content panel but stays under "Blogs" in the navigation. */
+export function navArea(hash, key = areaFromHash(hash)) {
+    return key === 'content' && /^#content\/[a-z][a-z0-9_]{0,79}\/blog(?:\/[^?]*)?\?from=blogs$/.test(hash) ? 'blogs' : key;
+}
+
+export function renderArea(root, key, focus = false, nav = key) {
+    if (root.dataset?.adminAccess === 'false' && !editorAreas.includes(key)) key = nav = 'content';
+    const title = areas[nav];
     if (root.dataset) root.dataset.area = key;
     const label = root.querySelector('#mobile-nav-label'); if (label) label.textContent = title;
     root.querySelector('#mobile-nav-toggle')?.setAttribute?.('aria-label', `Bereich wechseln. Aktuell: ${title}`);
@@ -26,7 +31,7 @@ export function renderArea(root, key, focus = false) {
     document.title = `${title} · Vizyon CMS`;
     root.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== key; });
     root.querySelectorAll('.cms-nav a').forEach(link => {
-        if (link.dataset.area === key) link.setAttribute('aria-current', 'page');
+        if (link.dataset.area === nav) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
     });
     if (focus) root.querySelector('#area-title').focus();

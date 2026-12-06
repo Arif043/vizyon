@@ -74,11 +74,11 @@ async function dashboard({ user = null, setupAvailable = false, basePath = '', o
     };
     let api, disposed = false;
     class Component {
-        load() {} setAccess() {} setUser() {} close() {} reset() {} suspend() {}
+        load() {} setAccess() {} setUser() {} close() {} reset() {} clear() {} suspend() {}
         render() {} select() {} sync() {} allowLeave() { return allowLeave; }
         dirty = true; saving = true;
     }
-    const dependencies = { requestedArea: () => 'content', editorAreas: ['content', 'blogs'], renderArea() {}, applyAccess() {}, installPageNavigation() {},
+    const dependencies = { requestedArea: () => 'content', editorAreas: ['content', 'blogs'], navArea: (hash, key) => key, renderArea() {}, applyAccess() {}, installPageNavigation() {},
         snackbar: { mount() {}, enable() {}, destroy() { disposed = true; } },
         initials: name => String(name).slice(0, 2).toUpperCase(),
         AuthApi: class extends AuthApi { constructor(...args) { super(...args); api = this; } } };

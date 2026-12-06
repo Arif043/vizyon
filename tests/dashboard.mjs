@@ -42,3 +42,23 @@ test('navigation updates the visible panel, title, active link and keyboard focu
     assert.equal(panels.filter(panel => !panel.hidden).length, 1);
     delete globalThis.document;
 });
+
+test('a blog opened from the overview stays under Blogs in the navigation', async () => {
+    const { navArea } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    assert.equal(navArea('#content/journal/blog?from=blogs'), 'blogs');
+    assert.equal(navArea(`#content/journal/blog/posts/${'a'.repeat(32)}/comments?from=blogs`), 'blogs');
+    assert.equal(navArea('#content/journal/blog'), 'content');
+    assert.equal(navArea('#content/journal?from=blogs'), 'content');
+    assert.equal(navArea('#statistics?from=blogs'), 'general');
+    const elements = { '#area-title': { focus() {} } };
+    const panels = Object.keys(areas).map(key => ({ dataset: { panel: key } }));
+    const links = Object.keys(areas).map(key => ({ dataset: { area: key }, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } }));
+    const root = { dataset: {}, querySelector: key => elements[key], querySelectorAll: key => key === '[data-panel]' ? panels : links };
+    globalThis.document = { title: '' };
+    renderArea(root, 'content', false, 'blogs');
+    assert.deepEqual(panels.filter(panel => !panel.hidden).map(panel => panel.dataset.panel), ['content']);
+    assert.deepEqual(links.filter(link => link['aria-current']).map(link => link.dataset.area), ['blogs']);
+    assert.equal(elements['#area-title'].textContent, 'Blogs'); assert.equal(document.title, 'Blogs · Vizyon CMS');
+    assert.equal(root.dataset.area, 'content');
+    delete globalThis.document;
+});

@@ -16,6 +16,12 @@ export function contentKey(hash) {
 
 /** Keeps page and section identities separate, including legacy page links. */
 export function contentRoute(hash) {
+    const from = /\?from=blogs$/.test(hash) ? { from: 'blogs' } : {};
+    const route = pageRoute(hash.replace(/\?from=blogs$/, ''));
+    return route.blog ? { ...route, ...from } : route;
+}
+
+function pageRoute(hash) {
     const comments = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog\/posts\/([a-f0-9]{32})\/comments$/.exec(hash);
     if (comments) return { key: comments[1], section: '', blog: true, post: comments[2], comments: true };
     const blog = /^#(?:content|pages)\/([a-z][a-z0-9_]{0,79})\/blog(?:\/posts\/(new|[a-f0-9]{32}))?$/.exec(hash);
@@ -77,8 +83,8 @@ export class ContentBrowser {
     }
     async load(hash = location.hash, force = false) {
         if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
-        let { key, section, blog = false, post = '', comments = false, setting = '' } = contentRoute(hash); const locale = this.api.contentLocale || '';
-        const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}@${locale}`;
+        let { key, section, blog = false, post = '', comments = false, setting = '', from = '' } = contentRoute(hash); const locale = this.api.contentLocale || '';
+        const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}${from ? '?' + from : ''}@${locale}`;
         if (this.loaded && this.identity === identity && !force) return this.dialog.sync(setting);
         if (this.dirty && !await this.allowLeave()) {
             history.replaceState(null, '', this.hash);
@@ -86,8 +92,8 @@ export class ContentBrowser {
             return;
         }
         const generation = ++this.generation;
-        const hold = key && !blog && (!this.get('detail').hidden || !this.get('section').hidden);
-        const prepare = () => this.view.prepare(key, section, blog, this.split);
+        const hold = ['detail', 'section', 'blog', 'overview'].some(name => !this.get(name).hidden);
+        const prepare = () => this.view.prepare(key, section, blog, this.split, post, from);
         this.get('split').inert = !!hold;
         this.begin(false);
         if (!hold) prepare();
@@ -95,12 +101,12 @@ export class ContentBrowser {
         try {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
             if (generation !== this.generation) return;
-            if (hold) prepare();
             const blogView = blog || (section === 'blog' && data.blog && !data.sections.some(item => item.key === 'blog'));
+            if (hold && !blogView) prepare();
             if (blogView && post && post !== 'new' && data.canEditPosts === false) comments = true;
             if (!blogView) this.get('loading').hidden = true;
             if (blogView) {
-                await this.blog.load(data, post, () => generation === this.generation, comments);
+                await this.blog.load(data, post, () => generation === this.generation, comments, from, hold ? prepare : null);
                 if (generation !== this.generation) return;
             } else if (section) {
                 const selected = this.view.section(data, section);
@@ -108,9 +114,10 @@ export class ContentBrowser {
                 this.get('section-title').focus();
             } else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else { this.view.active = ''; this.view.overview(data); }
-            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}` : '#content';
+            this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}${blogView && from ? '?from=' + from : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
-            if (!blogView && key) { this.syncList(key, locale, generation); if (!section) this.dialog.sync(setting); }
+            if (key && (!blogView || (!post && !from))) this.syncList(key, locale, generation);
+            if (!blogView && key && !section) this.dialog.sync(setting);
             this.data = blogView ? { ...data, blogView: true } : section ? { ...data, sectionKey: section } : key ? data : null;
         } catch (error) {
             if (generation !== this.generation) return;
@@ -136,7 +143,10 @@ export class ContentBrowser {
         if (!saving) this.dialog.close();
         this.get('error').hidden = this.get('success').hidden = true;
         this.get('loading').textContent = saving ? 'Änderungen werden gespeichert …' : 'Inhalte werden geladen …';
-        this.get('loading').hidden = false; this.get('split').setAttribute('aria-busy', 'true');
+        this.get('split').setAttribute('aria-busy', 'true'); clearTimeout(this.loadingTimer);
+        // Fast loads swap views without a notice; only a slow one shows "Inhalte werden geladen …".
+        if (saving || !ContentBrowser.loadingDelay) this.get('loading').hidden = false;
+        else this.loadingTimer = setTimeout(() => { if (this.get('split').getAttribute('aria-busy') === 'true') this.get('loading').hidden = false; }, ContentBrowser.loadingDelay);
         this.get('retry').hidden = false; this.get('reload').hidden = true;
         if (!saving) {
             this.loaded = false; this.data = null;
@@ -202,3 +212,6 @@ export class ContentBrowser {
         finally { this.saving = false; if (generation === this.generation) this.finish(); }
     }
 }
+
+/** Milliseconds a load may take before the loading notice appears; 0 shows it at once. */
+ContentBrowser.loadingDelay = 300;

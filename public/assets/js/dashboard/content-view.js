@@ -10,12 +10,12 @@ export class ContentView {
         this.get('loading').hidden = true;
     }
     /** Switches panes and breadcrumb together when the destination is ready. */
-    prepare(key, section, blog, split) {
+    prepare(key, section, blog, split, post = '', from = '') {
         this.get('section').hidden = this.get('detail').hidden = this.get('blog').hidden = this.get('empty').hidden = true;
         this.get('split').inert = false;
-        if (split) this.get('split').dataset.view = blog || section ? 'focus' : key ? 'detail' : 'overview';
+        if (split) this.get('split').dataset.view = (blog && (post || from)) || section ? 'focus' : key ? 'detail' : 'overview';
         else this.get('overview').hidden = true;
-        this.get('breadcrumb').hidden = !key;
+        this.get('breadcrumb').hidden = !key || !!from;
         this.get('page-back').hidden = this.get('current').hidden = !section && !blog;
         this.get('current').textContent = blog ? 'Blog' : section ? 'Abschnitt' : '';
         this.get('page-back').href = `#content/${key}`;

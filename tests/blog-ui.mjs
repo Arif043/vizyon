@@ -19,9 +19,10 @@ test('blog overview shows its name only in the heading and restores deeper navig
     assert.equal(nodes['content-page-back'].hidden, true); assert.equal(nodes['content-current'].hidden, true);
     assert.equal(nodes['content-breadcrumb'].hidden, false);
     await browser.load(hash + '/posts/new');
-    assert.equal(nodes['content-page-back'].hidden, false); assert.equal(nodes['content-current'].hidden, false);
-    assert.equal(nodes['content-blog-back'].href, hash);
+    assert.equal(nodes['content-breadcrumb'].hidden, true);
+    assert.equal(nodes['content-blog-origin'].href, hash); assert.equal(nodes['content-blog-origin-label'].textContent, 'Gartenjournal');
     await browser.load(hash);
+    assert.equal(nodes['content-breadcrumb'].hidden, false);
     assert.equal(nodes['content-page-back'].hidden, true); assert.equal(nodes['content-current'].hidden, true);
 });
 
@@ -124,5 +125,51 @@ test('readonly editors cannot write and late blog responses cannot replace a sus
     browser.api.request = async url => url.startsWith('/api/v1/posts?') ? new Promise(resolve => { finish = resolve; }) : page();
     const pending = browser.load(hash); await Promise.resolve(); await Promise.resolve();
     browser.suspend(); finish(listing([post()])); await pending;
-    assert.equal(nodes['content-blog'].hidden, true);
+    // The held editor stays as it was: the late list never renders into the suspended panel.
+    assert.equal(nodes['content-blog-list'].hidden, true); assert.equal(nodes['content-blog-form'].hidden, false);
+    assert.equal(nodes['content-blog-posts']?.children.length ?? 0, 0);
+});
+
+test('blog list keeps the page list and points back to where it was opened', async () => {
+    const { browser, nodes } = fixture(async url => url.startsWith('/api/v1/posts?') ? listing([{ id, title: 'Rosen', status: 'draft' }]) : { ...page(), label: 'Journal' });
+    browser.view.prepare('journal', '', true, true); assert.equal(nodes['content-split'].dataset.view, 'detail');
+    browser.view.prepare('journal', '', true, true, 'new'); assert.equal(nodes['content-split'].dataset.view, 'focus');
+    browser.view.prepare('journal', '', true, true, '', 'blogs'); assert.equal(nodes['content-split'].dataset.view, 'focus');
+    assert.equal(nodes['content-breadcrumb'].hidden, true);
+    browser.view.prepare('journal', '', true, true); assert.equal(nodes['content-breadcrumb'].hidden, false);
+    await browser.load(hash);
+    assert.equal(nodes['content-blog-origin'].hidden, false);
+    assert.equal(nodes['content-blog-origin'].href, '#content/journal');
+    assert.equal(nodes['content-blog-origin-label'].textContent, 'Journal');
+    assert.equal(nodes['content-blog-origin'].dataset.contentPage, 'journal');
+    await browser.load(hash + '?from=blogs');
+    assert.equal(nodes['content-blog-origin'].href, '#blogs');
+    assert.equal(nodes['content-blog-origin-label'].textContent, 'Blogs');
+    assert.equal(nodes['content-blog-origin'].dataset.area, 'blogs');
+    assert.equal(nodes['content-blog-origin'].dataset.contentPage, undefined);
+    assert.equal(nodes['content-blog-create'].href, hash + '/posts/new?from=blogs');
+    assert.equal(nodes['content-blog-posts'].children[0].children[0].href, `${hash}/posts/${id}?from=blogs`);
+    assert.equal(nodes['content-blog-posts'].children[0].children[1].href, `${hash}/posts/${id}/comments?from=blogs`);
+    await browser.load(hash + '/posts/new?from=blogs');
+    assert.equal(nodes['content-blog-origin'].hidden, false);
+    assert.equal(nodes['content-blog-origin'].href, hash + '?from=blogs');
+    assert.equal(nodes['content-blog-origin'].dataset.contentPage, 'journal');
+    assert.deepEqual(contentRoute(hash + '?from=blogs'), { key: 'journal', section: '', blog: true, from: 'blogs' });
+    assert.deepEqual(contentRoute('#content/journal?from=blogs'), { key: 'journal', section: '' });
+});
+
+test('a fast switch keeps the old view and shows no loading notice', async () => {
+    let release; const { browser, nodes } = fixture(async url => {
+        if (url.startsWith('/api/v1/posts/')) { await new Promise(done => { release = done; }); return { ...page(), post: post() }; }
+        return url.startsWith('/api/v1/posts?') ? listing([]) : page();
+    });
+    await browser.load(hash);
+    const { ContentBrowser } = await import('../public/assets/js/dashboard/content.js'); ContentBrowser.loadingDelay = 300;
+    const loading = browser.load(hash + '/posts/' + id);
+    await new Promise(done => setTimeout(done, 10));
+    assert.equal(nodes['content-blog'].hidden, false); assert.equal(nodes['content-blog-list'].hidden, false);
+    assert.equal(nodes['content-loading'].hidden, true); assert.equal(nodes['content-split'].inert, true);
+    release(); await loading;
+    assert.equal(nodes['content-blog-form'].hidden, false); assert.equal(nodes['content-blog-list'].hidden, true);
+    assert.equal(nodes['content-loading'].hidden, true); assert.equal(nodes['content-split'].inert, false);
 });

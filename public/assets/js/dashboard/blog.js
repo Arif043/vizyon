@@ -29,8 +29,16 @@ export class BlogEditor {
         const query = new URLSearchParams({ pageKey: page.key, locale: page.locale, ...filters });
         return `/api/v1/posts${suffix}?${query}`;
     }
-    hash(page, post = '') { return `#content/${page.key}/blog${post ? '/posts/' + post : ''}`; }
-    async load(page, id, current, comments = false) {
+    hash(page, post = '', tail = '') { return `#content/${page.key}/blog${post ? '/posts/' + post : ''}${tail}${this.from ? '?from=' + this.from : ''}`; }
+    /** Sets the "‹ …" control: a post goes back to its blog, the blog to where it was opened (its page or the overview). */
+    origin(page, id) {
+        const link = this.get('origin'); const blogs = !id && this.from === 'blogs';
+        link.href = id ? this.hash(page) : blogs ? '#blogs' : `#content/${page.key}`;
+        this.get('origin-label').textContent = id ? page.blog.label : blogs ? 'Blogs' : page.label;
+        if (blogs) { link.dataset.area = 'blogs'; delete link.dataset.contentPage; }
+        else { link.dataset.contentPage = page.key; delete link.dataset.area; }
+    }
+    async load(page, id, current, comments = false, from = '', ready = null) {
         page = { ...page, canEdit: page.canEditPosts ?? page.canEdit };
         if (id === 'new' && page.canEditPosts === false) throw Object.assign(new Error('Deine Gruppe darf keine Beiträge erstellen.'), { status: 403 });
         if (!page.blog) throw Object.assign(new Error('Für diese Seite ist kein Blog konfiguriert.'), { status: 404 });
@@ -40,17 +48,20 @@ export class BlogEditor {
         const data = id === 'new' ? { post: { id: null, version: 0, body: '' } }
             : await this.browser.api.request(id ? this.path(page, '/' + id) : this.path(page, '', { offset: this.offset }));
         if (!current()) return;
-        this.page = page; this.post = data.post || null;
+        ready?.();
+        this.page = page; this.post = data.post || null; this.from = from;
         this.browser.get('blog').hidden = false;
         this.get('heading').textContent = comments ? `Kommentare zu „${this.post.title}“` : id ? id === 'new' ? 'Neuer Beitrag' : 'Beitrag bearbeiten' : page.blog.label;
         this.get('context').textContent = `Inhaltssprache: ${page.locale}`;
         this.browser.get('page-back').textContent = page.label;
         this.browser.get('current').textContent = page.blog.label;
         this.browser.get('page-back').hidden = this.browser.get('current').hidden = !id;
+        if (id) this.browser.get('breadcrumb').hidden = true;
         this.get('readonly').hidden = comments || page.canEdit;
         this.get('draft-hint').hidden = comments;
         this.get('list').hidden = !!id; this.get('form').hidden = comments || !id;
-        this.get('back').href = this.hash(page); this.get('create').href = this.hash(page, 'new'); this.get('create').hidden = !page.canEdit;
+        this.origin(page, id); this.get('origin').hidden = false;
+        this.get('create').href = this.hash(page, 'new'); this.get('create').hidden = !page.canEdit;
         if (comments) {
             this.get('heading').focus();
             await this.comments.open(page, this.post);
@@ -73,7 +84,7 @@ export class BlogEditor {
             link.className = 'content-page-link'; link.href = this.hash(this.page, post.id); link.dataset.contentPage = this.page.key;
             link.textContent = `${post.title}${post.status === 'published' ? '' : ' · Ausgeblendet'}`;
             const comments = document.createElement('a');
-            comments.className = 'blog-comments-link'; comments.href = `${link.href}/comments`; comments.dataset.contentPage = this.page.key;
+            comments.className = 'blog-comments-link'; comments.href = this.hash(this.page, post.id, '/comments'); comments.dataset.contentPage = this.page.key;
             comments.textContent = 'Kommentare'; comments.setAttribute('aria-label', `Kommentare zu ${post.title}`);
             if (!this.page.canEdit) link.href = comments.href;
             item.append(link, comments); this.get('posts').append(item);

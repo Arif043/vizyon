@@ -27,6 +27,15 @@ unterhalb von „Abschnitte“, kein Eintrag innerhalb der Abschnittsliste.
 `#content/journal/blog` öffnet die Liste, `/posts/new` den neuen Beitrag
 und `/posts/<id>` einen vorhandenen Entwurf.
 
+Der Dashboard-Bereich „Blogs“ (`#blogs`) listet alle Blogs der Inhaltssprache
+untereinander mit Beitragszahlen, wartenden Kommentaren und den zuletzt
+bearbeiteten Beiträgen. Die Beitragsliste eines Blogs hat das Layout der
+Seiteneinstellungen: Seitenliste links, oben „‹ Seite“. Aus der Sammelansicht
+geöffnet tragen die Links `?from=blogs`; dann entfallen Seitenliste und
+Breadcrumb, Navigation und Überschrift bleiben bei „Blogs“, und der Zurück-Link
+führt zu „‹ Blogs“,
+auch nach Neuladen und in Beitrag und Kommentaren.
+
 Die bisherige Form `posts: {"enabled": true}` bleibt unterstützt; der Seiten-Key
 wird dann als Thema verwendet. Neue Configs verwenden `blog`. Normale Abschnitte
 können unabhängig davon ebenfalls den Key `blog` verwenden. Alte Links unter

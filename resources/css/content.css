@@ -8,6 +8,8 @@
 .content-breadcrumb [aria-current] { color: var(--color-text); font-weight: var(--font-weight-medium); }
 .content-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-6); padding-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
 .content-heading h2 { flex-basis: 100%; font-size: var(--font-size-h2); }
+.content-heading > .page-back:not([hidden]) { display: inline-flex; flex-basis: 100%; margin-inline-start: calc(-1 * var(--space-1)); text-decoration: none; }
+.content-heading > .page-back:hover { text-decoration: underline; }
 .content-heading p { min-width: 0; font-size: var(--font-size-small); }
 .content-filter { margin-bottom: var(--space-3); }
 .content-filter input { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface); font: inherit; }
@@ -102,8 +104,6 @@ div.element-instance { gap: var(--space-2) var(--space-4); padding: var(--space-
 }
 #content-blog-list { display: grid; justify-items: start; gap: var(--space-3); margin-top: var(--space-4); }
 #content-blog-list > :is(ul, p) { justify-self: stretch; }
-#content-blog-form > #content-blog-back { color: var(--color-text-muted); border-color: transparent; padding-inline: var(--space-0); }
-#content-blog-form > #content-blog-back:hover { color: var(--color-primary); background: none; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .content-page-link { transition: none; } }
 /* Entry actions are secondary to the content: quiet icon buttons, remove in the error colour. */
 div.element-instance > .preferences-actions .button { color: var(--color-text-muted); background: transparent; border-color: transparent; }

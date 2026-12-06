@@ -72,7 +72,7 @@ test('moderators manage comments in a dedicated view without loading the editor'
     await browser.load(commentsHash);
     assert.equal(nodes['content-blog-form'].hidden, true); assert.equal(nodes['content-comments-panel'].hidden, false);
     assert.equal(nodes['content-blog-list'].hidden, true); assert.equal(nodes['content-blog-draft-hint'].hidden, true);
-    assert.equal(nodes['content-comments-back'].href, '#content/journal/blog');
+    assert.equal(nodes['content-blog-origin'].href, '#content/journal/blog'); assert.equal(nodes['content-blog-origin'].hidden, false);
     assert.equal(browser.hash, commentsHash);
     let finish; let writes = 0;
     api.request = (url, payload) => {

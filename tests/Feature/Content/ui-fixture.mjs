@@ -28,6 +28,7 @@ export function fixture(request) {
     globalThis.Quill = FakeQuill;
     globalThis.history = { pushState(a, b, hash) { location.hash = hash; }, replaceState(a, b, hash) { location.hash = hash; } };
     const api = { contentLocale: 'de-DE', request };
+    ContentBrowser.loadingDelay = 0;
     return { browser: new ContentBrowser(root, api), nodes, api, root };
 }
 export const definition = { type: 'text', label: 'Titel', order: 0 };

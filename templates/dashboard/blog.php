@@ -1,6 +1,7 @@
 <?php declare(strict_types=1); ?>
 <article id="content-blog" hidden aria-labelledby="content-blog-heading">
     <header class="content-heading">
+        <a id="content-blog-origin" class="page-back" href="#content" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span id="content-blog-origin-label">Zurück</span></a>
         <h2 id="content-blog-heading" tabindex="-1">Blog</h2>
         <p id="content-blog-context" class="general-hint"></p>
     </header>
@@ -17,7 +18,6 @@
         </div>
     </div>
     <form id="content-blog-form" novalidate hidden>
-        <a id="content-blog-back" href="#content" data-content-page="" class="button button-secondary">Zur Beitragsübersicht</a>
         <p id="content-blog-publication-status" class="general-hint" role="status"></p>
         <fieldset id="content-blog-fields">
             <legend class="sr-only">Beitrag bearbeiten</legend>
