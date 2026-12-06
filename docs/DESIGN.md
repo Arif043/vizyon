@@ -346,12 +346,21 @@ Feldvalidierung bleiben unmittelbar im Formular, niemals nur in einer Snackbar.
 Abmeldung und Verlassen des Dashboards entfernen Meldungen und Timer; vor
 erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
 
-„Termine“ hat drei Tabs (Linkleiste mit `aria-current`, mobil waagerecht
-scrollbar): Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
+„Termine“ hat vier Tabs (Linkleiste mit `aria-current`, mobil waagerecht
+scrollbar). Buchungen ist der Standard-Tab: Filter (Zeitraum, Mitarbeiter,
+Terminart, Status) über einer Liste je Tag, im Detail Fakten als Definitionsliste,
+Aktionen, Zuweisung und interne Notiz; fehlt SMTP oder `WEBSITE_ORIGIN`, steht eine
+Warnung über der Liste. Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
 Uhrzeitfeldern rechts, ruhige Aktionen „Zeitraum hinzufügen“/„Entfernen“), darunter
 Ausnahmen als Liste mit Löschen und einem Formular. Terminarten und Mitarbeiter sind
 Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`); Abwesenheiten stehen
 als eigene Liste unter dem Mitarbeiterformular.
+
+Das Buchungs-Widget der Website (`appointment-booking.css`) nutzt die Variablen aus
+`theme.css`: drei nummerierte Schritte als Fieldsets, Terminarten und Uhrzeiten als
+große Auswahlfelder (mindestens 48 Pixel), Uhrzeiten mobil im Raster ab 6rem. Das
+Bot-Feld ist visuell versteckt und `aria-hidden`; Fehler stehen am Feld und als
+Linkliste im Fehlerbereich.
 
 „Popups“ zeigt eine schlichte Kampagnenliste mit Zustand und Zielseiten, eine
 Anlegen-Aktion und eigene Detailnavigation. Kein zusätzlicher Marketing-Dashboard.

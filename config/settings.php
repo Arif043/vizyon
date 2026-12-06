@@ -17,6 +17,7 @@ return [
     'auth_limits_directory' => $projectDirectory . '/var/auth-limits',
     'auth_pepper_directory' => $storageDirectory . '/secrets',
     'comment_limits_directory' => $projectDirectory . '/var/comment-limits',
+    'appointment_limits_directory' => $projectDirectory . '/var/appointment-limits',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
     'debug' => filter_var(getenv('APP_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN),
     'base_path' => rtrim(getenv('APP_BASE_PATH') ?: '', '/'),

@@ -35,6 +35,21 @@
 .appointment-language [aria-invalid="true"] { border-color: var(--color-error); }
 .appointment-checks { display: grid; gap: var(--space-0) var(--space-4); }
 
+/* Bookings: filters, one list per day, facts of the selected booking. */
+.appointment-filters fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-3); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
+.appointment-filters .campaign-field:nth-of-type(n + 3), .appointment-filters button { grid-column: 1 / -1; }
+.appointment-filters input, .appointment-filters select { width: 100%; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+.appointment-days { display: grid; gap: var(--space-6); }
+.appointment-day-group { display: grid; gap: var(--space-2); }
+.appointment-day-group > h3 { margin: var(--space-0); font-size: var(--font-size-body); }
+.appointment-facts { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: var(--space-0); }
+.appointment-facts dt { color: var(--color-text-muted); }
+.appointment-facts dd { margin: var(--space-0); white-space: pre-wrap; overflow-wrap: anywhere; }
+.appointment-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.appointment-inline[hidden] { display: none; }
+.appointment-inline select { min-height: var(--touch-target); min-width: 12rem; padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+#appointment-booking-note { width: 100%; padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
+
 .campaign-actions .appointment-delete { margin-inline-start: auto; color: var(--color-error); background: transparent; border-color: transparent; }
 .campaign-actions .appointment-delete:hover { background: var(--color-error-surface); }
 

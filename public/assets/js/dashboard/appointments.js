@@ -4,22 +4,27 @@ import { snackbar } from './snackbar.js';
 import { HoursEditor } from './appointment-hours.js';
 import { TypeEditor } from './appointment-types.js';
 import { StaffEditor } from './appointment-staff.js';
+import { BookingEditor } from './appointment-bookings.js';
 
-const tabs = ['hours', 'types', 'staff'];
+const tabs = ['bookings', 'hours', 'types', 'staff'];
+const titles = { bookings: 'booking', types: 'type', staff: 'staff' };
 
-/** Parses #appointments, #appointments/types[/new|/id] and #appointments/staff[/new|/id]. */
+/** Parses #appointments (bookings), #appointments/bookings/id, #appointments/hours and #appointments/types|staff[/new|/id]. */
 export function appointmentRoute(hash) {
-    const match = /^#appointments(?:\/(types|staff)(?:\/(new|[1-9][0-9]{0,8}))?)?$/.exec(hash);
-    if (!match) return { tab: 'hours', id: '' };
-    return { tab: match[1] || 'hours', id: match[2] === 'new' ? 'new' : match[2] ? Number(match[2]) : '' };
+    if (hash === '#appointments/hours') return { tab: 'hours', id: '' };
+    const booking = /^#appointments\/bookings\/([1-9][0-9]{0,8})$/.exec(hash);
+    if (booking) return { tab: 'bookings', id: Number(booking[1]) };
+    const match = /^#appointments\/(types|staff)(?:\/(new|[1-9][0-9]{0,8}))?$/.exec(hash);
+    if (!match) return { tab: 'bookings', id: '' };
+    return { tab: match[1], id: match[2] === 'new' ? 'new' : match[2] ? Number(match[2]) : '' };
 }
 
-/** The appointment area: one shared state, three tabs, versioned AJAX writes and four visible states. */
+/** The appointment area: one shared state, four tabs, versioned AJAX writes and four visible states. */
 export class Appointments {
     constructor(root, api) {
         this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#appointments';
         this.get = key => root.querySelector(`#appointment-${key}`);
-        this.editors = { hours: new HoursEditor(this), types: new TypeEditor(this), staff: new StaffEditor(this) };
+        this.editors = { bookings: new BookingEditor(this), hours: new HoursEditor(this), types: new TypeEditor(this), staff: new StaffEditor(this) };
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash); });
         root.addEventListener('click', event => this.navigate(event));
@@ -44,12 +49,12 @@ export class Appointments {
         try {
             const data = await this.api.request('/api/v1/admin/appointments');
             if (generation !== this.generation) return;
-            this.data = data; this.finish(); this.show(this.hash);
+            this.data = data; this.finish(); await this.show(this.hash);
         } catch (error) {
             if (generation === this.generation) { this.finish(); this.hidePanels(); this.error(error); }
         }
     }
-    /** Renders the tab of a route from the loaded state without a request. */
+    /** Renders the tab of a route from the loaded state; only the bookings tab requests its own list. */
     show(hash, focus = false) {
         const route = appointmentRoute(hash); this.hash = hash;
         for (const tab of tabs) {
@@ -57,8 +62,9 @@ export class Appointments {
             if (tab === route.tab) this.get(`tab-${tab}`).setAttribute('aria-current', 'page'); else this.get(`tab-${tab}`).removeAttribute('aria-current');
         }
         if (route.tab === 'types' && this.data.defaultLocale === null) this.notice('Bitte zuerst unter „Allgemein“ eine Website-Sprache festlegen. Terminarten brauchen einen Namen in dieser Sprache.');
-        this.editors[route.tab].render(this.data, route.id);
-        if (focus && route.id) this.get(`${route.tab === 'types' ? 'type' : 'staff'}-title`).focus();
+        const rendered = this.editors[route.tab].render(this.data, route.id);
+        if (focus && route.id) this.get(`${titles[route.tab]}-title`).focus();
+        return rendered;
     }
     hidePanels() { for (const tab of tabs) this.get(tab).hidden = true; }
     /** Sends one write; the answer is the complete fresh state. Options: retry, done, fields, describe, next. */

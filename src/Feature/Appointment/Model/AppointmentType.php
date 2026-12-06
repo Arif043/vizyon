@@ -67,6 +67,13 @@ class AppointmentType
     /** Returns the optimistic concurrency token. */
     public function version(): int { return $this->version; }
 
+    /** Returns name and description in the locale, falling back to the default locale. */
+    public function text(string $locale, ?string $defaultLocale): array
+    {
+        $text = $this->texts[$locale] ?? $this->texts[$defaultLocale ?? ''] ?? reset($this->texts) ?: ['name' => '', 'description' => ''];
+        return ['name' => $text['name'], 'description' => $text['description'], 'location' => $this->location];
+    }
+
     /** Returns the management view; staff assignments are added by the caller. */
     public function view(): array
     {

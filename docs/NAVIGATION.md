@@ -5,7 +5,9 @@
 Die CMS-Startseite unter `/admin` hat die Bereiche Allgemein, Inhalt, Blogs, Popups,
 Termine, Statistik, Benutzer und Gruppen in der Seitenleiste (mobil: Menü-Button mit
 Schublade). „Termine“ erscheint nur, wenn `cms.json` das Modul freischaltet und das
-Konto `manageAppointments` hat ([APPOINTMENTS.md](APPOINTMENTS.md)).
+Konto `manageAppointments` hat ([APPOINTMENTS.md](APPOINTMENTS.md)); `#appointments`
+öffnet die Buchungen, die übrigen Tabs liegen unter `#appointments/hours`,
+`#appointments/types` und `#appointments/staff`.
 Inhalt, Popups und Benutzer sind Liste/Detail-Ansichten; ab 80rem bleibt die Liste
 neben dem Detail sichtbar. Implementierte Hash-URLs:
 `/admin#general`, `/admin#content`, `/admin#popups`, `/admin#appointments`, `/admin#statistics`, `/admin#users`.

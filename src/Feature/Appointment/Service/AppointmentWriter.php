@@ -15,14 +15,15 @@ final class AppointmentWriter
     /** Receives the write connection. */
     public function __construct(private EntityManagerInterface $manager) {}
 
-    /** Locks the installation row, runs the change and flushes; validate before calling. */
-    public function run(callable $change): void
+    /** Locks the installation row, runs the change, flushes and returns its result; validate before calling. */
+    public function run(callable $change): mixed
     {
         try {
-            $this->manager->wrapInTransaction(function () use ($change): void {
+            return $this->manager->wrapInTransaction(function () use ($change): mixed {
                 if (!$this->manager->find(SetupClaim::class, 1, LockMode::PESSIMISTIC_WRITE)) throw FieldReader::conflict();
-                $change();
+                $result = $change();
                 $this->manager->flush();
+                return $result;
             });
         } catch (OptimisticLockException) {
             throw FieldReader::conflict();

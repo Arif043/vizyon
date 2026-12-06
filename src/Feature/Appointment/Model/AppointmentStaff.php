@@ -67,6 +67,15 @@ class AppointmentStaff
     /** Returns the optimistic concurrency token. */
     public function version(): int { return $this->version; }
 
+    /** Returns the display name that bookings copy. */
+    public function name(): string { return $this->name; }
+
+    /** Returns the address that receives booking notifications; never shown publicly. */
+    public function email(): string { return $this->email; }
+
+    /** Returns the most bookings per local day, or null for no limit. */
+    public function dailyLimit(): ?int { return $this->dailyLimit; }
+
     /** Returns the linked CMS account, if any. */
     public function user(): ?User { return $this->user; }
 

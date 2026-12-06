@@ -26,9 +26,15 @@ final class AppointmentAccess
     {
         if (!$this->enabled()) throw new ApiException(404, 'appointments_disabled', 'Termine sind nicht freigeschaltet. Ergänze „appointments“ in config/cms.json.');
         if (!$actor->can('manageAppointments')) throw new ApiException(403, 'appointments_forbidden', 'Dein Zugang darf keine Termine verwalten.');
+        return [...$this->website(), 'linkUsers' => $actor->isAdmin()];
+    }
+
+    /** Returns time zone, languages and default language of the website; no permission check. */
+    public function website(): array
+    {
         $policy = $this->general->get()->presentation();
         return ['timezone' => is_string($policy['timezone'] ?? null) && $policy['timezone'] !== '' ? $policy['timezone'] : 'UTC',
-            'locales' => $policy['languages'] ?? [], 'defaultLocale' => $policy['language'] ?? null, 'linkUsers' => $actor->isAdmin()];
+            'locales' => $policy['languages'] ?? [], 'defaultLocale' => $policy['language'] ?? null];
     }
 
     /** Like context(), but requires a default language for texts of appointment types. */

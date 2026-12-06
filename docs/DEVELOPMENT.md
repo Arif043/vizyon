@@ -199,7 +199,7 @@ VIZYON_STARTER=/pfad/zu/vizyon-starter
 ```
 
 Mit `set -a; source .env.test; set +a` geladen laufen `auth-race.php`,
-`table-prefix-mariadb.php`, `read-access.php`, `auth.php` und
+`appointment-booking-race.php`, `table-prefix-mariadb.php`, `read-access.php`, `auth.php` und
 `composer test:mail-integration` gegen die echten Server. Der Mail-Test verschickt
 über Mailpit und prüft die angekommene E-Mail über dessen API; das Postfach ist unter
 http://127.0.0.1:8025 einsehbar. `auth.php` verlangt eine leere Datenbank; vor einem
