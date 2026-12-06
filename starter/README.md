@@ -5,7 +5,7 @@ Der private Vizyon-Core wird über Composer eingebunden.
 
 ## Neues Website-Projekt
 
-Diese Vorlage erwartet den Core der neuen Serie ab `1.3.0`. Composer bezieht
+Diese Vorlage erwartet den Core ab `1.3.0`. Composer bezieht
 ihn vom privaten Core-Repository, beginnend beim Tag `v1.0.0`.
 Für eine lokale Installation kann das neue Core-ZIP als Paketquelle dienen.
 
@@ -79,12 +79,11 @@ sein eigenes Limit von 100.000 Zeichen.
 Inhalts-Payloads sind auf 8 MiB JSON begrenzt. Für große Texte bei MariaDB/MySQL
 `max_allowed_packet` auf mindestens 64 MiB (`67108864`) einstellen und PHP-/
 Webserver-Anfragelimits beachten. Das ist eine Servereinstellung, keine `.env`-
-Variable; Vizyon verändert sie nicht automatisch. Keine zusätzliche Migration
-gegenüber 2.2.0 erforderlich. Details im Core unter `docs/CONFIGURATION.md`.
+Variable; Vizyon verändert sie nicht automatisch. Details im Core unter `docs/CONFIGURATION.md`.
 
 ## Inhalte im Website-Template lesen
 
-Ab 2.1 stellt der Core automatisch `$content` und `$postContent` bereit.
+Der Core stellt automatisch `$content` und `$postContent` bereit.
 Eine eigene Adapterklasse wie `Website\Content\ContentSource` ist nicht nötig:
 
 ```php
@@ -116,17 +115,10 @@ Vollständige Beispiele, Rückgabeformate und Mobile-Medien im Core unter
 
 ## Blog-Automatisierung
 
-Website-Templates lesen veröffentlichte Beiträge über die PHP-API. Für
-externe Schreibzugriffe gilt der HTTP-Vertrag des installierten Core:
-
-- Core-Stände mit `docs/BLOG-API.md` verwenden die gemeinsamen Endpunkte
-  `/api/v1/blogs` und `/api/v1/posts` für Dashboard und externe Clients.
-- Das veröffentlichte Release `2.4.0` dokumentiert seine externen
-  Blog-Endpunkte in `docs/INTEGRATION-API.md`.
-
-Beim Wechsel auf die gemeinsame Blog-API Core und Dashboard-Assets gemeinsam
-aktualisieren. Die öffentliche Website-Lese-API und die Gastkommentare behalten
-ihren Vertrag.
+Website-Templates lesen veröffentlichte Beiträge über die PHP-API. Externe
+Schreibzugriffe verwenden wie das Dashboard die Endpunkte `/api/v1/blogs` und
+`/api/v1/posts` (Core-`docs/BLOG-API.md`). Die öffentliche Website-Lese-API und
+die Gastkommentare behalten ihren Vertrag.
 
 ## Security-Header der Website
 
@@ -161,19 +153,20 @@ den Header in `config/security.php` um `includeSubDomains` erweitern. Bestehende
 
 ## Bestehende Websites aktualisieren
 
-Nach Backup die Paketquelle für den neuen Build einrichten und aktualisieren:
+Nach Backup die Paketquelle einrichten und aktualisieren:
 
 ```sh
 composer require vizyon/core:^1.3.0 --with-all-dependencies
 ```
 
-Die neue Lockdatei versionieren und `composer assets` ausführen. Für ein Update
-von 2.4.0 der bisherigen Serie auf den neuen Build ist keine zusätzliche
-Datenbankmigration nötig.
+Die neue Lockdatei versionieren und `composer assets` ausführen. Wer von 1.0.0
+kommt, führt vorher die additive Migration `Version20261203090000` für `/llms.txt`
+aus (`php vendor/bin/vizyon migrations migrate --no-interaction`); ab 1.1.0 ist
+bis 1.3.0 keine weitere Migration nötig.
 Eigene Kommentar-Clients rufen den CSRF-Token vor dem Absenden über
 `GET …/comments/token` ab. Das mitgelieferte Skript verwendet den neuen Endpunkt.
 
-Beim Wechsel vom ursprünglichen 1.0.0 der früheren Serie die Integrationen und
+Beim Wechsel vom ursprünglichen 1.0.0-Build (Commit `e9d6654`) die Integrationen und
 die Commit-Referenz in der Lockdatei prüfen.
 Im neuen Build veröffentlicht Speichern unmittelbar.
 
