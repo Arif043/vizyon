@@ -48,6 +48,24 @@
                     <div><button id="appointment-absence-add" class="button button-secondary" type="submit">Abwesenheit hinzufügen</button></div>
                 </fieldset>
             </form>
+            <section id="appointment-feed" class="campaign-form" aria-labelledby="appointment-feed-title" hidden>
+                <div class="campaign-section">
+                    <h3 id="appointment-feed-title">Kalender-Abo</h3>
+                    <p class="general-hint">Die Buchungen dieses Mitarbeiters als Abo in Google Calendar, Outlook oder Apple Kalender. In Google Calendar: „Weitere Kalender“ → „Per URL“ → Adresse einfügen. Google lädt abonnierte Kalender nur alle paar Stunden neu; neue Buchungen kommen sofort per E-Mail.</p>
+                    <p id="appointment-feed-origin" class="cms-notice" hidden>Für Kalender-Adressen fehlt <code>WEBSITE_ORIGIN</code> in der <code>.env</code>.</p>
+                    <div id="appointment-feed-field" class="campaign-field" hidden>
+                        <label for="appointment-feed-url">Geheime Adresse</label>
+                        <input id="appointment-feed-url" type="text" readonly aria-describedby="appointment-feed-url-help">
+                        <p id="appointment-feed-url-help" class="general-hint">Wer die Adresse kennt, sieht Termine mit Terminart und Namen, aber keine Kontaktdaten. Nicht weitergeben; bei Verdacht eine neue Adresse erstellen.</p>
+                    </div>
+                    <div class="campaign-actions">
+                        <button id="appointment-feed-copy" class="button button-primary" type="button" hidden>Adresse kopieren</button>
+                        <button id="appointment-feed-renew" class="button button-secondary" type="button">Adresse erstellen</button>
+                        <button id="appointment-feed-delete" class="button button-secondary appointment-delete" type="button" hidden>Abo beenden</button>
+                        <p id="appointment-feed-status" class="general-hint" role="status" hidden></p>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 </section>

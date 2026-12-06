@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './Feature/Content/ui-fixture.mjs';
 import { Appointments, appointmentRoute } from '../public/assets/js/dashboard/appointments.js';
+import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { calendarRange, shiftAnchor, rangeLabel } from '../public/assets/js/dashboard/appointment-calendar.js';
 
 const type = { id: 4, version: 2, texts: { 'de-DE': { name: 'Erstgespräch', description: '' } }, duration: 45, slotInterval: 15, bufferBefore: 0,
@@ -77,6 +78,25 @@ test('staff writes keep the account link and turn all-day absences into whole lo
     assert.deepEqual(sent, ['/api/v1/admin/appointments/staff/7/absences', { start: '2026-12-28T00:00', end: '2027-01-01T00:00', note: '' }]);
     assert.match(get('absences').children[0].children[0].textContent, /28\.12\.2026 bis .*31\.12\.2026, ganztägig/);
     assert.equal(get('absence-start').value, '');
+});
+
+test('calendar address: create, copy, replace after confirmation and delete; without WEBSITE_ORIGIN it cannot be created', async () => {
+    const url = 'https://praxis.example/api/v1/appointments/feeds/abc.ics';
+    const { ui, api, get } = setup(async () => state()); await ui.load('#appointments/staff/7');
+    assert.equal(get('feed').hidden, false); assert.equal(get('feed-field').hidden, true); assert.equal(get('feed-copy').hidden, true);
+    assert.equal(get('feed-renew').textContent, 'Adresse erstellen'); assert.equal(get('feed-renew').disabled, false);
+    const sent = []; api.request = async (path, payload) => { sent.push([path, payload]); return state({ staff: [{ ...member, feedUrl: path.endsWith('/delete') ? null : url }] }); };
+    await ui.editors.staff.feed.renew();
+    assert.deepEqual(sent.at(-1), ['/api/v1/admin/appointments/staff/7/feed', {}]);
+    assert.equal(get('feed-url').value, url); assert.equal(get('feed-copy').hidden, false); assert.equal(get('feed-renew').textContent, 'Neue Adresse erstellen');
+    const copied = []; Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async value => copied.push(value) } } });
+    await ui.editors.staff.feed.copy(); assert.deepEqual(copied, [url]); assert.match(get('feed-status').textContent, /kopiert/);
+    dialogs.confirm = () => false; await ui.editors.staff.feed.renew(); assert.equal(sent.length, 1);
+    dialogs.confirm = () => true; await ui.editors.staff.feed.remove();
+    assert.deepEqual(sent.at(-1), ['/api/v1/admin/appointments/staff/7/feed/delete', {}]); assert.equal(get('feed-field').hidden, true);
+    const offline = setup(async () => state({ settings: { ...state().settings, cancelLinks: false } })); await offline.ui.load('#appointments/staff/7');
+    assert.equal(offline.get('feed-origin').hidden, false); assert.equal(offline.get('feed-renew').disabled, true);
+    await offline.ui.load('#appointments/staff/new'); assert.equal(offline.get('feed').hidden, true);
 });
 
 const booking = (extra = {}) => ({ id: 31, version: 2, status: 'confirmed', start: '2026-12-07T09:00', end: '2026-12-07T09:30', startsAt: '2026-12-07T08:00:00+00:00',

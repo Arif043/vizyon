@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Appointment\Controller;
 
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
-use Vizyon\Feature\Appointment\Service\{AppointmentOverview, AppointmentRules, AppointmentTeam, AppointmentTypes, OpeningSchedule};
+use Vizyon\Feature\Appointment\Service\{AppointmentOverview, AppointmentRules, AppointmentTeam, AppointmentTypes, OpeningSchedule, StaffFeeds};
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Shared\Http\JsonResponder;
 
@@ -14,7 +14,7 @@ final class AppointmentAdminController
 {
     /** Receives identity, appointment services and JSON presentation. */
     public function __construct(private AuthService $auth, private AppointmentOverview $overview, private OpeningSchedule $schedule,
-        private AppointmentTypes $types, private AppointmentTeam $team, private AppointmentRules $rules, private JsonResponder $json) {}
+        private AppointmentTypes $types, private AppointmentTeam $team, private AppointmentRules $rules, private StaffFeeds $feeds, private JsonResponder $json) {}
 
     /** Returns the complete management state. */
     public function overview(Request $request, Response $response): Response
@@ -74,6 +74,15 @@ final class AppointmentAdminController
     public function deleteStaff(Request $request, Response $response, array $args): Response
     {
         $this->team->delete($this->auth->requireUser(), (int) $args['id'], $request->getParsedBody());
+        return $this->respond($response);
+    }
+
+    /** Creates or replaces the calendar address of a staff member, or deletes it. */
+    public function feed(Request $request, Response $response, array $args): Response
+    {
+        $actor = $this->auth->requireUser();
+        if (($args['action'] ?? '') === 'delete') $this->feeds->remove($actor, (int) $args['id']);
+        else $this->feeds->renew($actor, (int) $args['id']);
         return $this->respond($response);
     }
 

@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 use Vizyon\Api\PublishedAppointments;
-use Vizyon\Feature\Appointment\Controller\{AppointmentAdminController, AppointmentPublicController, BookingAdminController};
+use Vizyon\Feature\Appointment\Controller\{AppointmentAdminController, AppointmentPublicController, BookingAdminController, StaffFeedController};
 use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AppointmentMailTask, AppointmentOverview, AppointmentRules, AppointmentTeam, AppointmentTypes,
     AppointmentWriter, AvailabilityLoader, BookingAdmin, BookingCancellation, BookingChanges, BookingMails, BookingMetrics, BookingRateLimiter, BookingReminders,
-    BookingRetention, BookingService, CancelKey, OpeningSchedule, PublicAppointments};
+    BookingRetention, BookingService, CancelKey, OpeningSchedule, PublicAppointments, StaffFeeds};
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\General\Service\GeneralService;
@@ -24,13 +24,16 @@ return static function (Container $container): void {
     $container->addShared(AppointmentRules::class, fn () => new AppointmentRules($container->get(EntityManagerInterface::class), $container->get(AppointmentAccess::class),
         $container->get(AppointmentWriter::class), $container->get(MailTransport::class), $container->get(MailSettings::class), $settings('website_origin')));
     $container->addShared(CancelKey::class, fn () => new CancelKey($settings('appointment_key_directory')));
-    $container->addShared(AppointmentOverview::class)->addArguments([EntityManagerInterface::class, AppointmentAccess::class, AppointmentRules::class]);
+    $container->addShared(StaffFeeds::class, fn () => new StaffFeeds($container->get(EntityManagerInterface::class), $container->get(AppointmentAccess::class),
+        $container->get(AppointmentWriter::class), $container->get(CancelKey::class), $container->get(PublicAppointments::class), $settings('website_origin'), $settings('base_path')));
+    $container->addShared(StaffFeedController::class)->addArguments([StaffFeeds::class]);
+    $container->addShared(AppointmentOverview::class)->addArguments([EntityManagerInterface::class, AppointmentAccess::class, AppointmentRules::class, StaffFeeds::class]);
     $container->addShared(OpeningSchedule::class)->addArguments([EntityManagerInterface::class, AppointmentAccess::class, AppointmentOverview::class, AppointmentWriter::class]);
     foreach ([AppointmentTypes::class, AppointmentTeam::class] as $service) {
         $container->addShared($service)->addArguments([EntityManagerInterface::class, AppointmentAccess::class, AppointmentWriter::class]);
     }
     $container->addShared(AppointmentAdminController::class)->addArguments([AuthService::class, AppointmentOverview::class,
-        OpeningSchedule::class, AppointmentTypes::class, AppointmentTeam::class, AppointmentRules::class, JsonResponder::class]);
+        OpeningSchedule::class, AppointmentTypes::class, AppointmentTeam::class, AppointmentRules::class, StaffFeeds::class, JsonResponder::class]);
     $container->addShared(\Vizyon\Feature\Appointment\Middleware\VisitorHeaders::class);
     $container->addShared(AvailabilityLoader::class)->addArguments([EntityManagerInterface::class]);
     $container->addShared(PublicAppointments::class)->addArguments([EntityManagerInterface::class, AppointmentAccess::class, AvailabilityLoader::class]);

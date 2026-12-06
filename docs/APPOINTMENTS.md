@@ -3,7 +3,8 @@
 Status: Stufe 1 (E-Mail-Versand, Config-Freigabe, Recht), Stufe 2 (Verwaltung
 im CMS), Stufe 3 (Buchung, Absage, Buchungsliste) und Stufe 4 (Einstellungen,
 Erinnerungen, Wochen- und Monatsansicht, Absage mit Begründung, Anonymisierung,
-Kennzahlen) sind umgesetzt; Stufe 5 ist Konzept.
+Kennzahlen) sind umgesetzt. Aus Stufe 5 ist das Kalender-Abo umgesetzt; der Rest
+ist Konzept.
 
 ## Ziel
 
@@ -159,7 +160,7 @@ Termine
 ├── Terminarten [Tab]
 │   └── Terminart    – Dauer, Puffer, Raster, Vorlauf, Fenster, Mitarbeiter
 ├── Mitarbeiter [Tab]
-│   └── Mitarbeiter  – Kontakt, Terminarten, Abwesenheiten, Tageslimit
+│   └── Mitarbeiter  – Kontakt, Terminarten, Abwesenheiten, Tageslimit, Kalender-Abo
 └── Einstellungen [Tab] – Absender, Erinnerung, Absagefrist, Speicherdauer
 ```
 
@@ -267,6 +268,35 @@ bei Buchungen von vor Stufe 4 oder nach einem neuen Schlüssel, steht dort der
 Hinweis, per Antwort abzusagen. Eine geänderte Einstellung gilt ab dem nächsten
 Lauf auch für bestehende Buchungen.
 
+## Kalender-Abo
+
+Jeder Mitarbeiter kann seine Buchungen als Abo in Google Calendar, Outlook oder
+Apple Kalender sehen, nur in diese Richtung (Vizyon → Kalender). Es braucht keine
+App-Registrierung bei Google oder Microsoft, kein OAuth und keine API-Schlüssel.
+
+- Im Detail des Mitarbeiters erstellt „Adresse erstellen“ eine geheime Adresse
+  `{WEBSITE_ORIGIN}{APP_BASE_PATH}/api/v1/appointments/feeds/{token}.ics`. In Google
+  Calendar: „Weitere Kalender“ → „Per URL“. Ohne `WEBSITE_ORIGIN` gibt es keine
+  Adresse, denn Kalender brauchen eine absolute URL.
+- Der Token entsteht wie der Absage-Token aus einem zufälligen Seed und dem
+  Schlüssel in `var/secrets/appointment-cancel-key`, aber mit anderem Zweck; ein
+  Absage-Token öffnet kein Abo. Gespeichert werden Seed und Hash in
+  `appointment_staff_feed`, in eigener Zeile, damit eine neue Adresse die Version
+  eines offenen Mitarbeiter-Formulars nicht ändert.
+- „Neue Adresse erstellen“ ersetzt die Adresse sofort, „Abo beenden“ löscht sie;
+  die alte Adresse antwortet dann mit `404`. Wird der Mitarbeiter gelöscht,
+  verschwindet auch seine Adresse. Ein neuer Schlüssel macht alle Adressen ungültig.
+- Inhalt: bestätigte Buchungen von 30 Tagen zurück bis ein Jahr voraus, höchstens
+  2000, als `SUMMARY` „Terminart: Name“, dazu Ort und ein Link auf die Buchung im
+  CMS. E-Mail, Telefon, Nachricht und Notiz stehen nicht im Abo. Abgesagte
+  Buchungen fehlen und verschwinden beim nächsten Abruf aus dem Kalender. Die UIDs
+  (`appointment-feed-…@host`) unterscheiden sich von denen der E-Mail-Anhänge.
+- Antwort mit `text/calendar`, `Cache-Control: no-store` und ohne Sitzung; bei
+  abgeschaltetem Modul `404`. Die Hinweise `REFRESH-INTERVAL` und `X-PUBLISHED-TTL`
+  bitten um stündlichen Abruf, doch Google lädt abonnierte Kalender nur alle paar
+  Stunden neu und lässt sich nicht beschleunigen. Neue Buchungen erfährt der
+  Mitarbeiter sofort aus der E-Mail mit `.ics`.
+
 ## Website-Anbindung
 
 Nach dem Muster der Kommentare ([COMMENTS.md](COMMENTS.md)): das Core-Partial
@@ -306,6 +336,7 @@ Bestätigung statt des Links den Hinweis, per Antwort abzusagen.
 | `POST /api/v1/appointments/bookings` | Buchen (nur JSON); `201`, `409 appointment_slot_taken`, `422` bei ungültigen Eingaben oder zu vielen offenen Terminen (`appointment_email_limit`), `429` beim Limit |
 | `GET /api/v1/appointments/bookings/cancel/{token}` | `{booking, cancellable, deadline, contact}` für die Absageseite |
 | `POST /api/v1/appointments/bookings/cancel/{token}` | Absagen; wiederholt ohne Wirkung, nach der Frist `409 appointment_cancel_closed` |
+| `GET /api/v1/appointments/feeds/{token}.ics` | Kalender-Abo eines Mitarbeiters (siehe [Kalender-Abo](#kalender-abo)); unbekannte Tokens `404 appointment_feed_not_found` |
 
 Der Buchungs-Body: `service`, `start` (lokale Zeit `YYYY-MM-DDTHH:MM`), `name`,
 `email`, `phone`, `message`, `privacy: true`, `website` (verstecktes Feld, leer),
@@ -343,6 +374,9 @@ Tabellen mit dem üblichen Präfix ([TABLE-PREFIX.md](TABLE-PREFIX.md)):
   (`staff_id`, `blockedFrom`, `blockedUntil`), `startsAt` und `email`.
   Stufe 4 ergänzt `cancelSeed`, `cancelReason`, `remindedAt` und `anonymizedAt`
   sowie den Index (`anonymizedAt`, `endsAt`).
+- `appointment_staff_feed` (Stufe 5): eine Zeile je Mitarbeiter (`staff_id`
+  eindeutig, `ON DELETE CASCADE`) mit Seed, Hash des Abo-Tokens (eindeutig) und
+  `createdAt`.
 - `appointment_settings` (Stufe 4): eine Zeile (`id = 1`) mit Absagefrist,
   Erinnerung, Speicherdauer, Limit je Adresse, `updatedAt` und Version; fehlt sie,
   gelten die Standardwerte.
@@ -368,6 +402,10 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
   diesem Zeitpunkt entstanden sind. Die Anonymisierung läuft auch bei
   abgeschaltetem Modul.
 - Die Daten erscheinen nicht in Logs. Die Absage-Tokens werden nur als Hash gespeichert.
+- Das Kalender-Abo enthält Terminart, Zeit, Ort und Namen der Besucher, aber keine
+  Kontaktdaten. Wer die Adresse kennt, sieht diese Termine; Google, Microsoft oder
+  Apple speichern sie im Kalender des Mitarbeiters. Der Betreiber nennt das in
+  seiner Datenschutzerklärung, wenn er das Abo nutzt.
 
 ## Umsetzung in Stufen
 
@@ -382,8 +420,9 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 4. **Ausbau (umgesetzt):** Tab Einstellungen, Erinnerungen, Wochen- und
    Monatsansicht, Absage mit Begründung, Anonymisierung, Kennzahlen in der
    Statistik, Migration `Version20261209090000`.
-5. **Später:** Abgleich mit Google- oder Outlook-Kalendern, eigene Ansicht für
-   Mitarbeiter, Bezahlung, Gruppentermine.
+5. **Kalender und mehr:** Kalender-Abo je Mitarbeiter (umgesetzt, Migration
+   `Version20261210090000`). Später: belegte Zeiten aus Google oder Outlook
+   übernehmen, eigene Ansicht für Mitarbeiter, Bezahlung, Gruppentermine.
 
 ## CMS-API (Stufe 2)
 
@@ -401,6 +440,7 @@ neuen Stand, wie `GET`.
 | `POST /types`, `POST /types/{id}`, `POST /types/{id}/delete` | Terminart anlegen, ändern (mit `version`) oder löschen |
 | `POST /staff`, `POST /staff/{id}`, `POST /staff/{id}/delete` | Mitarbeiter anlegen, ändern (mit `version`) oder mit Abwesenheiten löschen |
 | `POST /staff/{id}/absences`, `POST /absences/{id}/delete` | Abwesenheit `{start, end, note}` anlegen oder löschen |
+| `POST /staff/{id}/feed`, `POST /staff/{id}/feed/delete` | Kalender-Adresse erstellen oder ersetzen bzw. löschen (ohne `version`); Mitarbeiter tragen `feedUrl` (oder `null`), ohne `WEBSITE_ORIGIN` `422 appointment_origin_missing` |
 
 - Eine veraltete `version` oder `revision` ergibt `409 appointment_conflict`;
   ungültige Felder ergeben `422` mit `error.fields`.
@@ -447,6 +487,11 @@ eine Aktion, die nicht zum Status passt, `409 appointment_action_unavailable`.
   Anonymisierung samt Ausgangsliste), Aufgaben in `tests/mail-outbox.php`, Woche,
   Monat und Einstellungen in `tests/appointments-ui.mjs`, Kennzahlen in
   `tests/statistics-ui.mjs`.
+- **Umgesetzt (Stufe 5):** `tests/appointment-feeds.php` (Adresse ohne
+  Versionswechsel, Inhalt und Escaping, keine Kontaktdaten, Absagen verschwinden,
+  Absage-Token öffnet kein Abo, neue Adresse ersetzt die alte, Löschen auch mit dem
+  Mitarbeiter, Modul aus, Zeitraum), Migration in `tests/appointments-migration.php`,
+  Bedienung in `tests/appointments-ui.mjs`.
 
 - **Berechnung der Zeitfenster:** Raster, Puffer, Vorlauf, Fenster, Ausnahmen,
   Plätze, Abwesenheiten, Tageslimit, Zuteilung an Mitarbeiter, Sommer- und Winterzeit.

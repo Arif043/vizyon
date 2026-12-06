@@ -210,6 +210,10 @@ Lokal einmal von Hand aufrufen oder per Cron jede Minute; die Ausgabe nennt je L
 die Zahl der Erinnerungen und anonymisierten Buchungen. `composer
 test:appointment-reminders` prüft beides mit einer gestellten Uhr.
 
+Kalender-Abos (`composer test:appointment-feeds`) brauchen `WEBSITE_ORIGIN`. Google
+Calendar kann `localhost` nicht abrufen; lokal die Adresse mit `curl` prüfen und für
+einen echten Abo-Test eine öffentlich erreichbare Installation nutzen.
+
 ## Noch nicht eingerichtet
 
 Eine tatsächliche Entwicklungsdatenbank samt Zugangsdaten muss noch bereitgestellt

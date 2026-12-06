@@ -14,9 +14,9 @@ use Vizyon\Feature\Auth\Model\User;
 final class AppointmentOverview
 {
     /** Receives access rules and persistence. */
-    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private AppointmentRules $rules) {}
+    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private AppointmentRules $rules, private StaffFeeds $feeds) {}
 
-    /** Returns hours, exceptions, types, staff with upcoming absences, linkable accounts and the booking rules. */
+    /** Returns hours, exceptions, types, staff with upcoming absences and calendar addresses, linkable accounts and the booking rules. */
     public function view(User $actor): array
     {
         $context = $this->access->context($actor);
@@ -53,9 +53,10 @@ final class AppointmentOverview
         $absences = $this->manager->getRepository(StaffAbsence::class)->createQueryBuilder('a')
             ->where('a.endsAt > :today')->setParameter('today', new DateTimeImmutable($today->format('Y-m-d')))
             ->orderBy('a.startsAt')->addOrderBy('a.id')->getQuery()->getResult();
-        $grouped = [];
+        $grouped = []; $urls = $this->feeds->urls();
         foreach ($absences as $absence) $grouped[$absence->staff()->id()][] = $absence->view();
-        return array_map(static fn (AppointmentStaff $member) => [...$member->view(), 'absences' => $grouped[$member->id()] ?? []], $staff);
+        return array_map(static fn (AppointmentStaff $member) => [...$member->view(), 'absences' => $grouped[$member->id()] ?? [],
+            'feedUrl' => $urls[$member->id()] ?? null], $staff);
     }
 
     private function users(): array

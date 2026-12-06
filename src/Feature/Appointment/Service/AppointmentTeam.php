@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Appointment\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Appointment\Model\{AppointmentStaff, AppointmentType, FieldReader, ScheduleInput, StaffAbsence, StaffInput};
+use Vizyon\Feature\Appointment\Model\{AppointmentStaff, AppointmentStaffFeed, AppointmentType, FieldReader, ScheduleInput, StaffAbsence, StaffInput};
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Shared\Http\ApiException;
 
@@ -42,7 +42,7 @@ final class AppointmentTeam
         });
     }
 
-    /** Deletes a staff member together with all absences. */
+    /** Deletes a staff member together with all absences and the calendar address. */
     public function delete(User $actor, int $id, mixed $input): void
     {
         $this->access->context($actor); $staff = $this->find($id);
@@ -50,6 +50,7 @@ final class AppointmentTeam
         $this->writer->run(function () use ($staff, $input): void {
             $this->writer->current($staff, $input);
             foreach ($this->manager->getRepository(StaffAbsence::class)->findBy(['staff' => $staff]) as $absence) $this->manager->remove($absence);
+            foreach ($this->manager->getRepository(AppointmentStaffFeed::class)->findBy(['staff' => $staff]) as $feed) $this->manager->remove($feed);
             $this->manager->remove($staff);
         });
     }

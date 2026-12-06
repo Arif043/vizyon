@@ -367,7 +367,10 @@ Absender und Versand nur zur Ansicht. Öffnungszeiten als Zeilen je Wochentag (N
 Uhrzeitfeldern rechts, ruhige Aktionen „Zeitraum hinzufügen“/„Entfernen“), darunter
 Ausnahmen als Liste mit Löschen und einem Formular. Terminarten und Mitarbeiter sind
 Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`); Abwesenheiten stehen
-als eigene Liste unter dem Mitarbeiterformular.
+als eigene Liste unter dem Mitarbeiterformular, darunter das Kalender-Abo: erklärender
+Hinweis, die geheime Adresse als schreibgeschütztes Feld, „Adresse kopieren“ als
+Hauptaktion, „Neue Adresse erstellen“ und „Abo beenden“ erst nach Bestätigung. Fehlt
+`WEBSITE_ORIGIN`, steht ein Hinweis da und „Adresse erstellen“ ist gesperrt.
 
 Das Buchungs-Widget der Website (`appointment-booking.css`) nutzt die Variablen aus
 `theme.css`: drei nummerierte Schritte als Fieldsets, Terminarten und Uhrzeiten als

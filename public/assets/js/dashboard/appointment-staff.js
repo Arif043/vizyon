@@ -1,5 +1,6 @@
 import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
+import { FeedPanel } from './appointment-feed.js';
 import { fieldErrors, numberValue, formatDay, formatMoment, addDays, quietButton } from './appointment-fields.js';
 
 const keys = ['name', 'email', 'dailyLimit', 'userId', 'typeIds'];
@@ -9,7 +10,7 @@ const defaults = { name: '', email: '', active: true, dailyLimit: null, user: nu
 /** List and form of staff members, their offered types and absences. */
 export class StaffEditor {
     constructor(owner) {
-        this.owner = owner; this.get = owner.get; this.dirty = false; this.checks = [];
+        this.owner = owner; this.get = owner.get; this.dirty = false; this.checks = []; this.feed = new FeedPanel(owner);
         this.get('staff-form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('staff-form').addEventListener('input', () => this.changed());
         this.get('staff-delete').addEventListener('click', () => this.remove());
@@ -25,6 +26,7 @@ export class StaffEditor {
         const member = id === 'new' ? null : staff.find(item => item.id === id);
         this.get('staff-form').hidden = !id || (id !== 'new' && !member);
         this.get('absence-form').hidden = !member;
+        this.feed.render(data, member || null);
         if (this.get('staff-form').hidden) { this.dirty = false; return; }
         if (!(this.dirty && this.current?.id === member?.id)) this.fill(data, member);
         if (member) this.renderAbsences(member);
@@ -124,5 +126,6 @@ export class StaffEditor {
     busy(flag) {
         for (const key of ['staff-contact', 'staff-typeIds', 'absence-fields']) this.get(key).disabled = flag;
         this.get('staff-save').disabled = this.get('staff-delete').disabled = flag;
+        this.feed.busy(flag);
     }
 }
