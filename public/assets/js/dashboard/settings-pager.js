@@ -70,6 +70,13 @@ export class SettingsPager {
         delete this.root.dataset.paged;
         this.root.closest?.('[data-dashboard]')?.removeAttribute('data-paged');
         if (location.hash === `#general/${key}`) history.replaceState(null, '', '#general');
+        this.slideBack();
+    }
+
+    /** Lets the Allgemein list slide in from the left, mirroring the page that was pushed from the right. */
+    slideBack() {
+        if (!this.root.setAttribute) return;
+        this.root.removeAttribute('data-push'); void this.root.offsetWidth; this.root.setAttribute('data-push', 'back');
     }
 
     /** Follows deep links and browser history: `#general/<page>` pushes, `#general` pops. */

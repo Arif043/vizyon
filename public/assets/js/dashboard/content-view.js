@@ -21,6 +21,12 @@ export class ContentView {
         this.get('page-back').href = `#content/${key}`;
         this.get('page-back').textContent = 'Zur Seite';
     }
+    /** Restarts the page animation on the view just shown: "" slides in from the right, "back" from the left. */
+    push(name, direction = '') {
+        if (!name) return;
+        const view = this.get(name);
+        view.removeAttribute('data-push'); void view.offsetWidth; view.setAttribute('data-push', direction);
+    }
     overview(data, locale = data.locale) {
         this.pages = data.pages; this.locale = locale;
         this.restricted = data.canEdit === false;

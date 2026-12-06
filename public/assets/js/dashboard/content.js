@@ -43,7 +43,7 @@ export class ContentBrowser {
         this.elements.basePath = api.basePath; this.blog = new BlogEditor(this);
         this.publication = new PagePublication(this); this.previews = contentPreviews(this); this.visual = new VisualEditor(this);
         this.get('section-form').addEventListener('submit', event => { event.preventDefault(); this.saveSection(); });
-        this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false;
+        this.generation = 0; this.dirty = false; this.saving = false; this.loaded = false; this.depth = 0;
         this.get('retry').addEventListener('click', () => this.retry());
         this.get('refresh').addEventListener('click', () => this.load(location.hash, true));
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(location.hash, true); });
@@ -62,15 +62,21 @@ export class ContentBrowser {
     }
     reset() {
         this.dialog.close(true);
-        ++this.generation; this.loaded = false; this.dirty = false; this.data = null;
+        ++this.generation; this.loaded = false; this.dirty = false; this.data = null; this.depth = 0;
         this.view.finishLoading();
         this.form.controls.clear(); this.get('fields').replaceChildren(); this.get('seo-fields').replaceChildren(); this.get('pages').replaceChildren();
         this.get('section').hidden = this.get('detail').hidden = this.get('overview').hidden = this.get('empty').hidden = true;
         this.elements.clear(); this.get('blog').hidden = true;
     }
+    /** Slides a deeper view in from the right like a pushed page, and the view one goes back to in from the left. */
+    push(depth, name, listShown) {
+        if (depth > this.depth && depth > 0) this.view.push(name);
+        else if (depth < this.depth) this.view.push(depth > 0 ? name : listShown ? '' : 'overview', 'back');
+        this.depth = depth;
+    }
     suspend() {
         this.dialog.close(true);
-        ++this.generation; this.loaded = false;
+        ++this.generation; this.loaded = false; this.depth = 0;
         this.view.finishLoading();
     }
     async navigate(event) {
@@ -91,7 +97,7 @@ export class ContentBrowser {
             if (this.data?.locale) this.restoreLocale(this.data.locale);
             return;
         }
-        const generation = ++this.generation;
+        const generation = ++this.generation; const listShown = this.get('overview').checkVisibility?.() ?? true;
         const hold = ['detail', 'section', 'blog', 'overview'].some(name => !this.get(name).hidden);
         const prepare = () => this.view.prepare(key, section, blog, this.split, post, from);
         this.get('split').inert = !!hold;
@@ -114,6 +120,7 @@ export class ContentBrowser {
                 this.get('section-title').focus();
             } else if (key) { this.view.detail(data); this.form.render(data); this.get('title').focus(); }
             else { this.view.active = ''; this.view.overview(data); }
+            this.push(blogView ? (post ? 3 : 2) : section ? 2 : key ? 1 : 0, blogView ? 'blog' : section ? 'section' : 'detail', listShown);
             this.loaded = true; this.identity = identity; this.hash = key ? `#content/${key}${blogView ? '/blog' : section ? '/sections/' + section : ''}${post ? '/posts/' + post : ''}${comments ? '/comments' : ''}${blogView && from ? '?from=' + from : ''}` : '#content';
             if (blogView && hash !== this.hash) history.replaceState(null, '', this.hash);
             if (key && (!blogView || (!post && !from))) this.syncList(key, locale, generation);

@@ -173,3 +173,23 @@ test('a fast switch keeps the old view and shows no loading notice', async () =>
     assert.equal(nodes['content-blog-form'].hidden, false); assert.equal(nodes['content-blog-list'].hidden, true);
     assert.equal(nodes['content-loading'].hidden, true); assert.equal(nodes['content-split'].inert, false);
 });
+
+test('deeper views slide in from the right, going back slides in from the left', async () => {
+    const { browser, nodes } = fixture(async url => url.startsWith('/api/v1/posts/') ? { ...page(), post: post() } : url.startsWith('/api/v1/posts?') ? listing([]) : page());
+    await browser.load('#content/journal');
+    assert.equal(nodes['content-detail'].attributes['data-push'], '');
+    await browser.load(hash);
+    assert.equal(nodes['content-blog'].attributes['data-push'], '');
+    delete nodes['content-blog'].attributes['data-push'];
+    await browser.load(hash + '/posts/' + id);
+    assert.equal(nodes['content-blog'].attributes['data-push'], '');
+    delete nodes['content-blog'].attributes['data-push'];
+    await browser.load(hash);
+    assert.equal(nodes['content-blog'].attributes['data-push'], 'back');
+    await browser.load('#content/journal');
+    assert.equal(nodes['content-detail'].attributes['data-push'], 'back');
+    delete nodes['content-detail'].attributes['data-push']; await browser.load('#content/journal', true);
+    assert.equal(nodes['content-detail'].attributes['data-push'], undefined);
+    browser.suspend(); await browser.load(hash + '?from=blogs');
+    assert.equal(nodes['content-blog'].attributes['data-push'], '');
+});

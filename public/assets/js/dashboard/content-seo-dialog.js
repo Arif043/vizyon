@@ -35,13 +35,21 @@ export class ContentSeoDialog {
     }
     close(force = false) {
         if (this.busy && !force) return;
+        let popped = false;
         for (const kind of kinds) {
             if (!this.get(`${kind}-dialog`).open) continue;
+            popped = true;
             this.get(`${kind}-dialog`).close(); delete this.get('detail').dataset.paged; this.get(`${kind}-open`).focus();
             const key = this.pageKey();
             if (key && location.hash === `#content/${key}/${kind}`) history.replaceState(null, '', `#content/${key}`);
         }
         this.restore();
+        if (popped && !force) this.slideBack();
+    }
+    /** Lets the page slide back in from the left, mirroring the pushed page that came in from the right. */
+    slideBack() {
+        const detail = this.get('detail');
+        detail.removeAttribute?.('data-push'); void detail.offsetWidth; detail.setAttribute?.('data-push', 'back');
     }
     restore() {
         if (kinds.some(kind => this.get(`${kind}-dialog`).open)) return;

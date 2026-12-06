@@ -94,8 +94,10 @@ test('SEO uses a compact summary and a native dialog that preserves unsaved fiel
     nodes['content-seo-open'].events.click();
     assert.equal(nodes['content-seo-dialog'].open, true);
     nodes['content-field-seo-description'].value = 'Ungespeicherter Entwurf';
+    delete nodes['content-detail'].attributes['data-push'];
     browser.dirty = true; nodes['content-seo-close'].events.click();
     assert.equal(nodes['content-seo-dialog'].open, false);
+    assert.equal(nodes['content-detail'].attributes['data-push'], 'back', 'Closing slides the page back in from the left.');
     assert.equal(nodes['content-seo-open'].focused, true);
     nodes['content-seo-open'].events.click();
     assert.equal(nodes['content-field-seo-description'].value, 'Ungespeicherter Entwurf');
