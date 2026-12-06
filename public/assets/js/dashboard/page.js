@@ -159,10 +159,12 @@ export function startDashboard(root) {
         if (link.dataset.area !== 'content') content.suspend();
         const hash = `#${link.dataset.area}`;
         if (location.hash !== hash) history.pushState(null, '', hash);
-        renderArea(root, areaFromHash(hash), true);
+        const entering = link.dataset.area === 'content' && root.dataset.area !== 'content';
+        const show = () => renderArea(root, areaFromHash(hash), true);
+        if (!entering) show();
         if (link.dataset.area === 'users' && !get('user-management').hidden) users.load();
         if (link.dataset.area === 'general') loadGeneral();
-        if (link.dataset.area === 'content') content.load(location.hash);
+        if (link.dataset.area === 'content') content.load(location.hash, false, entering ? show : null);
         if (link.dataset.area === 'popups') campaigns.load(location.hash); else campaigns.suspend();
         if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
         if (link.dataset.area === 'blogs') blogs.load(); else blogs.reset();
@@ -184,11 +186,15 @@ export function startDashboard(root) {
                 renderArea(root, 'content', true, navArea(content.hash || '#content', 'content')); return;
             }
             const area = areaFromHash(location.hash);
-            renderArea(root, area, !['content', 'popups'].includes(area) || root.dataset.area !== area, navArea(location.hash, area));
+            // Entering Inhalt keeps the previous area on screen until the content view is ready.
+            const entering = area === 'content' && root.dataset.area !== 'content';
+            const focus = !['content', 'popups'].includes(area) || root.dataset.area !== area;
+            const show = () => renderArea(root, area, focus, navArea(location.hash, area));
+            if (!entering) show();
             if (area !== 'content') content.suspend();
             if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
             if (areaFromHash(location.hash) === 'general') loadGeneral();
-            if (areaFromHash(location.hash) === 'content') content.load(location.hash);
+            if (areaFromHash(location.hash) === 'content') content.load(location.hash, false, entering ? show : null);
             if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash); else campaigns.suspend();
             if (areaFromHash(location.hash) === 'statistics') statistics.load(); else statistics.reset();
             if (areaFromHash(location.hash) === 'blogs') blogs.load(); else blogs.reset();
