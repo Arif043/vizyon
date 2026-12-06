@@ -1,5 +1,6 @@
 import { AuthApi } from '../auth/api.js';
-import { areaFromHash as requestedArea, renderArea, applyAccess } from './areas.js';
+import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas } from './areas.js';
+import { BlogsOverview } from './blogs.js';
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js'; import { initials } from './user-row.js';
 import { UserCreation } from './user-creation.js';
@@ -22,7 +23,7 @@ import { PasswordChange } from './password-change.js'; import { SettingsPager } 
 export function startDashboard(root) {
     snackbar.mount(root.querySelector('#cms-snackbar'));
     new MobileNavigation(root);
-    const areaFromHash = hash => root.dataset.adminAccess === 'false' ? 'content' : requestedArea(hash);
+    const areaFromHash = hash => root.dataset.adminAccess === 'false' && !editorAreas.includes(requestedArea(hash)) ? 'content' : requestedArea(hash);
     const api = new AuthApi(root.dataset.basePath, guest);
     const get = id => root.querySelector(`#${id}`);
     const controller = new AbortController();
@@ -40,6 +41,7 @@ export function startDashboard(root) {
     const content = new ContentBrowser(get('content-browser'), api, locale => contentLanguage.select(locale));
     const presentation = new Presentation(get('presentation-settings'), api, policy => contentLanguage.render(policy));
     const statistics = new Statistics(get('statistics-panel'), api);
+    const blogs = new BlogsOverview(get('blogs-overview'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
     const pager = new SettingsPager(get('general-settings')), loadGeneral = () => { customGeneral.load(); pager.sync(location.hash); };
     let busy = false, leaving = false, retry = load;
@@ -61,7 +63,7 @@ export function startDashboard(root) {
         contentLanguage.reset();
         content.reset();
         customGeneral.reset();
-        statistics.reset();
+        statistics.reset(); blogs.reset();
         campaigns.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
@@ -125,6 +127,7 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'general') loadGeneral();
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
         if (areaFromHash(location.hash) === 'statistics') statistics.load();
+        if (areaFromHash(location.hash) === 'blogs') blogs.load();
         if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash);
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
@@ -150,7 +153,7 @@ export function startDashboard(root) {
         const link = event.target.closest('a[data-area]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (root.dataset.adminAccess === 'false' && link.dataset.area !== 'content') return;
+        if (root.dataset.adminAccess === 'false' && !editorAreas.includes(link.dataset.area)) return;
         if (!await customGeneral.allowLeave() || !await campaigns.allowLeave()) return;
         if (link.dataset.area !== 'content' && !await content.allowLeave()) return;
         if (link.dataset.area !== 'content') content.suspend();
@@ -162,13 +165,14 @@ export function startDashboard(root) {
         if (link.dataset.area === 'content') content.load(location.hash);
         if (link.dataset.area === 'popups') campaigns.load(location.hash); else campaigns.suspend();
         if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
+        if (link.dataset.area === 'blogs') blogs.load(); else blogs.reset();
     }, { signal: controller.signal });
     let restoring = false;
     const restoreArea = async () => {
         if (restoring) return;
         restoring = true;
         try {
-            if (root.dataset.adminAccess === 'false' && requestedArea(location.hash) !== 'content') history.replaceState(null, '', '#content');
+            if (root.dataset.adminAccess === 'false' && !editorAreas.includes(requestedArea(location.hash))) history.replaceState(null, '', '#content');
             if (areaFromHash(location.hash) !== 'popups' && !await campaigns.allowLeave()) {
                 history.replaceState(null, '', campaigns.hash || '#popups'); renderArea(root, 'popups', true); return;
             }
@@ -187,12 +191,14 @@ export function startDashboard(root) {
             if (areaFromHash(location.hash) === 'content') content.load(location.hash);
             if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash); else campaigns.suspend();
             if (areaFromHash(location.hash) === 'statistics') statistics.load(); else statistics.reset();
+            if (areaFromHash(location.hash) === 'blogs') blogs.load(); else blogs.reset();
         } finally { restoring = false; }
     };
     root.addEventListener('contentlanguagechange', () => {
         if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash);
         if (areaFromHash(location.hash) === 'content') content.load(location.hash);
         if (areaFromHash(location.hash) === 'general') customGeneral.load();
+        if (areaFromHash(location.hash) === 'blogs') blogs.load();
     }, { signal: controller.signal });
     window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });

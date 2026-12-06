@@ -78,12 +78,12 @@ async function dashboard({ user = null, setupAvailable = false, basePath = '', o
         render() {} select() {} sync() {} allowLeave() { return allowLeave; }
         dirty = true; saving = true;
     }
-    const dependencies = { requestedArea: () => 'content', renderArea() {}, applyAccess() {}, installPageNavigation() {},
+    const dependencies = { requestedArea: () => 'content', editorAreas: ['content', 'blogs'], renderArea() {}, applyAccess() {}, installPageNavigation() {},
         snackbar: { mount() {}, enable() {}, destroy() { disposed = true; } },
         initials: name => String(name).slice(0, 2).toUpperCase(),
         AuthApi: class extends AuthApi { constructor(...args) { super(...args); api = this; } } };
     for (const name of ['UserManagement', 'UserCreation', 'ApiTokens', 'GeneralSettings', 'SeoSettings', 'SocialProfiles',
-        'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'GeneralContent', 'Campaigns', 'MobileNavigation',
+        'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'BlogsOverview', 'GeneralContent', 'Campaigns', 'MobileNavigation',
         'RobotsSettings', 'LlmsSettings', 'PasswordChange', 'SettingsPager']) dependencies[name] = Component;
     const key = `__expiryFixture${sequence++}`;
     globalThis[key] = dependencies;

@@ -43,6 +43,7 @@
         "test:bootstrap": "php tests/bootstrap.php",
         "test:content": "php tests/content.php",
         "test:blog": "php tests/blog.php",
+        "test:blog-overview": "php tests/blog-overview.php",
         "test:blog-migration": "php tests/blog-migration.php",
         "test:blog-richtext": "php tests/blog-richtext.php",
         "test:blog-images": "php tests/blog-images.php",

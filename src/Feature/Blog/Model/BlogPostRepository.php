@@ -33,6 +33,46 @@ final class BlogPostRepository extends EntityRepository
         }
         return ['posts' => $posts, 'total' => $total, 'offset' => $offset, 'limit' => 50];
     }
+    /**
+     * Counts posts and finds the latest change per configured blog of one language.
+     *
+     * @param array<string, string> $topics topic per page key
+     */
+    public function statistics(string $locale, array $topics): array
+    {
+        if ($topics === []) return [];
+        $rows = $this->scoped($locale, $topics)->select('p.pageKey, p.topic, COUNT(p.id) AS total, MAX(p.updatedAt) AS updatedAt')
+            ->addSelect('SUM(CASE WHEN p.publishedAt IS NULL THEN 0 ELSE 1 END) AS published')
+            ->groupBy('p.pageKey, p.topic')->getQuery()->getArrayResult();
+        $result = [];
+        foreach ($rows as $row) $result[$row['pageKey']] = ['total' => (int) $row['total'], 'published' => (int) $row['published'],
+            'updatedAt' => (new \DateTimeImmutable((string) $row['updatedAt'], new \DateTimeZone('UTC')))->format(DATE_ATOM)];
+        return $result;
+    }
+    /**
+     * Lists the most recently changed post summaries across several blogs, never their bodies.
+     *
+     * @param array<string, string> $topics topic per page key
+     */
+    public function recent(string $locale, array $topics, int $limit): array
+    {
+        if ($topics === []) return [];
+        $posts = $this->scoped($locale, $topics)->select('p.id, p.pageKey, p.title, p.updatedAt, p.publishedAt')
+            ->orderBy('p.updatedAt', 'DESC')->addOrderBy('p.id', 'ASC')->setMaxResults($limit)->getQuery()->getArrayResult();
+        return array_map(static fn (array $post): array => ['id' => $post['id'], 'pageKey' => $post['pageKey'], 'title' => $post['title'],
+            'status' => $post['publishedAt'] === null ? 'draft' : 'published', 'updatedAt' => $post['updatedAt']->format(DATE_ATOM)], $posts);
+    }
+    /** Limits a query to the given page/topic pairs of one language. */
+    private function scoped(string $locale, array $topics): \Doctrine\ORM\QueryBuilder
+    {
+        $query = $this->createQueryBuilder('p')->where('p.locale = :locale')->setParameter('locale', $locale);
+        $pairs = $query->expr()->orX(); $index = 0;
+        foreach ($topics as $pageKey => $topic) {
+            $pairs->add("p.pageKey = :page{$index} AND p.topic = :topic{$index}");
+            $query->setParameter("page{$index}", $pageKey)->setParameter("topic{$index}", $topic); $index++;
+        }
+        return $query->andWhere($pairs);
+    }
     /** Restricts public reads before pagination; never selects draft bodies or fields. */
     public function published(string $pageKey, string $topic, string $locale, int $offset, int $limit): array
     {

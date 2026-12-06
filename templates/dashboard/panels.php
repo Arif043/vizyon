@@ -5,6 +5,9 @@
 <section data-panel="content" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/content.php'; ?>
 </section>
+<section data-panel="blogs" aria-labelledby="area-title" hidden>
+    <?php require __DIR__ . '/blogs.php'; ?>
+</section>
 <section data-panel="statistics" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/statistics.php'; ?>
 </section>

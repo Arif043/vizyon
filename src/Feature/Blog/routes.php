@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, SessionMiddleware};
-use Vizyon\Feature\Blog\Controller\BlogController;
+use Vizyon\Feature\Blog\Controller\{BlogController, BlogOverviewController};
 use Vizyon\Shared\Http\ApiExceptionMiddleware;
 
 return static function (App $app): void {
@@ -13,6 +13,7 @@ return static function (App $app): void {
     $app->group('/api/v1', function (RouteCollectorProxy $routes): void {
         $post = '/posts/{id:[a-f0-9]{32}}';
         $routes->get('/blogs', [BlogController::class, 'catalog']);
+        $routes->get('/blogs/overview', [BlogOverviewController::class, 'summary']);
         $routes->get('/posts', [BlogController::class, 'overview']);
         $routes->get($post, [BlogController::class, 'detail']);
         $routes->post('/posts', [BlogController::class, 'save']);

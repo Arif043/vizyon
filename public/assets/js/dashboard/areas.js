@@ -1,10 +1,14 @@
 export const areas = {
     general: 'Allgemein',
     content: 'Inhalt',
+    blogs: 'Blogs',
     popups: 'Popups',
     statistics: 'Statistik',
     users: 'Benutzer und Gruppen',
 };
+
+/** Areas that accounts without website management may open. */
+export const editorAreas = ['content', 'blogs'];
 
 export function areaFromHash(hash) {
     const key = hash.slice(1).split('/')[0];
@@ -13,7 +17,7 @@ export function areaFromHash(hash) {
 }
 
 export function renderArea(root, key, focus = false) {
-    if (root.dataset?.adminAccess === 'false' && key !== 'content') key = 'content';
+    if (root.dataset?.adminAccess === 'false' && !editorAreas.includes(key)) key = 'content';
     const title = areas[key];
     if (root.dataset) root.dataset.area = key;
     const label = root.querySelector('#mobile-nav-label'); if (label) label.textContent = title;
@@ -32,6 +36,6 @@ export function renderArea(root, key, focus = false) {
 export function applyAccess(root, user) {
     const admin = user?.permissions?.manageWebsite ?? !!user?.admin;
     root.dataset.adminAccess = String(admin);
-    root.querySelectorAll('.cms-nav a').forEach(link => { link.hidden = !user || !admin && link.dataset.area !== 'content'; });
-    if (user && !admin && areaFromHash(location.hash) !== 'content') history.replaceState(null, '', '#content');
+    root.querySelectorAll('.cms-nav a').forEach(link => { link.hidden = !user || !admin && !editorAreas.includes(link.dataset.area); });
+    if (user && !admin && !editorAreas.includes(areaFromHash(location.hash))) history.replaceState(null, '', '#content');
 }

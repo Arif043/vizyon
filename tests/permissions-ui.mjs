@@ -12,11 +12,11 @@ test('dashboard tabs and unauthorized deep links follow server-confirmed permiss
     globalThis.history = { replaceState(a, b, hash) { location.hash = hash; } };
     globalThis.document = { title: '' };
     applyAccess(root, { admin: true, permissions: { manageWebsite: true } });
-    assert.equal(links.filter(link => !link.hidden).length, 5);
+    assert.equal(links.filter(link => !link.hidden).length, 6);
     for (const group of ['editor', 'moderator']) {
         location.hash = '#statistics';
         applyAccess(root, { admin: false, group, permissions: { manageWebsite: false } });
-        assert.deepEqual(links.filter(link => !link.hidden).map(link => link.dataset.area), ['content']);
+        assert.deepEqual(links.filter(link => !link.hidden).map(link => link.dataset.area), ['content', 'blogs']);
         assert.equal(location.hash, '#content');
         renderArea(root, 'users');
         assert.deepEqual(panels.filter(panel => !panel.hidden).map(panel => panel.dataset.panel), ['content']);
