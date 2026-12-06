@@ -75,6 +75,12 @@ angelegt. Eine zusätzliche Read-only-Verbindung ist empfohlen.
 Anschließend legt er im zweiten Einrichtungsschritt Sprache, Zeitzone sowie
 Datums- und Uhrzeitformat fest. Erst danach öffnet sich das Dashboard.
 
+E-Mails (Terminbestätigungen) gehen über SMTP aus `MAIL_SMTP_*` und `MAIL_FROM`
+in der `.env`. Für Wiederholungen und Erinnerungen jede Minute per Cron
+`vendor/bin/vizyon mail:send` im Website-Projekt ausführen (im Core-Checkout
+`composer mail:send`); `--status` zeigt die Warteschlange. Ohne SMTP-Host bleiben
+E-Mails in der Warteschlange, bis er eingetragen ist.
+
 ## Update
 
 1. CMS-/API-Schreibzugriffe und Medienworker anhalten.

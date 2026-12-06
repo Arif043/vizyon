@@ -51,11 +51,11 @@ Administratoren pro Benutzer erstellt und widerrufen.
 Jeder Benutzer gehört genau einer festen Gruppe an:
 
 - **Administrator** (`administrator`): voller Zugriff auf alle CMS-Funktionen.
-- **Redakteur** (`editor`): Beiträge erstellen, bearbeiten, veröffentlichen, zurückziehen und löschen; Kommentare moderieren und die Kommentarfunktion pro Beitrag einstellen. Standardgruppe neuer Benutzer.
+- **Redakteur** (`editor`): Beiträge erstellen, bearbeiten, veröffentlichen, zurückziehen und löschen; Kommentare moderieren und die Kommentarfunktion pro Beitrag einstellen; Termine verwalten. Standardgruppe neuer Benutzer.
 - **Moderator** (`moderator`): ausschließlich Kommentare freigeben, ausblenden und löschen.
 
-`UserGroup::permissions()` definiert zentral `manageWebsite`, `managePosts` und
-`moderateComments`; `User::can()` verweigert unbekannte Rechte und inaktive Konten.
+`UserGroup::permissions()` definiert zentral `manageWebsite`, `managePosts`,
+`moderateComments` und `manageAppointments` (Administrator und Redakteur); `User::can()` verweigert unbekannte Rechte und inaktive Konten.
 Die Session-API liefert die Rechte für die Oberfläche, die API prüft unabhängig
 davon die aktuelle Datenbankgruppe. Änderungen wirken ohne erneute Anmeldung.
 Nur Administratoren verwalten Seiten, Abschnitte, allgemeine Inhalte, Kampagnen,

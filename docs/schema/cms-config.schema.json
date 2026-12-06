@@ -9,7 +9,8 @@
     "revision": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
     "general": { "$ref": "#/$defs/elements", "propertyNames": { "not": { "enum": ["default_title", "favicon", "seo", "social_profiles", "presentation"] } } },
     "content": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/page" } },
-    "popups": { "type": "object", "maxProperties": 50, "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } }
+    "popups": { "type": "object", "maxProperties": 50, "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } },
+    "appointments": { "type": "object", "additionalProperties": false, "required": ["enabled"], "properties": { "enabled": { "type": "boolean" } } }
   },
   "$defs": {
     "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 80 },

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- E-mail outbox with SMTP via PHPMailer: e-mails are queued with the caller's data and sent right after commit; `vizyon mail:send` (cron, every minute) retries after 1, 5, 15 and 60 minutes and gives up after five attempts. Configure `MAIL_SMTP_*`, `MAIL_FROM` and `MAIL_FROM_NAME` in `.env`. Migration `Version20261206090000` adds `cms_mail_outbox`.
+- `cms.json` accepts `"appointments": { "enabled": true }`; new permission `manageAppointments` for administrators and editors. The appointment area itself follows. See [APPOINTMENTS.md](docs/APPOINTMENTS.md).
+
 ## 1.3.0
 
 - Blog posts take images inside the text, like Medium: toolbar button, "+" on an empty line, drag and drop or paste; caption, optional alt text and two widths (text, wide). Images upload with the post and render as `<figure class="post-image">` in `bodyHtml`. Websites style `.post-image` and `.post-image-wide`. No migration. See [BLOG.md](docs/BLOG.md#bilder-im-beitragstext).
