@@ -152,7 +152,8 @@ existierende Dateien werden direkt ausgeliefert. Verzeichnislisten, MultiViews
 und Zugriffe auf versteckte Dateien sind deaktiviert. Der Projektordner selbst
 darf nicht als DocumentRoot verwendet werden.
 
-Der Core ist als private Composer-Bibliothek vorbereitet. `starter/` trennt
+Der Core ist als private Composer-Bibliothek vorbereitet. Die Starter-Vorlage
+[`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter) trennt
 Website-Dateien von Core und Laufzeitdaten; siehe [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md).
 Das angemeldete Dashboard erzeugt und synchronisiert `var/website/routing.json`
 automatisch, auch nach Änderungen an Seitenpfaden. Website-Routing liest die

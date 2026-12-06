@@ -61,8 +61,10 @@ try {
     $invalid = EntityManagerFactory::create([...$settings, 'database_read_url' => 'sqlite:////unavailable-vizyon/db.sqlite']);
     try { $invalid->find(WebsiteSettings::class, 1); throw new RuntimeException('Broken reader silently used writer.'); }
     catch (Exception) { /* Fail closed, never silently use the writer. */ }
-    foreach (['starter/bootstrap.php', 'starter/config/website.php'] as $path) {
-        authCheck(!preg_match('/Doctrine\\\\|EntityManager|PageDraft|PDO|PublishedBlog/', file_get_contents(dirname(__DIR__) . '/' . $path)), 'Website must depend only on CMS API contracts: ' . $path);
+    $starter = getenv('VIZYON_STARTER') ?: dirname(__DIR__, 2) . '/vizyon-starter';
+    foreach (['bootstrap.php', 'config/website.php'] as $path) {
+        authCheck(is_file($starter . '/' . $path), 'Starter checkout missing: clone Arif043/vizyon-starter next to the core or set VIZYON_STARTER.');
+        authCheck(!preg_match('/Doctrine\\\\|EntityManager|PageDraft|PDO|PublishedBlog/', file_get_contents($starter . '/' . $path)), 'Website must depend only on CMS API contracts: ' . $path);
     }
     echo "CMS API boundary, read-only ORM sessions, rejected writes, transactions, reconnect and fail-closed routing passed.\n";
 } finally {

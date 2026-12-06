@@ -15,7 +15,9 @@ $manifest = json_decode(file_get_contents(dirname(__DIR__) . '/composer.json'), 
 authCheck($manifest['name'] === 'vizyon/core' && $manifest['type'] === 'library', 'Core must be a Composer library.');
 authCheck($manifest['license'] === 'proprietary' && isset($manifest['autoload']['psr-4']['Vizyon\\']), 'Private core needs an independent namespace.');
 authCheck(isset($manifest['autoload']['psr-4']['App\\Migrations\\']), 'Existing Doctrine migration identities must remain intact.');
-$starter = json_decode(file_get_contents(dirname(__DIR__) . '/starter/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+$starterDirectory = getenv('VIZYON_STARTER') ?: dirname(__DIR__, 2) . '/vizyon-starter';
+authCheck(is_file($starterDirectory . '/composer.json'), 'Starter checkout missing: clone Arif043/vizyon-starter next to the core or set VIZYON_STARTER.');
+$starter = json_decode(file_get_contents($starterDirectory . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
 $version = trim(file_get_contents(dirname(__DIR__) . '/VERSION'));
 authCheck($starter['require']['vizyon/core'] === '^' . $version, 'Starter must require the current release, including its patch fixes; the website lockfile pins the installation.');
 authCheck($starter['repositories'][0] === ['type' => 'vcs', 'url' => 'https://github.com/Arif043/vizyon.git'], 'Starter must use the actual private core remote, not a local path or embedded credentials.');

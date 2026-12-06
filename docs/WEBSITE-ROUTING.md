@@ -1,6 +1,7 @@
 # Gemeinsamer Document Root für CMS und Website
 
-Die Vorlage für neue Website-Projekte liegt unter [`starter/`](../starter/).
+Die Vorlage für neue Website-Projekte liegt im eigenen Repository
+[`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter).
 
 `WebsiteService` akzeptiert optional einen projektspezifischen Inhaltsprovider
 (`readContent`). Er erhält Seiten-Key, Locale und bei Beitragsseiten die veröffentlichte

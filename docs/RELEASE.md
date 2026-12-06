@@ -47,8 +47,10 @@ Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 Der Build erzeugt `var/releases/vizyon-core-1.3.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
-Vorhandene Archive werden nicht überschrieben. `starter/` bleibt eine separate
-Entwicklungsvorlage; für Kundenprojekte den Core aus einem privaten VCS-Tag oder
+Vorhandene Archive werden nicht überschrieben. Die Starter-Vorlage liegt im separaten
+Repository `Arif043/vizyon-starter`; `composer release:verify`, `test:package`
+und `test:read-access` erwarten einen Checkout unter `../vizyon-starter`
+(abweichend: `VIZYON_STARTER=/pfad`); für Kundenprojekte den Core aus einem privaten VCS-Tag oder
 einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository

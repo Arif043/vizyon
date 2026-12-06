@@ -20,12 +20,13 @@ Das Website-Projekt besitzt Frontcontroller, `config/website.php`,
 Bestehende Migrationen behalten ausdrücklich `App\Migrations` als Namen,
 damit Doctrine bereits ausgeführte Migrationen nicht erneut ausführt.
 
-## Lokaler Starter
+## Starter
 
-`starter/` enthält die Vorlage für das private GitHub-Template-Repository
+Die Vorlage liegt im eigenen GitHub-Template-Repository
 [`Arif043/vizyon-starter`](https://github.com/Arif043/vizyon-starter).
-Für die neue Serie die Dateien aus `starter/` in das Website-Projekt
-kopieren. Composer kann den Core aus dem privaten Repository beziehen.
+Neue Website über „Use this template“ anlegen oder das Repository klonen.
+Die Core-Prüfungen (`test:package`, `test:read-access`, `release:verify`)
+lesen einen Checkout unter `../vizyon-starter` oder unter `VIZYON_STARTER`. Composer kann den Core aus dem privaten Repository beziehen.
 Für eine Installation aus dem ZIP das Archiv entpacken und vor
 `composer install` den Pfad konfigurieren. Im neuen Website-Ordner:
 

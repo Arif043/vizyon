@@ -11,7 +11,7 @@ $temporary = sys_get_temp_dir() . '/vizyon-artifact-' . bin2hex(random_bytes(8))
 $copy = function (string $from, string $to) use (&$copy): void {
     if (is_dir($from)) {
         if (!is_dir($to)) mkdir($to, 0700, true);
-        foreach (new DirectoryIterator($from) as $entry) if (!$entry->isDot() && !in_array($entry->getFilename(), ['vendor', 'var', '.env', 'composer.lock'], true)) $copy($entry->getPathname(), $to . '/' . $entry->getFilename());
+        foreach (new DirectoryIterator($from) as $entry) if (!$entry->isDot() && !in_array($entry->getFilename(), ['.git', 'vendor', 'var', '.env', 'composer.lock'], true)) $copy($entry->getPathname(), $to . '/' . $entry->getFilename());
     } else copy($from, $to);
 };
 $run = static function (array $command, string $cwd): void {
@@ -30,7 +30,9 @@ try {
         }
         $zip->extractTo($temporary . '/vizyon-core'); $zip->close();
     }
-    $site = $temporary . '/site'; $copy($root . '/starter', $site);
+    $starter = getenv('VIZYON_STARTER') ?: dirname($root) . '/vizyon-starter';
+    if (!is_file($starter . '/composer.json')) throw new RuntimeException('Starter checkout missing: clone Arif043/vizyon-starter next to the core or set VIZYON_STARTER.');
+    $site = $temporary . '/site'; $copy($starter, $site);
     $catalog = ['schemaVersion' => 1, 'revision' => 'release-check', 'general' => [], 'content' => [
         'check' => ['label' => 'Release check', 'path' => '/check', 'order' => 0,
             'title' => ['type' => 'text', 'label' => 'Title', 'order' => 0],
