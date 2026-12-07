@@ -75,6 +75,7 @@ export class ContentBrowser {
         this.depth = depth;
     }
     suspend() {
+        this.reveal = null; clearTimeout(this.revealTimer);
         this.dialog.close(true);
         ++this.generation; this.loaded = false; this.depth = 0;
         this.view.finishLoading();
@@ -87,13 +88,18 @@ export class ContentBrowser {
         history.pushState(null, '', link.getAttribute('href'));
         this.load(location.hash);
     }
-    async load(hash = location.hash, force = false) {
-        if (this.saving) { history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
+    /**
+     * Loads a content route; `reveal` shows the content panel once the new view is ready, so entering from
+     * another area never flashes the view that was left there. A slow load reveals with the loading notice.
+     */
+    async load(hash = location.hash, force = false, reveal = null) {
+        if (reveal) { this.reveal = reveal; clearTimeout(this.revealTimer); }
+        if (this.saving) { this.show(); history.replaceState(null, '', this.hash); if (this.data?.locale && this.api.contentLocale !== this.data.locale) this.restoreLocale(this.data.locale); return; }
         let { key, section, blog = false, post = '', comments = false, setting = '', from = '' } = contentRoute(hash); const locale = this.api.contentLocale || '';
         const identity = `${key}/${blog ? 'blog-view' : section}${post ? '/' + post : ''}${comments ? '/comments' : ''}${from ? '?' + from : ''}@${locale}`;
-        if (this.loaded && this.identity === identity && !force) return this.dialog.sync(setting);
+        if (this.loaded && this.identity === identity && !force) { this.show(); return this.dialog.sync(setting); }
         if (this.dirty && !await this.allowLeave()) {
-            history.replaceState(null, '', this.hash);
+            this.show(); history.replaceState(null, '', this.hash);
             if (this.data?.locale) this.restoreLocale(this.data.locale);
             return;
         }
@@ -103,6 +109,7 @@ export class ContentBrowser {
         this.get('split').inert = !!hold;
         this.begin(false);
         if (!hold) prepare();
+        if (reveal) this.revealTimer = setTimeout(() => { if (generation === this.generation) { prepare(); this.show(); } }, ContentBrowser.loadingDelay);
         this.retry = () => this.load(hash, true);
         try {
             const data = await this.api.request(`/api/v1/admin/content${key ? '/' + key : ''}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`);
@@ -132,8 +139,9 @@ export class ContentBrowser {
             this.get('loading').hidden = true;
             this.error(error);
         }
-        finally { if (generation === this.generation) this.finish(); }
+        finally { if (generation === this.generation) { this.finish(); this.show(); } }
     }
+    show() { clearTimeout(this.revealTimer); const reveal = this.reveal; this.reveal = null; reveal?.(); }
     /** Keeps the page list beside the detail; failures leave the detail usable. */
     async syncList(key, locale, generation) {
         if (!this.split) return;

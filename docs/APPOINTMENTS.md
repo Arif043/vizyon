@@ -5,7 +5,7 @@ im CMS), Stufe 3 (Buchung, Absage, Buchungsliste), Stufe 4 (Einstellungen,
 Erinnerungen, Wochen- und Monatsansicht, Absage mit Begründung, Anonymisierung,
 Kennzahlen) und aus Stufe 5 das Kalender-Abo sind umgesetzt. Danach wurden
 Öffnungszeiten, Raster, Puffer und Mitarbeiter durch einen festen Wochenplan
-ersetzt (Migrationen `Version20261211080000` und `Version20261211090000`).
+ersetzt (Migrationen `Version20261211100000` und `Version20261211110000`).
 
 ## Ziel
 
@@ -371,9 +371,9 @@ Tabellen mit dem üblichen Präfix ([TABLE-PREFIX.md](TABLE-PREFIX.md)):
 Dauer, Ort und Name der Terminart werden bei der Buchung übernommen. So ändern
 spätere Änderungen an Terminart oder Plan bestehende Buchungen nicht.
 
-**Umstellung auf den Wochenplan.** `Version20261211080000` entfernt Mitarbeiter,
+**Umstellung auf den Wochenplan.** `Version20261211100000` entfernt Mitarbeiter,
 Puffer und Raster aus Buchungen und Terminarten und ergänzt `notifyEmail`.
-`Version20261211090000` legt `appointment_slot`, `appointment_closure` und
+`Version20261211110000` legt `appointment_slot`, `appointment_closure` und
 `appointment_feed` an, ergänzt `slot_id` und löscht `appointment_staff`,
 `appointment_staff_type`, `appointment_staff_feed`, `appointment_absence`,
 `appointment_opening_hours` und `appointment_exception`. Bestehende Buchungen
@@ -419,8 +419,8 @@ der Wochenplan ist danach neu anzulegen. Beide Migrationen sind nicht umkehrbar.
    übernehmen, Bezahlung, Gruppentermine.
 6. **Wochenplan (umgesetzt):** Feste Slots statt Öffnungszeiten, Raster, Puffer
    und Mitarbeiter; Sperren je Datum; Benachrichtigung an eine Adresse; ein
-   Kalender-Abo für alle Buchungen. Migrationen `Version20261211080000` und
-   `Version20261211090000`.
+   Kalender-Abo für alle Buchungen. Migrationen `Version20261211100000` und
+   `Version20261211110000`.
 
 ## CMS-API
 

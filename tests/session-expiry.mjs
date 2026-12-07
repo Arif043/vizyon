@@ -83,7 +83,7 @@ async function dashboard({ user = null, setupAvailable = false, basePath = '', o
         initials: name => String(name).slice(0, 2).toUpperCase(),
         AuthApi: class extends AuthApi { constructor(...args) { super(...args); api = this; } } };
     for (const name of ['UserManagement', 'UserCreation', 'ApiTokens', 'GeneralSettings', 'SeoSettings', 'SocialProfiles',
-        'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'AppointmentStatistics', 'BlogsOverview', 'GeneralContent', 'Campaigns', 'Appointments', 'MobileNavigation',
+        'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'AppointmentStatistics', 'BlogsOverview', 'GeneralContent', 'Campaigns', 'Appointments', 'Downloads', 'MobileNavigation',
         'RobotsSettings', 'LlmsSettings', 'PasswordChange', 'SettingsPager']) dependencies[name] = Component;
     const key = `__expiryFixture${sequence++}`;
     globalThis[key] = dependencies;

@@ -11,7 +11,7 @@ use Vizyon\Shared\Persistence\PrefixMigration;
  * First step of the weekly plan: bookings and types forget staff, buffers and the raster. A separate step, because the
  * schema diff drops tables before it drops foreign keys of changed tables, and would read staff_id → slot_id as a rename.
  */
-final class Version20261211080000 extends PrefixMigration
+final class Version20261211100000 extends PrefixMigration
 {
     /** Describes the change. */
     public function getDescription(): string { return 'Remove staff, buffers and raster from appointment bookings and types.'; }

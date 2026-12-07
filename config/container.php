@@ -45,5 +45,6 @@ $container->addShared(EntityManagerInterface::class, fn () => EntityManagerFacto
 (require dirname(__DIR__) . '/src/Feature/Visual/dependencies.php')($container);
 (require dirname(__DIR__) . '/src/Feature/Mail/dependencies.php')($container);
 (require dirname(__DIR__) . '/src/Feature/Appointment/dependencies.php')($container);
+(require dirname(__DIR__) . '/src/Feature/Download/dependencies.php')($container);
 
 return $container;

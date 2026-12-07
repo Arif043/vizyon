@@ -3,6 +3,7 @@ export const areas = {
     content: 'Inhalt',
     blogs: 'Blogs',
     popups: 'Popups',
+    downloads: 'Downloads',
     appointments: 'Termine',
     statistics: 'Statistik',
     users: 'Benutzer und Gruppen',

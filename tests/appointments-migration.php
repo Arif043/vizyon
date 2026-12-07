@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\{Version20261207090000, Version20261208090000, Version20261209090000, Version20261210090000, Version20261211080000, Version20261211090000};
+use App\Migrations\{Version20261207090000, Version20261208090000, Version20261209090000, Version20261210090000, Version20261211100000, Version20261211110000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\Migrations\Exception\IrreversibleMigration;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -19,8 +19,8 @@ $bookings = new Version20261208090000($connection, new NullLogger()); $bookings-
 $rules = new Version20261209090000($connection, new NullLogger()); $rules->up($schema);
 $feeds = new Version20261210090000($connection, new NullLogger()); $feeds->up($schema);
 authCheck(count($schema->getTable('appointment_staff_type')->getForeignKeys()) === 2 && $schema->getTable('appointment_absence')->hasIndex('appointment_absence_period'), 'Relations and lookups must be indexed and constrained.');
-$cleanup = new Version20261211080000($connection, new NullLogger()); $cleanup->up($schema);
-$plan = new Version20261211090000($connection, new NullLogger()); $plan->up($schema);
+$cleanup = new Version20261211100000($connection, new NullLogger()); $cleanup->up($schema);
+$plan = new Version20261211110000($connection, new NullLogger()); $plan->up($schema);
 foreach (['appointment_staff', 'appointment_staff_type', 'appointment_staff_feed', 'appointment_absence', 'appointment_exception', 'appointment_opening_hours'] as $gone) {
     authCheck(!$schema->hasTable($gone), "The weekly plan replaces {$gone}.");
 }

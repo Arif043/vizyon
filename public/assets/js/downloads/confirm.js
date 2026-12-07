@@ -1,0 +1,68 @@
+import { AuthApi } from '../auth/api.js';
+import { fileFacts } from './view.js';
+
+/** The page behind the e-mail link: shows the offer and downloads it on an explicit click, which confirms the address. */
+export class DownloadConfirm {
+    constructor(root, token, api = new AuthApi(root.dataset.basePath || ''), save = saveFile) {
+        this.root = root; this.token = token; this.api = api; this.save = save;
+        this.get('retry').addEventListener('click', () => this.retry?.());
+        this.get('download').addEventListener('click', () => this.download());
+    }
+    get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
+    path() { return `/api/v1/downloads/links/${this.token}`; }
+    async load() {
+        if (!/^[A-Za-z0-9_-]{43}$/.test(this.token)) return this.error({ status: 404, message: 'Der Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.' });
+        this.retry = () => this.load();
+        await this.run('Download wird geladen …', async () => {
+            const offer = await this.api.request(this.path());
+            this.get('title').textContent = offer.title; this.get('facts').textContent = fileFacts(offer.file);
+            this.file = offer.file; this.get('details').hidden = false;
+        });
+    }
+    async download() {
+        this.retry = () => this.download();
+        await this.run('Datei wird geladen …', async () => {
+            const response = await fetch(this.api.basePath + this.path(), { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            if (!response.ok) {
+                const body = await response.json().catch(() => ({}));
+                throw { status: response.status, message: body.error?.message || 'Die Datei konnte nicht geladen werden. Bitte erneut versuchen.' };
+            }
+            this.save(await response.blob(), this.file?.name || 'download');
+            this.get('download').textContent = 'Erneut herunterladen';
+            this.get('done').hidden = false; this.get('done').focus();
+        });
+    }
+    async run(message, task) {
+        this.get('loading').textContent = message; this.get('loading').hidden = false; this.get('error').hidden = true;
+        this.get('download').disabled = true; this.root.setAttribute('aria-busy', 'true');
+        try { await task(); }
+        catch (error) { this.error(error instanceof TypeError ? { message: 'Die Verbindung ist fehlgeschlagen. Bitte erneut versuchen.' } : error); }
+        finally { this.get('loading').hidden = true; this.get('download').disabled = false; this.root.setAttribute('aria-busy', 'false'); }
+    }
+    reset() {
+        this.file = null; this.get('details').hidden = this.get('done').hidden = this.get('error').hidden = true;
+        this.get('download').textContent = 'Datei herunterladen';
+    }
+    error(error) {
+        this.get('loading').hidden = true; this.get('error-message').textContent = error.message;
+        this.get('retry').hidden = error.status !== undefined && error.status < 500 && error.status !== 429;
+        if (error.status === 404) this.get('details').hidden = true;
+        this.get('error').hidden = false; this.get('error').focus();
+    }
+}
+
+/** Hands a downloaded file to the browser's save dialog. */
+function saveFile(blob, name) {
+    const url = URL.createObjectURL(blob); const link = document.createElement('a');
+    link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+if (typeof document !== 'undefined' && document.querySelector) {
+    const root = document.querySelector('[data-download-confirm]');
+    if (root) {
+        const page = new DownloadConfirm(root, location.hash.slice(1)); page.load();
+        // A second link opened in the same tab changes only the fragment, so the page loads that link anew.
+        window.addEventListener('hashchange', () => { page.token = location.hash.slice(1); page.reset(); page.load(); });
+    }
+}

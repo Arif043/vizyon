@@ -14,6 +14,9 @@
 <section data-panel="popups" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/campaigns.php'; ?>
 </section>
+<section data-panel="downloads" aria-labelledby="area-title" hidden>
+    <?php require __DIR__ . '/downloads.php'; ?>
+</section>
 <section data-panel="appointments" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/appointments.php'; ?>
 </section>

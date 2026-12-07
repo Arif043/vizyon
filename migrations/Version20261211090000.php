@@ -7,85 +7,78 @@ namespace App\Migrations;
 use Doctrine\DBAL\Schema\{Schema, Table};
 use Vizyon\Shared\Persistence\PrefixMigration;
 
-/** Replaces opening hours, staff and absences by a weekly plan of fixed slots, blocked dates and one calendar feed; follows Version20261211080000. */
+/** Adds download offers and the contacts that requested them (double opt-in). */
 final class Version20261211090000 extends PrefixMigration
 {
-    private const DROPPED = ['appointment_staff_feed', 'appointment_absence', 'appointment_staff_type', 'appointment_exception', 'appointment_opening_hours'];
-
-    /** Describes the change. */
-    public function getDescription(): string { return 'Replace appointment opening hours and staff by weekly slots.'; }
+    /** Describes the additive schema change. */
+    public function getDescription(): string { return 'Add download offers and download contacts.'; }
 
     /** MariaDB commits DDL implicitly. */
     public function isTransactional(): bool { return false; }
 
-    /** Runs resumably: every step checks whether it already happened. */
+    /** Creates both tables resumably; existing data is untouched. */
     public function up(Schema $schema): void
     {
-        $this->slots($schema);
-        $this->closures($schema);
-        $this->feed($schema);
-        $this->bookings($schema);
-        foreach ([...self::DROPPED, 'appointment_staff'] as $name) if ($schema->hasTable($this->name($name))) $schema->dropTable($this->name($name));
+        $this->offers($this->table($schema, 'cms_download_offers'));
+        $this->leads($this->table($schema, 'cms_download_leads'));
     }
 
-    /** Staff, absences and opening hours are gone; restore a backup instead. */
+    /** Rollback drops all offers and contacts; stored files stay in var/downloads. */
     public function down(Schema $schema): void
     {
-        $this->throwIrreversibleMigrationException('Staff, absences and opening hours were removed. Restore a database backup to go back.');
+        $schema->dropTable($this->name('cms_download_leads'));
+        $schema->dropTable($this->name('cms_download_offers'));
     }
 
-    private function slots(Schema $schema): void
+    private function offers(Table $table): void
     {
-        $table = $this->table($schema, 'appointment_slot');
-        $this->columns($table, ['type_id' => ['integer', []], 'weekday' => ['smallint', []], 'startMinute' => ['integer', []], 'createdAt' => ['datetime_immutable', []]]);
-        if (!$table->hasIndex($this->name('appointment_slot_unique'))) $table->addUniqueIndex(['type_id', 'weekday', 'startMinute'], $this->name('appointment_slot_unique'));
-        if (!$table->hasIndex($this->name('appointment_slot_day'))) $table->addIndex(['weekday', 'startMinute'], $this->name('appointment_slot_day'));
-        if (!$table->hasIndex($this->name('appointment_slot_type_lookup'))) $table->addIndex(['type_id'], $this->name('appointment_slot_type_lookup'));
-        $this->foreign($table, 'appointment_type', 'type_id', 'CASCADE', 'appointment_slot_type');
-    }
-
-    private function closures(Schema $schema): void
-    {
-        $table = $this->table($schema, 'appointment_closure');
-        $this->columns($table, ['day' => ['date_immutable', []], 'slot_id' => ['integer', ['notnull' => false]], 'note' => ['string', ['length' => 120]]]);
-        if (!$table->hasIndex($this->name('appointment_closure_day'))) $table->addIndex(['day'], $this->name('appointment_closure_day'));
-        if (!$table->hasIndex($this->name('appointment_closure_slot_lookup'))) $table->addIndex(['slot_id'], $this->name('appointment_closure_slot_lookup'));
-        $this->foreign($table, 'appointment_slot', 'slot_id', 'CASCADE', 'appointment_closure_slot');
-    }
-
-    private function feed(Schema $schema): void
-    {
-        $name = $this->name('appointment_feed');
-        $table = $schema->hasTable($name) ? $schema->getTable($name) : $schema->createTable($name);
-        $this->columns($table, ['id' => ['integer', []], 'seed' => ['string', ['length' => 32]], 'hash' => ['string', ['length' => 64]], 'createdAt' => ['datetime_immutable', []]]);
+        $this->strings($table, ['id' => 32, 'title' => 120, 'locale' => 12, 'fileName' => 200, 'mimeType' => 120, 'storageName' => 64]);
+        foreach (['description', 'consentText', 'newsletterText'] as $column) if (!$table->hasColumn($column)) $table->addColumn($column, 'text');
+        foreach (['requiresEmail', 'published'] as $column) if (!$table->hasColumn($column)) $table->addColumn($column, 'boolean');
+        foreach (['fileSize', 'downloads'] as $column) if (!$table->hasColumn($column)) $table->addColumn($column, 'integer');
+        if (!$table->hasColumn('version')) $table->addColumn('version', 'integer', ['default' => 1]);
+        foreach (['createdAt', 'updatedAt'] as $column) if (!$table->hasColumn($column)) $table->addColumn($column, 'datetime_immutable');
         if (!$table->getPrimaryKey()) $table->setPrimaryKey(['id']);
-        if (!$table->hasIndex($this->name('appointment_feed_hash'))) $table->addUniqueIndex(['hash'], $this->name('appointment_feed_hash'));
+        if (!$table->hasIndex($this->name('cms_download_offer_public'))) $table->addIndex(['locale', 'published'], $this->name('cms_download_offer_public'));
     }
 
-    /** Existing bookings keep no slot: they stay valid appointments, but their dates were never part of the plan. */
-    private function bookings(Schema $schema): void
+    private function leads(Table $table): void
     {
-        $table = $schema->getTable($this->name('appointment_booking'));
-        $this->columns($table, ['slot_id' => ['integer', ['notnull' => false]]]);
-        if (!$table->hasIndex($this->name('appointment_booking_slot'))) $table->addIndex(['slot_id'], $this->name('appointment_booking_slot'));
-        $this->foreign($table, 'appointment_slot', 'slot_id', 'SET NULL', 'appointment_booking_slot_ref');
+        if (!$table->hasColumn('id')) $table->addColumn('id', 'integer', ['autoincrement' => true]);
+        $this->strings($table, ['offerTitle' => 120, 'email' => 254, 'locale' => 12, 'tokenHash' => 64]);
+        if (!$table->hasColumn('offer_id')) $table->addColumn('offer_id', 'string', ['length' => 32, 'notnull' => false]);
+        if (!$table->hasColumn('requestId')) $table->addColumn('requestId', 'string', ['length' => 32, 'notnull' => false]);
+        foreach (['consentText', 'newsletterText'] as $column) if (!$table->hasColumn($column)) $table->addColumn($column, 'text');
+        if (!$table->hasColumn('newsletter')) $table->addColumn('newsletter', 'boolean');
+        if (!$table->hasColumn('downloads')) $table->addColumn('downloads', 'integer');
+        foreach (['requestedAt' => true, 'expiresAt' => true, 'confirmedAt' => false, 'lastDownloadAt' => false] as $column => $required) {
+            if (!$table->hasColumn($column)) $table->addColumn($column, 'datetime_immutable', ['notnull' => $required]);
+        }
+        if (!$table->getPrimaryKey()) $table->setPrimaryKey(['id']);
+        $this->indexes($table);
+    }
+
+    private function indexes(Table $table): void
+    {
+        foreach (['cms_download_lead_token' => 'tokenHash', 'cms_download_lead_request' => 'requestId'] as $index => $column) {
+            if (!$table->hasIndex($this->name($index))) $table->addUniqueIndex([$column], $this->name($index));
+        }
+        foreach (['cms_download_lead_email' => ['email'], 'cms_download_lead_requested' => ['requestedAt'], 'cms_download_lead_offer' => ['offer_id']] as $index => $columns) {
+            if (!$table->hasIndex($this->name($index))) $table->addIndex($columns, $this->name($index));
+        }
+        $foreign = $this->name('cms_download_lead_owner');
+        if (!$table->hasForeignKey($foreign)) {
+            $table->addForeignKeyConstraint($this->name('cms_download_offers'), ['offer_id'], ['id'], ['onDelete' => 'SET NULL'], $foreign);
+        }
+    }
+
+    private function strings(Table $table, array $columns): void
+    {
+        foreach ($columns as $column => $length) if (!$table->hasColumn($column)) $table->addColumn($column, 'string', ['length' => $length]);
     }
 
     private function table(Schema $schema, string $name): Table
     {
-        $table = $schema->hasTable($this->name($name)) ? $schema->getTable($this->name($name)) : $schema->createTable($this->name($name));
-        if (!$table->hasColumn('id')) $table->addColumn('id', 'integer', ['autoincrement' => true]);
-        if (!$table->getPrimaryKey()) $table->setPrimaryKey(['id']);
-        return $table;
-    }
-
-    private function columns(Table $table, array $columns): void
-    {
-        foreach ($columns as $column => [$type, $options]) if (!$table->hasColumn($column)) $table->addColumn($column, $type, $options);
-    }
-
-    private function foreign(Table $table, string $target, string $column, string $onDelete, string $name): void
-    {
-        if (!$table->hasForeignKey($this->name($name))) $table->addForeignKeyConstraint($this->name($target), [$column], ['id'], ['onDelete' => $onDelete], $this->name($name));
+        return $schema->hasTable($this->name($name)) ? $schema->getTable($this->name($name)) : $schema->createTable($this->name($name));
     }
 }

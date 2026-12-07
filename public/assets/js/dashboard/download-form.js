@@ -1,0 +1,101 @@
+import { elementNode } from './element-core.js';
+import { dialogs } from './action-dialog.js';
+
+const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'file'];
+const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
+const defaultConsent = 'Wir verwenden deine E-Mail-Adresse nur, um dir den Download-Link zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Mehr dazu in unserer Datenschutzerklärung.';
+
+/** Formats bytes as "1,2 MB". */
+export function fileSize(bytes) {
+    const [value, unit] = bytes >= 1048576 ? [bytes / 1048576, 'MB'] : [Math.max(bytes / 1024, 0.1), 'KB'];
+    return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+}
+
+/** List and form of the offered files. */
+export class OfferEditor {
+    constructor(owner) {
+        this.owner = owner; this.get = owner.get; this.dirty = false;
+        this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
+        this.get('form').addEventListener('input', () => this.changed());
+        this.get('form').addEventListener('change', () => { this.changed(); this.access(); });
+        this.get('file').addEventListener('change', () => this.selected());
+        this.get('delete').addEventListener('click', () => this.remove());
+    }
+    changed() { this.dirty = true; this.get('dirty').hidden = false; }
+    render(data, id) {
+        const offers = data.offers; this.get('split').dataset.view = id ? 'detail' : 'overview';
+        this.get('count').textContent = `${offers.length} ${offers.length === 1 ? 'Datei' : 'Dateien'}`;
+        this.get('empty').hidden = offers.length > 0;
+        this.get('list').replaceChildren(...offers.map(offer => this.link(offer, id)));
+        const offer = id === 'new' ? null : offers.find(item => item.id === id);
+        this.get('form').hidden = !id || (id !== 'new' && !offer);
+        if (this.get('form').hidden) { this.dirty = false; return; }
+        if (!(this.dirty && this.current?.id === offer?.id)) this.fill(data, offer);
+    }
+    link(offer, active) {
+        const anchor = elementNode('a', offer.title); anchor.href = `#downloads/${offer.id}`; anchor.dataset.downloadLink = '';
+        const meta = elementNode('span', '', 'campaign-meta');
+        meta.append(this.chip(offer), elementNode('span', `${offer.requiresEmail ? 'Gegen E-Mail' : 'Frei'} · ${offer.downloads} ${offer.downloads === 1 ? 'Download' : 'Downloads'} · ${languageNames.of(offer.locale)}`));
+        anchor.append(meta); if (offer.id === active) anchor.setAttribute('aria-current', 'page');
+        const item = elementNode('li'); item.append(anchor); return item;
+    }
+    chip(offer) {
+        const chip = elementNode('span', offer.published ? 'Veröffentlicht' : 'Entwurf', 'campaign-state');
+        chip.dataset.status = offer.published ? 'active' : 'draft'; return chip;
+    }
+    fill(data, offer) {
+        this.current = offer; this.dirty = false; this.get('dirty').hidden = true; this.errors();
+        this.get('title').textContent = offer ? offer.title : 'Neue Datei';
+        const state = this.get('state'); state.hidden = !offer;
+        if (offer) { state.textContent = offer.published ? 'Veröffentlicht' : 'Entwurf'; state.dataset.status = offer.published ? 'active' : 'draft'; }
+        this.get('current').textContent = offer ? `Aktuelle Datei: ${offer.file.name} (${fileSize(offer.file.size)}). Eine neue Datei ersetzt sie.` : 'Noch keine Datei ausgewählt.';
+        this.get('file').value = ''; this.selected();
+        this.get('file').setAttribute('accept', data.extensions.map(extension => `.${extension}`).join(','));
+        this.get('file-help').textContent = `Erlaubt: ${data.extensions.join(', ')}. Höchstens ${fileSize(data.maxBytes)}.`;
+        this.get('locale').replaceChildren(...data.locales.map(locale => Object.assign(elementNode('option', languageNames.of(locale)), { value: locale })));
+        this.get('locale').value = offer?.locale ?? data.defaultLocale ?? data.locales[0] ?? '';
+        this.get('heading').value = offer?.title ?? ''; this.get('description').value = offer?.description ?? '';
+        this.get(offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
+        this.get('consentText').value = offer ? offer.consentText : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
+        this.get('published').checked = offer?.published ?? false; this.get('delete').hidden = !offer;
+        this.get('embed').textContent = offer ? `Erscheint im Download-Baustein der Website für ${languageNames.of(offer.locale)}. Nur diese Datei zeigen: $downloadOffer = '${offer.id}'.` : '';
+        this.access();
+    }
+    access() { this.get('consent-fields').hidden = this.get('access-free').checked; }
+    selected() {
+        const file = this.get('file').files?.[0];
+        this.get('file-selected').textContent = file ? `Ausgewählt: ${file.name} (${fileSize(file.size)})` : '';
+        this.get('file-label').textContent = this.current || file ? 'Andere Datei auswählen' : 'Datei auswählen';
+    }
+    payload() {
+        const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
+            locale: this.get('locale').value, requiresEmail: this.get('access-email').checked, published: this.get('published').checked,
+            consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value };
+        const file = this.get('file').files?.[0];
+        if (!file) return values;
+        const form = new FormData(); form.append('payload', JSON.stringify(values)); form.append('file', file); return form;
+    }
+    errors(messages = {}) {
+        for (const key of fields) {
+            const message = (key === 'heading' ? messages.title : messages[key]) || ''; const error = this.get(`${key}-error`);
+            error.textContent = message; error.hidden = !message;
+            if (message) this.get(key).setAttribute('aria-invalid', 'true'); else this.get(key).removeAttribute('aria-invalid');
+        }
+    }
+    save() {
+        if (this.owner.saving) return;
+        if (!this.current && !this.get('file').files?.[0]) { this.errors({ file: 'Bitte eine Datei auswählen.' }); this.get('file').focus(); return; }
+        const known = this.owner.data.offers.map(offer => offer.id); const editing = this.current;
+        return this.owner.write(editing ? `/${editing.id}` : '', this.payload(), 'Datei gespeichert.', {
+            retry: () => this.save(), fields: messages => this.errors(messages),
+            next: data => `#downloads/${editing?.id ?? data.offers.find(offer => !known.includes(offer.id))?.id ?? ''}`,
+        });
+    }
+    async remove() {
+        const offer = this.current;
+        if (!offer || this.owner.saving || !await dialogs.confirm(`„${offer.title}“ löschen? Die Datei verschwindet von der Website, alte E-Mail-Links funktionieren nicht mehr. Kontakte bleiben erhalten.`)) return;
+        this.dirty = false;
+        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, 'Datei gelöscht.', { retry: () => this.remove(), next: () => '#downloads' });
+    }
+    busy(flag) { this.get('save').disabled = this.get('delete').disabled = flag; }
+}

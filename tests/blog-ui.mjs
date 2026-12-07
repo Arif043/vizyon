@@ -193,3 +193,32 @@ test('deeper views slide in from the right, going back slides in from the left',
     browser.suspend(); await browser.load(hash + '?from=blogs');
     assert.equal(nodes['content-blog'].attributes['data-push'], '');
 });
+
+test('entering Inhalt from Blogs reveals the panel only once the blog is ready', async () => {
+    let release; const { browser, nodes } = fixture(async url => {
+        if (url.startsWith('/api/v1/posts?')) { await new Promise(done => { release = done; }); return listing([]); }
+        return page();
+    });
+    await browser.load('#content/journal'); browser.suspend();
+    const { ContentBrowser } = await import('../public/assets/js/dashboard/content.js'); ContentBrowser.loadingDelay = 300;
+    let revealed = 0; const loading = browser.load(hash + '?from=blogs', false, () => { revealed++; });
+    await new Promise(done => setTimeout(done, 10));
+    assert.equal(revealed, 0, 'The previous area stays on screen while the blog loads.');
+    release(); await loading;
+    assert.equal(revealed, 1); assert.equal(nodes['content-blog'].hidden, false); assert.equal(nodes['content-detail'].hidden, true);
+    ContentBrowser.loadingDelay = 0;
+});
+
+test('a slow entry reveals the panel with its loading notice instead of the old view', async () => {
+    let release; const { browser, nodes } = fixture(async url => {
+        if (url.startsWith('/api/v1/posts?')) { await new Promise(done => { release = done; }); return listing([]); }
+        return page();
+    });
+    await browser.load('#content/journal'); browser.suspend();
+    const { ContentBrowser } = await import('../public/assets/js/dashboard/content.js'); ContentBrowser.loadingDelay = 5;
+    let revealed = 0; const loading = browser.load(hash + '?from=blogs', false, () => { revealed++; });
+    await new Promise(done => setTimeout(done, 30));
+    assert.equal(revealed, 1); assert.equal(nodes['content-detail'].hidden, true); assert.equal(nodes['content-loading'].hidden, false);
+    release(); await loading; assert.equal(revealed, 1);
+    ContentBrowser.loadingDelay = 0;
+});

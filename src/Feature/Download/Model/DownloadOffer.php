@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Download\Model;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\ORM\Mapping as ORM;
+
+/** A file the operator offers on the website, either freely or in exchange for a confirmed e-mail address. */
+#[ORM\Entity]
+#[ORM\Table(name: 'cms_download_offers')]
+#[ORM\Index(name: 'cms_download_offer_public', columns: ['locale', 'published'])]
+final class DownloadOffer
+{
+    #[ORM\Id, ORM\Column(length: 32)]
+    private string $id;
+    #[ORM\Column(length: 120)]
+    private string $title = '';
+    #[ORM\Column(type: 'text')]
+    private string $description = '';
+    #[ORM\Column(length: 12)]
+    private string $locale = '';
+    #[ORM\Column(type: 'boolean')]
+    private bool $requiresEmail = true;
+    #[ORM\Column(type: 'boolean')]
+    private bool $published = false;
+    #[ORM\Column(type: 'text')]
+    private string $consentText = '';
+    #[ORM\Column(type: 'text')]
+    private string $newsletterText = '';
+    #[ORM\Column(length: 200)]
+    private string $fileName;
+    #[ORM\Column(length: 120)]
+    private string $mimeType;
+    #[ORM\Column(type: 'integer')]
+    private int $fileSize;
+    #[ORM\Column(length: 64)]
+    private string $storageName;
+    #[ORM\Column(type: 'integer')]
+    private int $downloads = 0;
+    #[ORM\Column(type: 'datetime_immutable')]
+    private DateTimeImmutable $createdAt;
+    #[ORM\Column(type: 'datetime_immutable')]
+    private DateTimeImmutable $updatedAt;
+    #[ORM\Version, ORM\Column(type: 'integer')]
+    private int $version = 1;
+
+    /** A new offer needs a validated file and validated values from OfferInput. */
+    public function __construct(StoredFile $file, array $values)
+    {
+        $this->id = bin2hex(random_bytes(16));
+        $this->createdAt = self::now();
+        $this->assign($file);
+        $this->update($values);
+    }
+
+    /** Applies values validated by OfferInput. */
+    public function update(array $values): void
+    {
+        foreach (['title', 'description', 'locale', 'requiresEmail', 'published', 'consentText', 'newsletterText'] as $key) $this->$key = $values[$key];
+        $this->updatedAt = self::now();
+    }
+
+    /** Points the offer at a new stored file and returns the storage name of the replaced one. */
+    public function replaceFile(StoredFile $file): string
+    {
+        $previous = $this->storageName;
+        $this->assign($file); $this->updatedAt = self::now();
+        return $previous;
+    }
+
+    /** Counts one delivered download. */
+    public function countDownload(): void { $this->downloads++; }
+
+    /** Returns the stable identifier. */
+    public function id(): string { return $this->id; }
+    /** Returns the title shown to visitors. */
+    public function title(): string { return $this->title; }
+    /** Returns the website language of the offer and of its e-mails. */
+    public function locale(): string { return $this->locale; }
+    /** True when visitors must confirm an e-mail address first. */
+    public function requiresEmail(): bool { return $this->requiresEmail; }
+    /** True when the website lists the offer. */
+    public function published(): bool { return $this->published; }
+    /** Returns the optimistic concurrency token. */
+    public function version(): int { return $this->version; }
+    /** Returns the privacy notice and the optional newsletter consent as shown in the form. */
+    public function consent(): array { return ['consentText' => $this->consentText, 'newsletterText' => $this->newsletterText]; }
+
+    /** Returns the stored file; its storage name stays inside the server. */
+    public function file(): StoredFile
+    {
+        return new StoredFile($this->storageName, $this->fileName, $this->mimeType, $this->fileSize);
+    }
+
+    /** Management view including counters and version. */
+    public function view(): array
+    {
+        return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads,
+            'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
+    }
+
+    /** Visitor view: texts, file name and size, never the storage name or counters. */
+    public function publicView(): array
+    {
+        return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail,
+            'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText,
+            'file' => ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
+    }
+
+    private function assign(StoredFile $file): void
+    {
+        $this->storageName = $file->storageName; $this->fileName = $file->fileName;
+        $this->mimeType = $file->mimeType; $this->fileSize = $file->size;
+    }
+
+    private static function now(): DateTimeImmutable { return new DateTimeImmutable('now', new DateTimeZone('UTC')); }
+}
