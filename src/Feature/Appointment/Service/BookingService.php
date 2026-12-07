@@ -6,11 +6,11 @@ namespace Vizyon\Feature\Appointment\Service;
 
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, AppointmentType, BookingInput, CancelToken};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentSlot, AppointmentType, BookingInput, CancelToken};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\Http\ApiException;
 
-/** Books a visitor into a free slot; the slot is checked again under the appointment lock, so two visitors never get one place. */
+/** Books a visitor into a free slot date; it is checked again under the appointment lock, so two visitors never get the same date. */
 final class BookingService
 {
     /** Receives the slot source, the serialized writer, e-mails, the attempt budget, the rules and the cancel key. */
@@ -40,15 +40,13 @@ final class BookingService
         if ($earlier !== null) return [$earlier, []];
         if ($this->openBookings($values['email']) >= $this->rules->policy()->openPerEmail) return 'email_limit';
         $day = substr($values['start'], 0, 10);
-        $calculator = $this->public->calculator($type, $context['zone'], $day, $day);
-        $slot = $calculator->find($values['start']);
-        $staffId = $slot === null ? null : ($calculator->freeStaff($slot)[0] ?? null);
-        if ($staffId === null) return 'taken';
-        $staff = $this->manager->find(AppointmentStaff::class, $staffId);
+        $slot = $this->public->calculator($type, $context['zone'], $day, $day)->find($values['start']);
+        $plan = $slot === null ? null : $this->manager->find(AppointmentSlot::class, $slot->slotId);
+        if ($plan === null) return 'taken';
         [$token, $hash, $seed] = CancelToken::create($this->key->read());
-        $booking = new AppointmentBooking($type, $type->text($values['locale'], $context['defaultLocale']), $staff, $slot, $values, [$hash, $seed], $this->public->now());
+        $booking = new AppointmentBooking($plan, $type->text($values['locale'], $context['defaultLocale']), $slot, $values, [$hash, $seed], $this->public->now());
         $this->manager->persist($booking); $this->manager->flush();
-        return [$booking, $this->mails->booked($booking, $token, $staff, $context['zone'], $this->public->now())];
+        return [$booking, $this->mails->booked($booking, $token, $context['zone'], $this->public->now())];
     }
 
     private function openBookings(string $email): int

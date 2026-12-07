@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Appointment\Model\AppointmentBooking;
 use Vizyon\Feature\Mail\Service\MailOutbox;
 
-/** Removes contact data after the retention period; time, type, staff and status stay for the statistics. Runs even when the module is switched off. */
+/** Removes contact data after the retention period; time, type and status stay for the statistics. Runs even when the module is switched off. */
 final class BookingRetention
 {
     /** Receives the store, rules, clock, writer and the outbox whose finished appointment e-mails are deleted too. */

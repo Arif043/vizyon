@@ -1,47 +1,46 @@
 # Termine (Konzept)
 
 Status: Stufe 1 (E-Mail-Versand, Config-Freigabe, Recht), Stufe 2 (Verwaltung
-im CMS), Stufe 3 (Buchung, Absage, Buchungsliste) und Stufe 4 (Einstellungen,
+im CMS), Stufe 3 (Buchung, Absage, Buchungsliste), Stufe 4 (Einstellungen,
 Erinnerungen, Wochen- und Monatsansicht, Absage mit Begründung, Anonymisierung,
-Kennzahlen) sind umgesetzt. Aus Stufe 5 ist das Kalender-Abo umgesetzt; der Rest
-ist Konzept.
+Kennzahlen) und aus Stufe 5 das Kalender-Abo sind umgesetzt. Danach wurden
+Öffnungszeiten, Raster, Puffer und Mitarbeiter durch einen festen Wochenplan
+ersetzt (Migrationen `Version20261211080000` und `Version20261211090000`).
 
 ## Ziel
 
 Besucher der Website buchen Termine selbst. Der Betreiber legt im CMS unter dem
-neuen Hauptbereich **Termine** fest, welche Terminarten es gibt, wer sie anbietet
-und wann. Vizyon berechnet daraus freie Zeitfenster. Eine Buchung ist sofort
-bestätigt; Besucher und Mitarbeiter erhalten eine E-Mail.
+Hauptbereich **Termine** feste Slots je Wochentag an, z. B. „Montag 09:00,
+Erstgespräch“. Nur diese Slots sind buchbar, jedes Datum eines Slots genau
+einmal. Eine Buchung ist sofort bestätigt; Besucher und Betreiber erhalten eine
+E-Mail.
 
 Festgelegt:
 
 1. Buchende sind Besucher der Website ohne CMS-Konto.
-2. Verfügbarkeit entsteht aus Regeln (Öffnungszeiten und Ausnahmen), nicht aus
-   einzeln angelegten Terminen.
-3. Buchungen sind sofort bestätigt, ohne Freigabe.
-4. Vizyon erhält einen eigenen E-Mail-Versand.
-5. Mehrere Mitarbeiter, jeweils mit eigenen Terminarten.
-6. Besucher wählen keinen Mitarbeiter, sondern nur ein freies Zeitfenster.
-   Vizyon teilt die Buchung einem freien Mitarbeiter zu.
+2. Verfügbarkeit entsteht aus dem Wochenplan: feste Slots je Wochentag, jeder
+   gehört zu einer Terminart. Es gibt keine Öffnungszeiten, kein Raster, keine
+   Puffer und keine Mitarbeiter.
+3. Jedes Datum eines Slots nimmt genau eine Buchung an.
+4. Der Betreiber sperrt ganze Tage oder einzelne Slots an einem Datum (Feiertag,
+   Urlaub).
+5. Buchungen sind sofort bestätigt, ohne Freigabe.
+6. Vizyon hat einen eigenen E-Mail-Versand. Benachrichtigungen gehen an eine
+   Adresse des Betreibers.
 7. Termine verwalten Administratoren und Redakteure.
 8. Pflichtangaben sind Name und E-Mail; Telefon ist optional.
 9. Kontaktdaten werden 6 Monate nach dem Termin anonymisiert.
 10. Versand über PHPMailer; Wiederholungen und Erinnerungen per Cron.
-11. Es gibt gemeinsame Öffnungszeiten für alle. Mitarbeiter haben keine eigenen
-    Arbeitszeiten; jeder verfügbare Mitarbeiter ist ein Platz.
-12. Abwesenheiten je Mitarbeiter (Urlaub, Krankheit) nehmen seinen Platz heraus.
 
 ## Begriffe
 
 | Begriff | Bedeutung |
 | --- | --- |
 | Terminart | Angebot mit Dauer, z. B. „Beratung, 30 Min“ |
-| Mitarbeiter | Person, die Termine annimmt; kein CMS-Konto nötig |
-| Öffnungszeiten | Gemeinsame wiederkehrende Zeiten je Wochentag, gültig für alle |
-| Ausnahme | Abweichung der Öffnungszeiten an einem Datum: geschlossen oder zusätzlich geöffnet |
-| Abwesenheit | Zeitraum, in dem ein einzelner Mitarbeiter keinen Platz stellt (Urlaub, Krankheit) |
-| Platz | Ein verfügbarer Mitarbeiter zu einer Zeit |
-| Zeitfenster | Berechneter Beginn für eine Terminart, an dem noch ein Platz frei ist |
+| Slot | Fester wöchentlicher Beginn einer Terminart, z. B. „Montag 09:00, Beratung“ |
+| Wochenplan | Alle Slots aller Wochentage |
+| Sperre | Ein Datum, an dem der ganze Tag oder ein einzelner Slot nicht buchbar ist |
+| Termin | Ein Slot an einem bestimmten Datum, z. B. „Montag, 14.12., 09:00“ |
 | Buchung | Gebuchter Termin eines Besuchers |
 
 ## Aktivierung
@@ -49,61 +48,55 @@ Festgelegt:
 Wie die übrigen Strukturen wird das Modul über die Config freigeschaltet:
 `"appointments": { "enabled": true }` in `cms.json`. Ohne Freigabe fehlen Tab,
 öffentliche API und Website-Baustein; gespeicherte Daten bleiben erhalten.
-Terminarten, Mitarbeiter und Öffnungszeiten sind redaktionelle Daten im CMS, keine Config.
+Terminarten, Wochenplan und Sperren sind redaktionelle Daten im CMS, keine Config.
 
 ## Regeln der Verfügbarkeit
 
 **Terminart:**
 
 - Name und Beschreibung je aktiver Sprache.
-- Dauer: 5–480 Minuten.
-- Pufferzeit davor und danach: je 0–120 Minuten.
-- Raster der Startzeiten, z. B. alle 15 Minuten.
+- Dauer: 5–480 Minuten; sie bestimmt das Ende jedes Slots dieser Art.
 - Vorlaufzeit: Mindestabstand zwischen Buchung und Beginn, z. B. 4 Stunden.
 - Buchungsfenster: höchstens so weit im Voraus buchbar, z. B. 60 Tage.
 - Ort als Text, z. B. „Praxis“, „Telefon“ oder „Video“.
-- Aktiv oder inaktiv, dazu eine Reihenfolge.
+- Aktiv oder inaktiv, dazu eine Reihenfolge. Die Website zeigt nur aktive
+  Terminarten mit mindestens einem Slot.
 
-**Öffnungszeiten (global):**
+**Wochenplan:**
 
-- Je Wochentag beliebig viele Zeiträume, z. B. Mo–Fr 9–12 und 13–17 Uhr.
-- Ausnahmen je Datum: ganztägig geschlossen, Zeitraum geschlossen oder
-  zusätzlicher Zeitraum (Feiertag, Betriebsurlaub, langer Samstag).
-- Gelten für alle Mitarbeiter und alle Terminarten.
+- Ein Slot hat Wochentag (Montag bis Sonntag), Beginn (`HH:MM`) und Terminart.
+- Es gibt nur einen Betreiber. Slots eines Wochentags dürfen sich daher nicht
+  überschneiden, auch nicht über Terminarten hinweg; direkt aufeinander folgende
+  Slots sind erlaubt. Ein Slot endet spätestens um Mitternacht.
+- Wird die Dauer einer Terminart verlängert, prüft Vizyon den Plan erneut und
+  lehnt eine Überschneidung mit `422 appointment_slot_overlap` ab.
+- Höchstens 500 Slots, 100 Terminarten und 1000 Sperren.
 
-**Mitarbeiter:**
+**Sperren:**
 
-- Name, E-Mail für Benachrichtigungen, aktiv oder inaktiv.
-- Optional mit einem CMS-Benutzer verknüpft.
-- Bietet eine oder mehrere Terminarten an.
-- Keine eigenen Arbeitszeiten. Ein aktiver Mitarbeiter stellt während der
-  gesamten Öffnungszeit einen Platz.
-- Abwesenheiten (von–bis, ganztägig oder stundenweise) nehmen seinen Platz in
-  diesem Zeitraum heraus.
-- Optional: höchstens N Buchungen pro Tag.
+- Je Datum der ganze Tag oder ein Slot, der auf diesen Wochentag fällt; dazu eine
+  Notiz (bis 120 Zeichen). Der CMS-Tab zeigt Sperren ab heute.
+- Eine Sperre sagt bestehende Buchungen nicht ab; der Betreiber sagt sie bei
+  Bedarf in der Buchung ab.
 
-**Berechnung eines Zeitfensters.** Ein Beginn `t` ist frei, wenn alle folgenden
+**Freier Termin.** Ein Slot an einem Datum ist buchbar, wenn alle folgenden
 Bedingungen gelten:
 
-- `t` liegt auf dem Raster.
-- Der Zeitraum von `t − Puffer davor` bis `t + Dauer + Puffer danach` liegt
-  vollständig in den Öffnungszeiten dieses Tages, nach Anwendung der Ausnahmen.
-- `t` liegt nicht vor `jetzt + Vorlaufzeit` und nicht nach `jetzt + Buchungsfenster`.
-- Mindestens ein Platz ist frei: ein aktiver Mitarbeiter mit dieser Terminart,
-  der in diesem Zeitraum nicht abwesend ist, keine überschneidende bestätigte
-  Buchung hat (deren Puffer eingerechnet) und sein Tageslimit nicht erreicht hat.
+- Seine Terminart ist aktiv.
+- Weder der Tag noch dieser Slot ist an dem Datum gesperrt.
+- Es gibt noch keine bestätigte Buchung dieses Slots an diesem Datum. Abgesagte
+  Buchungen geben den Termin sofort wieder frei.
+- Der Beginn liegt nicht vor `jetzt + Vorlaufzeit` und nicht nach
+  `jetzt + Buchungsfenster`.
 
-Die Zahl der freien Plätze ist also die Zahl solcher Mitarbeiter. Der Besucher
-wählt keinen Mitarbeiter und sieht die Zahl der Plätze nicht. Die Buchung erhält den freien
-Mitarbeiter mit den wenigsten Buchungen an diesem Tag, bei Gleichstand den mit
-der kleinsten ID. Der Name des Mitarbeiters steht danach in der Bestätigung.
+Wird ein Slot gelöscht, bleiben seine Buchungen bestehen; seine Sperren
+verschwinden mit ihm. Wird eine Terminart gelöscht, verschwinden auch ihre Slots.
 
-**Zeitzone.** Öffnungszeiten, Ausnahmen und Abwesenheiten gelten in der Zeitzone aus „Sprache und
+**Zeitzone.** Wochenplan und Sperren gelten in der Zeitzone aus „Sprache und
 Darstellung“ ([GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md)). Buchungen werden
 in UTC gespeichert. Die Berechnung läuft je lokalem Kalendertag, damit die
-Zeitumstellung stimmt. Ein Zeitraum, der in der Umstellungsnacht nicht existiert,
-ergibt keine Zeitfenster. Ein Zeitraum, den es dort doppelt gibt, ergibt keine
-doppelten Zeitfenster.
+Zeitumstellung stimmt. Ein Beginn, der in der Umstellungsnacht nicht existiert,
+ergibt keinen Termin.
 
 ## Buchung durch Besucher
 
@@ -119,13 +112,12 @@ doppelten Zeitfenster.
 1. Alle Schreibvorgänge des Termin-Moduls sperren dieselbe Zeile
    (`auth_setup_claim`, `SELECT … FOR UPDATE`). Buchungen, Absagen und Änderungen
    im CMS laufen dadurch nacheinander; eine Verklemmung ist ausgeschlossen.
-   Das ist strenger als eine Sperre je Mitarbeiter und bei der erwarteten Last
-   unproblematisch.
-2. Innerhalb dieser Sperre werden Zeitfenster und freier Mitarbeiter neu bestimmt.
+   Das ist bei der erwarteten Last unproblematisch.
+2. Innerhalb dieser Sperre prüft Vizyon erneut, ob der Termin frei ist.
 3. Erst dann wird gespeichert.
 
-Ist kein Mitarbeiter mehr frei, antwortet die API mit `409`. Die Website
-lädt dann die freien Zeitfenster neu und behält die Eingaben.
+Ist der Termin schon vergeben, antwortet die API mit `409`. Die Website
+lädt dann die freien Termine neu und behält die Eingaben.
 
 **Missbrauchsschutz.** Der vorhandene `RateLimiter` begrenzt Buchungen je
 Client-Adresse: 5 Versuche pro Stunde (`var/appointment-limits`, gehashte
@@ -154,19 +146,17 @@ Detailansicht wie Popups und Benutzer:
 
 ```text
 Termine
-├── Buchungen [Tab]  – Liste nach Tagen, Filter: Zeitraum, Mitarbeiter, Terminart, Status
+├── Buchungen [Tab]  – Liste nach Tagen, Filter: Zeitraum, Terminart, Status
 │   └── Buchung      – Details, Absagen, Nicht erschienen, interne Notiz
-├── Öffnungszeiten [Tab] – Wochenzeiten und Ausnahmen für alle
+├── Wochenplan [Tab] – Slots je Wochentag, gesperrte Tage und Slots
 ├── Terminarten [Tab]
-│   └── Terminart    – Dauer, Puffer, Raster, Vorlauf, Fenster, Mitarbeiter
-├── Mitarbeiter [Tab]
-│   └── Mitarbeiter  – Kontakt, Terminarten, Abwesenheiten, Tageslimit, Kalender-Abo
-└── Einstellungen [Tab] – Absender, Erinnerung, Absagefrist, Speicherdauer
+│   └── Terminart    – Texte, Dauer, Vorlauf, Fenster, Ort, aktiv
+└── Einstellungen [Tab] – Benachrichtigung, Regeln, Absender, Kalender-Abo
 ```
 
 - Status einer Buchung: `confirmed`, `cancelled_by_customer`, `cancelled_by_staff`
-  und `no_show`. Abgesagte Buchungen geben ihr Zeitfenster sofort frei.
-- Buchungen lassen sich im CMS einem anderen freien Mitarbeiter zuweisen.
+  (vom Betreiber abgesagt) und `no_show`. Abgesagte Buchungen geben ihren Termin
+  sofort frei.
 - Sagt der Betreiber ab, erhält der Besucher eine E-Mail, auf Wunsch mit Begründung
   (bis 500 Zeichen; sie steht auch im Detail der Buchung).
 - Buchungen lassen sich als Liste, Woche (Montag bis Sonntag) oder Monat zeigen.
@@ -174,15 +164,20 @@ Termine
   Weiter; ein Tag im Monat öffnet seine Liste, ein Eintrag die Buchung. Am Handy
   bleibt die Tagesliste die Hauptansicht, der Monat zeigt dort nur die Zahl der
   bestätigten Buchungen je Tag.
-- Umgesetzt sind die Tabs Buchungen (`#appointments`, Detail
-  `#appointments/bookings/<id>`), Öffnungszeiten (`#appointments/hours`),
-  Terminarten (`#appointments/types[/id|/new]`), Mitarbeiter
-  (`#appointments/staff[/id|/new]`) und Einstellungen (`#appointments/settings`).
-- Einstellungen: Absagefrist (Stunden vor Beginn, 0–168, Standard 24),
-  Erinnerung (Stunden vor Beginn, 0 = aus, bis 168, Standard 48), Speicherdauer
-  (Monate nach dem Termin, 1–60, Standard 6) und offene Termine je E-Mail-Adresse
-  (1–20, Standard 3). Bis zum ersten Speichern gelten die Standardwerte. Absender
-  und SMTP stehen nur zur Ansicht da; sie bleiben in der `.env`.
+- Tabs: Buchungen (`#appointments`, Detail `#appointments/bookings/<id>`),
+  Wochenplan (`#appointments/plan`), Terminarten
+  (`#appointments/types[/id|/new]`) und Einstellungen (`#appointments/settings`).
+- Wochenplan: sieben Tage mit ihren Slots („09:00–09:45 · Erstgespräch“, inaktive
+  Arten markiert), darunter „Slot hinzufügen“ (Wochentag, Beginn, Terminart) und
+  „Tag oder Slot sperren“ (Datum, ganzer Tag oder ein Slot dieses Wochentags,
+  Notiz). Löschen und Freigeben fragen nach. Ohne Terminart lässt sich kein Slot
+  anlegen.
+- Einstellungen: E-Mail für Benachrichtigungen (leer = `MAIL_FROM`), Absagefrist
+  (Stunden vor Beginn, 0–168, Standard 24), Erinnerung (Stunden vor Beginn, 0 =
+  aus, bis 168, Standard 48), Speicherdauer (Monate nach dem Termin, 1–60,
+  Standard 6) und offene Termine je E-Mail-Adresse (1–20, Standard 3). Bis zum
+  ersten Speichern gelten die Standardwerte. Absender und SMTP stehen nur zur
+  Ansicht da; sie bleiben in der `.env`. Darunter liegt das Kalender-Abo.
 - Kennzahlen: Der Bereich „Statistik“ (nur Administratoren) zeigt bei
   freigeschaltetem Modul für denselben Zeitraum einen Abschnitt „Termine“:
   Buchungen, wahrgenommen, anstehend, nicht erschienen, vom Besucher und von uns
@@ -190,15 +185,11 @@ Termine
   Termine) und Absagequote, dazu eine Zeile je Terminart. Gezählt wird nach
   Termintag in der Zeitzone der Website; anonymisierte Buchungen zählen mit.
 - Buchungen: Zeitraum (Standard heute und 13 Tage, höchstens 93 Tage),
-  Mitarbeiter, Terminart und Status filtern. Im Detail: absagen (der Besucher
-  erhält eine E-Mail), „Nicht erschienen“ ab Terminbeginn und zurück, interne
-  Notiz, einem anderen freien Mitarbeiter zuweisen (beide Mitarbeiter erhalten
-  eine E-Mail mit `.ics`). Fehlt SMTP oder `WEBSITE_ORIGIN`, warnt der Tab.
+  Terminart und Status filtern. Im Detail: absagen (der Besucher erhält eine
+  E-Mail), „Nicht erschienen“ ab Terminbeginn und zurück, interne Notiz. Fehlt
+  SMTP oder `WEBSITE_ORIGIN`, warnt der Tab.
 - Der Tab erscheint nur, wenn `cms.json` das Modul freischaltet und das Konto
   `manageAppointments` hat (`/api/v1/dashboard` liefert dafür `appointments`).
-- Ende „00:00“ in einem Uhrzeitfeld bedeutet Mitternacht und wird als `24:00`
-  gespeichert. Ganztägige Abwesenheiten werden als `00:00` bis `00:00` des Folgetags
-  gespeichert, die Liste zeigt sie als ganze Tage.
 - Laden, Fehler mit Wiederholung, leere Ergebnisse und Erfolg sind sichtbar
   ([DESIGN.md](DESIGN.md)).
 - Schreibaktionen per Fetch mit CSRF. Eine Versionsnummer verhindert stilles
@@ -207,8 +198,6 @@ Termine
 **Rechte.** Es kommt ein neues Recht `manageAppointments` hinzu:
 
 - Administratoren und Redakteure erhalten es, Moderatoren nicht.
-- Ein mit einem Mitarbeiter verknüpfter Benutzer sieht in einer späteren Stufe
-  nur seine eigenen Buchungen.
 - `UserGroup::description()` muss mitgepflegt werden ([AUTH.md](AUTH.md)).
 
 ## E-Mail-Versand
@@ -246,13 +235,15 @@ Module nutzen können.
   `var/mail/` beendet parallele Läufe ohne Fehler.
   `mail:send --status` zeigt SMTP-Status und Anzahl je Zustand.
 
-**E-Mails.** Alle in der Sprache der Buchung, als Text und als einfaches HTML:
+**E-Mails.** An Besucher in der Sprache der Buchung, als Text und als einfaches
+HTML. Der Betreiber erhält seine E-Mails an die Adresse aus den Einstellungen,
+sonst an `MAIL_FROM`; ist beides leer, entfallen sie.
 
 | Anlass | An | Inhalt |
 | --- | --- | --- |
 | Buchung | Besucher | Bestätigung, Ort, Absagelink, `.ics`-Anhang |
-| Buchung | Mitarbeiter | Neue Buchung mit Kontaktdaten, `.ics` |
-| Absage durch Besucher | Mitarbeiter | Hinweis, Zeitfenster wieder frei |
+| Buchung | Betreiber | Neue Buchung mit Kontaktdaten, `.ics` |
+| Absage durch Besucher | Betreiber | Hinweis, Termin wieder frei, `.ics` mit `METHOD:CANCEL` |
 | Absage durch Betreiber | Besucher | Hinweis, optionale Begründung |
 | Erinnerung (Standard 48 h vorher) | Besucher | Erinnerung mit Absagelink, ohne `.ics` |
 
@@ -270,32 +261,33 @@ Lauf auch für bestehende Buchungen.
 
 ## Kalender-Abo
 
-Jeder Mitarbeiter kann seine Buchungen als Abo in Google Calendar, Outlook oder
+Der Betreiber kann alle Buchungen als Abo in Google Calendar, Outlook oder
 Apple Kalender sehen, nur in diese Richtung (Vizyon → Kalender). Es braucht keine
 App-Registrierung bei Google oder Microsoft, kein OAuth und keine API-Schlüssel.
 
-- Im Detail des Mitarbeiters erstellt „Adresse erstellen“ eine geheime Adresse
+- Im Tab Einstellungen erstellt „Adresse erstellen“ eine geheime Adresse
   `{WEBSITE_ORIGIN}{APP_BASE_PATH}/api/v1/appointments/feeds/{token}.ics`. In Google
   Calendar: „Weitere Kalender“ → „Per URL“. Ohne `WEBSITE_ORIGIN` gibt es keine
   Adresse, denn Kalender brauchen eine absolute URL.
 - Der Token entsteht wie der Absage-Token aus einem zufälligen Seed und dem
   Schlüssel in `var/secrets/appointment-cancel-key`, aber mit anderem Zweck; ein
   Absage-Token öffnet kein Abo. Gespeichert werden Seed und Hash in
-  `appointment_staff_feed`, in eigener Zeile, damit eine neue Adresse die Version
-  eines offenen Mitarbeiter-Formulars nicht ändert.
+  `appointment_feed`, in eigener Zeile, damit eine neue Adresse die Version der
+  Einstellungen nicht ändert.
 - „Neue Adresse erstellen“ ersetzt die Adresse sofort, „Abo beenden“ löscht sie;
-  die alte Adresse antwortet dann mit `404`. Wird der Mitarbeiter gelöscht,
-  verschwindet auch seine Adresse. Ein neuer Schlüssel macht alle Adressen ungültig.
+  die alte Adresse antwortet dann mit `404`. Ein neuer Schlüssel macht die Adresse
+  ungültig.
 - Inhalt: bestätigte Buchungen von 30 Tagen zurück bis ein Jahr voraus, höchstens
-  2000, als `SUMMARY` „Terminart: Name“, dazu Ort und ein Link auf die Buchung im
-  CMS. E-Mail, Telefon, Nachricht und Notiz stehen nicht im Abo. Abgesagte
-  Buchungen fehlen und verschwinden beim nächsten Abruf aus dem Kalender. Die UIDs
-  (`appointment-feed-…@host`) unterscheiden sich von denen der E-Mail-Anhänge.
+  2000, im Kalender „Termine“, als `SUMMARY` „Terminart: Name“, dazu Ort und ein
+  Link auf die Buchung im CMS. E-Mail, Telefon, Nachricht und Notiz stehen nicht im
+  Abo. Abgesagte Buchungen fehlen und verschwinden beim nächsten Abruf aus dem
+  Kalender. Die UIDs (`appointment-feed-…@host`) unterscheiden sich von denen der
+  E-Mail-Anhänge.
 - Antwort mit `text/calendar`, `Cache-Control: no-store` und ohne Sitzung; bei
   abgeschaltetem Modul `404`. Die Hinweise `REFRESH-INTERVAL` und `X-PUBLISHED-TTL`
   bitten um stündlichen Abruf, doch Google lädt abonnierte Kalender nur alle paar
   Stunden neu und lässt sich nicht beschleunigen. Neue Buchungen erfährt der
-  Mitarbeiter sofort aus der E-Mail mit `.ics`.
+  Betreiber sofort aus der E-Mail mit `.ics`.
 
 ## Website-Anbindung
 
@@ -311,12 +303,12 @@ im Core-Checkout unter `/assets`. Die Website-Styles nutzen die Variablen aus
 
 PHP-Websites lesen Terminarten über den Vertrag `Vizyon\Api\PublishedAppointments`
 aus dem Container: `enabled()` und `services($locale)` (aktive Terminarten mit
-mindestens einem aktiven Mitarbeiter: `id`, `name`, `description`, `duration`,
+mindestens einem Slot: `id`, `name`, `description`, `duration`,
 `location`).
 
 Das Widget führt in drei Schritten durch Terminart, Tag und Uhrzeit (7 Tage je
 Ansicht, Zeiten in der Zeitzone der Website) und Angaben. Laden, Fehler mit
-Wiederholung, „nichts frei“ und Erfolg sind sichtbar. Ist ein Zeitfenster
+Wiederholung, „nichts frei“ und Erfolg sind sichtbar. Ist ein Termin
 inzwischen vergeben, lädt es die freien Zeiten neu und behält die Eingaben.
 
 **Absageseite.** `GET /appointments/cancel` liefert eine eigenständige Seite
@@ -331,12 +323,12 @@ Bestätigung statt des Links den Hinweis, per Antwort abzusagen.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `GET /api/v1/appointments/services?locale=` | `{services, timezone}`: aktive Terminarten mit mindestens einem aktiven Mitarbeiter, Texte mit Rückfall auf die Standardsprache |
-| `GET /api/v1/appointments/slots?service=&from=&to=` | `{days: [{date, slots: [{start, startsAt}]}]}`, Datum `YYYY-MM-DD`, höchstens 31 Tage je Abfrage |
-| `POST /api/v1/appointments/bookings` | Buchen (nur JSON); `201`, `409 appointment_slot_taken`, `422` bei ungültigen Eingaben oder zu vielen offenen Terminen (`appointment_email_limit`), `429` beim Limit |
+| `GET /api/v1/appointments/services?locale=` | `{services, timezone}`: aktive Terminarten mit mindestens einem Slot, Texte mit Rückfall auf die Standardsprache |
+| `GET /api/v1/appointments/slots?service=&from=&to=` | `{days: [{date, slots: [{start, startsAt}]}]}`: freie Termine der Terminart, Datum `YYYY-MM-DD`, höchstens 31 Tage je Abfrage |
+| `POST /api/v1/appointments/bookings` | Buchen (nur JSON); `start` muss ein freier Termin sein; `201`, `409 appointment_slot_taken`, `422` bei ungültigen Eingaben oder zu vielen offenen Terminen (`appointment_email_limit`), `429` beim Limit |
 | `GET /api/v1/appointments/bookings/cancel/{token}` | `{booking, cancellable, deadline, contact}` für die Absageseite |
 | `POST /api/v1/appointments/bookings/cancel/{token}` | Absagen; wiederholt ohne Wirkung, nach der Frist `409 appointment_cancel_closed` |
-| `GET /api/v1/appointments/feeds/{token}.ics` | Kalender-Abo eines Mitarbeiters (siehe [Kalender-Abo](#kalender-abo)); unbekannte Tokens `404 appointment_feed_not_found` |
+| `GET /api/v1/appointments/feeds/{token}.ics` | Kalender-Abo des Betreibers (siehe [Kalender-Abo](#kalender-abo)); unbekannte Tokens `404 appointment_feed_not_found` |
 
 Der Buchungs-Body: `service`, `start` (lokale Zeit `YYYY-MM-DDTHH:MM`), `name`,
 `email`, `phone`, `message`, `privacy: true`, `website` (verstecktes Feld, leer),
@@ -345,46 +337,48 @@ liefert dieselbe Buchung, ohne eine zweite anzulegen oder erneut zu mailen.
 Antwort: `{booking: {service, location, status, start, end, timezone}, mail}`.
 Ohne freigeschaltetes Modul antworten alle Routen mit `404 appointments_disabled`.
 
-Die öffentliche API nennt bei Zeitfenstern keine Mitarbeiter und gibt nie
-E-Mail-Adressen von Mitarbeitern, andere Buchungen
+Die öffentliche API gibt nie die Benachrichtigungsadresse, andere Buchungen
 oder interne Notizen heraus.
 
 ## Datenmodell
 
 Tabellen mit dem üblichen Präfix ([TABLE-PREFIX.md](TABLE-PREFIX.md)):
 
-- `appointment_type` (Stufe 2): Terminart mit Dauer, Puffern, Raster, Vorlauf,
-  Fenster, Ort, aktiv, Reihenfolge, Version. Name und Beschreibung je Sprache als
-  JSON-Spalte `texts` (`{"de-DE": {"name", "description"}}`); Pflicht ist nur der
-  Name in der Standardsprache.
-- `appointment_staff` (Stufe 2): Name, E-Mail, aktiv, optional `user_id`
-  (`ON DELETE SET NULL`), Tageslimit, Version.
-- `appointment_staff_type` (Stufe 2): Zuordnung von Mitarbeitern zu Terminarten.
-- `appointment_opening_hours` (Stufe 2): Wochentag 1–7, Beginn und Ende in Minuten
-  ab Mitternacht (lokale Uhrzeit), global.
-- `appointment_exception` (Stufe 2): Datum, Art (`closed`/`open`), optional Beginn
-  und Ende in Minuten, Notiz, global.
-- `appointment_absence` (Stufe 2): Mitarbeiter, Beginn und Ende als lokale Uhrzeit
-  ohne Zone, Notiz.
-- `appointment_booking` (Stufe 3): `type_id` und `staff_id` (`ON DELETE SET NULL`),
-  dazu Name der Terminart, Ort und Mitarbeitername als Kopie; `startsAt`/`endsAt`
-  in UTC, `blockedFrom`/`blockedUntil` inklusive Puffer, Status, Name, E-Mail,
-  Telefon, Nachricht, Sprache, Hash des Absage-Tokens (eindeutig), `requestId`
-  (eindeutig, optional), interne Notiz, Zeitstempel, Version. Index auf
-  (`staff_id`, `blockedFrom`, `blockedUntil`), `startsAt` und `email`.
-  Stufe 4 ergänzt `cancelSeed`, `cancelReason`, `remindedAt` und `anonymizedAt`
-  sowie den Index (`anonymizedAt`, `endsAt`).
-- `appointment_staff_feed` (Stufe 5): eine Zeile je Mitarbeiter (`staff_id`
-  eindeutig, `ON DELETE CASCADE`) mit Seed, Hash des Abo-Tokens (eindeutig) und
-  `createdAt`.
-- `appointment_settings` (Stufe 4): eine Zeile (`id = 1`) mit Absagefrist,
-  Erinnerung, Speicherdauer, Limit je Adresse, `updatedAt` und Version; fehlt sie,
-  gelten die Standardwerte.
+- `appointment_type`: Terminart mit Dauer, Vorlauf, Fenster, Ort, aktiv,
+  Reihenfolge, Version. Name und Beschreibung je Sprache als JSON-Spalte `texts`
+  (`{"de-DE": {"name", "description"}}`); Pflicht ist nur der Name in der
+  Standardsprache.
+- `appointment_slot`: Slot des Wochenplans mit `type_id` (`ON DELETE CASCADE`),
+  Wochentag 1–7 und `startMinute` (Minuten ab lokaler Mitternacht), eindeutig je
+  (`type_id`, Wochentag, Beginn).
+- `appointment_closure`: Sperre mit Datum `day`, optional `slot_id`
+  (`ON DELETE CASCADE`, leer = ganzer Tag) und Notiz.
+- `appointment_booking`: `type_id` und `slot_id` (beide `ON DELETE SET NULL`),
+  dazu Name der Terminart und Ort als Kopie; `startsAt`/`endsAt` in UTC, Status,
+  Name, E-Mail, Telefon, Nachricht, Sprache, Hash des Absage-Tokens (eindeutig),
+  `requestId` (eindeutig, optional), interne Notiz, `cancelSeed`, `cancelReason`,
+  `remindedAt`, `anonymizedAt`, Zeitstempel, Version. Indizes auf `slot_id`,
+  `startsAt`, `email` und (`anonymizedAt`, `endsAt`). Eine bestätigte Buchung mit
+  `slot_id` und `startsAt` belegt diesen Termin.
+- `appointment_feed`: eine Zeile (`id = 1`) mit Seed, Hash des Abo-Tokens
+  (eindeutig) und `createdAt`.
+- `appointment_settings`: eine Zeile (`id = 1`) mit Benachrichtigungsadresse
+  `notifyEmail`, Absagefrist, Erinnerung, Speicherdauer, Limit je Adresse,
+  `updatedAt` und Version; fehlt sie, gelten die Standardwerte.
 - `cms_mail_outbox`: Anlass, Empfänger, Sprache, Inhalt, Status, Versuche,
   `send_after`, letzter Fehler.
 
-Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
-Änderungen an einer Terminart bestehende Buchungen nicht.
+Dauer, Ort und Name der Terminart werden bei der Buchung übernommen. So ändern
+spätere Änderungen an Terminart oder Plan bestehende Buchungen nicht.
+
+**Umstellung auf den Wochenplan.** `Version20261211080000` entfernt Mitarbeiter,
+Puffer und Raster aus Buchungen und Terminarten und ergänzt `notifyEmail`.
+`Version20261211090000` legt `appointment_slot`, `appointment_closure` und
+`appointment_feed` an, ergänzt `slot_id` und löscht `appointment_staff`,
+`appointment_staff_type`, `appointment_staff_feed`, `appointment_absence`,
+`appointment_opening_hours` und `appointment_exception`. Bestehende Buchungen
+bleiben ohne Slot erhalten; Öffnungszeiten werden nicht in Slots umgewandelt,
+der Wochenplan ist danach neu anzulegen. Beide Migrationen sind nicht umkehrbar.
 
 ## Datenschutz
 
@@ -396,7 +390,7 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 - **Speicherdauer:** Standard 6 Monate nach dem Termin, in den Einstellungen änderbar.
   Danach anonymisiert `mail:send` die Kontaktdaten: Name, E-Mail, Telefon,
   Nachricht, interne Notiz, Absagegrund, `requestId` und `cancelSeed` werden
-  geleert, `anonymizedAt` gesetzt. Zeit, Terminart, Mitarbeiter und Status
+  geleert, `anonymizedAt` gesetzt. Zeit, Terminart und Status
   bleiben für die Statistik erhalten. Zugleich löscht der Lauf versendete und
   fehlgeschlagene Termin-E-Mails (`appointment.*`) der Ausgangsliste, die vor
   diesem Zeitpunkt entstanden sind. Die Anonymisierung läuft auch bei
@@ -404,7 +398,7 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 - Die Daten erscheinen nicht in Logs. Die Absage-Tokens werden nur als Hash gespeichert.
 - Das Kalender-Abo enthält Terminart, Zeit, Ort und Namen der Besucher, aber keine
   Kontaktdaten. Wer die Adresse kennt, sieht diese Termine; Google, Microsoft oder
-  Apple speichern sie im Kalender des Mitarbeiters. Der Betreiber nennt das in
+  Apple speichern sie im Kalender des Betreibers. Der Betreiber nennt das in
   seiner Datenschutzerklärung, wenn er das Abo nutzt.
 
 ## Umsetzung in Stufen
@@ -412,19 +406,23 @@ Puffer werden bei der Buchung in `blocked_*` übernommen. So ändern spätere
 1. **Grundlage (umgesetzt):** Feature `Mail` mit Outbox, SMTP und `mail:send`,
    Config-Freigabe, Recht `manageAppointments`, Migration der Outbox. Die
    Termin-Tabellen kommen mit den Entities in Stufe 2.
-2. **Verwaltung (umgesetzt):** Öffnungszeiten, Ausnahmen, Terminarten, Mitarbeiter
-   und Abwesenheiten im CMS, Migration `Version20261207090000`, CMS-API (siehe unten).
-3. **Buchung (umgesetzt):** Berechnung der Zeitfenster, öffentliche API,
+2. **Verwaltung (umgesetzt):** Terminarten und Regeln im CMS, Migration
+   `Version20261207090000`, CMS-API (siehe unten).
+3. **Buchung (umgesetzt):** Berechnung der Termine, öffentliche API,
    Website-Baustein, Bestätigungs-E-Mails mit `.ics`, Absage-Link, Buchungsliste
    im CMS, Migration `Version20261208090000`.
 4. **Ausbau (umgesetzt):** Tab Einstellungen, Erinnerungen, Wochen- und
    Monatsansicht, Absage mit Begründung, Anonymisierung, Kennzahlen in der
    Statistik, Migration `Version20261209090000`.
-5. **Kalender und mehr:** Kalender-Abo je Mitarbeiter (umgesetzt, Migration
+5. **Kalender und mehr:** Kalender-Abo (umgesetzt, Migration
    `Version20261210090000`). Später: belegte Zeiten aus Google oder Outlook
-   übernehmen, eigene Ansicht für Mitarbeiter, Bezahlung, Gruppentermine.
+   übernehmen, Bezahlung, Gruppentermine.
+6. **Wochenplan (umgesetzt):** Feste Slots statt Öffnungszeiten, Raster, Puffer
+   und Mitarbeiter; Sperren je Datum; Benachrichtigung an eine Adresse; ein
+   Kalender-Abo für alle Buchungen. Migrationen `Version20261211080000` und
+   `Version20261211090000`.
 
-## CMS-API (Stufe 2)
+## CMS-API
 
 Alle Routen liegen unter `/api/v1/admin/appointments`, brauchen eine Sitzung mit
 `manageAppointments` und das freigeschaltete Modul (sonst `403` bzw. `404`).
@@ -433,74 +431,58 @@ neuen Stand, wie `GET`.
 
 | Route | Zweck |
 | --- | --- |
-| `GET ''` | Zeitzone, Sprachen, Öffnungszeiten mit `revision`, Ausnahmen, Terminarten (mit `staffIds`), Mitarbeiter (mit anstehenden Abwesenheiten), verknüpfbare Konten (nur Administratoren), `settings` (Regeln, `version`, `sender`, `mailConfigured`, `cancelLinks`) |
-| `POST /settings` | Regeln `{version, cancelHours, reminderHours, retentionMonths, openPerEmail}` speichern; `version` ist vor dem ersten Speichern `0` |
-| `POST /hours` | Ersetzt alle Wochenzeiten: `{revision, intervals: [{weekday, start, end}]}` |
-| `POST /exceptions`, `POST /exceptions/{id}/delete` | Ausnahme `{date, kind, start, end, note}` anlegen oder löschen |
-| `POST /types`, `POST /types/{id}`, `POST /types/{id}/delete` | Terminart anlegen, ändern (mit `version`) oder löschen |
-| `POST /staff`, `POST /staff/{id}`, `POST /staff/{id}/delete` | Mitarbeiter anlegen, ändern (mit `version`) oder mit Abwesenheiten löschen |
-| `POST /staff/{id}/absences`, `POST /absences/{id}/delete` | Abwesenheit `{start, end, note}` anlegen oder löschen |
-| `POST /staff/{id}/feed`, `POST /staff/{id}/feed/delete` | Kalender-Adresse erstellen oder ersetzen bzw. löschen (ohne `version`); Mitarbeiter tragen `feedUrl` (oder `null`), ohne `WEBSITE_ORIGIN` `422 appointment_origin_missing` |
+| `GET ''` | Zeitzone, Sprachen, Terminarten, `slots` (`{id, weekday, start, typeId}`), `closures` ab heute (`{id, date, slotId, note}`), `settings` (Regeln, `notifyEmail`, `version`, `sender`, `mailConfigured`, `cancelLinks`) und `feedUrl` (oder `null`) |
+| `POST /settings` | `{version, notifyEmail, cancelHours, reminderHours, retentionMonths, openPerEmail}` speichern; `version` ist vor dem ersten Speichern `0` |
+| `POST /slots`, `POST /slots/{id}/delete` | Slot `{weekday, start, typeId}` anlegen oder löschen; Überschneidung `422 appointment_slot_overlap`, doppelter Slot `422` am Feld `start` |
+| `POST /closures`, `POST /closures/{id}/delete` | Sperre `{date, slotId, note}` anlegen (`slotId: null` = ganzer Tag) oder aufheben |
+| `POST /types`, `POST /types/{id}`, `POST /types/{id}/delete` | Terminart anlegen, ändern (mit `version`) oder samt Slots löschen |
+| `POST /feed`, `POST /feed/delete` | Kalender-Adresse erstellen oder ersetzen bzw. löschen (ohne `version`); ohne `WEBSITE_ORIGIN` `422 appointment_origin_missing` |
 
-- Eine veraltete `version` oder `revision` ergibt `409 appointment_conflict`;
-  ungültige Felder ergeben `422` mit `error.fields`.
-- Nur Administratoren verknüpfen Benutzerkonten; Redakteure behalten eine bestehende
-  Verknüpfung unverändert.
-- Grenzen: 100 Terminarten, 200 Mitarbeiter, 1000 Ausnahmen, 500 Abwesenheiten je
-  Mitarbeiter, 10 Zeiträume je Wochentag. Eine Abwesenheit dauert höchstens ein Jahr.
+- Eine veraltete `version` ergibt `409 appointment_conflict`; ungültige Felder
+  ergeben `422` mit `error.fields`; ein gelöschter Slot oder eine gelöschte Sperre
+  `404 appointment_plan_not_found`.
 - Schreibvorgänge laufen in einer Transaktion mit Sperre auf der Installationszeile,
   damit gleichzeitige Änderungen nicht verloren gehen.
 
-## CMS-API für Buchungen (Stufe 3)
+## CMS-API für Buchungen
 
 Ebenfalls unter `/api/v1/admin/appointments`, mit Sitzung und `manageAppointments`:
 
 | Route | Zweck |
 | --- | --- |
-| `GET /bookings?from=&to=&staff=&type=&status=` | Buchungen nach Beginn, dazu Filterlisten und `mail: {configured, cancelLinks}` |
-| `GET /bookings/{id}` | `{booking, candidates, cancelHours}`; `candidates` sind freie Mitarbeiter für eine Zuweisung |
+| `GET /bookings?from=&to=&type=&status=` | Buchungen nach Beginn, dazu Filterlisten und `mail: {configured, cancelLinks}` |
+| `GET /bookings/{id}` | `{booking, cancelHours}` |
 | `GET /bookings/metrics?from=&to=` | Kennzahlen nach Termintag (höchstens 366 Tage): `summary` und `types` mit `total`, `held`, `upcoming`, `noShow`, `cancelledByCustomer`, `cancelledByStaff`, `noShowRate`, `cancellationRate` |
 | `POST /bookings/{id}/cancel` | Absagen (`cancelled_by_staff`), optional `{version, reason}` (bis 500 Zeichen, geht an den Besucher) |
 | `POST /bookings/{id}/no-show`, `/confirm` | Nicht erschienen (ab Beginn), wieder bestätigen |
 | `POST /bookings/{id}/note` | Interne Notiz `{version, note}` (bis 2.000 Zeichen) |
-| `POST /bookings/{id}/assign` | `{version, staffId}` an einen freien Mitarbeiter |
 
 Alle Aktionen verlangen `version`; eine veraltete ergibt `409 appointment_conflict`,
 eine Aktion, die nicht zum Status passt, `409 appointment_action_unavailable`.
 
 ## Tests
 
-- **Umgesetzt (Stufe 2):** `tests/appointments.php` (HTTP, Rechte, Validierung,
-  Konflikte), `tests/appointments-migration.php` (Migration passt zum Mapping,
-  wiederaufnehmbar) und `tests/appointments-ui.mjs` (Zustände, Schreibwege, Ganztägig).
-- **Umgesetzt (Stufe 3):** `tests/appointment-slots.php` (Raster, Puffer, Sommer-
-  und Winterzeit, Ausnahmen, Abwesenheiten, Tageslimit, Zuteilung, Vorlauf und
-  Fenster), `tests/appointment-bookings.php` (öffentliche API, Bot-Feld, Limits,
-  E-Mails mit `.ics`, Absage, CMS-Aktionen), `tests/appointment-booking-race.php`
-  (vier parallele Buchungen desselben Platzes auf MariaDB: genau eine Buchung,
-  dreimal `409`; braucht `TEST_DATABASE_URL`), `tests/appointment-booking-ui.mjs`
-  (Website-Widget und Absageseite) und der Buchungs-Tab in `tests/appointments-ui.mjs`.
-- **Umgesetzt (Stufe 4):** `tests/appointment-reminders.php` (Einstellungen mit
-  Konflikt und Validierung, Absagefrist und Limit aus den Einstellungen,
-  Erinnerungen einmalig mit demselben Link, ohne Link bei fehlendem Seed, keine
-  Erinnerung bei später Buchung, Absage mit Begründung, Kennzahlen,
-  Anonymisierung samt Ausgangsliste), Aufgaben in `tests/mail-outbox.php`, Woche,
-  Monat und Einstellungen in `tests/appointments-ui.mjs`, Kennzahlen in
-  `tests/statistics-ui.mjs`.
-- **Umgesetzt (Stufe 5):** `tests/appointment-feeds.php` (Adresse ohne
-  Versionswechsel, Inhalt und Escaping, keine Kontaktdaten, Absagen verschwinden,
-  Absage-Token öffnet kein Abo, neue Adresse ersetzt die alte, Löschen auch mit dem
-  Mitarbeiter, Modul aus, Zeitraum), Migration in `tests/appointments-migration.php`,
-  Bedienung in `tests/appointments-ui.mjs`.
-
-- **Berechnung der Zeitfenster:** Raster, Puffer, Vorlauf, Fenster, Ausnahmen,
-  Plätze, Abwesenheiten, Tageslimit, Zuteilung an Mitarbeiter, Sommer- und Winterzeit.
-- **Gleichzeitige Buchungen:** Zwei parallele Buchungen desselben Zeitfensters
-  ergeben genau eine Buchung und einmal `409`.
-- **HTTP:**
-  - Validierung (`422`) und Rate Limit (`429`).
-  - Kein Zugriff ohne `manageAppointments`.
-  - Die öffentliche API gibt keine internen Daten heraus.
-- **Outbox:** Ein SMTP-Fehler lässt die Buchung bestehen, es folgen Wiederholungen
-  bis zum Endstatus, parallele Läufe von `mail:send` sind gesperrt.
-- **Migration und Anonymisierung** nach Ablauf der Frist.
+- `tests/appointment-slots.php`: nur Slots des Plans, ein Termin je Datum,
+  derselbe Slot eine Woche später frei, Zeiten außerhalb des Plans abgelehnt,
+  gesperrte Tage und Slots, Sommer- und Winterzeit, Vorlauf, Fenster,
+  Überschneidungen und Ende vor Mitternacht.
+- `tests/appointments.php`: CMS-API mit Rechten, Validierung, Konflikten,
+  Terminarten, Slots, Überschneidung bei längerer Dauer, Sperren und Löschen.
+- `tests/appointment-bookings.php`: öffentliche API, Bot-Feld, Limits, E-Mails mit
+  `.ics` an Besucher und Benachrichtigungsadresse, `409` für einen vergebenen
+  Termin, gesperrte Tage, Absage gibt den Termin frei, CMS-Aktionen.
+- `tests/appointment-booking-race.php`: vier parallele Buchungen desselben Termins
+  auf MariaDB ergeben genau eine Buchung und dreimal `409`; braucht
+  `TEST_DATABASE_URL`.
+- `tests/appointment-reminders.php`: Einstellungen, Absagefrist und Limit,
+  Erinnerungen, Absage mit Begründung, Kennzahlen, Anonymisierung samt
+  Ausgangsliste.
+- `tests/appointment-feeds.php`: Kalender-Abo ohne Versionswechsel, Inhalt und
+  Escaping, keine Kontaktdaten, Absagen verschwinden, Absage-Token öffnet kein
+  Abo, neue Adresse ersetzt die alte, Modul aus, Zeitraum.
+- `tests/appointments-migration.php`: Migrationen passen zum Mapping, sind
+  wiederaufnehmbar, entfernen die alten Tabellen und sind nicht umkehrbar.
+- `tests/appointments-ui.mjs`: Zustände, Wochenplan, Sperren, Terminarten,
+  Buchungen mit Woche und Monat, Einstellungen und Kalender-Abo;
+  `tests/appointment-booking-ui.mjs`: Website-Widget und Absageseite;
+  Kennzahlen in `tests/statistics-ui.mjs`; Aufgaben in `tests/mail-outbox.php`.

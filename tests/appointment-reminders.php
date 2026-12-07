@@ -57,12 +57,10 @@ authRequest($app, 'POST', '/api/v1/auth/setup', $account, $csrf);
 [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $account, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
 authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => 'Europe/Berlin', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
 $admin = '/api/v1/admin/appointments'; $public = '/api/v1/appointments';
-$setup = $data(authRequest($app, 'GET', $admin));
-$data(authRequest($app, 'POST', "$admin/hours", ['revision' => $setup['hours']['revision'], 'intervals' => [['weekday' => 1, 'start' => '09:00', 'end' => '12:00']]], $csrf));
 $state = $data(authRequest($app, 'POST', "$admin/types", ['version' => 0, 'texts' => ['de-DE' => ['name' => 'Erstgespräch', 'description' => '']], 'duration' => 30,
-    'bufferBefore' => 0, 'bufferAfter' => 0, 'slotInterval' => 30, 'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis', 'active' => true], $csrf));
+    'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis', 'active' => true], $csrf));
 $typeId = $state['types'][0]['id'];
-$data(authRequest($app, 'POST', "$admin/staff", ['version' => 0, 'name' => 'Anna Berg', 'email' => 'anna@team.example', 'active' => true, 'dailyLimit' => null, 'typeIds' => [$typeId], 'userId' => null], $csrf));
+foreach (['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'] as $start) $data(authRequest($app, 'POST', "$admin/slots", ['weekday' => 1, 'start' => $start, 'typeId' => $typeId], $csrf));
 authCheck(count($container->get('mail.tasks')) === 1 && $container->get('mail.tasks')[0] instanceof AppointmentMailTask, 'mail:send runs the appointment task.');
 
 // Settings: defaults, validation, saving and conflicts.
@@ -99,7 +97,7 @@ $before = count($sent);
 authCheck(str_contains($task(), 'Appointments: 3 reminders queued'), 'Due reminders are queued: 09:00, 09:30 and 10:00.');
 $reminders = array_slice($sent, $before);
 authCheck(array_map(static fn (MailMessage $mail): string => $mail->recipient, $reminders) === ['vera@visitor.example', 'old@visitor.example', 'otto@visitor.example'], 'Reminders go to the visitors in start order.');
-authCheck(str_starts_with($reminders[0]->subject, 'Erinnerung: Erstgespräch') && $reminders[0]->attachments === [] && $token($reminders[0]) === $veraToken && str_contains($reminders[0]->text, 'Bei: Anna Berg'), 'The reminder repeats the cancel link, without a calendar file.');
+authCheck(str_starts_with($reminders[0]->subject, 'Erinnerung: Erstgespräch') && $reminders[0]->attachments === [] && $token($reminders[0]) === $veraToken && str_contains($reminders[0]->text, 'Ort: Praxis'), 'The reminder repeats the cancel link, without a calendar file.');
 authCheck($token($reminders[1]) === null && str_contains($reminders[1]->text, 'antworten Sie bitte auf diese E-Mail'), 'Bookings without a seed get the contact line instead.');
 authCheck(str_contains($task(), 'Appointments: 0 reminders queued'), 'A reminder goes out once.');
 $now = new DateTimeImmutable('2026-12-06 10:00', new DateTimeZone('UTC'));

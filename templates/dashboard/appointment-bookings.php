@@ -21,7 +21,6 @@
                     <legend class="sr-only">Buchungen filtern</legend>
                     <div class="campaign-field" id="appointment-booking-from-field"><label for="appointment-booking-from">Von</label><input id="appointment-booking-from" type="date" required></div>
                     <div class="campaign-field" id="appointment-booking-to-field"><label for="appointment-booking-to">Bis</label><input id="appointment-booking-to" type="date" required></div>
-                    <div class="campaign-field"><label for="appointment-booking-staff">Mitarbeiter</label><select id="appointment-booking-staff"></select></div>
                     <div class="campaign-field"><label for="appointment-booking-type">Terminart</label><select id="appointment-booking-type"></select></div>
                     <div class="campaign-field"><label for="appointment-booking-status">Status</label><select id="appointment-booking-status">
                         <option value="">Alle</option><option value="confirmed">Bestätigt</option><option value="cancelled_by_customer">Vom Besucher abgesagt</option>
@@ -55,14 +54,6 @@
                         <div class="campaign-actions"><button id="appointment-booking-cancel-send" class="button button-primary" type="submit">Absage senden</button><button id="appointment-booking-cancel-close" class="button button-quiet" type="button">Doch nicht</button></div>
                     </form>
                 </section>
-                <form id="appointment-booking-assign-form" class="campaign-section" novalidate>
-                    <h3>Anderem Mitarbeiter zuweisen</h3>
-                    <p id="appointment-booking-assign-empty" class="general-hint" hidden>Zu dieser Zeit ist kein anderer Mitarbeiter frei.</p>
-                    <div id="appointment-booking-assign-fields" class="appointment-inline">
-                        <div class="campaign-field"><label for="appointment-booking-assignee">Mitarbeiter</label><select id="appointment-booking-assignee"></select></div>
-                        <button id="appointment-booking-assign" class="button button-secondary" type="submit">Zuweisen</button>
-                    </div>
-                </form>
                 <form id="appointment-booking-note-form" class="campaign-section" novalidate>
                     <div class="campaign-field"><label for="appointment-booking-note">Interne Notiz</label><textarea id="appointment-booking-note" rows="3" maxlength="2000" aria-describedby="appointment-booking-note-help appointment-booking-note-error"></textarea>
                         <p id="appointment-booking-note-help" class="general-hint">Nur im CMS sichtbar, nie für den Besucher.</p><p id="appointment-booking-note-error" class="field-error" hidden></p></div>

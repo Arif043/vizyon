@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Appointment\Controller;
 
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
-use Vizyon\Feature\Appointment\Service\StaffFeeds;
+use Vizyon\Feature\Appointment\Service\CalendarFeed;
 
-/** Serves the secret calendar of a staff member to calendar apps; errors stay JSON through the API middleware. */
-final class StaffFeedController
+/** Serves the secret calendar of all bookings to calendar apps; errors stay JSON through the API middleware. */
+final class FeedController
 {
     /** Receives the feed use case. */
-    public function __construct(private StaffFeeds $feeds) {}
+    public function __construct(private CalendarFeed $feeds) {}
 
     /** Returns the iCalendar document of a token. */
     public function calendar(Request $request, Response $response, array $args): Response

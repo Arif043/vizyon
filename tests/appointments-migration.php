@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Migrations\{Version20261207090000, Version20261208090000, Version20261209090000, Version20261210090000};
+use App\Migrations\{Version20261207090000, Version20261208090000, Version20261209090000, Version20261210090000, Version20261211080000, Version20261211090000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
+use Doctrine\Migrations\Exception\IrreversibleMigration;
 use Doctrine\ORM\Tools\SchemaTool;
 use Psr\Log\NullLogger;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentSettings, AppointmentStaff, AppointmentStaffFeed, AppointmentType, OpeningInterval, OpeningOverride, StaffAbsence};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentClosure, AppointmentFeed, AppointmentSettings, AppointmentSlot, AppointmentType};
 use Vizyon\Shared\Persistence\EntityManagerFactory;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -18,12 +19,17 @@ $bookings = new Version20261208090000($connection, new NullLogger()); $bookings-
 $rules = new Version20261209090000($connection, new NullLogger()); $rules->up($schema);
 $feeds = new Version20261210090000($connection, new NullLogger()); $feeds->up($schema);
 authCheck(count($schema->getTable('appointment_staff_type')->getForeignKeys()) === 2 && $schema->getTable('appointment_absence')->hasIndex('appointment_absence_period'), 'Relations and lookups must be indexed and constrained.');
-$before = clone $schema; $migration->up($schema); $bookings->up($schema); $rules->up($schema); $feeds->up($schema);
+$cleanup = new Version20261211080000($connection, new NullLogger()); $cleanup->up($schema);
+$plan = new Version20261211090000($connection, new NullLogger()); $plan->up($schema);
+foreach (['appointment_staff', 'appointment_staff_type', 'appointment_staff_feed', 'appointment_absence', 'appointment_exception', 'appointment_opening_hours'] as $gone) {
+    authCheck(!$schema->hasTable($gone), "The weekly plan replaces {$gone}.");
+}
+$before = clone $schema; $cleanup->up($schema); $plan->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The appointment migration must resume safely.');
 
 $manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => '']);
-$classes = [AppointmentBooking::class, AppointmentSettings::class, AppointmentType::class, AppointmentStaff::class, AppointmentStaffFeed::class, OpeningInterval::class, OpeningOverride::class, StaffAbsence::class];
+$classes = [AppointmentBooking::class, AppointmentSettings::class, AppointmentType::class, AppointmentSlot::class, AppointmentClosure::class, AppointmentFeed::class];
 $entity = (new SchemaTool($manager))->getSchemaFromMetadata(array_map($manager->getClassMetadata(...), $classes));
 foreach ($entity->getTables() as $table) {
     if ($table->getName() === 'auth_users') continue;
@@ -38,12 +44,12 @@ foreach ($entity->getTables() as $table) {
     }
     authCheck(count($migrated->getColumns()) === count($table->getColumns()), "Table {$table->getName()} must not have extra columns.");
 }
-authCheck(count($schema->getTable('appointment_booking')->getForeignKeys()) === 2 && $schema->getTable('appointment_booking')->getIndex('appointment_booking_cancel')->isUnique(), 'Bookings keep their references and unique cancel hashes.');
-$feed = $schema->getTable('appointment_staff_feed');
-authCheck($feed->getIndex('appointment_staff_feed_hash')->isUnique() && $feed->getIndex('appointment_staff_feed_member')->isUnique() && count($feed->getForeignKeys()) === 1, 'Feeds have unique hashes, one row per staff member and a cascading reference.');
-$feeds->down($schema); authCheck(!$schema->hasTable('appointment_staff_feed') && $schema->hasTable('appointment_staff'), 'Rolling back feeds keeps the staff.');
-$rules->down($schema); authCheck(!$schema->hasTable('appointment_settings') && !$schema->getTable('appointment_booking')->hasColumn('remindedAt'), 'Rolling back stage 4 keeps the bookings.');
-$bookings->down($schema); authCheck(!$schema->hasTable('appointment_booking') && $schema->hasTable('appointment_type'), 'Rolling back bookings keeps the setup.');
-$migration->down($schema);
-authCheck(!$schema->hasTable('appointment_type') && $schema->hasTable('auth_users'), 'Rollback must drop only appointment tables.');
-echo "Appointment migration: relations, restart safety, mapping match and rollback passed.\n";
+$booking = $schema->getTable('appointment_booking');
+authCheck(count($booking->getForeignKeys()) === 2 && $booking->getIndex('appointment_booking_cancel')->isUnique() && $booking->hasIndex('appointment_booking_slot'), 'Bookings keep type and slot references and unique cancel hashes.');
+authCheck($schema->getTable('appointment_slot')->getIndex('appointment_slot_unique')->isUnique() && count($schema->getTable('appointment_closure')->getForeignKeys()) === 1, 'Slots are unique per type and time; blocked slots are constrained.');
+authCheck($schema->getTable('appointment_feed')->getIndex('appointment_feed_hash')->isUnique(), 'The feed hash is unique.');
+foreach ([$plan, $cleanup] as $step) { try { $step->down($schema); authCheck(false, 'The weekly plan cannot be rolled back.'); } catch (IrreversibleMigration) {} }
+foreach (['appointment_slot', 'appointment_closure', 'appointment_booking'] as $name) {
+    foreach ($schema->getTable($name)->getIndexes() as $index) authCheck(!str_starts_with($index->getName(), 'IDX_') || !in_array('slot_id', $index->getColumns(), true) && $name !== 'appointment_slot', "{$name} gets no unnamed index for the plan.");
+}
+echo "Appointment migration: weekly plan, restart safety, mapping match and irreversible removal of staff passed.\n";

@@ -9,10 +9,10 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Api\PublishedAppointments;
-use Vizyon\Feature\Appointment\Model\{AppointmentStaff, AppointmentType, BookingPolicy, LocalTime, Slot, SlotCalculator, Utc};
+use Vizyon\Feature\Appointment\Model\{AppointmentSlot, AppointmentType, BookingPolicy, LocalTime, Slot, SlotCalculator, Utc};
 use Vizyon\Shared\Http\ApiException;
 
-/** Lists bookable types and free slots for visitors; never names staff members. */
+/** Lists bookable types and free slot dates for visitors; never shows other bookings. */
 final class PublicAppointments implements PublishedAppointments
 {
     /** @param Closure(): DateTimeImmutable|null $clock */
@@ -30,12 +30,12 @@ final class PublicAppointments implements PublishedAppointments
         return [...$website, 'zone' => new DateTimeZone($website['timezone']), 'defaultLocale' => $website['defaultLocale'] ?? 'de-DE'];
     }
 
-    /** Lists bookable types in their configured order. */
+    /** Lists active types with at least one weekly slot, in their configured order. */
     public function services(string $locale): array
     {
         $context = $this->context();
         $types = $this->manager->createQueryBuilder()->select('t')->from(AppointmentType::class, 't')->where('t.active = true')
-            ->andWhere('EXISTS (SELECT s.id FROM ' . AppointmentStaff::class . ' s JOIN s.types x WHERE x = t AND s.active = true)')
+            ->andWhere('EXISTS (SELECT s.id FROM ' . AppointmentSlot::class . ' s WHERE s.type = t)')
             ->orderBy('t.position')->addOrderBy('t.id')->getQuery()->getResult();
         return array_map(static fn (AppointmentType $type): array => ['id' => $type->id(), ...$type->text($locale, $context['defaultLocale']),
             'duration' => $type->view()['duration']], $types);
@@ -62,9 +62,9 @@ final class PublicAppointments implements PublishedAppointments
     }
 
     /** Builds the calculator for a type and a range of local days. */
-    public function calculator(AppointmentType $type, DateTimeZone $zone, string $from, string $to, ?int $exclude = null): SlotCalculator
+    public function calculator(AppointmentType $type, DateTimeZone $zone, string $from, string $to): SlotCalculator
     {
-        return new SlotCalculator($type->view(), $this->loader->load($type, $zone, $from, $to, $exclude), $this->now());
+        return new SlotCalculator($type->view(), $this->loader->load($type, $zone, $from, $to), $this->now());
     }
 
     /** Returns the current instant in UTC. */

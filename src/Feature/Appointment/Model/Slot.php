@@ -6,22 +6,21 @@ namespace Vizyon\Feature\Appointment\Model;
 
 use DateTimeImmutable;
 
-/** One bookable start with its end and the period it blocks including buffers, all in UTC. */
+/** One date of a weekly slot with its start and end in UTC. */
 final readonly class Slot
 {
-    /** Receives UTC instants; $local is the start as local wall time (Y-m-d\TH:i), $day its local date. */
+    /** Receives the weekly slot id and UTC instants; $local is the start as local wall time (Y-m-d\TH:i), $day its local date. */
     public function __construct(
+        public int $slotId,
         public DateTimeImmutable $startsAt,
         public DateTimeImmutable $endsAt,
-        public DateTimeImmutable $blockedFrom,
-        public DateTimeImmutable $blockedUntil,
         public string $local,
         public string $day,
     ) {}
 
-    /** True when this slot's blocked period overlaps [from, until). */
-    public function overlaps(DateTimeImmutable $from, DateTimeImmutable $until): bool
+    /** Identifies one date of a weekly slot; a confirmed booking with the same key takes it. */
+    public static function key(int $slotId, DateTimeImmutable $startsAt): string
     {
-        return $from < $this->blockedUntil && $until > $this->blockedFrom;
+        return $slotId . '@' . Utc::of($startsAt)->format('Y-m-d\TH:i');
     }
 }

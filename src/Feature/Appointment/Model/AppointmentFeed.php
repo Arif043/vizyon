@@ -7,18 +7,17 @@ namespace Vizyon\Feature\Appointment\Model;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * The secret calendar subscription of one staff member. It has its own row so that a new address does not change the
- * staff member's version while the staff form is open.
- */
+/** The single secret calendar subscription of all bookings; missing until someone creates an address. */
 #[ORM\Entity]
-#[ORM\Table(name: 'appointment_staff_feed')]
-#[ORM\UniqueConstraint(name: 'appointment_staff_feed_member', columns: ['staff_id'])]
-#[ORM\UniqueConstraint(name: 'appointment_staff_feed_hash', columns: ['hash'])]
-class AppointmentStaffFeed
+#[ORM\Table(name: 'appointment_feed')]
+#[ORM\UniqueConstraint(name: 'appointment_feed_hash', columns: ['hash'])]
+class AppointmentFeed
 {
-    #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
-    private ?int $id = null;
+    /** The id of the only row. */
+    public const ID = 1;
+
+    #[ORM\Id, ORM\Column(type: 'integer')]
+    private int $id = self::ID;
     #[ORM\Column(length: 32)]
     private string $seed;
     #[ORM\Column(length: 64)]
@@ -27,12 +26,8 @@ class AppointmentStaffFeed
     private DateTimeImmutable $createdAt;
 
     /** Creates the subscription with a token from FeedToken::create(). */
-    public function __construct(
-        #[ORM\OneToOne(targetEntity: AppointmentStaff::class)]
-        #[ORM\JoinColumn(name: 'staff_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
-        private AppointmentStaff $staff,
-        string $seed, string $hash, DateTimeImmutable $now,
-    ) {
+    public function __construct(string $seed, string $hash, DateTimeImmutable $now)
+    {
         $this->replace($seed, $hash, $now);
     }
 
@@ -41,9 +36,6 @@ class AppointmentStaffFeed
     {
         [$this->seed, $this->hash, $this->createdAt] = [$seed, $hash, Utc::of($now)];
     }
-
-    /** Returns the staff member whose bookings the feed lists. */
-    public function staff(): AppointmentStaff { return $this->staff; }
 
     /** Returns the seed the token is derived from. */
     public function seed(): string { return $this->seed; }

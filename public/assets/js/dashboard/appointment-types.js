@@ -2,10 +2,10 @@ import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
 import { fieldErrors, numberValue } from './appointment-fields.js';
 
-const numbers = ['duration', 'slotInterval', 'bufferBefore', 'bufferAfter', 'leadMinutes', 'windowDays', 'position'];
-const labels = { duration: 'Dauer', slotInterval: 'Raster', bufferBefore: 'Puffer davor', bufferAfter: 'Puffer danach', leadMinutes: 'Vorlaufzeit', windowDays: 'Buchbar im Voraus', position: 'Reihenfolge', location: 'Ort', texts: 'Sprachen' };
+const numbers = ['duration', 'leadMinutes', 'windowDays', 'position'];
+const labels = { duration: 'Dauer', leadMinutes: 'Vorlaufzeit', windowDays: 'Buchbar im Voraus', position: 'Reihenfolge', location: 'Ort', texts: 'Sprachen' };
 const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
-const defaults = { duration: 30, slotInterval: 15, bufferBefore: 0, bufferAfter: 0, leadMinutes: 240, windowDays: 60, position: 0, location: '', active: true, texts: {} };
+const defaults = { duration: 30, leadMinutes: 240, windowDays: 60, position: 0, location: '', active: true, texts: {} };
 
 /** List and form of appointment types (Terminarten) with names per website language. */
 export class TypeEditor {
@@ -31,7 +31,8 @@ export class TypeEditor {
         const anchor = elementNode('a', this.name(type, data.defaultLocale)); anchor.href = `#appointments/types/${type.id}`; anchor.dataset.appointmentLink = '';
         const meta = elementNode('span', '', 'campaign-meta'); const state = elementNode('span', type.active ? 'Aktiv' : 'Inaktiv', 'campaign-state');
         state.dataset.status = type.active ? 'active' : 'draft';
-        meta.append(state, elementNode('span', `${type.duration} Min. · ${type.staffIds.length} ${type.staffIds.length === 1 ? 'Mitarbeiter' : 'Mitarbeiter'}`));
+        const slots = data.slots.filter(slot => slot.typeId === type.id).length;
+        meta.append(state, elementNode('span', `${type.duration} Min. · ${slots} ${slots === 1 ? 'Slot' : 'Slots'}`));
         anchor.append(meta); if (type.id === active) anchor.setAttribute('aria-current', 'page');
         const item = elementNode('li'); item.append(anchor); return item;
     }
@@ -42,8 +43,8 @@ export class TypeEditor {
         for (const key of numbers) this.get(`type-${key}`).value = String(values[key]);
         this.get('type-location').value = values.location; this.get('type-active').checked = values.active;
         this.get('type-delete').hidden = !type;
-        const staff = type ? data.staff.filter(member => type.staffIds.includes(member.id)).map(member => member.name) : [];
-        this.get('type-staff').textContent = type ? (staff.length ? `Angeboten von: ${staff.join(', ')}.` : 'Noch kein Mitarbeiter bietet diese Terminart an. Ordne sie unter „Mitarbeiter“ zu.') : '';
+        const slots = type ? data.slots.filter(slot => slot.typeId === type.id).length : 0;
+        this.get('type-slots').textContent = type ? (slots ? `${slots} ${slots === 1 ? 'Slot' : 'Slots'} im Wochenplan.` : 'Noch keine Slots. Lege sie unter „Wochenplan“ an, sonst ist die Terminart nicht buchbar.') : 'Nach dem Speichern legst du unter „Wochenplan“ fest, wann sie buchbar ist.';
         this.renderTexts(values.texts);
     }
     renderTexts(texts) {
@@ -93,7 +94,7 @@ export class TypeEditor {
     }
     async remove() {
         const type = this.current;
-        if (!type || this.owner.saving || !await dialogs.confirm(`Terminart „${this.get('type-title').textContent}“ löschen? Mitarbeiter bieten sie danach nicht mehr an.`)) return;
+        if (!type || this.owner.saving || !await dialogs.confirm(`Terminart „${this.get('type-title').textContent}“ löschen? Ihre Slots im Wochenplan werden mitgelöscht; gebuchte Termine bleiben bestehen.`)) return;
         this.dirty = false;
         await this.owner.write(`/types/${type.id}/delete`, { version: type.version }, 'Terminart gelöscht.', { retry: () => this.remove(), next: () => '#appointments/types' });
     }

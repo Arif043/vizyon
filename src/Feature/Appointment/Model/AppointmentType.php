@@ -8,14 +8,14 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 
-/** A bookable kind of appointment (Terminart) with duration, buffers and booking limits. */
+/** A bookable kind of appointment (Terminart) with duration, lead time and booking window; the weekly plan says when. */
 #[ORM\Entity]
 #[ORM\Table(name: 'appointment_type')]
 #[ORM\Index(name: 'appointment_type_order', columns: ['position'])]
 class AppointmentType
 {
     /** Settings stored as integer columns, in the order of the API fields. */
-    public const NUMBERS = ['duration', 'bufferBefore', 'bufferAfter', 'slotInterval', 'leadMinutes', 'windowDays', 'position'];
+    public const NUMBERS = ['duration', 'leadMinutes', 'windowDays', 'position'];
 
     #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
     private ?int $id = null;
@@ -24,12 +24,6 @@ class AppointmentType
     private array $texts = [];
     #[ORM\Column(type: 'integer')]
     private int $duration = 30;
-    #[ORM\Column(type: 'integer')]
-    private int $bufferBefore = 0;
-    #[ORM\Column(type: 'integer')]
-    private int $bufferAfter = 0;
-    #[ORM\Column(type: 'integer')]
-    private int $slotInterval = 15;
     #[ORM\Column(type: 'integer')]
     private int $leadMinutes = 0;
     #[ORM\Column(type: 'integer')]
@@ -74,7 +68,7 @@ class AppointmentType
         return ['name' => $text['name'], 'description' => $text['description'], 'location' => $this->location];
     }
 
-    /** Returns the management view; staff assignments are added by the caller. */
+    /** Returns the management view. */
     public function view(): array
     {
         $numbers = []; foreach (self::NUMBERS as $field) $numbers[$field] = $this->{$field};

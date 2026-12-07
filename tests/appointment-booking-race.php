@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, AppointmentType, OpeningInterval};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentSlot, AppointmentType};
 use Vizyon\Feature\Appointment\Service\{BookingRateLimiter, CancelKey, BookingService};
 use Vizyon\Feature\Auth\Model\SetupClaim;
 use Vizyon\Feature\Content\Service\ContentCatalog;
@@ -38,11 +38,10 @@ $manager = raceContainer($url, $prefix, $directory)->get(EntityManagerInterface:
 $day = (new DateTimeImmutable('tomorrow', new DateTimeZone('UTC')))->format('Y-m-d');
 try {
     $manager->persist(new SetupClaim());
-    for ($weekday = 1; $weekday <= 7; $weekday++) $manager->persist(new OpeningInterval($weekday, 480, 1080));
-    $type = new AppointmentType(['texts' => ['de-DE' => ['name' => 'Rennen', 'description' => '']], 'duration' => 30, 'bufferBefore' => 0, 'bufferAfter' => 0,
-        'slotInterval' => 30, 'leadMinutes' => 0, 'windowDays' => 30, 'position' => 0, 'location' => '', 'active' => true]);
+    $type = new AppointmentType(['texts' => ['de-DE' => ['name' => 'Rennen', 'description' => '']], 'duration' => 30,
+        'leadMinutes' => 0, 'windowDays' => 30, 'position' => 0, 'location' => '', 'active' => true]);
     $manager->persist($type);
-    $manager->persist(new AppointmentStaff(['name' => 'Einzige', 'email' => 'einzige@team.example', 'active' => true, 'dailyLimit' => null], [$type], null));
+    for ($weekday = 1; $weekday <= 7; $weekday++) $manager->persist(new AppointmentSlot($type, $weekday, 600));
     $manager->flush(); $typeId = $type->id(); $manager->getConnection()->close();
     $start = microtime(true) + 1.0; $children = [];
     for ($index = 0; $index < 4; $index++) {

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Appointment\Service;
 
-use Closure;
 use DateTimeZone;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, FieldReader};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, FieldReader};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\Http\ApiException;
 
@@ -14,7 +13,7 @@ use Vizyon\Shared\Http\ApiException;
 final class BookingChanges
 {
     public const UNAVAILABLE = 'unavailable';
-    private const FIELDS = ['cancel' => ['reason'], 'no-show' => [], 'confirm' => [], 'note' => ['note'], 'assign' => ['staffId']];
+    private const FIELDS = ['cancel' => ['reason'], 'no-show' => [], 'confirm' => [], 'note' => ['note']];
 
     /** Receives e-mails, the outbox and the clock. */
     public function __construct(private BookingMails $mails, private MailOutbox $outbox, private PublicAppointments $public) {}
@@ -26,15 +25,14 @@ final class BookingChanges
         $values = match ($action) {
             'note' => ['note' => $fields->text('note', 0, 2000, true)],
             'cancel' => ['reason' => $fields->text('reason', 0, 500, true)],
-            'assign' => ['staffId' => $fields->int('staffId', 1, PHP_INT_MAX)],
             default => [],
         };
         $fields->done();
         return $values;
     }
 
-    /** Applies an action under the lock; returns the queued e-mails or UNAVAILABLE. $candidates lists members free for the booking. */
-    public function apply(AppointmentBooking $booking, string $action, array $values, DateTimeZone $zone, Closure $candidates): array|string
+    /** Applies an action under the lock; returns the queued e-mails or UNAVAILABLE. */
+    public function apply(AppointmentBooking $booking, string $action, array $values, DateTimeZone $zone): array|string
     {
         $status = $booking->status();
         if ($action === 'note') { $booking->annotate($values['note']); return []; }
@@ -46,7 +44,6 @@ final class BookingChanges
             $booking->changeStatus(AppointmentBooking::NO_SHOW); return [];
         }
         if ($action === 'confirm' && $status === AppointmentBooking::NO_SHOW) { $booking->changeStatus(AppointmentBooking::CONFIRMED); return []; }
-        if ($action === 'assign') return $this->assign($booking, $values['staffId'], $zone, $candidates);
         return self::UNAVAILABLE;
     }
 
@@ -63,14 +60,5 @@ final class BookingChanges
     public static function unavailable(): ApiException
     {
         return new ApiException(409, 'appointment_action_unavailable', 'Diese Aktion passt nicht (mehr) zur Buchung. Bitte neu laden.');
-    }
-
-    private function assign(AppointmentBooking $booking, int $staffId, DateTimeZone $zone, Closure $candidates): array|string
-    {
-        $next = array_values(array_filter($candidates(), static fn (AppointmentStaff $staff): bool => $staff->id() === $staffId))[0] ?? null;
-        if ($next === null) return self::UNAVAILABLE;
-        $previous = $booking->staff();
-        $booking->assign($next);
-        return $this->mails->reassigned($booking, $previous, $next, $zone);
     }
 }

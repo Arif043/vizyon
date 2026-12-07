@@ -8,10 +8,10 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 
-/** One booked appointment; times are stored in UTC, buffers are copied into the blocked period. */
+/** One booked date of a weekly slot; times are stored in UTC. A slot's date holds at most one confirmed booking. */
 #[ORM\Entity]
 #[ORM\Table(name: 'appointment_booking')]
-#[ORM\Index(name: 'appointment_booking_staff', columns: ['staff_id', 'blockedFrom', 'blockedUntil'])]
+#[ORM\Index(name: 'appointment_booking_slot', columns: ['slot_id'])]
 #[ORM\Index(name: 'appointment_booking_start', columns: ['startsAt'])]
 #[ORM\Index(name: 'appointment_booking_email', columns: ['email'])]
 #[ORM\Index(name: 'appointment_booking_type_lookup', columns: ['type_id'])]
@@ -30,23 +30,17 @@ class AppointmentBooking
     #[ORM\ManyToOne(targetEntity: AppointmentType::class)]
     #[ORM\JoinColumn(name: 'type_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?AppointmentType $type;
-    #[ORM\ManyToOne(targetEntity: AppointmentStaff::class)]
-    #[ORM\JoinColumn(name: 'staff_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
-    private ?AppointmentStaff $staff;
+    #[ORM\ManyToOne(targetEntity: AppointmentSlot::class)]
+    #[ORM\JoinColumn(name: 'slot_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?AppointmentSlot $slot;
     #[ORM\Column(length: 120)]
     private string $typeName;
     #[ORM\Column(length: 120)]
     private string $location;
-    #[ORM\Column(length: 100)]
-    private string $staffName;
     #[ORM\Column(type: 'datetime_immutable')]
     private DateTimeImmutable $startsAt;
     #[ORM\Column(type: 'datetime_immutable')]
     private DateTimeImmutable $endsAt;
-    #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $blockedFrom;
-    #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $blockedUntil;
     #[ORM\Column(length: 24)]
     private string $status = self::CONFIRMED;
     #[ORM\Column(length: 100)]
@@ -80,12 +74,11 @@ class AppointmentBooking
     #[ORM\Version, ORM\Column(type: 'integer')]
     private int $version = 1;
 
-    /** Books a slot at $now; $service holds the localized name and location, $contact the values validated by BookingInput, $cancel [hash, seed]. */
-    public function __construct(AppointmentType $type, array $service, AppointmentStaff $staff, Slot $slot, array $contact, array $cancel, DateTimeImmutable $now)
+    /** Books one date of a weekly slot at $now; $service holds the localized name and location, $contact the values validated by BookingInput, $cancel [hash, seed]. */
+    public function __construct(AppointmentSlot $plan, array $service, Slot $slot, array $contact, array $cancel, DateTimeImmutable $now)
     {
-        [$this->type, $this->typeName, $this->location] = [$type, $service['name'], $service['location']];
-        [$this->staff, $this->staffName] = [$staff, $staff->name()];
-        [$this->startsAt, $this->endsAt, $this->blockedFrom, $this->blockedUntil] = [$slot->startsAt, $slot->endsAt, $slot->blockedFrom, $slot->blockedUntil];
+        [$this->slot, $this->type, $this->typeName, $this->location] = [$plan, $plan->type(), $service['name'], $service['location']];
+        [$this->startsAt, $this->endsAt] = [$slot->startsAt, $slot->endsAt];
         [$this->name, $this->email, $this->phone, $this->message] = [$contact['name'], $contact['email'], $contact['phone'], $contact['message']];
         [$this->locale, $this->requestId, $this->cancelHash, $this->cancelSeed] = [$contact['locale'], $contact['requestId'], $cancel[0], $cancel[1] ?? null];
         $this->createdAt = $this->updatedAt = $now->setTimezone(Utc::zone());
@@ -100,9 +93,6 @@ class AppointmentBooking
     /** Returns one of the four status constants. */
     public function status(): string { return $this->status; }
 
-    /** Returns the assigned staff member; null after that member was deleted. */
-    public function staff(): ?AppointmentStaff { return $this->staff; }
-
     /** Returns the booked type; null after that type was deleted. */
     public function type(): ?AppointmentType { return $this->type; }
 
@@ -115,27 +105,22 @@ class AppointmentBooking
     /** Returns the seed of the cancel token and its hash; the seed is null for bookings before stage 4 or after anonymization. */
     public function cancelSeed(): array { return [$this->cancelSeed, $this->cancelHash]; }
 
-    /** Returns [blockedFrom, blockedUntil] in UTC, buffers included. */
-    public function blocked(): array { return [Utc::of($this->blockedFrom), Utc::of($this->blockedUntil)]; }
-
-    /** Returns the booked period as a slot, to check whether another member is free for it. */
-    public function slot(DateTimeZone $zone): Slot
+    /** Returns the key of the slot date this booking occupies, or null after its weekly slot was deleted. */
+    public function occupies(): ?string
     {
-        $start = Utc::of($this->startsAt)->setTimezone($zone);
-        return new Slot(Utc::of($this->startsAt), Utc::of($this->endsAt), Utc::of($this->blockedFrom), Utc::of($this->blockedUntil),
-            $start->format(LocalTime::MOMENT), $start->format('Y-m-d'));
+        return $this->slot === null ? null : Slot::key((int) $this->slot->id(), Utc::of($this->startsAt));
     }
 
     /** Returns contact data and texts the e-mails need. */
     public function details(): array
     {
-        return ['id' => $this->id, 'typeName' => $this->typeName, 'location' => $this->location, 'staffName' => $this->staffName,
+        return ['id' => $this->id, 'typeName' => $this->typeName, 'location' => $this->location,
             'startsAt' => Utc::of($this->startsAt), 'endsAt' => Utc::of($this->endsAt), 'name' => $this->name, 'email' => $this->email,
             'phone' => $this->phone, 'message' => $this->message, 'locale' => $this->locale, 'version' => $this->version,
             'calendarId' => substr($this->cancelHash, 0, 24), 'cancelReason' => $this->cancelReason];
     }
 
-    /** Changes the status; cancelled bookings free their slot immediately. Only a cancellation by staff keeps a reason. */
+    /** Changes the status; cancelled bookings free their slot date immediately. Only a cancellation by the operator keeps a reason. */
     public function changeStatus(string $status, string $reason = ''): void
     {
         $this->status = $status; $this->cancelReason = $status === self::CANCELLED_BY_STAFF ? $reason : ''; $this->touch();
@@ -144,10 +129,11 @@ class AppointmentBooking
     /** Records that the reminder was queued (or deliberately skipped), so it is never sent twice. */
     public function remind(DateTimeImmutable $now): void { $this->remindedAt = $now; }
 
-    /** Moves the booking to another staff member. */
-    public function assign(AppointmentStaff $staff): void
+    /** Forgets a deleted weekly slot or type; time, name and location stay. */
+    public function forget(AppointmentSlot|AppointmentType $removed): void
     {
-        $this->staff = $staff; $this->staffName = $staff->name(); $this->touch();
+        if ($removed === $this->slot) $this->slot = null;
+        if ($removed === $this->type) $this->type = null;
     }
 
     /** Replaces the internal note that only the CMS shows. */
@@ -163,13 +149,13 @@ class AppointmentBooking
             'start' => Utc::of($this->startsAt)->setTimezone($zone)->format(LocalTime::MOMENT),
             'end' => Utc::of($this->endsAt)->setTimezone($zone)->format(LocalTime::MOMENT), 'startsAt' => Utc::of($this->startsAt)->format(DATE_ATOM),
             'type' => ['id' => $this->type?->id(), 'name' => $this->typeName], 'location' => $this->location,
-            'staff' => ['id' => $this->staff?->id(), 'name' => $this->staffName], 'name' => $this->name, 'email' => $this->email,
+            'name' => $this->name, 'email' => $this->email,
             'phone' => $this->phone, 'message' => $this->message, 'locale' => $this->locale, 'note' => $this->note, 'cancelReason' => $this->cancelReason,
             'createdAt' => Utc::of($this->createdAt)->format(DATE_ATOM), 'remindedAt' => $this->remindedAt === null ? null : Utc::of($this->remindedAt)->format(DATE_ATOM),
             'anonymized' => $this->anonymizedAt !== null];
     }
 
-    /** Returns what the visitor may see: no staff member, no note, no other booking. */
+    /** Returns what the visitor may see: no note, no other booking. */
     public function publicView(DateTimeZone $zone): array
     {
         return ['service' => $this->typeName, 'location' => $this->location, 'status' => $this->status,

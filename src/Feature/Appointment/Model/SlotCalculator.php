@@ -7,15 +7,15 @@ namespace Vizyon\Feature\Appointment\Model;
 use DateTimeImmutable;
 
 /**
- * Turns opening hours, exceptions, absences and bookings into bookable starts. Works per local day,
- * so daylight saving changes move UTC times but never the local raster.
+ * Turns the weekly slots of one type, blocked dates and bookings into bookable dates. Works per local day, so
+ * daylight saving changes move UTC times but never the local start; a start the change skips is left out.
  */
 final class SlotCalculator
 {
     private DateTimeImmutable $earliest;
     private string $lastDay;
 
-    /** @param array{duration: int, bufferBefore: int, bufferAfter: int, slotInterval: int, leadMinutes: int, windowDays: int} $type */
+    /** @param array{duration: int, leadMinutes: int, windowDays: int} $type */
     public function __construct(private array $type, private Availability $availability, DateTimeImmutable $now)
     {
         $this->earliest = Utc::of($now)->modify('+' . $type['leadMinutes'] . ' minutes');
@@ -30,62 +30,41 @@ final class SlotCalculator
     {
         $days = [];
         for ($day = $from; $day <= $to && $day <= $this->lastDay; $day = self::next($day)) {
-            $slots = array_values(array_filter($this->candidates($day), fn (Slot $slot): bool => $this->freeStaff($slot) !== []));
+            $slots = array_values(array_filter($this->candidates($day), fn (Slot $slot): bool => $this->availability->free($slot)));
             if ($slots !== []) $days[$day] = $slots;
         }
         return $days;
     }
 
-    /** Returns the slot that starts at a local moment (Y-m-d\TH:i) if it is on the raster and bookable, else null. */
+    /** Returns the free slot that starts at a local moment (Y-m-d\TH:i), else null. */
     public function find(string $local): ?Slot
     {
         $day = substr($local, 0, 10);
         if ($day > $this->lastDay) return null;
-        foreach ($this->candidates($day) as $slot) if ($slot->local === $local) return $slot;
+        foreach ($this->candidates($day) as $slot) if ($slot->local === $local && $this->availability->free($slot)) return $slot;
         return null;
     }
 
-    /** Returns the ids of members free for a slot, fewest bookings that day first, then the smallest id. */
-    public function freeStaff(Slot $slot): array
-    {
-        $free = array_values(array_filter(array_keys($this->availability->staff),
-            fn (int $id): bool => $this->availability->free($id, $slot->blockedFrom, $slot->blockedUntil, $slot->day)));
-        usort($free, fn (int $a, int $b): int => [$this->availability->bookedOn($a, $slot->day), $a] <=> [$this->availability->bookedOn($b, $slot->day), $b]);
-        return $free;
-    }
-
-    /** @return list<Slot> starts on the raster whose period including buffers lies inside an open window */
+    /** @return list<Slot> the day's weekly slots that are neither blocked nor too soon */
     private function candidates(string $day): array
     {
         $weekday = (int) (new DateTimeImmutable($day))->format('N');
         $slots = [];
-        foreach (OpeningDay::windows($this->availability->weekly[$weekday] ?? [], $this->availability->overrides[$day] ?? []) as [$open, $close]) {
-            [$opens, $closes] = [$this->instant($day, $open), $this->instant($day, $close)];
-            for ($minute = $open + $this->type['bufferBefore']; $minute < $close; $minute += $this->type['slotInterval']) {
-                $slot = $this->slot($day, $minute);
-                if ($slot !== null && $slot->blockedFrom >= $opens && $slot->blockedUntil <= $closes && $slot->startsAt >= $this->earliest) $slots[] = $slot;
-            }
+        foreach ($this->availability->weekly[$weekday] ?? [] as [$id, $minute]) {
+            if ($this->availability->closed($day, $id)) continue;
+            $slot = $this->slot($id, $day, $minute);
+            if ($slot !== null && $slot->startsAt >= $this->earliest) $slots[] = $slot;
         }
         return $slots;
     }
 
-    /** Builds the slot for a local minute; null for a wall time that a daylight saving change skips. */
-    private function slot(string $day, int $minute): ?Slot
+    /** Builds the slot date for a local minute; null for a wall time that a daylight saving change skips. */
+    private function slot(int $id, string $day, int $minute): ?Slot
     {
         $local = $day . 'T' . LocalTime::clock($minute);
-        $start = $this->instant($day, $minute);
+        $start = (new DateTimeImmutable($day . ' ' . LocalTime::clock($minute), $this->availability->zone))->setTimezone(Utc::zone());
         if ($start->setTimezone($this->availability->zone)->format(LocalTime::MOMENT) !== $local) return null;
-        $end = $start->modify('+' . $this->type['duration'] . ' minutes');
-        return new Slot($start, $end, $start->modify('-' . $this->type['bufferBefore'] . ' minutes'),
-            $end->modify('+' . $this->type['bufferAfter'] . ' minutes'), $local, $day);
-    }
-
-    /** Converts a local day and minute (1440 = next midnight) into a UTC instant. */
-    private function instant(string $day, int $minute): DateTimeImmutable
-    {
-        $date = $minute >= 1440 ? self::next($day) : $day;
-        $local = new DateTimeImmutable($date . ' ' . LocalTime::clock($minute % 1440), $this->availability->zone);
-        return $local->setTimezone(Utc::zone());
+        return new Slot($id, $start, $start->modify('+' . $this->type['duration'] . ' minutes'), $local, $day);
     }
 
     private static function next(string $day): string

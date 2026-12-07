@@ -346,11 +346,11 @@ Feldvalidierung bleiben unmittelbar im Formular, niemals nur in einer Snackbar.
 Abmeldung und Verlassen des Dashboards entfernen Meldungen und Timer; vor
 erfolgreicher Anmeldung werden keine Aktionsmeldungen angezeigt.
 
-„Termine“ hat fünf Tabs (Linkleiste mit `aria-current`, mobil waagerecht
+„Termine“ hat vier Tabs (Linkleiste mit `aria-current`, mobil waagerecht
 scrollbar). Buchungen ist der Standard-Tab: Umschalter Liste/Woche/Monat
-(Segmentgruppe mit `aria-pressed`), Filter (Zeitraum, Mitarbeiter, Terminart,
-Status) über einer Liste je Tag, im Detail Fakten als Definitionsliste, Aktionen,
-Zuweisung und interne Notiz; fehlt SMTP oder `WEBSITE_ORIGIN`, steht eine
+(Segmentgruppe mit `aria-pressed`), Filter (Zeitraum, Terminart,
+Status) über einer Liste je Tag, im Detail Fakten als Definitionsliste, Aktionen
+und interne Notiz; fehlt SMTP oder `WEBSITE_ORIGIN`, steht eine
 Warnung über der Liste. Woche und Monat ersetzen die Liste, blättern mit
 Zurück/Heute/Weiter und nutzen ab 80rem die volle Breite (`data-view="calendar"`).
 Die Breite des Kalenders selbst entscheidet (Container Query, er steht im
@@ -362,12 +362,15 @@ zu drei Einträge darunter. Einträge sind rot getönte Chips mit
 Uhrzeit und Name, Abgesagtes ist gedämpft und durchgestrichen, heute trägt
 `aria-current="date"` und einen roten Rand. „Termin absagen“ klappt ein Feld für
 eine optionale Begründung auf (`aria-expanded`), erst „Absage senden“ fragt
-nach. Einstellungen: vier Zahlenfelder mit Einheit und Erklärung, darunter
-Absender und Versand nur zur Ansicht. Öffnungszeiten als Zeilen je Wochentag (Name links, Zeiträume mit zwei
-Uhrzeitfeldern rechts, ruhige Aktionen „Zeitraum hinzufügen“/„Entfernen“), darunter
-Ausnahmen als Liste mit Löschen und einem Formular. Terminarten und Mitarbeiter sind
-Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`); Abwesenheiten stehen
-als eigene Liste unter dem Mitarbeiterformular, darunter das Kalender-Abo: erklärender
+nach. Wochenplan: sieben Tage als Zeilen (Name links, ab 48rem; mobil
+untereinander), je Slot „09:00–09:45 · Terminart“ mit der ruhigen Aktion „Löschen“,
+leere Tage sagen „Keine Slots“. Darunter die Formulare „Slot hinzufügen“
+(Wochentag, Beginn, Terminart) und „Tag oder Slot sperren“ (Datum, ganzer Tag oder
+ein Slot dieses Wochentags, Notiz) mit der Liste der Sperren und „Freigeben“.
+Terminarten sind Liste/Detail-Ansichten mit den Klassen der Popups (`campaign-*`),
+die Liste nennt die Zahl der Slots. Einstellungen: Benachrichtigungsadresse und vier
+Zahlenfelder mit Einheit und Erklärung, darunter Absender und Versand nur zur
+Ansicht, darunter das Kalender-Abo: erklärender
 Hinweis, die geheime Adresse als schreibgeschütztes Feld, „Adresse kopieren“ als
 Hauptaktion, „Neue Adresse erstellen“ und „Abo beenden“ erst nach Bestätigung. Fehlt
 `WEBSITE_ORIGIN`, steht ein Hinweis da und „Adresse erstellen“ ist gesperrt.

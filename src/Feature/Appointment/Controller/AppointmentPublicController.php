@@ -9,7 +9,7 @@ use Vizyon\Feature\Appointment\Service\{BookingCancellation, BookingService, Pub
 use Vizyon\Shared\Http\{ApiException, ClientAddress, JsonResponder};
 use Vizyon\Shared\View\PhpRenderer;
 
-/** Sessionless visitor endpoints; every answer is no-store and names no staff member. */
+/** Sessionless visitor endpoints; every answer is no-store and shows no other booking. */
 final class AppointmentPublicController
 {
     /** Receives the public use cases, address resolution and rendering. */

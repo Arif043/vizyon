@@ -7,17 +7,17 @@ namespace Vizyon\Feature\Appointment\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, AppointmentType, FieldReader, LocalTime};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentType, FieldReader, LocalTime};
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Shared\Http\ApiException;
 
-/** Booking list and the CMS actions on one booking: cancel, no-show, note and assigning another free member. */
+/** Booking list and the CMS actions on one booking: cancel, no-show and note. */
 final class BookingAdmin
 {
     private const STATUSES = [AppointmentBooking::CONFIRMED, AppointmentBooking::CANCELLED_BY_CUSTOMER, AppointmentBooking::CANCELLED_BY_STAFF, AppointmentBooking::NO_SHOW];
 
-    /** Receives the store, permissions, slot checks, the writer and e-mails. */
-    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private PublicAppointments $public,
+    /** Receives the store, permissions, the writer, the actions with their e-mails and the rules. */
+    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access,
         private AppointmentWriter $writer, private BookingChanges $changes, private AppointmentRules $rules) {}
 
     /** Lists bookings that start in a range of local days (default: today and the next 13 days), with optional filters. */
@@ -28,15 +28,13 @@ final class BookingAdmin
         $builder = $this->manager->createQueryBuilder()->select('b')->from(AppointmentBooking::class, 'b')
             ->where('b.startsAt >= :from')->andWhere('b.startsAt < :to')->orderBy('b.startsAt')->addOrderBy('b.id')->setMaxResults(500)
             ->setParameter('from', $this->instant($from, $zone), 'datetime_immutable')->setParameter('to', $this->instant($to, $zone, 1), 'datetime_immutable');
-        foreach (['staff' => 'IDENTITY(b.staff)', 'type' => 'IDENTITY(b.type)'] as $key => $field) {
-            if (isset($query[$key]) && $query[$key] !== '') $builder->andWhere("{$field} = :{$key}")->setParameter($key, $this->id($query[$key]));
-        }
+        if (isset($query['type']) && $query['type'] !== '') $builder->andWhere('IDENTITY(b.type) = :type')->setParameter('type', $this->id($query['type']));
         if (isset($query['status']) && $query['status'] !== '') $builder->andWhere('b.status = :status')->setParameter('status', $this->status($query['status']));
         $bookings = array_map(static fn (AppointmentBooking $booking): array => $booking->view($zone), $builder->getQuery()->getResult());
         return ['timezone' => $context['timezone'], 'from' => $from, 'to' => $to, 'bookings' => $bookings, ...$this->filters($context), 'mail' => $this->changes->mailState()];
     }
 
-    /** Returns one booking with the members it could be moved to. */
+    /** Returns one booking. */
     public function detail(User $actor, int $id): array
     {
         $zone = new DateTimeZone($this->access->context($actor)['timezone']);
@@ -50,7 +48,7 @@ final class BookingAdmin
         $values = $this->changes->read($action, $input); FieldReader::version($input, $booking->version());
         $mails = $this->writer->run(function () use ($booking, $action, $values, $input, $zone): array|string {
             $this->writer->current($booking, $input);
-            return $this->changes->apply($booking, $action, $values, $zone, fn () => $this->candidates($booking, $zone));
+            return $this->changes->apply($booking, $action, $values, $zone);
         });
         if ($mails === BookingChanges::UNAVAILABLE) throw BookingChanges::unavailable();
         $this->changes->deliver($mails);
@@ -59,27 +57,13 @@ final class BookingAdmin
 
     private function present(AppointmentBooking $booking, DateTimeZone $zone): array
     {
-        $candidates = array_map(static fn (AppointmentStaff $staff): array => ['id' => $staff->id(), 'name' => $staff->name()], $this->candidates($booking, $zone));
-        return ['booking' => $booking->view($zone), 'candidates' => $candidates, 'cancelHours' => $this->rules->policy()->cancelHours];
-    }
-
-    /** @return list<AppointmentStaff> active members of the type who are free for the booked period, without the current one */
-    private function candidates(AppointmentBooking $booking, DateTimeZone $zone): array
-    {
-        $type = $booking->type();
-        if ($type === null || $booking->status() !== AppointmentBooking::CONFIRMED) return [];
-        $slot = $booking->slot($zone);
-        $free = $this->public->calculator($type, $zone, $slot->day, $slot->day, $booking->id())->freeStaff($slot);
-        $ids = array_values(array_filter($free, static fn (int $id): bool => $id !== $booking->staff()?->id())); sort($ids);
-        return array_map(fn (int $id): AppointmentStaff => $this->manager->find(AppointmentStaff::class, $id), $ids);
+        return ['booking' => $booking->view($zone), 'cancelHours' => $this->rules->policy()->cancelHours];
     }
 
     private function filters(array $context): array
     {
-        $staff = $this->manager->getRepository(AppointmentStaff::class)->findBy([], ['name' => 'ASC']);
         $types = $this->manager->getRepository(AppointmentType::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
-        return ['staff' => array_map(static fn (AppointmentStaff $member): array => ['id' => $member->id(), 'name' => $member->name()], $staff),
-            'types' => array_map(static fn (AppointmentType $type): array => ['id' => $type->id(), 'name' => $type->text($context['defaultLocale'] ?? '', $context['defaultLocale'])['name']], $types)];
+        return ['types' => array_map(static fn (AppointmentType $type): array => ['id' => $type->id(), 'name' => $type->text($context['defaultLocale'] ?? '', $context['defaultLocale'])['name']], $types)];
     }
 
     private function range(array $query, DateTimeZone $zone): array

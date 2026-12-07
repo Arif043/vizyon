@@ -21,12 +21,12 @@ final class AppointmentAccess
         return $this->catalog->read()['appointments']['enabled'];
     }
 
-    /** Returns time zone, languages and the right to link CMS accounts; throws 404 or 403 otherwise. */
+    /** Returns time zone and languages; throws 404 or 403 otherwise. */
     public function context(User $actor): array
     {
         if (!$this->enabled()) throw new ApiException(404, 'appointments_disabled', 'Termine sind nicht freigeschaltet. Ergänze „appointments“ in config/cms.json.');
         if (!$actor->can('manageAppointments')) throw new ApiException(403, 'appointments_forbidden', 'Dein Zugang darf keine Termine verwalten.');
-        return [...$this->website(), 'linkUsers' => $actor->isAdmin()];
+        return $this->website();
     }
 
     /** Returns time zone, languages and default language of the website; no permission check. */

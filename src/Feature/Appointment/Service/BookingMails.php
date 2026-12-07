@@ -6,7 +6,7 @@ namespace Vizyon\Feature\Appointment\Service;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Vizyon\Feature\Appointment\Model\{AppointmentBooking, AppointmentStaff, BookingMailText, IcsCalendar, Utc};
+use Vizyon\Feature\Appointment\Model\{AppointmentBooking, BookingMailText, IcsCalendar, Utc};
 use Vizyon\Feature\Mail\Model\{MailAttachment, MailMessage, MailSettings, OutboxMail};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
 
@@ -35,12 +35,12 @@ final class BookingMails
         return $this->settings->from === '' ? null : ['name' => $this->settings->fromName, 'email' => $this->settings->from];
     }
 
-    /** Confirms a new booking to the visitor and informs the assigned member; a passed deadline leaves the cancel link out. */
-    public function booked(AppointmentBooking $booking, string $token, AppointmentStaff $staff, DateTimeZone $zone, DateTimeImmutable $now): array
+    /** Confirms a new booking to the visitor and informs the operator; a passed deadline leaves the cancel link out. */
+    public function booked(AppointmentBooking $booking, string $token, DateTimeZone $zone, DateTimeImmutable $now): array
     {
         $details = $booking->details();
         return [$this->send('confirmation', $details['email'], $details['name'], $details, $zone, 'PUBLISH', 0, $this->cancel($token, $details['startsAt'], $now)),
-            $this->send('staff_booked', $staff->email(), $staff->name(), $details, $zone, 'PUBLISH', 0)];
+            ...$this->notify('notify_booked', $details, $zone, 'PUBLISH', 0)];
     }
 
     /** Reminds the visitor; $token is null when the link cannot be rebuilt (old booking or replaced key). No calendar file. */
@@ -50,13 +50,12 @@ final class BookingMails
         return $this->send('reminder', $details['email'], $details['name'], $details, $zone, null, 0, $token === null ? null : $this->cancel($token, $details['startsAt'], $now));
     }
 
-    /** Informs the member and confirms the cancellation to the visitor. */
-    public function customerCancelled(AppointmentBooking $booking, ?AppointmentStaff $staff, DateTimeZone $zone): array
+    /** Confirms the cancellation to the visitor and informs the operator. */
+    public function customerCancelled(AppointmentBooking $booking, DateTimeZone $zone): array
     {
         $details = $booking->details();
-        $mails = [$this->send('customer_cancelled', $details['email'], $details['name'], $details, $zone, 'CANCEL', $details['version'])];
-        if ($staff !== null) $mails[] = $this->send('staff_cancelled', $staff->email(), $staff->name(), $details, $zone, 'CANCEL', $details['version']);
-        return $mails;
+        return [$this->send('customer_cancelled', $details['email'], $details['name'], $details, $zone, 'CANCEL', $details['version']),
+            ...$this->notify('notify_cancelled', $details, $zone, 'CANCEL', $details['version'])];
     }
 
     /** Tells the visitor that the operator cancelled, with the reason if one was given. */
@@ -66,20 +65,18 @@ final class BookingMails
         return [$this->send('operator_cancelled', $details['email'], $details['name'], $details, $zone, 'CANCEL', $details['version'])];
     }
 
-    /** Removes the appointment from the previous member's calendar and sends it to the new one. */
-    public function reassigned(AppointmentBooking $booking, ?AppointmentStaff $previous, AppointmentStaff $next, DateTimeZone $zone): array
-    {
-        $details = $booking->details();
-        $mails = [$this->send('staff_booked', $next->email(), $next->name(), $details, $zone, 'PUBLISH', $details['version'])];
-        if ($previous !== null) $mails[] = $this->send('staff_reassigned', $previous->email(), $previous->name(), $details, $zone, 'CANCEL', $details['version']);
-        return $mails;
-    }
-
     /** Returns the cancel link with its deadline, or null without WEBSITE_ORIGIN or after the deadline. */
     private function cancel(string $token, DateTimeImmutable $startsAt, DateTimeImmutable $now): ?array
     {
         $url = $this->cancelUrl($token); $deadline = $this->rules->policy()->cancelDeadline($startsAt);
         return $url === null || $deadline <= $now ? null : ['url' => $url, 'deadline' => $deadline];
+    }
+
+    /** @return list<OutboxMail> the operator's e-mail, none without a notification or sender address */
+    private function notify(string $kind, array $details, DateTimeZone $zone, string $method, int $sequence): array
+    {
+        $recipient = $this->rules->recipient();
+        return $recipient === null ? [] : [$this->send($kind, $recipient['email'], $recipient['name'], $details, $zone, $method, $sequence)];
     }
 
     private function send(string $kind, string $to, string $name, array $details, DateTimeZone $zone, ?string $method, int $sequence, ?array $cancel = null): OutboxMail

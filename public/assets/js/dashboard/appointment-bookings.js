@@ -12,7 +12,7 @@ export function todayIn(timezone, now = new Date()) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** Bookings as a day list, week or month with filters, and the detail with cancel (with reason), no-show, note and reassignment. */
+/** Bookings as a day list, week or month with filters, and the detail with cancel (with reason), no-show and note. */
 export class BookingEditor {
     constructor(owner) {
         this.owner = owner; this.get = owner.get; this.dirty = false; this.list = null; this.detail = null; this.generation = 0; this.view = 'list'; this.anchor = null;
@@ -25,7 +25,6 @@ export class BookingEditor {
         this.get('booking-filters').addEventListener('submit', event => { event.preventDefault(); this.loadList(); });
         this.get('booking-note-form').addEventListener('submit', event => { event.preventDefault(); this.saveNote(); });
         this.get('booking-note').addEventListener('input', () => { this.dirty = true; this.get('booking-dirty').hidden = false; });
-        this.get('booking-assign-form').addEventListener('submit', event => { event.preventDefault(); this.assign(); });
         this.get('booking-cancel').addEventListener('click', () => this.toggleCancel(true));
         this.get('booking-noShow').addEventListener('click', () => this.send('no-show', {}, 'Als nicht erschienen markiert.'));
         this.get('booking-confirm').addEventListener('click', () => this.send('confirm', {}, 'Buchung wieder bestätigt.'));
@@ -38,7 +37,7 @@ export class BookingEditor {
         this.renderList(); return this.showDetail();
     }
     query() {
-        const values = { from: this.get('booking-from').value, to: this.get('booking-to').value, staff: this.get('booking-staff').value, type: this.get('booking-type').value, status: this.get('booking-status').value };
+        const values = { from: this.get('booking-from').value, to: this.get('booking-to').value, type: this.get('booking-type').value, status: this.get('booking-status').value };
         return Object.entries(values).filter(([, value]) => value).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
     }
     async loadList() {
@@ -75,7 +74,7 @@ export class BookingEditor {
         this.get('booking-next').setAttribute('aria-label', this.view === 'month' ? 'Nächster Monat' : 'Nächste Woche');
     }
     renderList() {
-        const { bookings, mail } = this.list; this.options('booking-staff', 'Alle Mitarbeiter', this.list.staff); this.options('booking-type', 'Alle Terminarten', this.list.types);
+        const { bookings, mail } = this.list; this.options('booking-type', 'Alle Terminarten', this.list.types);
         const warnings = [...(mail.configured ? [] : ['E-Mails gehen nicht hinaus: SMTP ist nicht eingerichtet (MAIL_SMTP_HOST in der .env). Bestätigungen warten in der Ausgangsliste.']),
             ...(mail.cancelLinks ? [] : ['Bestätigungen enthalten keinen Absagelink: WEBSITE_ORIGIN ist nicht gesetzt.'])];
         this.get('mail-warning').textContent = warnings.join(' '); this.get('mail-warning').hidden = warnings.length === 0;
@@ -108,7 +107,7 @@ export class BookingEditor {
         anchor.dataset.appointmentLink = ''; if (booking.id === this.id) anchor.setAttribute('aria-current', 'page');
         const meta = elementNode('span', '', 'campaign-meta'); const state = elementNode('span', statusLabels[booking.status], 'campaign-state');
         state.dataset.status = statusStates[booking.status];
-        meta.append(state, elementNode('span', `${booking.type.name} · ${booking.staff.name}`)); anchor.append(meta);
+        meta.append(state, elementNode('span', booking.type.name)); anchor.append(meta);
         const item = elementNode('li'); item.append(anchor); return item;
     }
     async showDetail() {
@@ -122,20 +121,17 @@ export class BookingEditor {
         }
         this.fill(this.detail);
     }
-    fill({ booking, candidates, cancelHours }) {
+    fill({ booking, cancelHours }) {
         const status = booking.status; const started = Date.now() >= Date.parse(booking.startsAt);
         this.get('booking-title').textContent = `${booking.anonymized ? 'Anonymisierte Buchung' : booking.name} · ${formatMoment(booking.start)}`;
         this.get('booking-state').textContent = statusLabels[status]; this.get('booking-state').dataset.status = statusStates[status];
-        const facts = [['Terminart', booking.type.name], ['Wann', `${formatMoment(booking.start)} bis ${booking.end.slice(11)} Uhr`], ['Mitarbeiter', booking.staff.name],
+        const facts = [['Terminart', booking.type.name], ['Wann', `${formatMoment(booking.start)} bis ${booking.end.slice(11)} Uhr`],
             ['Ort', booking.location], ['E-Mail', booking.email], ['Telefon', booking.phone], ['Nachricht', booking.message], ['Sprache', booking.locale],
             ['Absagegrund', booking.cancelReason], ['Erinnerung', booking.remindedAt ? 'Verschickt oder nicht nötig' : ''], ['Datenschutz', booking.anonymized ? 'Kontaktdaten nach Ablauf der Speicherdauer entfernt' : '']];
         this.get('booking-facts').replaceChildren(...facts.filter(([, value]) => value).flatMap(([label, value]) => [elementNode('dt', label), elementNode('dd', value)]));
         this.get('booking-cancel').hidden = status !== 'confirmed'; this.toggleCancel(false); this.get('booking-noShow').hidden = status !== 'confirmed' || !started;
         this.get('booking-confirm').hidden = status !== 'no_show';
         this.get('booking-actions-hint').textContent = status === 'confirmed' ? `Besucher können online bis ${cancelHours} Stunden vorher selbst absagen. „Nicht erschienen“ gibt es ab Terminbeginn.` : 'Abgesagte Buchungen lassen sich nicht wiederherstellen.';
-        this.get('booking-assign-form').hidden = status !== 'confirmed'; this.get('booking-assign-empty').hidden = candidates.length > 0;
-        this.get('booking-assign-fields').hidden = candidates.length === 0;
-        this.get('booking-assignee').replaceChildren(...candidates.map(member => { const option = elementNode('option', member.name); option.value = String(member.id); return option; }));
         if (!this.dirty) { this.get('booking-note').value = booking.note; this.get('booking-dirty').hidden = true; }
     }
     toggleCancel(open) {
@@ -147,7 +143,6 @@ export class BookingEditor {
         if (!booking || this.owner.saving || !await dialogs.confirm(`Termin von ${booking.name} am ${formatMoment(booking.start)} absagen? ${booking.name} erhält eine E-Mail${reason ? ' mit der Begründung' : ''}.`)) return;
         await this.send('cancel', { reason }, 'Termin abgesagt.', () => this.toggleCancel(false), ['reason']);
     }
-    assign() { return this.send('assign', { staffId: Number(this.get('booking-assignee').value) }, 'Buchung zugewiesen.'); }
     saveNote() { return this.send('note', { note: this.get('booking-note').value }, 'Notiz gespeichert.', () => { this.dirty = false; }); }
     /** Sends one versioned action; the answer replaces the detail and its row in the list. */
     async send(action, payload, message, done = () => {}, keys = ['note']) {
@@ -165,7 +160,7 @@ export class BookingEditor {
         } finally { this.owner.saving = false; }
     }
     busy(flag) {
-        for (const key of ['booking-filter-fields', 'booking-cancel', 'booking-cancel-send', 'booking-noShow', 'booking-confirm', 'booking-assign', 'booking-note-save',
+        for (const key of ['booking-filter-fields', 'booking-cancel', 'booking-cancel-send', 'booking-noShow', 'booking-confirm', 'booking-note-save',
             'view-list', 'view-week', 'view-month', 'booking-previous', 'booking-today', 'booking-next']) this.get(key).disabled = flag;
     }
 }

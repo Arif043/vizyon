@@ -32,7 +32,7 @@ final class BookingCancellation
             if ($booking->status() === AppointmentBooking::CANCELLED_BY_CUSTOMER) return [];
             if (!$this->cancellable($booking)) return 'closed';
             $booking->changeStatus(AppointmentBooking::CANCELLED_BY_CUSTOMER);
-            return $this->mails->customerCancelled($booking, $booking->staff(), $context['zone']);
+            return $this->mails->customerCancelled($booking, $context['zone']);
         });
         if ($result === 'closed') throw new ApiException(409, 'appointment_cancel_closed', 'Dieser Termin kann online nicht mehr abgesagt werden. Bitte nimm direkt Kontakt auf.');
         $this->outbox->deliverNow(...$result);

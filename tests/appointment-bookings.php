@@ -50,23 +50,20 @@ authRequest($app, 'POST', '/api/v1/auth/setup', $admin, $csrf);
 [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $admin, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
 authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB'], 'timezone' => 'Europe/Berlin', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
 $admin = '/api/v1/admin/appointments';
-$setup = $data(authRequest($app, 'GET', $admin));
-$data(authRequest($app, 'POST', "$admin/hours", ['revision' => $setup['hours']['revision'], 'intervals' => [['weekday' => 1, 'start' => '09:00', 'end' => '12:00']]], $csrf));
-$type = ['version' => 0, 'texts' => ['de-DE' => ['name' => 'Erstgespräch', 'description' => 'Kennenlernen']], 'duration' => 30, 'bufferBefore' => 0, 'bufferAfter' => 0,
-    'slotInterval' => 30, 'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis, Raum 2', 'active' => true];
+$type = ['version' => 0, 'texts' => ['de-DE' => ['name' => 'Erstgespräch', 'description' => 'Kennenlernen']], 'duration' => 30,
+    'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis, Raum 2', 'active' => true];
 $state = $data(authRequest($app, 'POST', "$admin/types", $type, $csrf)); $typeId = $state['types'][0]['id'];
-$state = $data(authRequest($app, 'POST', "$admin/types", [...$type, 'texts' => ['de-DE' => ['name' => 'Ohne Team', 'description' => '']], 'position' => 1], $csrf));
-foreach ([['Anna Berg', 'anna@team.example', true], ['Ben Kurz', 'ben@team.example', true], ['Cem Aus', 'cem@team.example', false]] as [$name, $email, $active]) {
-    $state = $data(authRequest($app, 'POST', "$admin/staff", ['version' => 0, 'name' => $name, 'email' => $email, 'active' => $active, 'dailyLimit' => null, 'typeIds' => [$typeId], 'userId' => null], $csrf));
-}
-[$anna, $ben] = [$state['staff'][0]['id'], $state['staff'][1]['id']];
+$data(authRequest($app, 'POST', "$admin/types", [...$type, 'texts' => ['de-DE' => ['name' => 'Ohne Slots', 'description' => '']], 'position' => 1], $csrf));
+foreach (['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'] as $start) $data(authRequest($app, 'POST', "$admin/slots", ['weekday' => 1, 'start' => $start, 'typeId' => $typeId], $csrf));
+$rules = ['version' => 0, 'cancelHours' => 24, 'reminderHours' => 48, 'retentionMonths' => 6, 'openPerEmail' => 3];
+$fails(authRequest($app, 'POST', "$admin/settings", [...$rules, 'notifyEmail' => "team@praxis.example\r\nBcc: x@example.org"], $csrf), 422, 'The notification address is a single address.');
+authCheck($data(authRequest($app, 'POST', "$admin/settings", [...$rules, 'notifyEmail' => 'team@praxis.example'], $csrf))['settings']['notifyEmail'] === 'team@praxis.example', 'The notification address is saved.');
 
 $public = '/api/v1/appointments';
 $services = $data(authRequest($app, 'GET', "$public/services?locale=en-GB"))['services'];
-authCheck(count($services) === 1 && $services[0]['name'] === 'Erstgespräch' && $services[0]['location'] === 'Praxis, Raum 2', 'Only types with active staff are listed, with fallback to the default language.');
+authCheck(count($services) === 1 && $services[0]['name'] === 'Erstgespräch' && $services[0]['location'] === 'Praxis, Raum 2', 'Only types with slots are listed, with fallback to the default language.');
 $slots = $data(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-07&to=2026-12-13"));
-authCheck($slots['timezone'] === 'Europe/Berlin' && array_column($slots['days'][0]['slots'], 'start') === ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'], 'Free slots are listed per local day.');
-authCheck(!str_contains(json_encode($slots), 'team.example') && !str_contains(json_encode($slots), 'Anna'), 'Slots name no staff member.');
+authCheck($slots['timezone'] === 'Europe/Berlin' && array_column($slots['days'][0]['slots'], 'start') === ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'] && count($slots['days']) === 1, 'The weekly slots are listed per local day.');
 $fails(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-07&to=2027-01-20"), 422, 'Ranges are limited.', 'invalid_appointment_range');
 $fails(authRequest($app, 'GET', "$public/slots?service=999&from=2026-12-07&to=2026-12-07"), 404, 'Unknown types are not bookable.');
 
@@ -76,42 +73,45 @@ authCheck($data(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'web
 $invalid = authRequest($app, 'POST', "$public/bookings", [...$visitor, 'name' => 'V', 'email' => 'nope', 'privacy' => false]);
 authCheck($invalid[0] === 422 && array_keys($invalid[1]['error']['fields']) === ['name', 'email', 'privacy'], 'Invalid fields are reported together.');
 $booked = $data(authRequest($app, 'POST', "$public/bookings", $visitor), 201)['booking'];
-authCheck($booked['start'] === '2026-12-07T09:00' && $booked['status'] === 'confirmed' && !str_contains(json_encode($booked), 'Anna'), 'A visitor books without seeing the staff member.');
-authCheck(count($sent) === 2 && $sent[0]->recipient === 'vera@visitor.example' && $sent[1]->recipient === 'anna@team.example', 'The visitor and the first free member are informed.');
+authCheck($booked['start'] === '2026-12-07T09:00' && $booked['end'] === '2026-12-07T09:30' && $booked['status'] === 'confirmed', 'A visitor books a slot.');
+authCheck(count($sent) === 2 && $sent[0]->recipient === 'vera@visitor.example' && $sent[1]->recipient === 'team@praxis.example', 'The visitor and the notification address are informed.');
 $ics = $sent[0]->attachments[0]->content;
 authCheck(str_contains($ics, "METHOD:PUBLISH\r\n") && str_contains($ics, "DTSTART:20261207T080000Z\r\n") && str_contains($ics, 'LOCATION:Praxis\, Raum 2'), 'The calendar file is valid UTC.');
-authCheck(preg_match('~https://praxis\.example/appointments/cancel#([A-Za-z0-9_-]{43})~', $sent[0]->text, $match) === 1 && !str_contains($sent[0]->text, 'rückrufen'), 'The visitor gets the cancel link but no staff details.');
+authCheck(preg_match('~https://praxis\.example/appointments/cancel#([A-Za-z0-9_-]{43})~', $sent[0]->text, $match) === 1 && !str_contains($sent[0]->text, 'rückrufen'), 'The visitor gets the cancel link but not the contact details.');
 $token = $match[1];
-authCheck(str_contains($sent[1]->text, 'Telefon: +49 30 123') && !str_contains($sent[1]->text, '/appointments/cancel'), 'The member gets contact details but no cancel link.');
+authCheck(str_contains($sent[1]->text, 'Telefon: +49 30 123') && !str_contains($sent[1]->text, '/appointments/cancel'), 'The operator gets contact details but no cancel link.');
 authCheck($data(authRequest($app, 'POST', "$public/bookings", $visitor), 201)['booking']['start'] === '2026-12-07T09:00' && count($sent) === 2, 'A repeated request returns the same booking.');
-$data(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'email' => 'otto@visitor.example', 'requestId' => null]), 201);
-authCheck($sent[3]->recipient === 'ben@team.example', 'The member with fewer bookings that day is assigned.');
-$fails(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'email' => 'ida@visitor.example', 'requestId' => null]), 409, 'A full slot is refused.', 'appointment_slot_taken');
+$fails(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'email' => 'otto@visitor.example', 'requestId' => null]), 409, 'A booked slot date is refused.', 'appointment_slot_taken');
+$data(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T09:30', 'email' => 'otto@visitor.example', 'requestId' => null]), 201);
 $data(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T10:00', 'requestId' => null]), 201);
 $fails(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T10:30', 'requestId' => null]), 429, 'Attempts are limited per address.', 'appointment_rate_limit');
 $reset(); $data(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T10:30', 'requestId' => null]), 201);
 $fails(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T11:00', 'requestId' => null]), 422, 'Upcoming bookings are limited per address.', 'appointment_email_limit');
-$fails(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T09:10', 'email' => 'ida@visitor.example', 'requestId' => null]), 409, 'Starts off the raster are refused.');
+$fails(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'start' => '2026-12-07T09:10', 'email' => 'ida@visitor.example', 'requestId' => null]), 409, 'Starts outside the plan are refused.');
+$free = $data(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-07&to=2026-12-14"));
+authCheck(array_column($free['days'][0]['slots'], 'start') === ['11:00', '11:30'] && count($free['days'][1]['slots']) === 6, 'Booked dates disappear; next week stays free.');
+$block = $data(authRequest($app, 'POST', "$admin/closures", ['date' => '2026-12-14', 'slotId' => null, 'note' => 'Urlaub'], $csrf));
+authCheck(count($data(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-14&to=2026-12-14"))['days']) === 0, 'Blocked days offer nothing.');
+$data(authRequest($app, 'POST', "$admin/closures/{$block['closures'][0]['id']}/delete", [], $csrf));
 
 $cancel = "$public/bookings/cancel/$token"; $mails = count($sent);
 $summary = $data(authRequest($app, 'GET', $cancel));
 authCheck($summary['cancellable'] === true && $summary['booking']['service'] === 'Erstgespräch' && $summary['deadline'] === '2026-12-06T09:00', 'The cancel page shows the booking and the deadline.');
 authCheck(count($sent) === $mails && $manager->getRepository(AppointmentBooking::class)->count(['status' => 'confirmed']) === 4, 'Reading the cancel page changes nothing.');
 $summary = $data(authRequest($app, 'POST', $cancel));
-authCheck($summary['booking']['status'] === 'cancelled_by_customer' && $summary['cancellable'] === false && count($sent) === $mails + 2, 'Cancelling informs visitor and member.');
+authCheck($summary['booking']['status'] === 'cancelled_by_customer' && $summary['cancellable'] === false && count($sent) === $mails + 2 && end($sent)->recipient === 'team@praxis.example', 'Cancelling informs visitor and operator.');
+authCheck(in_array('09:00', array_column($data(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-07&to=2026-12-07"))['days'][0]['slots'], 'start'), true), 'A cancelled date is free again.');
 authCheck(str_contains($sent[$mails]->attachments[0]->content, "METHOD:CANCEL\r\n") && str_contains($sent[$mails]->attachments[0]->content, "SEQUENCE:1\r\n"), 'The cancel file removes the event.');
 $data(authRequest($app, 'POST', $cancel)); authCheck(count($sent) === $mails + 2, 'Cancelling twice sends nothing new.');
 $fails(authRequest($app, 'GET', "$public/bookings/cancel/" . str_repeat('x', 43)), 404, 'Unknown tokens reveal nothing.');
 
 $list = $data(authRequest($app, 'GET', "$admin/bookings?from=2026-12-07&to=2026-12-07"));
-authCheck(count($list["bookings"]) === 4 && $list['mail'] === ['configured' => true, 'cancelLinks' => true] && count($list['staff']) === 3, 'The CMS lists bookings with staff and mail state.');
+authCheck(count($list['bookings']) === 4 && $list['mail'] === ['configured' => true, 'cancelLinks' => true] && !isset($list['staff'], $list['bookings'][0]['staff']), 'The CMS lists bookings with mail state.');
 $otto = array_values(array_filter($list['bookings'], static fn (array $item): bool => $item['email'] === 'otto@visitor.example'))[0];
 $detail = $data(authRequest($app, 'GET', "$admin/bookings/{$otto['id']}"));
-authCheck($otto['staff']['id'] === $ben && array_column($detail['candidates'], 'id') === [$anna], 'A cancelled slot frees its member for reassignment.');
-$moved = $data(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/assign", ['version' => $otto['version'], 'staffId' => $anna], $csrf));
-authCheck($moved['booking']['staff']['name'] === 'Anna Berg' && end($sent)->recipient === 'ben@team.example', 'Reassigning informs the new and the previous member.');
-$fails(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/note", ['version' => $otto['version'], 'note' => 'x'], $csrf), 409, 'Stale versions are refused.');
-$noted = $data(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/note", ['version' => $moved['booking']['version'], 'note' => 'Rückruf vorher'], $csrf));
+authCheck($detail['booking']['start'] === '2026-12-07T09:30' && !isset($detail['candidates']), 'The detail shows the booking without reassignment.');
+$fails(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/note", ['version' => $otto['version'] + 1, 'note' => 'x'], $csrf), 409, 'Stale versions are refused.');
+$noted = $data(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/note", ['version' => $otto['version'], 'note' => 'Rückruf vorher'], $csrf));
 $fails(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/no-show", ['version' => $noted['booking']['version']], $csrf), 409, 'No-shows need a started appointment.');
 $now = new DateTimeImmutable('2026-12-07 08:40', new DateTimeZone('UTC'));
 $absent = $data(authRequest($app, 'POST', "$admin/bookings/{$otto['id']}/no-show", ['version' => $noted['booking']['version']], $csrf));
@@ -123,4 +123,4 @@ $late = array_values(array_filter($list['bookings'], static fn (array $item): bo
 authCheck($late['status'] === 'confirmed', 'Fixture booking stays confirmed.');
 file_put_contents($directory . '/cms.json', json_encode($config));
 $fails(authRequest($app, 'GET', "$public/services?locale=de-DE"), 404, 'A disabled module offers nothing.', 'appointments_disabled');
-echo "Appointment bookings: services, slots, booking, limits, e-mails, cancellation and CMS actions passed.\n";
+echo "Appointment bookings: services, weekly slots, booking, blocked days, limits, e-mails, cancellation and CMS actions passed.\n";

@@ -25,6 +25,8 @@ class AppointmentSettings
     private int $retentionMonths;
     #[ORM\Column(type: 'integer')]
     private int $openPerEmail;
+    #[ORM\Column(length: 254, options: ['default' => ''])]
+    private string $notifyEmail = '';
     #[ORM\Column(type: 'datetime_immutable')]
     private DateTimeImmutable $updatedAt;
     #[ORM\Version, ORM\Column(type: 'integer')]
@@ -41,11 +43,15 @@ class AppointmentSettings
     {
         [$this->cancelHours, $this->reminderHours] = [$values['cancelHours'], $values['reminderHours']];
         [$this->retentionMonths, $this->openPerEmail] = [$values['retentionMonths'], $values['openPerEmail']];
+        $this->notifyEmail = $values['notifyEmail'] ?? '';
         $this->updatedAt = Utc::now();
     }
 
     /** Returns the optimistic concurrency token. */
     public function version(): int { return $this->version; }
+
+    /** Returns the address for new bookings and cancellations; empty means the sender address. */
+    public function notifyEmail(): string { return $this->notifyEmail; }
 
     /** Returns the rules as a policy. */
     public function policy(): BookingPolicy

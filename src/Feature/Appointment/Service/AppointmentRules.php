@@ -23,10 +23,17 @@ final class AppointmentRules
         return $this->row()?->policy() ?? new BookingPolicy();
     }
 
-    /** Returns the settings tab: rules, version (0 before the first save) and the sender from the .env. */
+    /** Returns who hears of new bookings and cancellations: the notification address, else the sender, else nobody. */
+    public function recipient(): ?array
+    {
+        $email = $this->row()?->notifyEmail() ?: $this->mail->from;
+        return $email === '' ? null : ['email' => $email, 'name' => $this->mail->fromName];
+    }
+
+    /** Returns the settings tab: rules, notification address, version (0 before the first save) and the sender from the .env. */
     public function view(): array
     {
-        return [...$this->policy()->view(), 'version' => $this->row()?->version() ?? 0,
+        return [...$this->policy()->view(), 'notifyEmail' => $this->row()?->notifyEmail() ?? '', 'version' => $this->row()?->version() ?? 0,
             'sender' => $this->mail->from === '' ? null : ['name' => $this->mail->fromName, 'email' => $this->mail->from],
             'mailConfigured' => $this->transport->configured(), 'cancelLinks' => $this->origin !== ''];
     }

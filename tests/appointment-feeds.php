@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
 use Slim\Psr7\Factory\ServerRequestFactory;
-use Vizyon\Feature\Appointment\Model\AppointmentStaffFeed;
-use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AvailabilityLoader, BookingRateLimiter, CancelKey, PublicAppointments, StaffFeeds};
+use Vizyon\Feature\Appointment\Model\AppointmentFeed;
+use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AvailabilityLoader, BookingRateLimiter, CalendarFeed, CancelKey, PublicAppointments};
 use Vizyon\Feature\Auth\Service\{SessionStore, LoginRateLimiter};
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
@@ -53,14 +53,11 @@ authRequest($app, 'POST', '/api/v1/auth/setup', $account, $csrf);
 [, $login] = authRequest($app, 'POST', '/api/v1/auth/login', $account, $csrf); $csrf = ['X-CSRF-Token' => $login['data']['csrfToken']];
 authRequest($app, 'POST', '/api/v1/admin/general/presentation', ['language' => 'de-DE', 'languages' => ['de-DE'], 'timezone' => 'Europe/Berlin', 'dateFormat' => '', 'timeFormat' => ''], $csrf);
 $admin = '/api/v1/admin/appointments'; $public = '/api/v1/appointments';
-$setup = $data(authRequest($app, 'GET', $admin));
-$data(authRequest($app, 'POST', "$admin/hours", ['revision' => $setup['hours']['revision'], 'intervals' => [['weekday' => 1, 'start' => '09:00', 'end' => '12:00']]], $csrf));
 $state = $data(authRequest($app, 'POST', "$admin/types", ['version' => 0, 'texts' => ['de-DE' => ['name' => 'Erstgespräch', 'description' => '']], 'duration' => 30,
-    'bufferBefore' => 0, 'bufferAfter' => 0, 'slotInterval' => 30, 'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis, Raum 2', 'active' => true], $csrf));
+    'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis, Raum 2', 'active' => true], $csrf));
 $typeId = $state['types'][0]['id'];
-$state = $data(authRequest($app, 'POST', "$admin/staff", ['version' => 0, 'name' => 'Anna Berg', 'email' => 'anna@team.example', 'active' => true, 'dailyLimit' => null, 'typeIds' => [$typeId], 'userId' => null], $csrf));
-$staff = $state['staff'][0]; $staffId = $staff['id'];
-authCheck(array_key_exists('feedUrl', $staff) && $staff['feedUrl'] === null, 'A staff member has no calendar address until one is created.');
+foreach (['09:00', '10:00'] as $start) $state = $data(authRequest($app, 'POST', "$admin/slots", ['weekday' => 1, 'start' => $start, 'typeId' => $typeId], $csrf));
+authCheck(array_key_exists('feedUrl', $state) && $state['feedUrl'] === null, 'There is no calendar address until one is created.');
 $visitor = ['service' => $typeId, 'name' => 'Vera Gast', 'email' => 'vera@visitor.example', 'phone' => '+49 30 123', 'message' => 'Bitte Rückruf',
     'privacy' => true, 'website' => '', 'locale' => 'de-DE', 'requestId' => null];
 $book = static function (string $start, string $email, string $name) use ($app, $data, $public, $visitor, $directory): array {
@@ -69,15 +66,15 @@ $book = static function (string $start, string $email, string $name) use ($app, 
 };
 $book('2026-12-07T09:00', 'vera@visitor.example', 'Vera Gast'); $book('2026-12-07T10:00', 'otto@visitor.example', 'Otto, Semikolon; Gast');
 
-// Creating an address keeps the staff version, so an open staff form stays valid.
-$state = $data(authRequest($app, 'POST', "$admin/staff/$staffId/feed", [], $csrf)); $member = $state['staff'][0];
-authCheck(preg_match('~\Ahttps://praxis\.example/api/v1/appointments/feeds/[A-Za-z0-9_-]{43}\.ics\z~', (string) $member['feedUrl']) === 1, 'The address is absolute and secret.');
-authCheck($member['version'] === $staff['version'], 'A new address does not change the staff version.');
-$url = $member['feedUrl'];
+$settings = $state['settings'];
+$state = $data(authRequest($app, 'POST', "$admin/feed", [], $csrf));
+authCheck(preg_match('~\Ahttps://praxis\.example/api/v1/appointments/feeds/[A-Za-z0-9_-]{43}\.ics\z~', (string) $state['feedUrl']) === 1, 'The address is absolute and secret.');
+authCheck($state['settings']['version'] === $settings['version'], 'A new address does not change the settings version.');
+$url = $state['feedUrl'];
 [$status, $body, $response] = $fetch($url);
 authCheck($status === 200 && str_starts_with($response->getHeaderLine('Content-Type'), 'text/calendar'), 'The feed is served as iCalendar.');
 authCheck($response->getHeaderLine('Cache-Control') === 'no-store' && $response->getHeaderLine('Referrer-Policy') === 'no-referrer', 'The feed is never cached.');
-authCheck(str_contains($body, "BEGIN:VCALENDAR\r\n") && str_contains($body, "X-WR-CALNAME:Termine Anna Berg\r\n") && substr_count($body, 'BEGIN:VEVENT') === 2, 'Both bookings are listed.');
+authCheck(str_contains($body, "BEGIN:VCALENDAR\r\n") && str_contains($body, "X-WR-CALNAME:Termine\r\n") && substr_count($body, 'BEGIN:VEVENT') === 2, 'Both bookings are listed.');
 authCheck(str_contains($body, "SUMMARY:Erstgespräch: Vera Gast\r\n") && str_contains($body, 'SUMMARY:Erstgespräch: Otto\, Semikolon\; Gast'), 'Summaries are escaped.');
 authCheck(str_contains($body, 'DTSTART:20261207T080000Z') && str_contains($body, 'LOCATION:Praxis\, Raum 2'), 'Times are UTC and the location is included.');
 $unfolded = str_replace("\r\n ", '', $body);
@@ -95,24 +92,20 @@ authCheck($fetch("$public/feeds/{$match[1]}.ics")[0] === 404, 'A cancel token do
 authCheck($fetch("$public/feeds/" . str_repeat('A', 43) . '.ics')[0] === 404, 'Unknown tokens are refused.');
 
 // A new address replaces the old one; deleting ends the subscription; the module switch applies.
-$renewed = $data(authRequest($app, 'POST', "$admin/staff/$staffId/feed", [], $csrf))['staff'][0]['feedUrl'];
+$renewed = $data(authRequest($app, 'POST', "$admin/feed", [], $csrf))['feedUrl'];
 authCheck($renewed !== $url && $fetch($url)[0] === 404 && $fetch($renewed)[0] === 200, 'Only the newest address works.');
 $catalog(false); authCheck($fetch($renewed)[0] === 404, 'Feeds are off while appointments are disabled.'); $catalog(true);
 $now = new DateTimeImmutable('2027-02-01 10:00', new DateTimeZone('UTC'));
 authCheck(substr_count($fetch($renewed)[1], 'BEGIN:VEVENT') === 0, 'Bookings older than 30 days leave the feed.');
 $now = new DateTimeImmutable('2026-12-05 10:00', new DateTimeZone('UTC'));
-$state = $data(authRequest($app, 'POST', "$admin/staff/$staffId/feed/delete", [], $csrf));
-authCheck($state['staff'][0]['feedUrl'] === null && $fetch($renewed)[0] === 404, 'Deleting ends the subscription.');
-$data(authRequest($app, 'POST', "$admin/staff/$staffId/feed", [], $csrf)); $manager->clear();
-$version = $data(authRequest($app, 'GET', $admin))['staff'][0]['version'];
-$data(authRequest($app, 'POST', "$admin/staff/$staffId/delete", ['version' => $version], $csrf)); $manager->clear();
-authCheck($manager->getRepository(AppointmentStaffFeed::class)->count([]) === 0, 'Deleting a staff member deletes the address.');
-$missing = authRequest($app, 'POST', "$admin/staff/999/feed", [], $csrf);
-authCheck($missing[0] === 404 && $missing[1]['error']['code'] === 'appointment_staff_not_found', 'Unknown staff members are reported.');
-authCheck(authRequest($app, 'POST', "$admin/staff/$staffId/feed", [])[0] === 403, 'Writes need the CSRF token.');
+$state = $data(authRequest($app, 'POST', "$admin/feed/delete", [], $csrf));
+authCheck($state['feedUrl'] === null && $fetch($renewed)[0] === 404 && $manager->getRepository(AppointmentFeed::class)->count([]) === 0, 'Deleting ends the subscription.');
+authCheck($data(authRequest($app, 'POST', "$admin/feed/delete", [], $csrf))['feedUrl'] === null, 'Deleting twice changes nothing.');
+authCheck(authRequest($app, 'POST', "$admin/feed", [])[0] === 403, 'Writes need the CSRF token.');
 
 // Without WEBSITE_ORIGIN there is no absolute address to subscribe to.
-$noOrigin = new StaffFeeds($manager, $container->get(AppointmentAccess::class), $container->get(\Vizyon\Feature\Appointment\Service\AppointmentWriter::class),
+$noOrigin = new CalendarFeed($manager, $container->get(AppointmentAccess::class), $container->get(\Vizyon\Feature\Appointment\Service\AppointmentWriter::class),
     $container->get(CancelKey::class), $container->get(PublicAppointments::class), '', '');
-authCheck($noOrigin->urls() === [], 'No addresses are shown without an origin.');
-echo "Appointment feeds: secret addresses, contents, privacy, renewal, deletion and module switch passed.\n";
+$data(authRequest($app, 'POST', "$admin/feed", [], $csrf));
+authCheck($noOrigin->url() === null, 'No address is shown without an origin.');
+echo "Appointment feeds: one secret address, contents, privacy, renewal, deletion and module switch passed.\n";

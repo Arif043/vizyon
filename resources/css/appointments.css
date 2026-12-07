@@ -1,4 +1,4 @@
-/* Termine: tabs, weekly hours, exceptions and absences. Lists and forms reuse the popup campaign styles. */
+/* Termine: tabs, weekly plan and blocked dates. Lists and forms reuse the popup campaign styles. */
 
 .appointment-tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; margin-block-end: var(--space-6); border-bottom: var(--border-width) solid var(--color-border); }
 .appointment-tabs a { display: inline-flex; align-items: center; flex: none; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); margin-block-end: calc(-1 * var(--border-width)); border-bottom: calc(2 * var(--border-width)) solid transparent; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-decoration: none; transition: color var(--duration-fast) var(--ease-standard); }
@@ -7,23 +7,16 @@
 
 .appointment-panel { display: grid; gap: var(--space-8); }
 .appointment-panel[hidden] { display: none; }
-#appointment-hours-form > .campaign-section:first-child { padding-block-start: var(--space-0); border-top: none; }
+#appointment-plan > .appointment-plan-week { padding-block-start: var(--space-0); border-top: none; }
+.appointment-plan-week > h3, .appointment-plan-week > p { margin: var(--space-0); }
 
-/* Weekly hours: one row per weekday (name, then its periods), separated by lines. */
+/* Weekly plan: one row per weekday (name, then its slots), separated by lines. */
 .appointment-week { display: grid; }
-.appointment-day { display: grid; gap: var(--space-2) var(--space-4); min-width: 0; margin: var(--space-0); padding: var(--space-4) var(--space-0); border: none; border-top: var(--border-width) solid var(--color-border); }
-.appointment-day > legend { float: left; padding: var(--space-0); font-weight: var(--font-weight-bold); }
-.appointment-day-body { display: grid; gap: var(--space-2); min-width: 0; }
-.appointment-day-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.appointment-day-actions > p { margin: var(--space-0); }
-.appointment-periods { display: grid; gap: var(--space-3); }
-.appointment-periods:empty { display: none; }
-.appointment-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-2) var(--space-3); }
-.appointment-period > button { grid-column: 1 / -1; justify-self: start; }
-.appointment-period label { color: var(--color-text-muted); font-size: var(--font-size-small); }
-.appointment-period input { width: 100%; min-height: var(--touch-target); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
+.appointment-day { display: grid; gap: var(--space-2) var(--space-4); min-width: 0; padding: var(--space-4) var(--space-0); border-top: var(--border-width) solid var(--color-border); }
+.appointment-day > h4 { margin: var(--space-0); font-size: var(--font-size-body); }
+.appointment-day > p { margin: var(--space-0); }
 
-/* Dated entries (exceptions, absences) with a quiet delete action. */
+/* Slots and blocked dates with a quiet delete action. */
 .appointment-entries { display: grid; gap: var(--space-1); padding: var(--space-0); margin: var(--space-0); list-style: none; }
 .appointment-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--touch-target); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--color-surface-muted); overflow-wrap: anywhere; }
 
@@ -33,7 +26,6 @@
 .appointment-language > legend { margin-block-end: var(--space-2); padding: var(--space-0); font-weight: var(--font-weight-medium); }
 .appointment-language textarea { width: 100%; min-height: calc(3 * var(--touch-target)); padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
 .appointment-language [aria-invalid="true"] { border-color: var(--color-error); }
-.appointment-checks { display: grid; gap: var(--space-0) var(--space-4); }
 
 /* Bookings: filters, one list per day, facts of the selected booking. */
 .appointment-filters fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-3); min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
@@ -45,9 +37,6 @@
 .appointment-facts { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: var(--space-0); }
 .appointment-facts dt { color: var(--color-text-muted); }
 .appointment-facts dd { margin: var(--space-0); white-space: pre-wrap; overflow-wrap: anywhere; }
-.appointment-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
-.appointment-inline[hidden] { display: none; }
-.appointment-inline select { min-height: var(--touch-target); min-width: 12rem; padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; }
 #appointment-booking-note { width: 100%; padding: var(--space-3); color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); font: inherit; resize: vertical; }
 
 .campaign-actions .appointment-delete { margin-inline-start: auto; color: var(--color-error); background: transparent; border-color: transparent; }
@@ -101,10 +90,7 @@
 @media (min-width: 48rem) {
     .appointment-tabs a { padding-inline: var(--space-4); }
     .appointment-day { grid-template-columns: 9rem minmax(0, 1fr); align-items: start; }
-    .appointment-day > legend { padding-block-start: var(--space-3); }
-    .appointment-period { grid-template-columns: repeat(2, minmax(0, 10rem)) auto; }
-    .appointment-period > button { grid-column: auto; }
-    .appointment-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .appointment-day > :is(h4, p) { padding-block-start: var(--space-3); }
     .appointment-calendar-bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 }
 /* The calendar sits in the list pane, so its own width decides: seven columns and chips in the month only when they fit. */
