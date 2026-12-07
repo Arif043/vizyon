@@ -17,9 +17,9 @@ final class LeadService
     private const STATUSES = ['all', 'confirmed', 'pending', 'newsletter'];
 
     /** Receives persistence and access rules. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access) {}
+    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private ReachGateway $reach) {}
 
-    /** Returns one page of contacts, newest request first, with the total for the filter. */
+    /** Returns one page of contacts, newest request first, with the total for the filter and whether Reach is connected. */
     public function listing(User $actor, array $query): array
     {
         $this->access->require($actor);
@@ -30,7 +30,7 @@ final class LeadService
         $leads = $this->filtered($status)->select('l')->orderBy('l.requestedAt', 'DESC')->addOrderBy('l.id', 'DESC')
             ->setFirstResult($offset)->setMaxResults(self::PAGE)->getQuery()->getResult();
         return ['contacts' => array_map(static fn (DownloadLead $lead) => $lead->view(), $leads), 'total' => $total,
-            'offset' => $offset, 'limit' => self::PAGE, 'status' => $status];
+            'offset' => $offset, 'limit' => self::PAGE, 'status' => $status, 'reach' => $this->reach->configured()];
     }
 
     /** Deletes one contact for good, for example on a request under Art. 17 GDPR. */

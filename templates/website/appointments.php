@@ -16,7 +16,7 @@ $privacyUrl ??= null; $appointmentService ??= null;
             <legend>1. Terminart</legend>
             <div data-appointment="service-list" class="appointment-booking-choices"></div>
         </fieldset>
-        <fieldset data-appointment="times" class="appointment-booking-step">
+        <fieldset id="public-appointment-times" data-appointment="times" class="appointment-booking-step" tabindex="-1" aria-describedby="public-appointment-start-error">
             <legend>2. Tag und Uhrzeit</legend>
             <div class="appointment-booking-week">
                 <button data-appointment="previous" class="button button-secondary" type="button">Frühere Tage</button>

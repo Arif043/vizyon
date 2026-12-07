@@ -62,7 +62,12 @@ export class PublicBooking {
         this.get('days').replaceChildren(...data.days.map(day => dayGroup(day, this.locale, start => this.pick(start))));
         this.access();
     }
-    pick(start) { this.start = start; this.fieldErrors({}); this.summary(); }
+    /** Choosing a time clears only its own error; the error box closes once nothing is left to fix. */
+    pick(start) {
+        this.start = start; const { start: fixed, ...rest } = this.fields ?? {}; this.summary();
+        if (fixed === undefined) return;
+        this.fieldErrors(rest); if (!Object.keys(rest).length) this.get('error').hidden = true;
+    }
     summary() {
         const service = this.services?.find(item => item.id === this.service);
         this.get('summary').textContent = service && this.start ? `${service.name} am ${formatDate(this.start.slice(0, 10), this.locale)} um ${this.start.slice(11)} Uhr.` : '';
@@ -113,17 +118,17 @@ export class PublicBooking {
         this.get('previous').disabled = this.busy || this.from <= today(this.timezone);
     }
     fieldErrors(errors) {
-        this.get('errors').replaceChildren();
-        for (const name of [...fields, 'start']) {
+        this.fields = errors; this.get('errors').replaceChildren();
+        for (const name of ['start', ...fields]) {
             const message = errors[name]; const error = this.get(`${name}-error`); error.textContent = message || ''; error.hidden = !message;
-            if (name === 'start') continue;
-            if (message) this.get(name).setAttribute('aria-invalid', 'true'); else this.get(name).removeAttribute('aria-invalid');
-            if (message) { const item = node('li'); const link = node('a', message); link.href = `#public-appointment-${name}`; item.append(link); this.get('errors').append(item); }
+            if (name !== 'start') { if (message) this.get(name).setAttribute('aria-invalid', 'true'); else this.get(name).removeAttribute('aria-invalid'); }
+            // The summary links every error, the missing time to step 2.
+            if (message) { const item = node('li'); const link = node('a', message); link.href = `#public-appointment-${name === 'start' ? 'times' : name}`; item.append(link); this.get('errors').append(item); }
         }
     }
     error(error) {
         this.get('error-message').textContent = error.message; this.fieldErrors(error.fields || {});
-        this.get('retry').hidden = error.status !== undefined && error.status < 500; this.get('error').hidden = false; this.get('error').focus();
+        this.get('retry').hidden = error.fields !== undefined || error.status !== undefined && error.status < 500; this.get('error').hidden = false; this.get('error').focus();
     }
 }
 

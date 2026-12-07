@@ -4,6 +4,8 @@ import { dialogs } from './action-dialog.js';
 const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'file'];
 const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
 const defaultConsent = 'Wir verwenden deine E-Mail-Adresse nur, um dir den Download-Link zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Mehr dazu in unserer Datenschutzerklärung.';
+// In a newsletter exchange the address also goes to the newsletter, so "only for the link" would be wrong.
+const exchangeConsent = 'Wir verwenden deine E-Mail-Adresse, um dir den Download-Link und unseren Newsletter zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Vom Newsletter kannst du dich jederzeit abmelden. Mehr dazu in unserer Datenschutzerklärung.';
 
 /** Formats bytes as "1,2 MB". */
 export function fileSize(bytes) {
@@ -35,7 +37,7 @@ export class OfferEditor {
     link(offer, active) {
         const anchor = elementNode('a', offer.title); anchor.href = `#downloads/${offer.id}`; anchor.dataset.downloadLink = '';
         const meta = elementNode('span', '', 'campaign-meta');
-        meta.append(this.chip(offer), elementNode('span', `${offer.requiresEmail ? 'Gegen E-Mail' : 'Frei'} · ${offer.downloads} ${offer.downloads === 1 ? 'Download' : 'Downloads'} · ${languageNames.of(offer.locale)}`));
+        meta.append(this.chip(offer), elementNode('span', `${offer.newsletterExchange ? 'Gegen Newsletter' : offer.requiresEmail ? 'Gegen E-Mail' : 'Frei'} · ${offer.downloads} ${offer.downloads === 1 ? 'Download' : 'Downloads'} · ${languageNames.of(offer.locale)}`));
         anchor.append(meta); if (offer.id === active) anchor.setAttribute('aria-current', 'page');
         const item = elementNode('li'); item.append(anchor); return item;
     }
@@ -55,21 +57,32 @@ export class OfferEditor {
         this.get('locale').replaceChildren(...data.locales.map(locale => Object.assign(elementNode('option', languageNames.of(locale)), { value: locale })));
         this.get('locale').value = offer?.locale ?? data.defaultLocale ?? data.locales[0] ?? '';
         this.get('heading').value = offer?.title ?? ''; this.get('description').value = offer?.description ?? '';
-        this.get(offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
+        this.get(offer?.newsletterExchange ? 'access-newsletter' : offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
         this.get('consentText').value = offer ? offer.consentText : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
         this.get('published').checked = offer?.published ?? false; this.get('delete').hidden = !offer;
         this.get('embed').textContent = offer ? `Erscheint im Download-Baustein der Website für ${languageNames.of(offer.locale)}. Nur diese Datei zeigen: $downloadOffer = '${offer.id}'.` : '';
         this.access();
     }
-    access() { this.get('consent-fields').hidden = this.get('access-free').checked; }
+    access() {
+        const exchange = this.get('access-newsletter').checked; this.get('consent-fields').hidden = this.get('access-free').checked;
+        const consent = this.get('consentText'); // Swaps only an untouched default text, never one the user wrote.
+        if (consent.value === (exchange ? defaultConsent : exchangeConsent)) consent.value = exchange ? exchangeConsent : defaultConsent;
+        this.get('newsletterText-label').textContent = exchange ? 'Newsletter-Anmeldung · Pflichtfeld' : 'Newsletter-Einwilligung (optional)';
+        this.get('newsletterText-help').textContent = exchange
+            ? 'Das einzige Häkchen im Formular, Besucher müssen es setzen. Nenne Newsletter, Inhalte, Abmeldung und die Datei als Dankeschön.'
+            : 'Erscheint als eigenes, freiwilliges Häkchen. Leer lassen, wenn du keinen Newsletter anbietest. Gültig erst nach Bestätigung der Adresse.';
+        this.get('consentText-help').textContent = `${exchange ? 'Steht als Text unter dem Häkchen.' : 'Besucher bestätigen ihn per Häkchen.'} Nenne Zweck und Speicherdauer und verweise auf die Datenschutzerklärung.`;
+    }
     selected() {
         const file = this.get('file').files?.[0];
         this.get('file-selected').textContent = file ? `Ausgewählt: ${file.name} (${fileSize(file.size)})` : '';
+        this.get('current').hidden = !this.current && !!file; // "Noch keine Datei ausgewählt." would contradict the chosen file.
         this.get('file-label').textContent = this.current || file ? 'Andere Datei auswählen' : 'Datei auswählen';
     }
     payload() {
         const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
-            locale: this.get('locale').value, requiresEmail: this.get('access-email').checked, published: this.get('published').checked,
+            locale: this.get('locale').value, requiresEmail: !this.get('access-free').checked, newsletterExchange: this.get('access-newsletter').checked,
+            published: this.get('published').checked,
             consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value };
         const file = this.get('file').files?.[0];
         if (!file) return values;

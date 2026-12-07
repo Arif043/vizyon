@@ -24,7 +24,7 @@ final class DownloadRequests
     {
         $offer = $this->public->offer($id);
         if (!$offer->requiresEmail()) throw new ApiException(422, 'download_free', 'Diese Datei kann direkt heruntergeladen werden.');
-        $values = RequestInput::read($input, $offer->consent()['newsletterText'] !== '');
+        $values = RequestInput::read($input, $offer->consent()['newsletterText'] !== '', $offer->newsletterExchange());
         if ($values['bot']) return ['sent' => true];
         if (!$this->access->mailReady()) throw new ApiException(503, 'download_mail_unavailable', 'Der Versand per E-Mail ist gerade nicht möglich. Bitte später erneut versuchen.');
         $this->limiter->address($address);

@@ -105,4 +105,55 @@ test('a new offer without a file is stopped before any request', async () => {
     await ui.load('#downloads/new'); assert.equal(area.nodes['download-empty'].hidden, false);
     area.nodes['download-file'].files = []; ui.offers.save();
     assert.equal(calls.length, 1); assert.equal(area.nodes['download-file-error'].hidden, false);
+    area.nodes['download-file'].files = [{ name: 'liste.pdf', size: 2048 }]; ui.offers.selected();
+    assert.equal(area.nodes['download-current'].hidden, true, 'A chosen file replaces the no-file hint.'); assert.match(area.nodes['download-file-selected'].textContent, /liste\.pdf/);
+});
+
+test('the contact list shows the Reach transfer only when Reach is connected', async () => {
+    const { ContactList } = await import('../public/assets/js/dashboard/download-contacts.js');
+    const nodes = {}; const get = key => nodes[key] ??= element();
+    const list = new ContactList({ get, api: { basePath: '' } });
+    const contact = { id: 1, email: 'a@example.org', offerTitle: 'Ratgeber', offerId: 'x', confirmed: true, newsletter: true, newsletterRequested: true,
+        requestedAt: '2026-12-01T10:00:00+00:00', reach: 'pending' };
+    const newsletter = reach => { list.render({ contacts: [contact], total: 1, offset: 0, limit: 50, reach }); return get('contact-rows').children[0].children[3].textContent; };
+    assert.equal(newsletter(false), 'Ja');
+    assert.equal(newsletter(true), 'Ja, wird an Reach übertragen');
+    contact.reach = 'synced'; assert.equal(newsletter(true), 'Ja, in Reach');
+});
+
+test('a newsletter exchange asks for the sign-up as its one required checkbox', async () => {
+    const sent = []; const widget = root('download'); const exchange = { ...gated, newsletterExchange: true, newsletterText: 'Ja, Newsletter und Ratgeber als Dankeschön.' };
+    const api = { basePath: '', request: async (path, payload) => { if (!payload) return { offers: [exchange] }; sent.push(payload); return { sent: true }; } };
+    await new PublicDownloads(widget.node, api).load();
+    const item = widget.get('list').children[0]; const form = find(item, node => node.tagName === 'FORM');
+    assert.equal(find(form, node => node.id === `download-${gated.id}-consent`), null, 'The privacy notice is text, not a checkbox.');
+    assert.ok(find(form, node => node.textContent === 'Hinweis'));
+    assert.equal(find(form, node => node.tagName === 'BUTTON').textContent, 'Anmelden und Link anfordern');
+    const newsletter = find(form, node => node.id === `download-${gated.id}-newsletter`); assert.equal(newsletter.required, true);
+    find(form, node => node.id === `download-${gated.id}-email`).value = 'anna@example.org';
+    await form.events.submit({ preventDefault() {} }); assert.equal(sent.length, 0); assert.equal(newsletter.attributes['aria-invalid'], 'true');
+    newsletter.checked = true; await form.events.submit({ preventDefault() {} });
+    assert.equal(sent.length, 1); assert.equal(sent[0].newsletter, true);
+});
+
+test('the dashboard edits the newsletter exchange as a third access mode', async () => {
+    const area = root('x'); const offer = { ...gated, newsletterExchange: true, published: true, locale: 'de-DE', downloads: 0, version: 1 };
+    const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
+    const ui = new Downloads(area.node, { request: async () => data });
+    await ui.load(`#downloads/${gated.id}`);
+    assert.equal(area.nodes['download-access-newsletter'].checked, true);
+    assert.match(area.nodes['download-newsletterText-label'].textContent, /Pflichtfeld/);
+    const payload = ui.offers.payload(); assert.equal(payload.requiresEmail, true); assert.equal(payload.newsletterExchange, true);
+});
+
+test('switching to the newsletter exchange swaps only the untouched default privacy text', async () => {
+    const area = root('x'); const data = { offers: [], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
+    const ui = new Downloads(area.node, { request: async () => data }); await ui.load('#downloads/new');
+    const consent = area.nodes['download-consentText']; assert.match(consent.value, /nur, um dir den Download-Link/);
+    area.nodes['download-access-email'].checked = false; area.nodes['download-access-newsletter'].checked = true; ui.offers.access();
+    assert.match(consent.value, /Download-Link und unseren Newsletter/); assert.doesNotMatch(consent.value, /nur, um/);
+    area.nodes['download-access-newsletter'].checked = false; area.nodes['download-access-email'].checked = true; ui.offers.access();
+    assert.match(consent.value, /nur, um dir den Download-Link/);
+    consent.value = 'Eigener Text.'; area.nodes['download-access-email'].checked = false; area.nodes['download-access-newsletter'].checked = true; ui.offers.access();
+    assert.equal(consent.value, 'Eigener Text.');
 });

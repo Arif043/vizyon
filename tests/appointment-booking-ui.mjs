@@ -41,7 +41,11 @@ test('booking checks the form, sends one request identity and confirms by e-mail
     await ui.load(); assert.equal(get('times').hidden, true);
     await ui.choose(4); await ui.submit();
     assert.equal(sent, undefined); assert.equal(get('start-error').hidden, false); assert.equal(get('name').attributes['aria-invalid'], 'true');
-    ui.pick('2026-12-07T09:30'); get('name').value = ' Vera Gast '; get('email').value = 'vera@example.org'; get('privacy').checked = true;
+    assert.equal(get('errors').children[0].children[0].href, '#public-appointment-times', 'The summary names the missing time first.');
+    assert.equal(get('retry').hidden, true, 'Retrying cannot fix own input.');
+    ui.pick('2026-12-07T09:30');
+    assert.equal(get('start-error').hidden, true); assert.equal(get('name').attributes['aria-invalid'], 'true', 'Picking a time keeps the other errors.');
+    get('name').value = ' Vera Gast '; get('email').value = 'vera@example.org'; get('privacy').checked = true;
     const identity = ui.requestId; await ui.submit();
     assert.deepEqual(sent, { service: 4, start: '2026-12-07T09:30', name: 'Vera Gast', email: 'vera@example.org', phone: '', message: '', privacy: true, website: '', locale: 'de-DE', requestId: identity });
     assert.equal(get('success').hidden, false); assert.match(get('success-text').textContent, /09:30 Uhr ist gebucht\. Die Bestätigung geht an vera@example\.org/);

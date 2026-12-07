@@ -33,6 +33,11 @@ return [
     'media_directory' => $storageDirectory . '/media',
     'ffmpeg_binary' => getenv('FFMPEG_BINARY') ?: (is_executable('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : '/usr/bin/ffmpeg'),
     'ffprobe_binary' => getenv('FFPROBE_BINARY') ?: (is_executable('/opt/homebrew/bin/ffprobe') ? '/opt/homebrew/bin/ffprobe' : '/usr/bin/ffprobe'),
+    'reach' => [
+        'token' => getenv('REACH_API_TOKEN') ?: '',
+        'profile' => getenv('REACH_PROFILE_UUID') ?: '',
+        'tags' => array_values(array_filter(array_map('trim', explode(',', getenv('REACH_TAG_UUIDS') ?: '')))),
+    ],
     'mail' => [
         'host' => getenv('MAIL_SMTP_HOST') ?: '',
         'port' => (int) (getenv('MAIL_SMTP_PORT') ?: 587),

@@ -51,6 +51,10 @@ final class DownloadLead
     private ?DateTimeImmutable $lastDownloadAt = null;
     #[ORM\Column(type: 'integer')]
     private int $downloads = 0;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $reachSyncedAt = null;
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    private string $reachError = '';
 
     /** Starts a lead for an offer and an address; request() sets the consent and the link. */
     public function __construct(DownloadOffer $offer, string $email)
@@ -62,7 +66,7 @@ final class DownloadLead
     public function request(array $consent, bool $newsletter, string $tokenHash, ?string $requestId, DateTimeImmutable $now): void
     {
         $this->consentText = $consent['consentText'];
-        if ($newsletter) { $this->newsletter = true; $this->newsletterText = $consent['newsletterText']; }
+        if ($newsletter) { $this->newsletter = true; $this->newsletterText = $consent['newsletterText']; $this->reachError = ''; }
         $this->offerTitle = $this->offer?->title() ?? $this->offerTitle;
         $this->tokenHash = $tokenHash; $this->requestId = $requestId;
         $this->requestedAt = $now; $this->expiresAt = $now->modify('+' . self::LINK_DAYS . ' days');
@@ -74,6 +78,12 @@ final class DownloadLead
         $this->confirmedAt ??= $now; $this->lastDownloadAt = $now; $this->downloads++;
     }
 
+    /** Notes that Hostinger Reach accepted the contact. */
+    public function reachSynced(DateTimeImmutable $now): void { $this->reachSyncedAt = $now; $this->reachError = ''; }
+
+    /** Notes why Reach refused the address; it is not tried again until a new newsletter request. */
+    public function reachRejected(string $reason): void { $this->reachError = mb_substr($reason, 0, 200); }
+
     /** Keeps the contact when its offer is deleted; the title stays for the export. */
     public function forgetOffer(): void { $this->offer = null; }
 
@@ -83,6 +93,8 @@ final class DownloadLead
     public function offer(): ?DownloadOffer { return $this->offer; }
     /** Returns the recipient address. */
     public function email(): string { return $this->email; }
+    /** Returns the offer title, kept after the offer was deleted. */
+    public function offerTitle(): string { return $this->offerTitle; }
     /** Returns the language of the e-mail. */
     public function locale(): string { return $this->locale; }
     /** Returns the moment the link stops working. */
@@ -95,6 +107,15 @@ final class DownloadLead
         return ['id' => $this->id, 'email' => $this->email, 'offerId' => $this->offer?->id(), 'offerTitle' => $this->offerTitle, 'locale' => $this->locale,
             'confirmed' => $this->confirmedAt !== null, 'newsletter' => $this->newsletter && $this->confirmedAt !== null, 'newsletterRequested' => $this->newsletter,
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'requestedAt' => $date($this->requestedAt),
-            'confirmedAt' => $date($this->confirmedAt), 'lastDownloadAt' => $date($this->lastDownloadAt), 'downloads' => $this->downloads];
+            'confirmedAt' => $date($this->confirmedAt), 'lastDownloadAt' => $date($this->lastDownloadAt), 'downloads' => $this->downloads,
+            'reach' => $this->reachState(), 'reachError' => $this->reachError, 'reachSyncedAt' => $date($this->reachSyncedAt)];
+    }
+
+    /** synced, rejected, pending (confirmed newsletter contact not yet transferred) or null. */
+    private function reachState(): ?string
+    {
+        if ($this->reachSyncedAt !== null) return 'synced';
+        if ($this->reachError !== '') return 'rejected';
+        return $this->newsletter && $this->confirmedAt !== null ? 'pending' : null;
     }
 }

@@ -7,7 +7,7 @@ use League\Container\Container;
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Download\Controller\{DownloadAdminController, DownloadPublicController};
 use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadFiles, DownloadMails, DownloadRateLimiter, DownloadRequests, DownloadRetention,
-    LeadService, OfferService, PublicDownloads};
+    HostingerReach, LeadService, OfferService, PublicDownloads, ReachGateway, ReachSync};
 use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
 use Vizyon\Shared\Http\{ClientAddress, JsonResponder};
@@ -20,11 +20,13 @@ return static function (Container $container): void {
     $container->addShared(DownloadMails::class, fn () => new DownloadMails($settings('website_origin'), $settings('base_path')));
     $container->addShared(DownloadRateLimiter::class, fn () => new DownloadRateLimiter($settings('download_limits_directory')));
     $container->addShared(OfferService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, DownloadFiles::class]);
-    $container->addShared(LeadService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class]);
+    $container->addShared(LeadService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, ReachGateway::class]);
     $container->addShared(PublicDownloads::class)->addArguments([EntityManagerInterface::class, DownloadFiles::class]);
     $container->addShared(DownloadRequests::class)->addArguments([EntityManagerInterface::class, PublicDownloads::class, DownloadAccess::class,
         DownloadMails::class, MailOutbox::class, DownloadRateLimiter::class]);
     $container->addShared(DownloadRetention::class)->addArguments([EntityManagerInterface::class, MailOutbox::class])->addTag('mail.tasks');
+    $container->addShared(ReachGateway::class, fn () => new HostingerReach($settings('reach')['token'], $settings('reach')['profile'], $settings('reach')['tags']));
+    $container->addShared(ReachSync::class)->addArguments([EntityManagerInterface::class, ReachGateway::class])->addTag('mail.tasks');
     $container->addShared(\Vizyon\Feature\Download\Middleware\VisitorHeaders::class);
     $container->addShared(DownloadAdminController::class)->addArguments([AuthService::class, OfferService::class, LeadService::class, JsonResponder::class]);
     $container->addShared(DownloadPublicController::class, fn () => new DownloadPublicController($container->get(PublicDownloads::class),

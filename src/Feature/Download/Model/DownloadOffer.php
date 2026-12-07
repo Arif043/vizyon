@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 
-/** A file the operator offers on the website, either freely or in exchange for a confirmed e-mail address. */
+/** A file the operator offers on the website: freely, for a confirmed e-mail address, or as thanks for a newsletter sign-up. */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_download_offers')]
 #[ORM\Index(name: 'cms_download_offer_public', columns: ['locale', 'published'])]
@@ -26,6 +26,8 @@ final class DownloadOffer
     private bool $requiresEmail = true;
     #[ORM\Column(type: 'boolean')]
     private bool $published = false;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $newsletterExchange = false;
     #[ORM\Column(type: 'text')]
     private string $consentText = '';
     #[ORM\Column(type: 'text')]
@@ -59,7 +61,7 @@ final class DownloadOffer
     /** Applies values validated by OfferInput. */
     public function update(array $values): void
     {
-        foreach (['title', 'description', 'locale', 'requiresEmail', 'published', 'consentText', 'newsletterText'] as $key) $this->$key = $values[$key];
+        foreach (['title', 'description', 'locale', 'requiresEmail', 'newsletterExchange', 'published', 'consentText', 'newsletterText'] as $key) $this->$key = $values[$key];
         $this->updatedAt = self::now();
     }
 
@@ -82,6 +84,8 @@ final class DownloadOffer
     public function locale(): string { return $this->locale; }
     /** True when visitors must confirm an e-mail address first. */
     public function requiresEmail(): bool { return $this->requiresEmail; }
+    /** True when the file is the thank-you for a newsletter sign-up; the newsletter consent is then required. */
+    public function newsletterExchange(): bool { return $this->newsletterExchange; }
     /** True when the website lists the offer. */
     public function published(): bool { return $this->published; }
     /** Returns the optimistic concurrency token. */
@@ -106,6 +110,7 @@ final class DownloadOffer
     public function publicView(): array
     {
         return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail,
+            'newsletterExchange' => $this->newsletterExchange,
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText,
             'file' => ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
     }

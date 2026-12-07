@@ -2,7 +2,10 @@ import { node, requestId } from './view.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** The request form of one offer: address, privacy notice, optional newsletter; the file arrives through an e-mail link. */
+/**
+ * The request form of one offer: address, privacy notice, optional newsletter; the file arrives through an e-mail link.
+ * For a newsletter exchange the sign-up is the one required checkbox and the privacy notice is plain text.
+ */
 export class OfferForm {
     constructor(offer, api, privacyUrl = '') {
         this.offer = offer; this.api = api; this.prefix = `download-${offer.id}`; this.requestId = null; this.sending = false;
@@ -19,10 +22,19 @@ export class OfferForm {
         const trap = node('div', '', 'download-offer-trap'); trap.setAttribute('aria-hidden', 'true');
         const label = node('label', 'Website'); this.trap = document.createElement('input');
         Object.assign(this.trap, { id: `${this.prefix}-website`, tabIndex: -1, autocomplete: 'off' }); label.htmlFor = this.trap.id; trap.append(label, this.trap);
+        if (this.offer.newsletterExchange) {
+            const newsletter = this.check('newsletter', this.offer.newsletterText); this.newsletter = newsletter.input; this.newsletter.required = true;
+            return [email.wrapper, trap, newsletter.wrapper, this.notice(privacyUrl)];
+        }
         const consent = this.check('consent', this.offer.consentText, privacyUrl); this.consent = consent.input; this.consent.required = true;
         const parts = [email.wrapper, trap, consent.wrapper];
         if (this.offer.newsletterText) { const newsletter = this.check('newsletter', this.offer.newsletterText); this.newsletter = newsletter.input; parts.push(newsletter.wrapper); }
         return parts;
+    }
+    notice(privacyUrl) {
+        const notice = node('div', '', 'download-offer-field'); notice.append(node('p', this.offer.consentText, 'download-offer-hint'));
+        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'download-offer-privacy'); link.href = privacyUrl; notice.append(link); }
+        return notice;
     }
     field(key, text, tag) {
         const wrapper = node('div', '', 'download-offer-field'); const input = document.createElement(tag); input.id = `${this.prefix}-${key}`;
@@ -44,7 +56,7 @@ export class OfferForm {
     }
     actions() {
         const actions = node('div', '', 'download-offer-actions');
-        this.button = node('button', 'Link per E-Mail anfordern', 'button button-primary'); this.button.type = 'submit';
+        this.button = node('button', this.offer.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern', 'button button-primary'); this.button.type = 'submit';
         this.status = node('p', '', 'download-offer-hint'); this.status.setAttribute('role', 'status');
         actions.append(this.button, this.status, node('p', 'Du bekommst eine E-Mail mit einem Link. Erst damit startet der Download.', 'download-offer-hint'));
         return actions;
@@ -63,7 +75,8 @@ export class OfferForm {
     validate() {
         const value = this.email.value.trim(); const fields = {};
         if (!EMAIL.test(value)) fields.email = 'Bitte eine gültige E-Mail-Adresse eingeben.';
-        if (!this.consent.checked) fields.consent = 'Bitte den Hinweis zur Datenverarbeitung bestätigen.';
+        if (this.consent && !this.consent.checked) fields.consent = 'Bitte den Hinweis zur Datenverarbeitung bestätigen.';
+        if (this.offer.newsletterExchange && !this.newsletter.checked) fields.newsletter = 'Bitte die Newsletter-Anmeldung bestätigen. Die Datei ist das Dankeschön dafür.';
         this.show(fields); return Object.keys(fields).length === 0;
     }
     show(fields) {
@@ -71,7 +84,7 @@ export class OfferForm {
             const input = key === 'email' ? this.email : key === 'consent' ? this.consent : this.newsletter;
             error.textContent = fields[key] || ''; error.hidden = !fields[key]; input?.setAttribute('aria-invalid', String(!!fields[key]));
         }
-        const first = fields.email ? this.email : fields.consent ? this.consent : null; first?.focus();
+        const first = fields.email ? this.email : fields.consent ? this.consent : fields.newsletter ? this.newsletter : null; first?.focus();
     }
     /** A corrected field loses its error message right away. */
     clear(input) {

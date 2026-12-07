@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\Version20261211090000;
+use App\Migrations\{Version20261211090000, Version20261212090000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\Tools\SchemaTool;
 use Psr\Log\NullLogger;
@@ -14,14 +14,16 @@ require __DIR__ . '/Feature/Auth/helpers.php';
 $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
 $schema = new Schema();
 $migration = new Version20261211090000($connection, new NullLogger()); $migration->up($schema);
+$reach = new Version20261212090000($connection, new NullLogger()); $reach->up($schema);
 $leads = $schema->getTable('cms_download_leads');
 authCheck(count($leads->getForeignKeys()) === 1 && $leads->getIndex('cms_download_lead_token')->isUnique(), 'Contacts reference offers and tokens are unique.');
-$before = clone $schema; $migration->up($schema);
+$before = clone $schema; $migration->up($schema); $reach->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The download migration must resume safely.');
 $manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => '']);
 $entity = (new SchemaTool($manager))->getSchemaFromMetadata([$manager->getClassMetadata(DownloadOffer::class), $manager->getClassMetadata(DownloadLead::class)]);
 $diff = $comparator->compareSchemas($schema, $entity);
 authCheck($diff->getAlteredTables() === [] && $diff->getCreatedTables() === [], 'The migration must match the download mapping.');
+$reach->down($schema); authCheck(!$schema->getTable('cms_download_leads')->hasColumn('reachSyncedAt') && !$schema->getTable('cms_download_offers')->hasColumn('newsletterExchange'), 'Rollback must drop the exchange and Reach columns.');
 $migration->down($schema); authCheck(!$schema->hasTable('cms_download_leads') && !$schema->hasTable('cms_download_offers'), 'Rollback must drop both tables.');
-echo "Download migration: relations, restart safety, mapping match and rollback passed.\n";
+echo "Download migration: relations, exchange and Reach columns, restart safety, mapping match and rollback passed.\n";

@@ -2,6 +2,7 @@ import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 
+const reachStates = { synced: ', in Reach', pending: ', wird an Reach übertragen', rejected: ', von Reach abgelehnt' };
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The contacts of all offers: filter, pages, deletion and CSV export. */
@@ -32,7 +33,7 @@ export class ContactList {
         this.get('contact-count').textContent = `${data.total} ${data.total === 1 ? 'Kontakt' : 'Kontakte'}`;
         this.get('contact-empty').hidden = contacts.length > 0; this.get('contact-table').hidden = contacts.length === 0;
         this.get('export').hidden = data.total === 0;
-        this.get('contact-rows').replaceChildren(...contacts.map(contact => this.row(contact)));
+        this.reach = data.reach === true; this.get('contact-rows').replaceChildren(...contacts.map(contact => this.row(contact)));
         const pages = Math.ceil(data.total / data.limit); this.get('contact-pages').hidden = pages <= 1;
         this.get('contact-page').textContent = `Seite ${Math.floor(data.offset / data.limit) + 1} von ${Math.max(pages, 1)}`;
         this.get('contact-previous').disabled = data.offset === 0; this.get('contact-next').disabled = data.offset + data.limit >= data.total;
@@ -40,7 +41,7 @@ export class ContactList {
     row(contact) {
         const row = elementNode('tr');
         const status = elementNode('span', contact.confirmed ? 'Bestätigt' : 'Unbestätigt', 'campaign-state'); status.dataset.status = contact.confirmed ? 'active' : 'scheduled';
-        const newsletter = contact.newsletter ? 'Ja' : contact.newsletterRequested ? 'Nach Bestätigung' : 'Nein';
+        const newsletter = contact.newsletter ? `Ja${this.reach ? reachStates[contact.reach] ?? '' : ''}` : contact.newsletterRequested ? 'Nach Bestätigung' : 'Nein';
         const remove = elementNode('button', 'Löschen', 'button button-quiet'); remove.type = 'button';
         remove.dataset.contact = String(contact.id); remove.dataset.email = contact.email; remove.setAttribute('aria-label', `Kontakt ${contact.email} löschen`);
         const cells = [elementNode('td', contact.email), elementNode('td', contact.offerTitle + (contact.offerId ? '' : ' (gelöscht)')), elementNode('td'),

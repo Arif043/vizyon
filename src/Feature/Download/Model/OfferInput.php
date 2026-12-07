@@ -19,8 +19,9 @@ final class OfferInput
         foreach (self::LIMITS as $field => [$minimum, $maximum]) {
             $values[$field] = self::text($input[$field] ?? '', $field !== 'title', $minimum, $maximum, $errors, $field);
         }
-        foreach (['requiresEmail', 'published'] as $flag) {
-            if (!is_bool($input[$flag] ?? null)) $errors[$flag] = 'Bitte Ja oder Nein wählen.';
+        foreach (['requiresEmail', 'published', 'newsletterExchange'] as $flag) {
+            $optional = $flag === 'newsletterExchange' && !array_key_exists($flag, $input); // Older clients do not send it.
+            if (!$optional && !is_bool($input[$flag] ?? null)) $errors[$flag] = 'Bitte Ja oder Nein wählen.';
             $values[$flag] = ($input[$flag] ?? false) === true;
         }
         $values['locale'] = $input['locale'] ?? null;
@@ -28,8 +29,19 @@ final class OfferInput
         if ($values['requiresEmail'] && $values['consentText'] === '' && !isset($errors['consentText'])) {
             $errors['consentText'] = 'Bitte einen Datenschutzhinweis eintragen. Er steht über dem Absende-Button.';
         }
+        self::exchange($values, $errors);
         if ($errors) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', $errors);
         return $values;
+    }
+
+    /** A newsletter exchange needs the e-mail form and the sign-up text visitors agree to. */
+    private static function exchange(array $values, array &$errors): void
+    {
+        if (!$values['newsletterExchange']) return;
+        if (!$values['requiresEmail']) $errors['requiresEmail'] = 'Ein Newsletter-Tausch braucht das E-Mail-Formular.';
+        if ($values['newsletterText'] === '' && !isset($errors['newsletterText'])) {
+            $errors['newsletterText'] = 'Bitte den Anmeldetext eintragen, z. B. „Ja, ich melde mich zum Newsletter an und erhalte den Ratgeber als Dankeschön.“';
+        }
     }
 
     /** Returns the client's version, or 0 for a new offer. */

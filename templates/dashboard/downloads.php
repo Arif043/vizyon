@@ -3,7 +3,7 @@ $backIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 $downloadField = static function (string $key, string $label, string $help, string $tag = 'input', string $extra = '') use ($escape): string {
     $id = 'download-' . $key; $control = $tag === 'textarea' ? "<textarea id=\"$id\" rows=\"3\" $extra aria-describedby=\"$id-help $id-error\"></textarea>"
         : "<input id=\"$id\" type=\"text\" $extra aria-describedby=\"$id-help $id-error\">";
-    return "<div class=\"campaign-field\"><label for=\"$id\">" . $escape($label) . "</label>$control<p id=\"$id-help\" class=\"general-hint\">" . $escape($help) . "</p><p id=\"$id-error\" class=\"field-error\" hidden></p></div>";
+    return "<div class=\"campaign-field\"><label id=\"$id-label\" for=\"$id\">" . $escape($label) . "</label>$control<p id=\"$id-help\" class=\"general-hint\">" . $escape($help) . "</p><p id=\"$id-error\" class=\"field-error\" hidden></p></div>";
 };
 ?>
 <div id="downloads">
@@ -51,6 +51,7 @@ $downloadField = static function (string $key, string $label, string $help, stri
                     <fieldset class="campaign-section">
                         <legend>Zugang</legend>
                         <label class="campaign-choice"><input type="radio" name="download-access" id="download-access-email" value="email"><span>Gegen E-Mail-Adresse <span class="general-hint">Besucher bekommen einen Link per E-Mail (Double-Opt-in). Erst der Download über diesen Link bestätigt die Adresse.</span></span></label>
+                        <label class="campaign-choice"><input type="radio" name="download-access" id="download-access-newsletter" value="newsletter"><span>Gegen Newsletter-Anmeldung <span class="general-hint">Die Datei ist das Dankeschön für die Anmeldung. Ein Pflicht-Häkchen für den Newsletter, bestätigt über den Link per E-Mail. Rechtlich eine Grauzone (Kopplungsverbot); sicherer ist „Gegen E-Mail-Adresse“ mit freiwilligem Newsletter-Häkchen.</span></span></label>
                         <label class="campaign-choice"><input type="radio" name="download-access" id="download-access-free" value="free"><span>Frei herunterladbar <span class="general-hint">Ohne Formular, es werden keine Daten gesammelt.</span></span></label>
                         <div id="download-consent-fields">
                             <?= $downloadField('consentText', 'Datenschutzhinweis · Pflichtfeld', 'Besucher bestätigen ihn per Häkchen. Nenne Zweck und Speicherdauer und verweise auf die Datenschutzerklärung.', 'textarea', 'maxlength="1000"') ?>

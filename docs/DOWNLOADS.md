@@ -7,17 +7,43 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
 
 ## Entscheidungen
 
-- **Zugang pro Datei:** „E-Mail erforderlich“ (Standard) oder „Frei“.
+- **Zugang pro Datei:** „Gegen E-Mail-Adresse“ (Standard), „Gegen
+  Newsletter-Anmeldung“ (Newsletter-Tausch, siehe unten) oder „Frei“.
 - **Double-Opt-in:** Der Besucher gibt seine Adresse an und bestätigt den
   Hinweis zur Datenverarbeitung. Er bekommt eine Mail mit einem Link. Erst der
   Download über diesen Link bestätigt die Adresse. Der Link gilt 7 Tage.
 - **Newsletter getrennt:** Eine eigene, nicht vorausgewählte Checkbox, nur wenn
   für die Datei ein Newsletter-Text gepflegt ist. Sie zählt erst nach der
-  Bestätigung. Versendet wird noch nichts; die Kontakte lassen sich exportieren.
+  Bestätigung. Vizyon versendet keine Newsletter: bestätigte Kontakte mit
+  Einwilligung gehen an Hostinger Reach (siehe unten) oder per CSV-Export an
+  einen anderen Dienst.
 - **Nachweis:** Zu jedem Kontakt werden Hinweistext, Newsletter-Text, Zeitpunkt
   der Anforderung und der Bestätigung gespeichert (Art. 7 Abs. 1 DSGVO).
 - **Integration:** Core-Partial plus öffentliche API, wie bei den Kommentaren.
 - **Kontakte:** Liste mit Filter und CSV-Export, einzelne Kontakte löschbar.
+
+## Newsletter-Tausch
+
+Bei „Gegen Newsletter-Anmeldung“ ist die Datei das Dankeschön für die
+Newsletter-Anmeldung (`newsletterExchange: true`):
+
+- Das Formular hat ein einziges Pflicht-Häkchen mit dem Newsletter-Text, z. B.
+  „Ja, ich melde mich zum Newsletter an und erhalte den Ratgeber als
+  Dankeschön.“ Der Datenschutzhinweis steht als Text darunter, ohne eigenes
+  Häkchen. Der Button heißt „Anmelden und Link anfordern“.
+- Der Server lehnt Anforderungen ohne `newsletter: true` ab
+  (`422`, Feld `newsletter`); `consent` ist hier nicht nötig.
+- Die Mail sagt zusätzlich, dass die Bestätigung auch für den Newsletter gilt.
+  Erst der Download über den Link bestätigt Adresse und Anmeldung
+  (Double-Opt-in); danach geht der Kontakt an Hostinger Reach.
+- Gespeichert werden wie sonst Newsletter-Text, Datenschutzhinweis und
+  Zeitpunkte als Nachweis.
+
+Rechtlich ist das eine Grauzone (Kopplungsverbot, Art. 7 Abs. 4 DSGVO).
+Sicherer ist „Gegen E-Mail-Adresse“ mit freiwilligem Newsletter-Häkchen. Der
+Newsletter-Text sollte klar sagen, dass man sich für den Newsletter anmeldet,
+was er enthält, dass die Datei das Dankeschön ist und dass Abmelden jederzeit
+geht. Das Dashboard weist bei der Auswahl darauf hin.
 
 ## Dashboard
 
@@ -25,7 +51,7 @@ Bereich **Downloads** unter `/admin#downloads`, nur mit dem Recht
 `manageWebsite` (Administratoren). Zwei Tabs:
 
 - **Dateien** (`#downloads`, `#downloads/new`, `#downloads/<id>`): Liste links,
-  Formular rechts. Titel, Beschreibung, Sprache, Zugang, Hinweistext,
+  Formular rechts. Titel, Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei), Hinweistext,
   Newsletter-Text, Datei (höchstens 50 MB; PDF, ZIP, EPUB, Office, ODF, TXT,
   CSV, MP3, PNG, JPG, per `finfo` geprüft) und „Veröffentlicht“. Eine neue Datei
   ersetzt die alte. Löschen entfernt die Datei; alte Mail-Links enden, Kontakte
@@ -60,14 +86,14 @@ Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/v1/downloads?locale=de-DE` | Veröffentlichte Dateien einer Sprache |
-| `POST /api/v1/downloads/{id}/requests` | Link anfordern: `email`, `consent: true`, `newsletter`, `requestId` (32 hex), `website` (Honeypot); `202` |
+| `POST /api/v1/downloads/{id}/requests` | Link anfordern: `email`, `consent: true` (nicht beim Newsletter-Tausch), `newsletter` (Pflicht beim Newsletter-Tausch), `requestId` (32 hex), `website` (Honeypot); `202` |
 | `GET /api/v1/downloads/links/{token}` | Angaben zur Datei hinter einem Link |
 | `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse |
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status (Session) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload` und `file` (CSRF) |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload` und `file` (CSRF); `newsletterExchange` optional, Standard `false` |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
-| `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset` |
+| `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`) |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
 
 Die Verwaltungsrouten (`/api/v1/admin/downloads…`) nehmen statt Sitzung und CSRF
@@ -76,6 +102,45 @@ auch ein [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTP
 Öffentliche Antworten tragen `Cache-Control: no-store` und
 `Referrer-Policy: no-referrer`. Dateien kommen als Anhang mit `nosniff`.
 Gleichzeitige Änderungen im Dashboard enden mit `409`.
+
+## Hostinger Reach (Newsletter)
+
+Vizyon verschickt nur die Mails mit dem Download-Link (und die Termin-Mails).
+Newsletter verschickt Hostinger Reach. Dafür überträgt `vendor/bin/vizyon mail:send`
+bei jedem Lauf bis zu 50 Kontakte nach Reach, die
+
+- die Newsletter-Checkbox angehakt und
+- ihre Adresse über den Download-Link bestätigt haben.
+
+Wer nur die Datei anfordert, kommt nicht nach Reach. Übertragen werden die
+Adresse und als Notiz `Download: <Titel>` (höchstens 75 Zeichen), dazu die Tags
+aus `REACH_TAG_UUIDS`. Der Nachweis der Einwilligung (Texte, Zeitpunkte) bleibt in
+Vizyon. Bei der ersten Einrichtung werden auch ältere bestätigte
+Newsletter-Kontakte übertragen.
+
+Einrichtung in der `.env`:
+
+| Variable | Bedeutung |
+| --- | --- |
+| `REACH_API_TOKEN` | API-Token aus hPanel → Konto → API. Leer: keine Übertragung. |
+| `REACH_PROFILE_UUID` | Optional, Reach-Profil (`GET /api/reach/v1/profiles`); leer nutzt das Standardprofil. |
+| `REACH_TAG_UUIDS` | Optional, UUIDs vorhandener Reach-Tags, kommagetrennt. |
+
+Ist in Reach das Double-Opt-in eingeschaltet, schickt Reach dem Kontakt nach der
+Übertragung zusätzlich eine eigene Bestätigungsmail. Bis zum Klick steht er dort
+auf „ausstehend“. Ist es ausgeschaltet, ist der Kontakt sofort aktiv. In beiden
+Fällen hat Vizyon die Adresse vorher per Download-Link bestätigt.
+
+Fehler: Ist Reach nicht erreichbar oder lehnt es das Token ab (z. B. `401`,
+`429`, `5xx`), pausiert der Lauf und versucht es in der nächsten Minute erneut.
+Lehnt Reach eine einzelne Adresse ab (`422`), wird sie nicht erneut versucht,
+bis dieselbe Adresse den Newsletter neu anfordert. Die Kontaktliste zeigt in der
+Spalte Newsletter „in Reach“, „wird an Reach übertragen“ oder „von Reach
+abgelehnt“, sobald ein Token gesetzt ist.
+
+Löschen: Ein Kontakt, der in Vizyon gelöscht wird, bleibt in Reach. Abmeldungen
+und Löschanfragen deshalb auch in Reach bearbeiten; Reach verwaltet den
+Abmeldelink des Newsletters.
 
 ## Schutz vor Missbrauch
 
@@ -96,13 +161,18 @@ Gleichzeitige Änderungen im Dashboard enden mit `409`.
   verschickt die Mails und löscht nicht bestätigte Kontakte nach Ablauf der
   7 Tage sowie versendete Download-Mails nach 7 Tagen aus der Outbox.
 - Bestätigte Kontakte bleiben, bis der Betreiber sie löscht.
-- Voraussetzungen in Produktion: `composer migrate`, `WEBSITE_ORIGIN`, SMTP
-  (`MAIL_SMTP_*`, `MAIL_FROM`) und der Cron.
+- Voraussetzungen in Produktion: `composer migrate` (inklusive
+  `Version20261212090000` für Newsletter-Tausch und Reach-Status), `WEBSITE_ORIGIN`, SMTP
+  (`MAIL_SMTP_*`, `MAIL_FROM`), der Cron und für Newsletter `REACH_API_TOKEN`.
 
 ## Tests
 
 - `composer test:downloads` (`tests/downloads.php`): Verwaltung, Upload-Prüfung,
-  Double-Opt-in, Limits, Export, Löschen und Aufbewahrung.
-- `composer test:download-migration`: Migration gegen das Mapping.
+  Double-Opt-in, Limits, Export, Löschen und Aufbewahrung; `tests/download-reach.php`:
+  Übertragung nach Reach nur mit Einwilligung und Bestätigung, einmalig, mit Pause
+  bei Dienstfehlern und ohne Wiederholung abgelehnter Adressen.
+- `tests/download-exchange.php` (ebenfalls in `composer test:downloads`):
+  Newsletter-Tausch mit Pflicht-Anmeldung, Mailtext und Nachweis.
+- `composer test:download-migration`: beide Migrationen gegen das Mapping.
 - `tests/downloads-ui.mjs` in `npm test`: Website-Baustein, Formular,
   Link-Seite und Dashboard-Bereich.
