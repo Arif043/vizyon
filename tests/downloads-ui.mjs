@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+/** A tiny DOM: enough for text-only widgets that keep references to the nodes they build. */
+function element(tag = 'div') {
+    return { tagName: tag.toUpperCase(), children: [], attributes: {}, events: {}, dataset: {}, hidden: false, value: '', checked: false, textContent: '',
+        append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
+        addEventListener(key, callback) { this.events[key] = callback; }, setAttribute(key, value) { this.attributes[key] = String(value); },
+        removeAttribute(key) { delete this.attributes[key]; }, getAttribute(key) { return this.attributes[key] ?? null; },
+        focus() { this.focused = true; }, closest() { return null; } };
+}
+globalThis.document = { createElement: element };
+globalThis.history = { pushState(a, b, hash) { location.hash = hash; }, replaceState(a, b, hash) { location.hash = hash; } };
+globalThis.location = { hash: '' };
+
+const { PublicDownloads } = await import('../public/assets/js/downloads/public.js');
+const { DownloadConfirm } = await import('../public/assets/js/downloads/confirm.js');
+const { Downloads, downloadRoute } = await import('../public/assets/js/dashboard/downloads.js');
+
+function root(prefix, data = {}) {
+    const nodes = {}; const node = element('section'); Object.assign(node.dataset, data);
+    node.querySelector = selector => { const key = /"([^"]+)"|#(.+)$/.exec(selector); const name = key[1] ?? key[2]; return nodes[name] ??= element(); };
+    return { node, nodes, get: name => node.querySelector(`[data-${prefix}="${name}"]`) };
+}
+const find = (tree, test) => { if (test(tree)) return tree; for (const child of tree.children || []) { const hit = find(child, test); if (hit) return hit; } return null; };
+const gated = { id: 'a'.repeat(32), title: 'Checkliste', description: 'Eine Seite.', requiresEmail: true, consentText: 'Hinweis', newsletterText: 'Newsletter?', file: { name: 'liste.pdf', size: 1258291 } };
+const free = { ...gated, id: 'b'.repeat(32), title: 'Preise', requiresEmail: false, newsletterText: '', file: { name: 'preise.txt', size: 12 } };
+
+test('the website lists offers of its language: free files link directly, others get the request form', async () => {
+    const paths = []; const widget = root('download', { locale: 'en-GB' });
+    const ui = new PublicDownloads(widget.node, { basePath: '/cms', request: async path => { paths.push(path); return { offers: [gated, free] }; } });
+    await ui.load();
+    assert.deepEqual(paths, ['/api/v1/downloads?locale=en-GB']);
+    assert.equal(widget.get('list').hidden, false); assert.equal(widget.get('empty').hidden, true); assert.equal(widget.get('loading').hidden, true);
+    const [first, second] = widget.get('list').children;
+    assert.ok(find(first, item => item.tagName === 'FORM'));
+    const link = find(second, item => item.tagName === 'A'); assert.equal(link.href, `/cms/api/v1/downloads/${free.id}/file`);
+    assert.match(find(first, item => item.className === 'download-offer-hint').textContent, /^PDF · 1\.2 MB$/);
+});
+
+test('loading errors offer a retry and an empty list says so', async () => {
+    let fail = true; const widget = root('download');
+    const ui = new PublicDownloads(widget.node, { basePath: '', request: async () => { if (fail) throw new Error('Netz weg'); return { offers: [] }; } });
+    await ui.load(); assert.equal(widget.get('error').hidden, false); assert.equal(widget.get('error-message').textContent, 'Netz weg');
+    fail = false; await widget.get('retry').events.click();
+    assert.equal(widget.get('error').hidden, true); assert.equal(widget.get('empty').hidden, false);
+});
+
+test('the request form checks consent, reuses its request identity after a failure and then confirms', async () => {
+    const sent = []; let fail = true; const widget = root('download');
+    const api = { basePath: '', request: async (path, payload) => {
+        if (!payload) return { offers: [gated] };
+        sent.push([path, payload]); if (fail) { fail = false; throw Object.assign(new Error('Serverfehler'), { status: 500 }); } return { sent: true };
+    } };
+    await new PublicDownloads(widget.node, api).load();
+    const item = widget.get('list').children[0]; const form = find(item, node => node.tagName === 'FORM');
+    const email = find(form, node => node.id === `download-${gated.id}-email`); const consent = find(form, node => node.id === `download-${gated.id}-consent`);
+    email.value = 'anna@example.org'; await form.events.submit({ preventDefault() {} });
+    assert.equal(sent.length, 0, 'Without consent nothing is sent.'); assert.equal(consent.attributes['aria-invalid'], 'true');
+    consent.checked = true; await form.events.submit({ preventDefault() {} });
+    const problem = find(item, node => node.attributes.role === 'alert'); assert.equal(problem.hidden, false);
+    await find(problem, node => node.tagName === 'BUTTON').events.click();
+    assert.equal(sent.length, 2); assert.equal(sent[0][0], `/api/v1/downloads/${gated.id}/requests`);
+    assert.match(sent[0][1].requestId, /^[a-f0-9]{32}$/); assert.equal(sent[1][1].requestId, sent[0][1].requestId);
+    assert.deepEqual({ ...sent[1][1], requestId: '' }, { email: 'anna@example.org', consent: true, newsletter: false, requestId: '', website: '' });
+    assert.equal(form.hidden, true); assert.match(find(item, node => node.className === 'download-offer-success').children[1].textContent, /anna@example\.org/);
+});
+
+test('the link page shows the offer and downloads only on an explicit click', async () => {
+    const token = 'T'.repeat(43); const page = root('download'); const requests = []; const saved = [];
+    globalThis.fetch = async (url, options) => { requests.push([url, options.method]); return { ok: true, blob: async () => 'bytes' }; };
+    const ui = new DownloadConfirm(page.node, token, { basePath: '/cms', request: async path => { requests.push([path, 'GET']); return { title: 'Checkliste', file: gated.file }; } }, (blob, name) => saved.push([blob, name]));
+    await ui.load();
+    assert.equal(page.get('title').textContent, 'Checkliste'); assert.deepEqual(requests, [[`/api/v1/downloads/links/${token}`, 'GET']]);
+    await page.get('download').events.click();
+    assert.deepEqual(requests[1], [`/cms/api/v1/downloads/links/${token}`, 'POST']); assert.deepEqual(saved, [['bytes', 'liste.pdf']]);
+    assert.equal(page.get('done').hidden, false);
+});
+
+test('a broken or expired link explains itself without a pointless retry', async () => {
+    const page = root('download');
+    await new DownloadConfirm(page.node, 'kurz', { request: async () => ({}) }).load();
+    assert.equal(page.get('error').hidden, false); assert.equal(page.get('retry').hidden, true);
+});
+
+test('dashboard routes and the mail warning', async () => {
+    assert.deepEqual(downloadRoute('#downloads'), { tab: 'offers', id: '' });
+    assert.deepEqual(downloadRoute('#downloads/new'), { tab: 'offers', id: 'new' });
+    assert.deepEqual(downloadRoute(`#downloads/${gated.id}`), { tab: 'offers', id: gated.id });
+    assert.deepEqual(downloadRoute('#downloads/contacts'), { tab: 'contacts', id: '' });
+    const area = root('x'); const offer = { ...gated, published: true, locale: 'de-DE', downloads: 3, version: 2 };
+    const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: false, origin: true }, extensions: ['pdf'], maxBytes: 52428800 };
+    const ui = new Downloads(area.node, { request: async () => data });
+    await ui.load(`#downloads/${gated.id}`);
+    assert.equal(area.nodes['download-list'].children.length, 1); assert.equal(area.nodes['download-form'].hidden, false);
+    assert.equal(area.nodes['download-heading'].value, 'Checkliste'); assert.equal(area.nodes['download-access-email'].checked, true);
+    assert.match(area.nodes['download-mail-warning'].textContent, /SMTP/); assert.equal(area.nodes['download-mail-warning'].hidden, false);
+    assert.equal(area.nodes['download-loading'].hidden, true); assert.equal(area.nodes['download-delete'].hidden, false);
+});
+
+test('a new offer without a file is stopped before any request', async () => {
+    const area = root('x'); const calls = [];
+    const data = { offers: [], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
+    const ui = new Downloads(area.node, { request: async (path, payload) => { calls.push(payload); return data; } });
+    await ui.load('#downloads/new'); assert.equal(area.nodes['download-empty'].hidden, false);
+    area.nodes['download-file'].files = []; ui.offers.save();
+    assert.equal(calls.length, 1); assert.equal(area.nodes['download-file-error'].hidden, false);
+});

@@ -1,6 +1,7 @@
 {
     "schemaVersion": 1,
     "revision": "demo-2026-10-14",
+    "appointments": { "enabled": true },
     "general": {
         "contact": {
             "type": "container", "label": "Kontaktdaten", "order": 0,

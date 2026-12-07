@@ -63,7 +63,7 @@ $state = $data(authRequest($app, 'POST', "$admin/types", ['version' => 0, 'texts
     'bufferBefore' => 0, 'bufferAfter' => 0, 'slotInterval' => 30, 'leadMinutes' => 60, 'windowDays' => 30, 'position' => 0, 'location' => 'Praxis', 'active' => true], $csrf));
 $typeId = $state['types'][0]['id'];
 $data(authRequest($app, 'POST', "$admin/staff", ['version' => 0, 'name' => 'Anna Berg', 'email' => 'anna@team.example', 'active' => true, 'dailyLimit' => null, 'typeIds' => [$typeId], 'userId' => null], $csrf));
-authCheck(count($container->get('mail.tasks')) === 1 && $container->get('mail.tasks')[0] instanceof AppointmentMailTask, 'mail:send runs the appointment task.');
+authCheck(count(array_filter($container->get('mail.tasks'), fn ($task) => $task instanceof AppointmentMailTask)) === 1, 'mail:send runs the appointment task.');
 
 // Settings: defaults, validation, saving and conflicts.
 $rules = $data(authRequest($app, 'GET', $admin))['settings'];

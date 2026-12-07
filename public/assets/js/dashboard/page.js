@@ -15,7 +15,7 @@ import { Statistics } from './statistics.js';
 import { AppointmentStatistics } from './appointment-statistics.js';
 import { GeneralContent } from './general-content.js';
 import { Campaigns } from './campaigns.js';
-import { Appointments } from './appointments.js';
+import { Appointments } from './appointments.js'; import { Downloads } from './downloads.js';
 import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
@@ -45,7 +45,7 @@ export function startDashboard(root) {
     const statistics = new Statistics(get('statistics-panel'), api, new AppointmentStatistics(get('appointment-statistics'), api, () => root.dataset.appointments === 'true'));
     const blogs = new BlogsOverview(get('blogs-overview'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
-    const appointments = new Appointments(get('appointments'), api);
+    const appointments = new Appointments(get('appointments'), api); const downloads = new Downloads(get('downloads'), api);
     const pager = new SettingsPager(get('general-settings')), loadGeneral = () => { customGeneral.load(); pager.sync(location.hash); };
     let busy = false, leaving = false, retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
@@ -67,7 +67,7 @@ export function startDashboard(root) {
         content.reset();
         customGeneral.reset();
         statistics.reset(); blogs.clear();
-        campaigns.reset(); appointments.reset();
+        campaigns.reset(); appointments.reset(); downloads.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
         general.close(true);
@@ -132,6 +132,7 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'statistics') statistics.load();
         if (areaFromHash(location.hash) === 'blogs') blogs.load();
         if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash);
+        if (areaFromHash(location.hash) === 'downloads') downloads.load(location.hash);
         if (root.dataset.area === 'appointments') appointments.load(location.hash);
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
@@ -147,7 +148,7 @@ export function startDashboard(root) {
         }, load);
     }
     async function logout() {
-        if (!await customGeneral.allowLeave() || !await content.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave()) return;
+        if (!await customGeneral.allowLeave() || !await content.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave()) return;
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
@@ -158,7 +159,7 @@ export function startDashboard(root) {
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         if (root.dataset.adminAccess === 'false' && !editorAreas.includes(link.dataset.area)) return;
-        if (!await customGeneral.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave()) return;
+        if (!await customGeneral.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave()) return;
         if (link.dataset.area !== 'content' && !await content.allowLeave()) return;
         if (link.dataset.area !== 'content') content.suspend();
         const hash = `#${link.dataset.area}`;
@@ -170,6 +171,7 @@ export function startDashboard(root) {
         if (link.dataset.area === 'general') loadGeneral();
         if (link.dataset.area === 'content') content.load(location.hash, false, entering ? show : null);
         if (link.dataset.area === 'popups') campaigns.load(location.hash); else campaigns.suspend();
+        if (link.dataset.area === 'downloads') downloads.load(location.hash); else downloads.suspend();
         if (!entering && root.dataset.area === 'appointments') appointments.load(location.hash); else appointments.suspend();
         if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
         if (link.dataset.area === 'blogs') blogs.load(); else blogs.reset();
@@ -182,6 +184,9 @@ export function startDashboard(root) {
             if (root.dataset.adminAccess === 'false' && !editorAreas.includes(requestedArea(location.hash))) history.replaceState(null, '', '#content');
             if (areaFromHash(location.hash) !== 'popups' && !await campaigns.allowLeave()) {
                 history.replaceState(null, '', campaigns.hash || '#popups'); renderArea(root, 'popups', true); return;
+            }
+            if (areaFromHash(location.hash) !== 'downloads' && !await downloads.allowLeave()) {
+                history.replaceState(null, '', downloads.hash); renderArea(root, 'downloads', true); return;
             }
             if (areaFromHash(location.hash) !== 'appointments' && !await appointments.allowLeave()) {
                 history.replaceState(null, '', appointments.hash); renderArea(root, 'appointments', true); return;
@@ -196,7 +201,7 @@ export function startDashboard(root) {
             const area = areaFromHash(location.hash);
             // Entering Inhalt keeps the previous area on screen until the content view is ready.
             const entering = area === 'content' && root.dataset.area !== 'content';
-            const focus = !['content', 'popups', 'appointments'].includes(area) || root.dataset.area !== area;
+            const focus = !['content', 'popups', 'appointments', 'downloads'].includes(area) || root.dataset.area !== area;
             const show = () => renderArea(root, area, focus, navArea(location.hash, area));
             if (!entering) show();
             if (area !== 'content') content.suspend();
@@ -204,6 +209,7 @@ export function startDashboard(root) {
             if (areaFromHash(location.hash) === 'general') loadGeneral();
             if (areaFromHash(location.hash) === 'content') content.load(location.hash, false, entering ? show : null);
             if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash); else campaigns.suspend();
+            if (areaFromHash(location.hash) === 'downloads') downloads.load(location.hash); else downloads.suspend();
             if (!entering && root.dataset.area === 'appointments') appointments.load(location.hash); else appointments.suspend();
             if (areaFromHash(location.hash) === 'statistics') statistics.load(); else statistics.reset();
             if (areaFromHash(location.hash) === 'blogs') blogs.load(); else blogs.reset();
@@ -215,10 +221,10 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'general') customGeneral.load();
         if (areaFromHash(location.hash) === 'blogs') blogs.load();
     }, { signal: controller.signal });
-    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving || appointments.dirty || appointments.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
+    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving || appointments.dirty || appointments.saving || downloads.dirty || downloads.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
     window.addEventListener('popstate', restoreArea, { signal: controller.signal });
     window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); appointments.reset(); }, { once: true });
+    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); appointments.reset(); downloads.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash), false, navArea(location.hash, areaFromHash(location.hash)));

@@ -1,0 +1,61 @@
+import { elementNode } from './element-core.js';
+import { dialogs } from './action-dialog.js';
+import { snackbar } from './snackbar.js';
+
+const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** The contacts of all offers: filter, pages, deletion and CSV export. */
+export class ContactList {
+    constructor(owner) {
+        this.owner = owner; this.get = owner.get; this.offset = 0; this.generation = 0;
+        this.get('filter').addEventListener('change', () => { this.offset = 0; this.load(); });
+        this.get('contact-previous').addEventListener('click', () => { this.offset = Math.max(0, this.offset - this.limit); this.load(); });
+        this.get('contact-next').addEventListener('click', () => { this.offset += this.limit; this.load(); });
+        this.get('contact-rows').addEventListener('click', event => {
+            const button = event.target.closest?.('button[data-contact]'); if (button) this.remove(Number(button.dataset.contact), button.dataset.email);
+        });
+    }
+    query() { return new URLSearchParams({ status: this.get('filter').value, offset: String(this.offset) }); }
+    async load() {
+        const generation = ++this.generation; this.owner.retry = () => this.load();
+        this.get('export').href = `${this.owner.api.basePath}/api/v1/admin/downloads/contacts/export?status=${encodeURIComponent(this.get('filter').value)}`;
+        this.owner.begin('Kontakte werden geladen …', true);
+        try {
+            const data = await this.owner.api.request(`/api/v1/admin/downloads/contacts?${this.query()}`);
+            if (generation === this.generation) { this.owner.finish(); this.render(data); }
+        } catch (error) {
+            if (generation === this.generation) { this.owner.finish(); this.get('contact-table').hidden = true; this.owner.error(error); }
+        }
+    }
+    render(data) {
+        this.limit = data.limit; const contacts = data.contacts;
+        this.get('contact-count').textContent = `${data.total} ${data.total === 1 ? 'Kontakt' : 'Kontakte'}`;
+        this.get('contact-empty').hidden = contacts.length > 0; this.get('contact-table').hidden = contacts.length === 0;
+        this.get('export').hidden = data.total === 0;
+        this.get('contact-rows').replaceChildren(...contacts.map(contact => this.row(contact)));
+        const pages = Math.ceil(data.total / data.limit); this.get('contact-pages').hidden = pages <= 1;
+        this.get('contact-page').textContent = `Seite ${Math.floor(data.offset / data.limit) + 1} von ${Math.max(pages, 1)}`;
+        this.get('contact-previous').disabled = data.offset === 0; this.get('contact-next').disabled = data.offset + data.limit >= data.total;
+    }
+    row(contact) {
+        const row = elementNode('tr');
+        const status = elementNode('span', contact.confirmed ? 'Bestätigt' : 'Unbestätigt', 'campaign-state'); status.dataset.status = contact.confirmed ? 'active' : 'scheduled';
+        const newsletter = contact.newsletter ? 'Ja' : contact.newsletterRequested ? 'Nach Bestätigung' : 'Nein';
+        const remove = elementNode('button', 'Löschen', 'button button-quiet'); remove.type = 'button';
+        remove.dataset.contact = String(contact.id); remove.dataset.email = contact.email; remove.setAttribute('aria-label', `Kontakt ${contact.email} löschen`);
+        const cells = [elementNode('td', contact.email), elementNode('td', contact.offerTitle + (contact.offerId ? '' : ' (gelöscht)')), elementNode('td'),
+            elementNode('td', newsletter), elementNode('td', dateFormat.format(new Date(contact.requestedAt))), elementNode('td')];
+        cells[2].append(status); cells[5].append(remove); row.append(...cells); return row;
+    }
+    async remove(id, email) {
+        if (!await dialogs.confirm(`Kontakt ${email} endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return;
+        this.owner.begin('Kontakt wird gelöscht …', true);
+        try {
+            await this.owner.api.request(`/api/v1/admin/downloads/contacts/${id}/delete`, {});
+            this.owner.finish(); snackbar.show('Kontakt gelöscht.'); await this.load();
+        } catch (error) {
+            if (error.code === 'invalid_csrf_token') await this.owner.api.session().catch(() => {});
+            this.owner.finish(); this.owner.retry = () => this.remove(id, email); this.owner.error(error);
+        }
+    }
+}
