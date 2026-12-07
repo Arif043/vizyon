@@ -27,7 +27,7 @@ final class ReachSync implements MailTask
         $added = 0; $rejected = 0; $paused = '';
         foreach ($this->due() as $lead) {
             try {
-                $this->reach->subscribe($lead->email(), 'Download: ' . $lead->offerTitle());
+                $this->reach->subscribe($lead->email(), 'Download: ' . $lead->offerTitle(), $lead->offer()?->reachTags() ?? []);
                 $lead->reachSynced($this->now()); $added++;
             } catch (ReachFailed $failure) {
                 if (!$failure->contact) { $paused = ' Paused: ' . $failure->getMessage(); break; }

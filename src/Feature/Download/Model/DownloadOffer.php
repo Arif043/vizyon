@@ -32,6 +32,9 @@ final class DownloadOffer
     private string $consentText = '';
     #[ORM\Column(type: 'text')]
     private string $newsletterText = '';
+    /** Names of Hostinger Reach tags for newsletter contacts of this offer, one per line. */
+    #[ORM\Column(length: 260, options: ['default' => ''])]
+    private string $reachTags = '';
     #[ORM\Column(length: 200)]
     private string $fileName;
     #[ORM\Column(length: 120)]
@@ -62,6 +65,7 @@ final class DownloadOffer
     public function update(array $values): void
     {
         foreach (['title', 'description', 'locale', 'requiresEmail', 'newsletterExchange', 'published', 'consentText', 'newsletterText'] as $key) $this->$key = $values[$key];
+        if ($values['reachTags'] !== null) $this->reachTags = implode("\n", $values['reachTags']); // null: the client did not send tags.
         $this->updatedAt = self::now();
     }
 
@@ -88,6 +92,8 @@ final class DownloadOffer
     public function newsletterExchange(): bool { return $this->newsletterExchange; }
     /** True when the website lists the offer. */
     public function published(): bool { return $this->published; }
+    /** Returns the names of the Reach tags newsletter contacts of this offer get. @return list<string> */
+    public function reachTags(): array { return $this->reachTags === '' ? [] : explode("\n", $this->reachTags); }
     /** Returns the optimistic concurrency token. */
     public function version(): int { return $this->version; }
     /** Returns the privacy notice and the optional newsletter consent as shown in the form. */
@@ -102,7 +108,7 @@ final class DownloadOffer
     /** Management view including counters and version. */
     public function view(): array
     {
-        return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads,
+        return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(),
             'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
     }
 

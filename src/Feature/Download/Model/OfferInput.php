@@ -10,6 +10,9 @@ use Vizyon\Shared\Http\ApiException;
 final class OfferInput
 {
     private const LIMITS = ['title' => [1, 120], 'description' => [0, 1000], 'consentText' => [0, 1000], 'newsletterText' => [0, 500]];
+    /** Reach tags per offer: at most this many names of at most TAG_LENGTH characters. */
+    public const TAGS = 5;
+    public const TAG_LENGTH = 50;
 
     /** Returns clean values or throws 422 with one message per field. */
     public static function read(mixed $input, array $locales): array
@@ -29,6 +32,7 @@ final class OfferInput
         if ($values['requiresEmail'] && $values['consentText'] === '' && !isset($errors['consentText'])) {
             $errors['consentText'] = 'Bitte einen Datenschutzhinweis eintragen. Er steht über dem Absende-Button.';
         }
+        $values['reachTags'] = array_key_exists('reachTags', $input) ? self::tags($input['reachTags'], $errors) : null; // Older clients do not send it.
         self::exchange($values, $errors);
         if ($errors) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', $errors);
         return $values;
@@ -42,6 +46,23 @@ final class OfferInput
         if ($values['newsletterText'] === '' && !isset($errors['newsletterText'])) {
             $errors['newsletterText'] = 'Bitte den Anmeldetext eintragen, z. B. „Ja, ich melde mich zum Newsletter an und erhalte den Ratgeber als Dankeschön.“';
         }
+    }
+
+    /** Returns trimmed, distinct tag names (case-insensitive) or notes an error. @return list<string> */
+    private static function tags(mixed $value, array &$errors): array
+    {
+        $message = 'Höchstens ' . self::TAGS . ' Tags mit je höchstens ' . self::TAG_LENGTH . ' Zeichen, durch Komma getrennt.';
+        if (!is_array($value) || !array_is_list($value)) { $errors['reachTags'] = $message; return []; }
+        $tags = [];
+        foreach ($value as $name) {
+            if (!is_string($name) || !mb_check_encoding($name, 'UTF-8') || preg_match('/[\x00-\x1F\x7F,]/', $name)) { $errors['reachTags'] = $message; return []; }
+            $name = trim($name);
+            if ($name !== '') $tags[mb_strtolower($name)] ??= $name;
+        }
+        $tags = array_values($tags);
+        foreach ($tags as $name) if (mb_strlen($name) > self::TAG_LENGTH) $errors['reachTags'] = $message;
+        if (count($tags) > self::TAGS) $errors['reachTags'] = $message;
+        return $tags;
     }
 
     /** Returns the client's version, or 0 for a new offer. */

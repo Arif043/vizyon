@@ -52,7 +52,7 @@ Bereich **Downloads** unter `/admin#downloads`, nur mit dem Recht
 
 - **Dateien** (`#downloads`, `#downloads/new`, `#downloads/<id>`): Liste links,
   Formular rechts. Titel, Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei), Hinweistext,
-  Newsletter-Text, Datei (höchstens 50 MB; PDF, ZIP, EPUB, Office, ODF, TXT,
+  Newsletter-Text, Tags in Hostinger Reach (siehe unten), Datei (höchstens 50 MB; PDF, ZIP, EPUB, Office, ODF, TXT,
   CSV, MP3, PNG, JPG, per `finfo` geprüft) und „Veröffentlicht“. Eine neue Datei
   ersetzt die alte. Löschen entfernt die Datei; alte Mail-Links enden, Kontakte
   bleiben mit dem gespeicherten Titel.
@@ -91,7 +91,7 @@ Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.
 | `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse |
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status (Session) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload` und `file` (CSRF); `newsletterExchange` optional, Standard `false` |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload` und `file` (CSRF); `newsletterExchange` optional, Standard `false`; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`) |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
@@ -114,7 +114,7 @@ bei jedem Lauf bis zu 50 Kontakte nach Reach, die
 
 Wer nur die Datei anfordert, kommt nicht nach Reach. Übertragen werden die
 Adresse und als Notiz `Download: <Titel>` (höchstens 75 Zeichen), dazu die Tags
-aus `REACH_TAG_UUIDS`. Der Nachweis der Einwilligung (Texte, Zeitpunkte) bleibt in
+aus `REACH_TAG_UUIDS` und die Tags der Datei (siehe „Tags pro Datei“). Der Nachweis der Einwilligung (Texte, Zeitpunkte) bleibt in
 Vizyon. Bei der ersten Einrichtung werden auch ältere bestätigte
 Newsletter-Kontakte übertragen.
 
@@ -125,6 +125,26 @@ Einrichtung in der `.env`:
 | `REACH_API_TOKEN` | API-Token aus hPanel → Konto → API. Leer: keine Übertragung. |
 | `REACH_PROFILE_UUID` | Optional, Reach-Profil (`GET /api/reach/v1/profiles`); leer nutzt das Standardprofil. |
 | `REACH_TAG_UUIDS` | Optional, UUIDs vorhandener Reach-Tags, kommagetrennt. |
+
+### Tags pro Datei
+
+Jede Datei kann bis zu 5 Tag-Namen haben (je höchstens 50 Zeichen, im Dashboard
+durch Komma getrennt), z. B. „Thema KI-Automatisierung“. Newsletter-Kontakte
+dieser Datei bekommen sie in Reach zusätzlich zu `REACH_TAG_UUIDS`. So startet
+in Reach eine Automation über das Segment des Tags, etwa eine Themen-Reihe.
+
+- Vizyon sucht die Tags beim Übertragen per Name
+  (`POST /api/reach/v1/profiles/{profil}/tags`) und legt fehlende an; Groß- und
+  Kleinschreibung zählen nicht. Die UUIDs merkt sich ein Lauf.
+- Dafür ist `REACH_PROFILE_UUID` Pflicht. Fehlt es, weist das Dashboard am Feld
+  darauf hin, dass Reach mit API-Token und Profil eingerichtet sein muss,
+  und der Lauf pausiert beim ersten Kontakt mit Tags mit „Für Tags pro Download
+  REACH_PROFILE_UUID setzen.“
+- Die Tags kommen aus der Datei zum Zeitpunkt der Übertragung. Ist die Datei bis
+  dahin gelöscht, geht der Kontakt ohne ihre Tags an Reach.
+- Ob Reach einem schon vorhandenen Kontakt neue Tags hinzufügt, wenn er eine
+  zweite Datei anfordert, ist in der Reach-API nicht beschrieben; in Reach
+  prüfen.
 
 Ist in Reach das Double-Opt-in eingeschaltet, schickt Reach dem Kontakt nach der
 Übertragung zusätzlich eine eigene Bestätigungsmail. Bis zum Klick steht er dort
@@ -163,14 +183,17 @@ Abmeldelink des Newsletters.
 - Bestätigte Kontakte bleiben, bis der Betreiber sie löscht.
 - Voraussetzungen in Produktion: `composer migrate` (inklusive
   `Version20261212090000` für Newsletter-Tausch und Reach-Status), `WEBSITE_ORIGIN`, SMTP
-  (`MAIL_SMTP_*`, `MAIL_FROM`), der Cron und für Newsletter `REACH_API_TOKEN`.
+  (`MAIL_SMTP_*`, `MAIL_FROM`), der Cron und für Newsletter `REACH_API_TOKEN`,
+  für Tags pro Datei auch `REACH_PROFILE_UUID` (Migration `Version20261213090000`).
 
 ## Tests
 
 - `composer test:downloads` (`tests/downloads.php`): Verwaltung, Upload-Prüfung,
   Double-Opt-in, Limits, Export, Löschen und Aufbewahrung; `tests/download-reach.php`:
   Übertragung nach Reach nur mit Einwilligung und Bestätigung, einmalig, mit Pause
-  bei Dienstfehlern und ohne Wiederholung abgelehnter Adressen.
+  bei Dienstfehlern, ohne Wiederholung abgelehnter Adressen und mit den Tags der
+  Datei; `tests/download-reach-http.php`: die HTTP-Anbindung gegen einen lokalen
+  Ersatz der Reach-API (Tags per Name, Pause ohne Profil).
 - `tests/download-exchange.php` (ebenfalls in `composer test:downloads`):
   Newsletter-Tausch mit Pflicht-Anmeldung, Mailtext und Nachweis.
 - `composer test:download-migration`: beide Migrationen gegen das Mapping.

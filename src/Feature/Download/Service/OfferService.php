@@ -14,8 +14,8 @@ use Vizyon\Shared\Http\ApiException;
 /** Creates, changes and deletes download offers; files are stored before and removed after the database change. */
 final class OfferService
 {
-    /** Receives persistence, access rules and the private file storage. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private DownloadFiles $files) {}
+    /** Receives persistence, access rules, the private file storage and Reach for the tag state. */
+    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private DownloadFiles $files, private ReachGateway $reach) {}
 
     /** Lists all offers, newest change first, with languages and the e-mail state. */
     public function overview(User $actor): array
@@ -23,7 +23,8 @@ final class OfferService
         $this->access->require($actor);
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy([], ['updatedAt' => 'DESC']);
         return [...$this->access->context(), 'offers' => array_map(static fn (DownloadOffer $offer) => $offer->view(), $offers),
-            'extensions' => DownloadFiles::extensions(), 'maxBytes' => DownloadFiles::MAX_BYTES];
+            'extensions' => DownloadFiles::extensions(), 'maxBytes' => DownloadFiles::MAX_BYTES,
+            'reach' => ['configured' => $this->reach->configured(), 'tags' => $this->reach->tagsAvailable()]];
     }
 
     /** Creates an offer (a file is required) or updates one; a new file replaces the old one. */

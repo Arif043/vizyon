@@ -146,6 +146,20 @@ test('the dashboard edits the newsletter exchange as a third access mode', async
     const payload = ui.offers.payload(); assert.equal(payload.requiresEmail, true); assert.equal(payload.newsletterExchange, true);
 });
 
+test('the dashboard edits the Reach tags of an offer and says when Reach cannot use them yet', async () => {
+    const area = root('x'); const offer = { ...gated, reachTags: ['Thema KI', 'Ratgeber'], published: true, locale: 'de-DE', downloads: 0, version: 1 };
+    const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024, reach: { configured: true, tags: false } };
+    const ui = new Downloads(area.node, { request: async () => data });
+    await ui.load(`#downloads/${gated.id}`);
+    assert.equal(area.nodes['download-reachTags'].value, 'Thema KI, Ratgeber');
+    assert.match(area.nodes['download-reachTags-help'].textContent, /Wirkt erst, wenn Hostinger Reach/);
+    assert.doesNotMatch(area.nodes['download-reachTags-help'].textContent, /REACH_|\.env/);
+    area.nodes['download-reachTags'].value = ' Thema KI ,, Design/UX ';
+    assert.deepEqual(ui.offers.payload().reachTags, ['Thema KI', 'Design/UX']);
+    data.reach.tags = true; ui.offers.fill(data, offer);
+    assert.doesNotMatch(area.nodes['download-reachTags-help'].textContent, /Wirkt erst/);
+});
+
 test('switching to the newsletter exchange swaps only the untouched default privacy text', async () => {
     const area = root('x'); const data = { offers: [], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
     const ui = new Downloads(area.node, { request: async () => data }); await ui.load('#downloads/new');

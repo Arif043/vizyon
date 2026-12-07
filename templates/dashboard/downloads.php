@@ -56,6 +56,7 @@ $downloadField = static function (string $key, string $label, string $help, stri
                         <div id="download-consent-fields">
                             <?= $downloadField('consentText', 'Datenschutzhinweis · Pflichtfeld', 'Besucher bestätigen ihn per Häkchen. Nenne Zweck und Speicherdauer und verweise auf die Datenschutzerklärung.', 'textarea', 'maxlength="1000"') ?>
                             <?= $downloadField('newsletterText', 'Newsletter-Einwilligung (optional)', 'Erscheint als eigenes, freiwilliges Häkchen. Leer lassen, wenn du keinen Newsletter anbietest. Gültig erst nach Bestätigung der Adresse.', 'textarea', 'maxlength="500"') ?>
+                            <?= $downloadField('reachTags', 'Tags in Hostinger Reach (optional)', 'Newsletter-Kontakte dieser Datei bekommen diese Tags, z. B. „Thema KI-Automatisierung“. Durch Komma getrennt, höchstens 5. Fehlende Tags legt Vizyon in Reach an.', 'input', 'maxlength="260"') ?>
                         </div>
                     </fieldset>
                     <fieldset class="campaign-section">

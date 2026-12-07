@@ -1,8 +1,14 @@
 import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
 
-const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'file'];
+const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'reachTags', 'file'];
 const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
+const tagHelp = 'Newsletter-Kontakte dieser Datei bekommen diese Tags, z. B. „Thema KI-Automatisierung“. Durch Komma getrennt, höchstens 5. Fehlende Tags legt Vizyon in Reach an.';
+// Tags are created per Reach profile, so they need the token and the profile in the installation's settings.
+const tagSetup = { false: ' Wirkt erst, wenn Hostinger Reach mit API-Token und Profil eingerichtet ist.', true: '' };
+
+/** Splits "A, B" into trimmed names; empty entries are dropped. */
+export function tagNames(text) { return text.split(',').map(name => name.trim()).filter(Boolean); }
 const defaultConsent = 'Wir verwenden deine E-Mail-Adresse nur, um dir den Download-Link zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Mehr dazu in unserer Datenschutzerklärung.';
 // In a newsletter exchange the address also goes to the newsletter, so "only for the link" would be wrong.
 const exchangeConsent = 'Wir verwenden deine E-Mail-Adresse, um dir den Download-Link und unseren Newsletter zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Vom Newsletter kannst du dich jederzeit abmelden. Mehr dazu in unserer Datenschutzerklärung.';
@@ -59,6 +65,8 @@ export class OfferEditor {
         this.get('heading').value = offer?.title ?? ''; this.get('description').value = offer?.description ?? '';
         this.get(offer?.newsletterExchange ? 'access-newsletter' : offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
         this.get('consentText').value = offer ? offer.consentText : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
+        this.get('reachTags').value = (offer?.reachTags ?? []).join(', ');
+        this.get('reachTags-help').textContent = tagHelp + tagSetup[data.reach?.tags === true];
         this.get('published').checked = offer?.published ?? false; this.get('delete').hidden = !offer;
         this.get('embed').textContent = offer ? `Erscheint im Download-Baustein der Website für ${languageNames.of(offer.locale)}. Nur diese Datei zeigen: $downloadOffer = '${offer.id}'.` : '';
         this.access();
@@ -83,7 +91,7 @@ export class OfferEditor {
         const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
             locale: this.get('locale').value, requiresEmail: !this.get('access-free').checked, newsletterExchange: this.get('access-newsletter').checked,
             published: this.get('published').checked,
-            consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value };
+            consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value, reachTags: tagNames(this.get('reachTags').value) };
         const file = this.get('file').files?.[0];
         if (!file) return values;
         const form = new FormData(); form.append('payload', JSON.stringify(values)); form.append('file', file); return form;

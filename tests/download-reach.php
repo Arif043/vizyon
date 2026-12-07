@@ -13,13 +13,15 @@ $sent = []; $app = downloadApp($directory, $sent);
 $reach = new class implements ReachGateway {
     public array $added = []; public ?ReachFailed $failure = null; public array $refused = []; public bool $ready = true;
     public function configured(): bool { return $this->ready; }
-    public function subscribe(string $email, string $note): void
+    public function tagsAvailable(): bool { return $this->ready; }
+    public function subscribe(string $email, string $note, array $tags = []): void
     {
         if ($this->failure !== null) throw $this->failure;
         if (in_array($email, $this->refused, true)) throw new ReachFailed('Reach lehnt die Adresse ab: invalid', true);
-        $this->added[] = [$email, $note];
+        $this->added[] = $tags === [] ? [$email, $note] : [$email, $note, $tags];
     }
 };
+$app->getContainer()->extend(ReachGateway::class)->setConcrete($reach);
 $sync = new ReachSync($app->getContainer()->get(EntityManagerInterface::class), $reach);
 $url = '/api/v1/admin/downloads';
 $offer = ['version' => 0, 'title' => 'Ratgeber Garten', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
@@ -49,6 +51,19 @@ try {
     authCheck($states === ['cleo@example.org' => 'rejected', 'ben@example.org' => null, 'anna@example.org' => 'synced'], 'The dashboard sees each transfer state. Got ' . json_encode($states));
     $reach->refused = []; $request('cleo@example.org', true, 4);
     authCheck(str_contains($sync->run(), '1 contacts added'), 'A new newsletter request retries a refused address.');
+    [$status, $body] = authRequest($app, 'POST', $url, ['reachTags' => ['Thema KI', str_repeat('x', 51)]] + $offer, $csrf);
+    authCheck($status === 422 && isset($body['error']['fields']['reachTags']), 'Too long tag names are refused.');
+    [$status, $body] = authRequest($app, 'POST', $url, ['reachTags' => ['a', 'b', 'c', 'd', 'e', 'f']] + $offer, $csrf);
+    authCheck($status === 422 && isset($body['error']['fields']['reachTags']), 'More than five tags are refused.');
+    $current = static fn (array $offers): array => array_values(array_filter($offers, static fn (array $item) => $item['id'] === $id))[0];
+    $version = $current(authRequest($app, 'GET', $url)[1]['data']['offers'])['version'];
+    $saved = authRequest($app, 'POST', "$url/$id", ['version' => $version, 'reachTags' => [' Thema KI ', 'thema ki', 'Ratgeber']] + $offer, $csrf)[1]['data'];
+    $view = $current($saved['offers']);
+    authCheck($view['reachTags'] === ['Thema KI', 'Ratgeber'] && $saved['reach'] === ['configured' => true, 'tags' => true], 'Tags are trimmed, kept once and shown with the Reach state.');
+    $kept = authRequest($app, 'POST', "$url/$id", ['version' => $view['version']] + $offer, $csrf)[1]['data']['offers'];
+    authCheck($current($kept)['reachTags'] === ['Thema KI', 'Ratgeber'], 'Clients without the field keep the tags.');
+    $request('dora@example.org', true, 5); downloadRaw($app, 'POST', $request('dora@example.org', true, 6), '{}');
+    authCheck(str_contains($sync->run(), '1 contacts added') && end($reach->added) === ['dora@example.org', 'Download: Ratgeber Garten', ['Thema KI', 'Ratgeber']], 'Newsletter contacts get the tags of their download.');
     echo "Download Reach transfer: consent, confirmation, pause, once only and refusals passed.\n";
 } finally {
     exec('rm -rf ' . escapeshellarg($directory));
