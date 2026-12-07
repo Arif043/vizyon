@@ -1,3 +1,4 @@
+import { showLoading, hideLoading } from './loading-notice.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 import { OfferEditor } from './download-form.js';
@@ -39,7 +40,7 @@ export class Downloads {
         try {
             const data = await this.api.request('/api/v1/admin/downloads');
             if (generation !== this.generation) return;
-            this.data = data; this.finish(); this.warn(data.mail); this.show(this.hash);
+            this.data = data; this.finish(); this.warn(data.mail); await this.show(this.hash);
         } catch (error) {
             if (generation === this.generation) { this.finish(); this.hidePanels(); this.error(error); }
         }
@@ -78,11 +79,11 @@ export class Downloads {
         } finally { this.saving = false; }
     }
     begin(text, saving = false) {
-        this.get('loading').textContent = text; this.get('loading').hidden = false;
+        this.get('loading').textContent = text; showLoading(this.get('loading'), this.saving);
         this.get('error').hidden = this.get('success').hidden = true; this.root.setAttribute('aria-busy', 'true');
         this.offers.busy(true); if (!saving) this.hidePanels();
     }
-    finish() { this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false'); this.offers.busy(false); }
+    finish() { hideLoading(this.get('loading')); this.root.setAttribute('aria-busy', 'false'); this.offers.busy(false); }
     error(error) {
         this.get('error-message').textContent = error.message; this.get('error').hidden = false;
         this.get('retry').hidden = [403, 404, 409, 422].includes(error.status); this.get('reload').hidden = error.status !== 409; this.get('error').focus();

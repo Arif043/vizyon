@@ -1,3 +1,4 @@
+import { showLoading, hideLoading } from './loading-notice.js';
 import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
@@ -84,14 +85,14 @@ export class Appointments {
         } finally { this.saving = false; }
     }
     begin(text, saving = false) {
-        this.get('loading').textContent = text; this.get('loading').hidden = false;
+        this.get('loading').textContent = text; showLoading(this.get('loading'), this.saving);
         this.get('error').hidden = this.get('success').hidden = true; this.get('error-fields').replaceChildren();
         this.root.setAttribute('aria-busy', 'true');
         for (const editor of Object.values(this.editors)) editor.busy(true);
         if (!saving) this.hidePanels();
     }
     finish() {
-        this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false');
+        hideLoading(this.get('loading')); this.root.setAttribute('aria-busy', 'false');
         for (const editor of Object.values(this.editors)) editor.busy(false);
     }
     notice(text) { this.get('success').textContent = text; this.get('success').hidden = false; }

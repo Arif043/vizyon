@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dialogs } from '../public/assets/js/dashboard/action-dialog.js';
 import { UserManagement } from '../public/assets/js/dashboard/users.js';
+import { loading } from '../public/assets/js/dashboard/loading-notice.js';
+loading.delay = 0;
 
 import { userRow } from '../public/assets/js/dashboard/user-row.js';
 const authViewSource = await readFile(new URL('../public/assets/js/auth/view.js', import.meta.url), 'utf8');

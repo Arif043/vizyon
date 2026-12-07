@@ -10,6 +10,8 @@ async function inline(file) {
     return `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 }
 const { Statistics } = await import(await inline('dashboard/statistics.js'));
+// The same inlined source resolves to the instance statistics.js uses.
+const { loading } = await import(await inline('dashboard/loading-notice.js')); loading.delay = 0;
 const { PageTracker } = await import(await inline('statistics/tracker.js'));
 const { ActiveClock, VisitSession, scrollDepth } = await import(await inline('statistics/measurement.js'));
 const report = () => ({ from: '2026-10-01', to: '2026-10-15', summary: { pageViews: 3, visits: 2, pagesPerVisit: 1.5,
@@ -160,4 +162,17 @@ test('booking metrics follow the statistics period only when appointments are en
     api.request = async () => { throw new Error('Offline'); }; await metrics.load('from=2026-10-01&to=2026-10-15');
     assert.equal(get('error').hidden, false); assert.equal(get('error-message').textContent, 'Offline');
     metrics.reset(); assert.equal(root.hidden, true);
+});
+
+test('refreshing statistics keeps the last results on screen and shows the notice only when slow', async () => {
+    const { root, nodes } = fixture(); let finish;
+    const ui = new Statistics(root, { request: () => new Promise(resolve => { finish = resolve; }) });
+    let pending = ui.load(); finish(report()); await pending;
+    loading.delay = 20;
+    try {
+        pending = ui.load(); assert.equal(nodes['statistics-results'].hidden, false); assert.equal(nodes['statistics-loading'].hidden, true);
+        await new Promise(resolve => setTimeout(resolve, 30)); assert.equal(nodes['statistics-loading'].hidden, false);
+        finish(report()); await pending;
+        assert.equal(nodes['statistics-results'].hidden, false); assert.equal(nodes['statistics-loading'].hidden, true);
+    } finally { loading.delay = 0; }
 });

@@ -1,3 +1,4 @@
+import { showLoading, hideLoading } from './loading-notice.js';
 /** Renders aggregate statistics with explicit loading, error, empty and success states; `appointments` adds booking metrics for the same days. */
 export class Statistics {
     constructor(root, api, appointments = null) {
@@ -15,15 +16,17 @@ export class Statistics {
     }
     async load() {
         const generation = ++this.generation;
-        const query = new URLSearchParams({ from: this.get('from').value, to: this.get('to').value }); this.appointments?.load(query.toString());
-        for (const state of ['error', 'empty', 'success', 'results']) this.get(state).hidden = true;
-        this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true'); this.access(true);
+        const query = new URLSearchParams({ from: this.get('from').value, to: this.get('to').value }); const bookings = this.appointments?.load(query.toString());
+        // Keeps the last results on screen while they refresh; the notice shows only for a slow load.
+        for (const state of ['error', 'success']) this.get(state).hidden = true;
+        showLoading(this.get('loading')); this.root.setAttribute('aria-busy', 'true'); this.access(true);
         try {
-            const data = await this.api.request('/api/v1/admin/statistics?' + query);
+            const [data] = await Promise.all([this.api.request('/api/v1/admin/statistics?' + query), bookings]);
             if (generation !== this.generation) return;
             this.render(data);
         } catch (error) {
             if (generation !== this.generation) return;
+            this.get('results').hidden = this.get('empty').hidden = true;
             this.get('error-message').textContent = error.message; this.get('error').hidden = false; this.get('error').focus();
         } finally { if (generation === this.generation) this.finish(); }
     }
@@ -67,5 +70,5 @@ export class Statistics {
         return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
     }
     access(busy) { for (const name of ['from', 'to', 'apply', 'retry']) this.get(name).disabled = busy; }
-    finish() { this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false'); this.access(false); }
+    finish() { hideLoading(this.get('loading')); this.root.setAttribute('aria-busy', 'false'); this.access(false); }
 }

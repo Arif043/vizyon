@@ -1,3 +1,4 @@
+import { showLoading, hideLoading } from './loading-notice.js';
 import { userRow, userIndexItem } from './user-row.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
@@ -36,18 +37,18 @@ export class UserManagement {
         this.root.setAttribute('aria-busy', String(disabled));
     }
 
-    async run(operation, retry) {
+    async run(operation, retry, saving = false) {
         if (this.busy) return;
         this.busy = true;
         this.retry = retry;
         this.get('users-error').hidden = true;
-        this.get('users-loading').hidden = false;
+        showLoading(this.get('users-loading'), saving);
         this.controls(true);
         try { await operation(); }
         catch (error) { await this.error(error); }
         finally {
             this.busy = false;
-            this.get('users-loading').hidden = true;
+            hideLoading(this.get('users-loading'));
             this.controls(false);
             this.pagination();
         }
@@ -88,7 +89,7 @@ export class UserManagement {
             this.get('users-success').hidden = false;
             snackbar.show('Benutzer gespeichert.', this.get('users-success'));
             await this.onChange();
-        }, () => this.save(form));
+        }, () => this.save(form), true);
     }
 
     async delete(form) {
@@ -101,7 +102,7 @@ export class UserManagement {
             this.get('users-success').hidden = false;
             snackbar.show('Benutzer gelöscht.', this.get('users-success'));
             await this.onChange();
-        }, () => this.delete(form));
+        }, () => this.delete(form), true);
         if (this.get('users-error').hidden && !this.root.hidden) await this.load();
     }
 

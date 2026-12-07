@@ -1,3 +1,4 @@
+import { showLoading, hideLoading } from './loading-notice.js';
 import { ElementForm } from './element-form.js';
 import { elementNode } from './element-core.js';
 import { CampaignForm, campaignStates } from './campaign-form.js';
@@ -135,7 +136,7 @@ export class Campaigns {
     }
     begin(saving) {
         this.get('loading').textContent = saving ? 'Kampagne wird gespeichert …' : 'Kampagnen werden geladen …';
-        this.get('loading').hidden = false; this.get('error').hidden = this.get('success').hidden = true;
+        showLoading(this.get('loading'), saving); this.get('error').hidden = this.get('success').hidden = true;
         this.get('split').setAttribute('aria-busy', 'true');
         if (this.get('form').inert) return;
         if (!saving) { this.get('form').hidden = true; if (!this.split) this.get('overview').hidden = true; }
@@ -144,7 +145,7 @@ export class Campaigns {
         for (const action of ['save', 'publish', 'unpublish', 'delete']) this.get(action).disabled = true;
     }
     finishLoading() {
-        this.get('form').inert = false; this.get('loading').hidden = true;
+        this.get('form').inert = false; hideLoading(this.get('loading'));
         this.get('split').setAttribute('aria-busy', 'false');
     }
     finish() { this.finishLoading(); this.form.access(); }

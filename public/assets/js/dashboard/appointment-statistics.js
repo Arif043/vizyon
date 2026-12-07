@@ -1,3 +1,4 @@
+import { showLoading, hideLoading } from './loading-notice.js';
 import { elementNode } from './element-core.js';
 
 const metrics = [['total', 'Buchungen'], ['held', 'Wahrgenommen'], ['upcoming', 'Noch anstehend'], ['noShow', 'Nicht erschienen'], ['noShowRate', 'Quote nicht erschienen'],
@@ -16,15 +17,14 @@ export class AppointmentStatistics {
     async load(query) {
         const generation = ++this.generation; this.query = query; this.root.hidden = !this.enabled();
         if (this.root.hidden) return;
-        for (const state of ['error', 'empty', 'results']) this.get(state).hidden = true;
-        this.get('loading').hidden = false; this.root.setAttribute('aria-busy', 'true');
+        this.get('error').hidden = true; showLoading(this.get('loading')); this.root.setAttribute('aria-busy', 'true');
         try {
             const data = await this.api.request('/api/v1/admin/appointments/bookings/metrics?' + query);
             if (generation === this.generation) this.render(data);
         } catch (error) {
             if (generation !== this.generation) return;
-            this.get('error-message').textContent = error.message; this.get('error').hidden = false;
-        } finally { if (generation === this.generation) { this.get('loading').hidden = true; this.root.setAttribute('aria-busy', 'false'); } }
+            this.get('empty').hidden = this.get('results').hidden = true; this.get('error-message').textContent = error.message; this.get('error').hidden = false;
+        } finally { if (generation === this.generation) { hideLoading(this.get('loading')); this.root.setAttribute('aria-busy', 'false'); } }
     }
     render(data) {
         this.get('empty').hidden = data.summary.total !== 0; this.get('results').hidden = data.summary.total === 0;

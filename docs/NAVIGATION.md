@@ -17,6 +17,12 @@ Abschnitte öffnen `#content/<pageKey>/sections/<sectionKey>` mit Breadcrumb
 zur Seite und zur Übersicht. Die Ansicht zeigt zunächst die konfigurierten
 Elemente mit den zugehörigen Bearbeitungsmasken.
 Native Fetch-Aufrufe und Navigation vermeiden Dokument-Neuladen.
+Beim Wechsel in „Inhalt“, „Popups“, „Downloads“, „Termine“, „Statistik“ oder
+„Benutzer und Gruppen“ bleibt der vorherige Bereich stehen, bis die neue Ansicht
+fertig ist (höchstens 300 ms, `loading-notice.js`); danach erscheint sie mit
+ihrem Ladehinweis. Ladehinweise erscheinen nur bei Ladezeiten über 300 ms,
+Speichern zeigt sie sofort. Die Statistik behält beim Aktualisieren die
+bisherigen Werte sichtbar.
 Standardtitel/Favicon, allgemeines SEO, Social-Media-Profile, Sprache/Darstellung
 und Benutzerverwaltung sind implementiert. „Inhalt“ bietet Seitenübersicht,
 Suche, konfigurierte Titel-/SEO-Textentwürfe und Abschnittsübersicht, siehe

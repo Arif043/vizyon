@@ -1,5 +1,6 @@
 import { AuthApi } from '../auth/api.js';
-import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas, navArea } from './areas.js';
+import { areaFromHash as requestedArea, renderArea, resolveArea, applyAccess, editorAreas, navArea } from './areas.js';
+import { revealWhenReady } from './loading-notice.js';
 import { BlogsOverview } from './blogs.js';
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js'; import { initials } from './user-row.js';
@@ -161,21 +162,39 @@ export function startDashboard(root) {
         if (root.dataset.adminAccess === 'false' && !editorAreas.includes(link.dataset.area)) return;
         if (!await customGeneral.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave()) return;
         if (link.dataset.area !== 'content' && !await content.allowLeave()) return;
-        if (link.dataset.area !== 'content') content.suspend();
         const hash = `#${link.dataset.area}`;
         if (location.hash !== hash) history.pushState(null, '', hash);
-        const entering = link.dataset.area === 'content' && root.dataset.area !== 'content';
-        const show = () => renderArea(root, areaFromHash(hash), true);
-        if (!entering) show();
-        if (link.dataset.area === 'users' && !get('user-management').hidden) users.load();
-        if (link.dataset.area === 'general') loadGeneral();
-        if (link.dataset.area === 'content') content.load(location.hash, false, entering ? show : null);
-        if (link.dataset.area === 'popups') campaigns.load(location.hash); else campaigns.suspend();
-        if (link.dataset.area === 'downloads') downloads.load(location.hash); else downloads.suspend();
-        if (!entering && root.dataset.area === 'appointments') appointments.load(location.hash); else appointments.suspend();
-        if (link.dataset.area === 'statistics') statistics.load(); else statistics.reset();
-        if (link.dataset.area === 'blogs') blogs.load(); else blogs.reset();
+        enter(hash, true);
     }, { signal: controller.signal });
+    // Areas that, like Inhalt, stay hidden behind the previous area until their first view is ready.
+    const heldAreas = ['popups', 'downloads', 'appointments', 'statistics', 'users'];
+    let entry = 0;
+    /** Shows and loads the area of `hash`; entering Inhalt or a held area keeps the previous area on screen until it is ready. */
+    function enter(hash, focus) {
+        const area = areaFromHash(hash), shown = resolveArea(root, area), token = ++entry;
+        const entering = shown !== root.dataset.area, held = entering && heldAreas.includes(shown);
+        const show = () => { if (token === entry) renderArea(root, area, focus, navArea(hash, area)); };
+        if (shown !== 'content') content.suspend();
+        if (shown !== 'popups') campaigns.suspend();
+        if (shown !== 'downloads') downloads.suspend();
+        if (shown !== 'appointments') appointments.suspend();
+        if (shown !== 'statistics') statistics.reset();
+        if (shown !== 'blogs') blogs.reset();
+        if (!held && !(entering && shown === 'content')) show();
+        // Like Inhalt, a loaded area only switches its view when its own link is clicked again; nothing loads anew.
+        const loaded = !entering;
+        const loads = {
+            general: () => loadGeneral(),
+            content: () => content.load(hash, false, entering ? show : null),
+            users: () => loaded || get('user-management').hidden ? null : users.load(),
+            popups: () => loaded && campaigns.data && hash === campaigns.hash ? null : campaigns.load(hash),
+            downloads: () => loaded && downloads.data ? downloads.show(hash) : downloads.load(hash),
+            appointments: () => loaded && appointments.data ? appointments.show(hash) : appointments.load(hash),
+            statistics: () => loaded ? null : statistics.load(), blogs: () => blogs.load(),
+        };
+        const pending = loads[shown]?.();
+        if (held) revealWhenReady(pending, show, () => token === entry);
+    }
     let restoring = false;
     const restoreArea = async () => {
         if (restoring) return;
@@ -199,20 +218,7 @@ export function startDashboard(root) {
                 renderArea(root, 'content', true, navArea(content.hash || '#content', 'content')); return;
             }
             const area = areaFromHash(location.hash);
-            // Entering Inhalt keeps the previous area on screen until the content view is ready.
-            const entering = area === 'content' && root.dataset.area !== 'content';
-            const focus = !['content', 'popups', 'appointments', 'downloads'].includes(area) || root.dataset.area !== area;
-            const show = () => renderArea(root, area, focus, navArea(location.hash, area));
-            if (!entering) show();
-            if (area !== 'content') content.suspend();
-            if (areaFromHash(location.hash) === 'users' && !get('user-management').hidden) users.load();
-            if (areaFromHash(location.hash) === 'general') loadGeneral();
-            if (areaFromHash(location.hash) === 'content') content.load(location.hash, false, entering ? show : null);
-            if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash); else campaigns.suspend();
-            if (areaFromHash(location.hash) === 'downloads') downloads.load(location.hash); else downloads.suspend();
-            if (!entering && root.dataset.area === 'appointments') appointments.load(location.hash); else appointments.suspend();
-            if (areaFromHash(location.hash) === 'statistics') statistics.load(); else statistics.reset();
-            if (areaFromHash(location.hash) === 'blogs') blogs.load(); else blogs.reset();
+            enter(location.hash, !['content', 'popups', 'appointments', 'downloads'].includes(area) || root.dataset.area !== area);
         } finally { restoring = false; }
     };
     root.addEventListener('contentlanguagechange', () => {

@@ -2,6 +2,7 @@ import { FakeQuill } from './FakeQuill.mjs';
 import { dialogs } from '../../../public/assets/js/dashboard/action-dialog.js';
 export { ContentBrowser, contentKey, contentRoute } from '../../../public/assets/js/dashboard/content.js';
 import { ContentBrowser } from '../../../public/assets/js/dashboard/content.js';
+import { loading } from '../../../public/assets/js/dashboard/loading-notice.js';
 export { ElementForm } from '../../../public/assets/js/dashboard/element-form.js';
 export { elementError, linkError, elementState } from '../../../public/assets/js/dashboard/element-core.js';
 
@@ -28,7 +29,7 @@ export function fixture(request) {
     globalThis.Quill = FakeQuill;
     globalThis.history = { pushState(a, b, hash) { location.hash = hash; }, replaceState(a, b, hash) { location.hash = hash; } };
     const api = { contentLocale: 'de-DE', request };
-    ContentBrowser.loadingDelay = 0;
+    ContentBrowser.loadingDelay = 0; loading.delay = 0;
     return { browser: new ContentBrowser(root, api), nodes, api, root };
 }
 export const definition = { type: 'text', label: 'Titel', order: 0 };

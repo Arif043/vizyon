@@ -23,9 +23,16 @@ export function navArea(hash, key = areaFromHash(hash)) {
     return key === 'content' && /^#content\/[a-z][a-z0-9_]{0,79}\/blog(?:\/[^?]*)?\?from=blogs$/.test(hash) ? 'blogs' : key;
 }
 
+/** The area that `renderArea` actually shows for a requested one, after permissions and the appointment module. */
+export function resolveArea(root, key) {
+    if (root.dataset?.adminAccess === 'false' && !editorAreas.includes(key)) return 'content';
+    if (key === 'appointments' && root.dataset?.appointments !== 'true') return root.dataset?.adminAccess === 'false' ? 'content' : 'general';
+    return key;
+}
+
 export function renderArea(root, key, focus = false, nav = key) {
-    if (root.dataset?.adminAccess === 'false' && !editorAreas.includes(key)) key = nav = 'content';
-    if (key === 'appointments' && root.dataset?.appointments !== 'true') key = nav = root.dataset?.adminAccess === 'false' ? 'content' : 'general';
+    const resolved = resolveArea(root, key);
+    if (resolved !== key) key = nav = resolved;
     const title = areas[nav];
     if (root.dataset) root.dataset.area = key;
     const label = root.querySelector('#mobile-nav-label'); if (label) label.textContent = title;
