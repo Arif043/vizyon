@@ -427,7 +427,8 @@ der Wochenplan ist danach neu anzulegen. Beide Migrationen sind nicht umkehrbar.
 Alle Routen liegen unter `/api/v1/admin/appointments`, brauchen eine Sitzung mit
 `manageAppointments` und das freigeschaltete Modul (sonst `403` bzw. `404`).
 Schreibende Routen sind `POST` mit CSRF-Token und antworten mit dem vollständigen
-neuen Stand, wie `GET`.
+neuen Stand, wie `GET`. Statt Sitzung und CSRF genügt ein [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTPS);
+es hat die Rechte seines Benutzers, also auch Redakteure, nicht Moderatoren.
 
 | Route | Zweck |
 | --- | --- |

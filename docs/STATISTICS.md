@@ -87,7 +87,8 @@ Besucher: signierte öffentliche Seiten können auch von Bots geladen werden.
 Reverse-Proxys müssen Schema und Clientadresse vertrauenswürdig bereitstellen.
 
 `GET /api/v1/admin/statistics?from=YYYY-MM-DD&to=YYYY-MM-DD` benötigt eine aktive
-CMS-Sitzung und liefert nur Aggregate, niemals Besucherkennungen.
+CMS-Sitzung oder ein [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTPS) eines Administrators
+und liefert nur Aggregate, niemals Besucherkennungen.
 
 ## Betrieb und Tests
 

@@ -70,6 +70,9 @@ Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.
 | `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset` |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
 
+Die Verwaltungsrouten (`/api/v1/admin/downloads…`) nehmen statt Sitzung und CSRF
+auch ein [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTPS) eines Administrators an.
+
 Öffentliche Antworten tragen `Cache-Control: no-store` und
 `Referrer-Policy: no-referrer`. Dateien kommen als Anhang mit `nosniff`.
 Gleichzeitige Änderungen im Dashboard enden mit `409`.

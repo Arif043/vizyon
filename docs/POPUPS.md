@@ -101,7 +101,8 @@ composer assets
 
 Migration `Version20261026090000` ergänzt `cms_popup_campaigns` und
 `cms_popup_campaign_media`. API-Schreibzugriffe unter `/api/v1/admin/popups`
-benötigen Anmeldung, CSRF, Version und Config-Hash. POST zum Basisendpunkt legt
+benötigen Anmeldung, CSRF, Version und Config-Hash. Statt Anmeldung und CSRF
+genügt ein [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTPS) eines Administrators. POST zum Basisendpunkt legt
 an, POST `/{id}` speichert; POST `/{id}/publish`, `/unpublish`, `/delete` ändern
 explizit den Status. Konflikte bieten bewusstes Neuladen statt Überschreiben.
 

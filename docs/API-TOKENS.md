@@ -50,7 +50,9 @@ curl --fail-with-body 'https://example.org/api/v1/posts?pageKey=journal' \
 ```
 
 Bearer-Authentifizierung gilt für `/api/v1/blogs`, `/api/v1/posts` und dessen
-Unterpfade sowie für `/api/v1/admin/*` und `/api/v1/dashboard`.
+Unterpfade sowie für `/api/v1/admin/*` und `/api/v1/dashboard`. Damit sind auch
+Popups, Downloads, Termine und Statistik per Token erreichbar
+(`tests/feature-api-tokens.php`).
 Das schließt einen konfigurierten `APP_BASE_PATH` ein.
 
 Für Bearer-Anfragen sind weder Cookies noch CSRF-Token nötig. Sie öffnen keine
