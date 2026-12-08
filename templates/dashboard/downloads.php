@@ -43,6 +43,19 @@ $downloadField = static function (string $key, string $label, string $help, stri
                         <p id="download-file-error" class="field-error" hidden></p>
                     </fieldset>
                     <fieldset class="campaign-section">
+                        <legend>Vorschaubild (optional)</legend>
+                        <img id="download-preview-image" class="download-preview-image" alt="" hidden>
+                        <p id="download-preview-current" class="general-hint"></p>
+                        <div class="media-actions"><span class="media-file-picker">
+                            <input id="download-preview" class="media-file-input" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="download-preview-help download-preview-selected download-preview-error">
+                            <span id="download-preview-label" class="button button-secondary" aria-hidden="true">Bild auswählen</span>
+                        </span><button id="download-preview-remove" class="button button-secondary" type="button" hidden>Bild entfernen</button></div>
+                        <p id="download-preview-selected" class="general-hint" role="status"></p>
+                        <p id="download-preview-help" class="general-hint">Zum Beispiel das Cover oder die erste Seite. Erscheint auf der Website über der Datei. JPG, PNG oder WebP.</p>
+                        <p id="download-preview-error" class="field-error" hidden></p>
+                        <?= $downloadField('previewAlt', 'Alternativtext (optional)', 'Beschreibt das Bild für Menschen, die es nicht sehen, z. B. „Erste Seite der Checkliste“. Leer lassen, wenn das Bild nur schmückt.', 'input', 'maxlength="200"') ?>
+                    </fieldset>
+                    <fieldset class="campaign-section">
                         <legend>Auf der Website</legend>
                         <?= $downloadField('heading', 'Titel · Pflichtfeld', 'Zum Beispiel „Checkliste für den Umzug“. Steht über dem Formular.', 'input', 'maxlength="120" required aria-required="true"') ?>
                         <?= $downloadField('description', 'Beschreibung (optional)', 'Ein, zwei Sätze, was in der Datei steht.', 'textarea', 'maxlength="1000"') ?>

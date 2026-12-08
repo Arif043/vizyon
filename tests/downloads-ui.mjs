@@ -160,6 +160,29 @@ test('the dashboard edits the Reach tags of an offer and says when Reach cannot 
     assert.doesNotMatch(area.nodes['download-reachTags-help'].textContent, /Wirkt erst/);
 });
 
+test('the website shows a preview image above the offer, decorative without alt text', async () => {
+    const widget = root('download', { locale: 'de-DE' }); const withPreview = { ...gated, preview: { path: '/media/' + 'c'.repeat(32) + '/file', width: 600, height: 800, alt: 'Erste Seite' } };
+    const ui = new PublicDownloads(widget.node, { basePath: '/cms', request: async () => ({ offers: [withPreview, { ...free, preview: null }] }) });
+    await ui.load();
+    const [first, second] = widget.get('list').children;
+    const image = first.children[0];
+    assert.equal(image.tagName, 'IMG'); assert.equal(image.src, `/cms/media/${'c'.repeat(32)}/file`); assert.equal(image.alt, 'Erste Seite');
+    assert.equal(image.width, 600); assert.equal(image.height, 800); assert.equal(image.loading, 'lazy');
+    assert.equal(first.children[1].tagName, 'H3'); assert.equal(second.children[0].tagName, 'H3');
+});
+
+test('the dashboard shows, replaces and removes the preview image of an offer', async () => {
+    const area = root('x'); const offer = { ...gated, preview: { path: '/media/' + 'd'.repeat(32) + '/file', width: 400, height: 300, alt: 'Cover' }, previewAlt: 'Cover', published: true, locale: 'de-DE', downloads: 0, version: 1 };
+    const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
+    const ui = new Downloads(area.node, { basePath: '/cms', request: async () => data });
+    await ui.load(`#downloads/${gated.id}`);
+    assert.equal(area.nodes['download-preview-image'].hidden, false); assert.equal(area.nodes['download-preview-image'].src, `/cms/media/${'d'.repeat(32)}/file`);
+    assert.equal(area.nodes['download-previewAlt'].value, 'Cover'); assert.equal(area.nodes['download-preview-remove'].hidden, false);
+    area.nodes['download-preview-remove'].events.click();
+    assert.equal(area.nodes['download-preview-image'].hidden, true); assert.match(area.nodes['download-preview-current'].textContent, /beim Speichern entfernt/);
+    const payload = ui.offers.payload(); assert.equal(payload.removePreview, true); assert.equal(payload.previewAlt, 'Cover');
+});
+
 test('switching to the newsletter exchange swaps only the untouched default privacy text', async () => {
     const area = root('x'); const data = { offers: [], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
     const ui = new Downloads(area.node, { request: async () => data }); await ui.load('#downloads/new');

@@ -21,10 +21,11 @@ final class DownloadAdminController
         return $this->respond($response, $this->offers->overview($this->auth->requireUser()));
     }
 
-    /** Accepts JSON, or multipart with a JSON field "payload" and an optional field "file". */
+    /** Accepts JSON, or multipart with a JSON field "payload" and the optional fields "file" and "preview" (an image). */
     public function save(Request $request, Response $response, array $args): Response
     {
-        return $this->respond($response, $this->offers->save($this->auth->requireUser(), $args['id'] ?? null, $this->payload($request), $this->upload($request)));
+        return $this->respond($response, $this->offers->save($this->auth->requireUser(), $args['id'] ?? null, $this->payload($request),
+            $this->upload($request, 'file'), $this->upload($request, 'preview')));
     }
 
     /** Deletes an offer for its current version. */
@@ -64,9 +65,9 @@ final class DownloadAdminController
         catch (\JsonException) { throw new ApiException(422, 'invalid_download', 'Die Angaben konnten nicht gelesen werden.'); }
     }
 
-    private function upload(Request $request): ?UploadedFileInterface
+    private function upload(Request $request, string $field): ?UploadedFileInterface
     {
-        $file = $request->getUploadedFiles()['file'] ?? null;
+        $file = $request->getUploadedFiles()[$field] ?? null;
         return $file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE ? $file : null;
     }
 

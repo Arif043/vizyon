@@ -4,6 +4,7 @@
 .download-offers [hidden] { display: none; }
 .download-offers-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); margin: var(--space-0); padding: var(--space-0); list-style: none; }
 .download-offer { display: grid; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-6); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.download-offer-preview { display: block; width: auto; max-width: 100%; height: auto; max-height: 18rem; border-radius: var(--radius-control); background: var(--color-surface-muted); }
 .download-offer-description { margin: var(--space-0); white-space: pre-line; }
 .download-offer-hint { margin: var(--space-0); color: var(--color-text-muted); font-size: var(--font-size-small); }
 .download-offer-request, .download-offer-request form { display: grid; gap: var(--space-4); min-width: 0; }

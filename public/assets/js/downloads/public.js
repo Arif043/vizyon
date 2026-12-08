@@ -1,6 +1,6 @@
 import { AuthApi } from '../auth/api.js';
 import { OfferForm } from './form.js';
-import { node, fileFacts } from './view.js';
+import { node, fileFacts, previewImage } from './view.js';
 
 /** Lists the published offers of the page language; free files link directly, others show the request form. */
 export class PublicDownloads {
@@ -27,7 +27,9 @@ export class PublicDownloads {
         this.get('list').replaceChildren(...shown.map(offer => this.item(offer)));
     }
     item(offer) {
-        const item = node('li', '', 'download-offer'); item.append(node('h3', offer.title));
+        const item = node('li', '', 'download-offer'); const image = previewImage(offer.preview, this.api.basePath);
+        if (image) item.append(image);
+        item.append(node('h3', offer.title));
         if (offer.description) item.append(node('p', offer.description, 'download-offer-description'));
         item.append(node('p', fileFacts(offer.file, this.locale), 'download-offer-hint'));
         if (!offer.requiresEmail) {

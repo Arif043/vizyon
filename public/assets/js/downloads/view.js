@@ -3,6 +3,15 @@ export function node(tag, text = '', className = '') {
     const element = document.createElement(tag); element.textContent = text; if (className) element.className = className; return element;
 }
 
+/** The offer's preview image with size and alt text (empty alt: decorative), or null. */
+export function previewImage(preview, basePath = '') {
+    if (!preview) return null;
+    const image = document.createElement('img'); image.className = 'download-offer-preview';
+    image.src = `${basePath}${preview.path}`; image.alt = preview.alt || '';
+    if (preview.width > 0 && preview.height > 0) { image.width = preview.width; image.height = preview.height; }
+    image.loading = 'lazy'; image.decoding = 'async'; return image;
+}
+
 /** Describes a file as "PDF · 1,2 MB". */
 export function fileFacts(file, locale = 'de-DE') {
     const extension = (file.name.split('.').pop() || '').toUpperCase();

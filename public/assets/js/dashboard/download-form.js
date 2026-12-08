@@ -1,7 +1,7 @@
 import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
 
-const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'reachTags', 'file'];
+const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'reachTags', 'file', 'preview', 'previewAlt'];
 const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
 const tagHelp = 'Newsletter-Kontakte dieser Datei bekommen diese Tags, z. B. „Thema KI-Automatisierung“. Durch Komma getrennt, höchstens 5. Fehlende Tags legt Vizyon in Reach an.';
 // Tags are created per Reach profile, so they need the token and the profile in the installation's settings.
@@ -27,6 +27,8 @@ export class OfferEditor {
         this.get('form').addEventListener('input', () => this.changed());
         this.get('form').addEventListener('change', () => { this.changed(); this.access(); });
         this.get('file').addEventListener('change', () => this.selected());
+        this.get('preview').addEventListener('change', () => { this.removePreview = false; this.previewState(); });
+        this.get('preview-remove').addEventListener('click', () => { this.removePreview = true; this.get('preview').value = ''; this.changed(); this.previewState(); });
         this.get('delete').addEventListener('click', () => this.remove());
     }
     changed() { this.dirty = true; this.get('dirty').hidden = false; }
@@ -58,6 +60,7 @@ export class OfferEditor {
         if (offer) { state.textContent = offer.published ? 'Veröffentlicht' : 'Entwurf'; state.dataset.status = offer.published ? 'active' : 'draft'; }
         this.get('current').textContent = offer ? `Aktuelle Datei: ${offer.file.name} (${fileSize(offer.file.size)}). Eine neue Datei ersetzt sie.` : 'Noch keine Datei ausgewählt.';
         this.get('file').value = ''; this.selected();
+        this.get('preview').value = ''; this.removePreview = false; this.get('previewAlt').value = offer?.previewAlt ?? ''; this.previewState();
         this.get('file').setAttribute('accept', data.extensions.map(extension => `.${extension}`).join(','));
         this.get('file-help').textContent = `Erlaubt: ${data.extensions.join(', ')}. Höchstens ${fileSize(data.maxBytes)}.`;
         this.get('locale').replaceChildren(...data.locales.map(locale => Object.assign(elementNode('option', languageNames.of(locale)), { value: locale })));
@@ -81,6 +84,16 @@ export class OfferEditor {
             : 'Erscheint als eigenes, freiwilliges Häkchen. Leer lassen, wenn du keinen Newsletter anbietest. Gültig erst nach Bestätigung der Adresse.';
         this.get('consentText-help').textContent = `${exchange ? 'Steht als Text unter dem Häkchen.' : 'Besucher bestätigen ihn per Häkchen.'} Nenne Zweck und Speicherdauer und verweise auf die Datenschutzerklärung.`;
     }
+    /** Shows the saved preview, the chosen image or that the preview goes on saving. */
+    previewState() {
+        const saved = this.current?.preview && !this.removePreview ? this.current.preview : null; const chosen = this.get('preview').files?.[0];
+        const image = this.get('preview-image'); image.hidden = !saved || !!chosen;
+        if (saved) { image.src = `${this.owner.api?.basePath ?? ''}${saved.path}`; image.width = saved.width; image.height = saved.height; }
+        this.get('preview-current').textContent = this.removePreview ? 'Das Bild wird beim Speichern entfernt.' : saved ? 'Aktuelles Vorschaubild. Ein neues Bild ersetzt es.' : 'Noch kein Vorschaubild.';
+        this.get('preview-selected').textContent = chosen ? `Ausgewählt: ${chosen.name} (${fileSize(chosen.size)})` : '';
+        this.get('preview-label').textContent = saved || chosen ? 'Anderes Bild auswählen' : 'Bild auswählen';
+        this.get('preview-remove').hidden = !saved;
+    }
     selected() {
         const file = this.get('file').files?.[0];
         this.get('file-selected').textContent = file ? `Ausgewählt: ${file.name} (${fileSize(file.size)})` : '';
@@ -91,10 +104,14 @@ export class OfferEditor {
         const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
             locale: this.get('locale').value, requiresEmail: !this.get('access-free').checked, newsletterExchange: this.get('access-newsletter').checked,
             published: this.get('published').checked,
-            consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value, reachTags: tagNames(this.get('reachTags').value) };
-        const file = this.get('file').files?.[0];
-        if (!file) return values;
-        const form = new FormData(); form.append('payload', JSON.stringify(values)); form.append('file', file); return form;
+            consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value, reachTags: tagNames(this.get('reachTags').value),
+            previewAlt: this.get('previewAlt').value, removePreview: this.removePreview === true };
+        const file = this.get('file').files?.[0]; const preview = this.get('preview').files?.[0];
+        if (!file && !preview) return values;
+        const form = new FormData(); form.append('payload', JSON.stringify(values));
+        if (file) form.append('file', file);
+        if (preview) form.append('preview', preview);
+        return form;
     }
     errors(messages = {}) {
         for (const key of fields) {

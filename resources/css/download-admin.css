@@ -12,3 +12,6 @@
 .download-contacts-scroll td { overflow-wrap: anywhere; vertical-align: middle; }
 .download-contacts-scroll .button { min-height: var(--touch-target); }
 #download-contacts > .general-hint { margin-block-start: var(--space-4); }
+.download-preview-image { display: block; width: auto; max-width: min(100%, 16rem); height: auto; max-height: 16rem; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
+.download-preview-image[hidden] { display: none; }
+#download-preview-remove[hidden] { display: none; }

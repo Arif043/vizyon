@@ -7,11 +7,13 @@ namespace Vizyon\Feature\Download\Model;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
+use Vizyon\Feature\Media\Model\Media;
 
 /** A file the operator offers on the website: freely, for a confirmed e-mail address, or as thanks for a newsletter sign-up. */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_download_offers')]
 #[ORM\Index(name: 'cms_download_offer_public', columns: ['locale', 'published'])]
+#[ORM\Index(name: 'cms_download_offer_preview', columns: ['preview_id'])]
 final class DownloadOffer
 {
     #[ORM\Id, ORM\Column(length: 32)]
@@ -35,6 +37,16 @@ final class DownloadOffer
     /** Names of Hostinger Reach tags for newsletter contacts of this offer, one per line. */
     #[ORM\Column(length: 260, options: ['default' => ''])]
     private string $reachTags = '';
+    /** Optional optimized preview image (cover, first page) shown above the offer. */
+    #[ORM\ManyToOne(targetEntity: Media::class)]
+    #[ORM\JoinColumn(name: 'preview_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Media $preview = null;
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    private string $previewAlt = '';
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $previewWidth = 0;
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $previewHeight = 0;
     #[ORM\Column(length: 200)]
     private string $fileName;
     #[ORM\Column(length: 120)]
@@ -66,6 +78,7 @@ final class DownloadOffer
     {
         foreach (['title', 'description', 'locale', 'requiresEmail', 'newsletterExchange', 'published', 'consentText', 'newsletterText'] as $key) $this->$key = $values[$key];
         if ($values['reachTags'] !== null) $this->reachTags = implode("\n", $values['reachTags']); // null: the client did not send tags.
+        if ($values['previewAlt'] !== null) $this->previewAlt = $values['previewAlt'];
         $this->updatedAt = self::now();
     }
 
@@ -76,6 +89,18 @@ final class DownloadOffer
         $this->assign($file); $this->updatedAt = self::now();
         return $previous;
     }
+
+    /** Sets or removes the preview image with its pixel size and returns the replaced one, if any. */
+    public function replacePreview(?Media $media, int $width = 0, int $height = 0): ?Media
+    {
+        $previous = $this->preview;
+        $this->preview = $media; $this->previewWidth = $media === null ? 0 : $width; $this->previewHeight = $media === null ? 0 : $height;
+        $this->updatedAt = self::now();
+        return $previous === $media ? null : $previous;
+    }
+
+    /** Returns the preview image, or null. */
+    public function preview(): ?Media { return $this->preview; }
 
     /** Counts one delivered download. */
     public function countDownload(): void { $this->downloads++; }
@@ -108,7 +133,7 @@ final class DownloadOffer
     /** Management view including counters and version. */
     public function view(): array
     {
-        return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(),
+        return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(), 'previewAlt' => $this->previewAlt,
             'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
     }
 
@@ -116,9 +141,16 @@ final class DownloadOffer
     public function publicView(): array
     {
         return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail,
-            'newsletterExchange' => $this->newsletterExchange,
+            'newsletterExchange' => $this->newsletterExchange, 'preview' => $this->previewView(),
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText,
             'file' => ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
+    }
+
+    /** Path, size and alternative text of a ready preview; the path gets the website's base path in front. */
+    private function previewView(): ?array
+    {
+        if ($this->preview === null || !$this->preview->ready()) return null;
+        return ['path' => '/media/' . $this->preview->id() . '/file', 'width' => $this->previewWidth, 'height' => $this->previewHeight, 'alt' => $this->previewAlt];
     }
 
     private function assign(StoredFile $file): void

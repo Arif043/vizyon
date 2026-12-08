@@ -52,7 +52,8 @@ Bereich **Downloads** unter `/admin#downloads`, nur mit dem Recht
 
 - **Dateien** (`#downloads`, `#downloads/new`, `#downloads/<id>`): Liste links,
   Formular rechts. Titel, Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei), Hinweistext,
-  Newsletter-Text, Tags in Hostinger Reach (siehe unten), Datei (höchstens 50 MB; PDF, ZIP, EPUB, Office, ODF, TXT,
+  Newsletter-Text, Tags in Hostinger Reach (siehe unten), Vorschaubild mit
+  Alternativtext (siehe unten), Datei (höchstens 50 MB; PDF, ZIP, EPUB, Office, ODF, TXT,
   CSV, MP3, PNG, JPG, per `finfo` geprüft) und „Veröffentlicht“. Eine neue Datei
   ersetzt die alte. Löschen entfernt die Datei; alte Mail-Links enden, Kontakte
   bleiben mit dem gespeicherten Titel.
@@ -81,6 +82,22 @@ Fragment und erreicht so weder Server-Logs noch Referrer. Die Seite lädt nur di
 Angaben zur Datei; erst ein Klick auf „Datei herunterladen“ lädt sie per POST.
 Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.
 
+## Vorschaubild
+
+Jede Datei kann ein optionales Vorschaubild haben, etwa das Cover oder die erste
+Seite. Der Website-Baustein zeigt es über dem Titel, mit Breite und Höhe gegen
+Layoutsprünge und `loading="lazy"`.
+
+- Upload im Dashboard (JPG, PNG oder WebP) oder als Multipart-Feld `preview`.
+  Vizyons Medienverarbeitung optimiert es vor dem Speichern zu WebP (höchstens
+  2560 px); andere Dateien lehnt der Server mit `422` (Feld `preview`) ab.
+- `previewAlt` (höchstens 200 Zeichen) beschreibt das Bild; leer heißt
+  schmückend (`alt=""`). Fehlt das Feld, bleibt der gespeicherte Text.
+- Ein neues Bild ersetzt das alte, `removePreview: true` entfernt es. Ersetzte,
+  entfernte und mit der Datei gelöschte Bilder löscht Vizyon samt Dateien.
+- Öffentlich: `preview` mit `path` (`/media/<id>/file`, mit dem Basispfad der
+  Website davor), `width`, `height` und `alt`, sonst `null`.
+
 ## API
 
 | Methode und Pfad | Zweck |
@@ -91,7 +108,7 @@ Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.
 | `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse |
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status (Session) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload` und `file` (CSRF); `newsletterExchange` optional, Standard `false`; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`) |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
@@ -184,7 +201,8 @@ Abmeldelink des Newsletters.
 - Voraussetzungen in Produktion: `composer migrate` (inklusive
   `Version20261212090000` für Newsletter-Tausch und Reach-Status), `WEBSITE_ORIGIN`, SMTP
   (`MAIL_SMTP_*`, `MAIL_FROM`), der Cron und für Newsletter `REACH_API_TOKEN`,
-  für Tags pro Datei auch `REACH_PROFILE_UUID` (Migration `Version20261213090000`).
+  für Tags pro Datei auch `REACH_PROFILE_UUID` (Migrationen `Version20261213090000`
+  und `Version20261214090000` für das Vorschaubild).
 
 ## Tests
 
@@ -193,7 +211,9 @@ Abmeldelink des Newsletters.
   Übertragung nach Reach nur mit Einwilligung und Bestätigung, einmalig, mit Pause
   bei Dienstfehlern, ohne Wiederholung abgelehnter Adressen und mit den Tags der
   Datei; `tests/download-reach-http.php`: die HTTP-Anbindung gegen einen lokalen
-  Ersatz der Reach-API (Tags per Name, Pause ohne Profil).
+  Ersatz der Reach-API (Tags per Name, Pause ohne Profil);
+  `tests/download-preview.php`: Vorschaubild (nur Bilder, Größe und
+  Alternativtext, ersetzen, entfernen, löschen ohne Reste).
 - `tests/download-exchange.php` (ebenfalls in `composer test:downloads`):
   Newsletter-Tausch mit Pflicht-Anmeldung, Mailtext und Nachweis.
 - `composer test:download-migration`: beide Migrationen gegen das Mapping.
