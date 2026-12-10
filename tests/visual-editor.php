@@ -43,6 +43,14 @@ authCheck(FieldProbe::replace(['hero' => ['items' => [['id' => 'a1', 'elements' 
     && FieldProbe::replace(['hero' => []], ['hero', 'gone'], 2) === null && FieldProbe::changed('2026-10-09', 'date') === '2027-11-11',
     'Probes change exactly one value along the editor path, in lists and single containers.');
 authCheck((new VisualAnnotator())->annotate('<p>ohne</p>', new FieldMarks()) === '<p>ohne</p>', 'HTML without markers is returned as is.');
+$split = (new Content(['about' => ['intro' => 'Ich baue Systeme', 'cta' => 'Schreib mir']]))->withMarks($marks = new FieldMarks());
+$words = implode(' ', array_map(static fn (string $word): string => "<span>$word</span>", preg_split('/\s+/', $split->text('about', 'intro'))));
+$annotated = (new VisualAnnotator())->annotate("<!doctype html><body><div><p>$words</p><p>" . explode(' ', $split->text('about', 'cta'))[0] . '</p><b>'
+    . $split->text('about', 'intro') . '</b></div></body>', $marks);
+authCheck(str_contains($annotated, '<p data-vizyon-fields="about:elements.intro"><span>Ich</span> <span>baue</span> <span>Systeme</span></p>'),
+    'A text split into one element per word names the element around all words, not the first word. Got ' . $annotated);
+authCheck(str_contains($annotated, '<p data-vizyon-fields="about:elements.cta">Schreib</p>') && str_contains($annotated, '<b data-vizyon-fields="about:elements.intro">Ich baue Systeme</b>')
+    && !FieldMarks::contains($annotated), 'A shortened text without its end still names its element; a second output is named on its own.');
 
 $directory = sys_get_temp_dir() . '/vizyon-visual-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 $text = static fn (string $label, int $order) => ['type' => 'text', 'label' => $label, 'order' => $order];

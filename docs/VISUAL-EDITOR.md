@@ -35,6 +35,9 @@ wird, auch in `container()`/`containers()`:
   Wert eine unsichtbare Markierung aus Unicode-Privatzeichen (Ebene 15). Der `VisualAnnotator`
   parst das fertige HTML mit dem HTML5-Parser von PHP 8.4 (`Dom\HTMLDocument`), entfernt alle
   Markierungen und setzt am anzeigenden Element `data-vizyon-fields="abschnitt:elements.feld"`.
+  Text trägt eine Markierung vorne und eine hinten. Zerlegt ein Template ihn in mehrere Elemente
+  (etwa ein `<span>` je Wort), bekommt das innerste Element um Anfang und Ende das Attribut, nie
+  `<body>`. Fehlt das Ende, weil das Template kürzt, bleibt es beim Element des Anfangs.
 - **Zahlen und Datumswerte** (`number`, `date`, Zahlen und `JJJJ-MM-TT` aus `value()`) bleiben
   exakt typisiert und unverändert. `FieldProbe` rendert die Seite je Feld noch einmal mit
   geändertem Wert (Zahl +1 bzw. +1,25, Datum +398 Tage, damit Tag, Monat und Jahr wechseln) und
@@ -56,7 +59,8 @@ Grenzen:
 - Hängt die Seitenstruktur vom Zahlen- oder Datumswert ab (etwa „nur anzeigen, wenn > 0“),
   ist das Feld nicht auf der Seite anklickbar, nur über die Abschnittsliste.
 - Templates, die Strings vergleichen oder kürzen, sehen im visuellen Rendern die Markierung
-  mit. Text trägt sie vorne, Adressen hinten, damit Präfixprüfungen von URLs funktionieren.
+  mit. Text trägt sie vorne und hinten, Adressen nur hinten, damit Präfixprüfungen von URLs
+  funktionieren.
   Öffentliche Seiten und normale Vorschauen enthalten nie Markierungen.
 
 ## Ablauf und Sicherheit

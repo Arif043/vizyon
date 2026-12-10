@@ -14,10 +14,11 @@ final class FieldMarks
 {
     private const OPEN = 0xF0000;
     private const CLOSE = 0xF0001;
+    private const END = 0xF0002;
     private const DIGIT = 0xF0010;
     private const ANY = '/[\x{F0000}-\x{F001F}]/u';
     private const DATE = '/\A\d{4}-\d{2}-\d{2}\z/D';
-    private const MARKER = '/\x{F0000}([\x{F0010}-\x{F0019}]{1,6})\x{F0001}/u';
+    private const MARKER = '/([\x{F0000}\x{F0002}])([\x{F0010}-\x{F0019}]{1,6})\x{F0001}/u';
 
     /** @var list<string> field names: `section:editor.path` */
     private array $fields = [];
@@ -27,7 +28,9 @@ final class FieldMarks
     /**
      * Marks a value read from a page section. The trail is the section key followed by element keys
      * and instance IDs; shorter or missing trails (general content, raw arrays) stay unmarked.
-     * URLs carry the marker at the end, so prefix checks in templates keep working.
+     * Text is enclosed by a start and an end marker, so a template that splits it into several
+     * elements (one span per word) still names the element around all of them. URLs carry a single
+     * marker at the end, so prefix checks in templates keep working.
      */
     public function mark(string $value, ?array $trail, bool $after = false): string
     {
@@ -35,8 +38,8 @@ final class FieldMarks
         if ($field === null) return $value;
         $id = array_search($field, $this->fields, true);
         if ($id === false) { $id = count($this->fields); $this->fields[] = $field; }
-        $marker = mb_chr(self::OPEN) . self::digits($id) . mb_chr(self::CLOSE);
-        return $after ? $value . $marker : $marker . $value;
+        $digits = self::digits($id) . mb_chr(self::CLOSE);
+        return $after ? $value . mb_chr(self::OPEN) . $digits : mb_chr(self::OPEN) . $digits . $value . mb_chr(self::END) . $digits;
     }
 
     /**
@@ -80,13 +83,21 @@ final class FieldMarks
     /** @return array{string, list<string>} the text without marker characters and the fields it named */
     public function extract(string $text): array
     {
-        preg_match_all(self::MARKER, $text, $matches);
         $fields = [];
-        foreach ($matches[1] as $digits) {
-            $field = $this->fields[self::number($digits)] ?? null;
-            if ($field !== null && !in_array($field, $fields, true)) $fields[] = $field;
-        }
+        foreach ($this->events($text) as [, $field]) if (!in_array($field, $fields, true)) $fields[] = $field;
         return [(string) preg_replace(self::ANY, '', $text), $fields];
+    }
+
+    /** @return list<array{bool, string}> the markers of a text in order: whether it ends a value, and its field */
+    public function events(string $text): array
+    {
+        preg_match_all(self::MARKER, $text, $matches, PREG_SET_ORDER);
+        $events = [];
+        foreach ($matches as [, $kind, $digits]) {
+            $field = $this->fields[self::number($digits)] ?? null;
+            if ($field !== null) $events[] = [mb_ord($kind) === self::END, $field];
+        }
+        return $events;
     }
 
     private static function name(?array $trail): ?string
