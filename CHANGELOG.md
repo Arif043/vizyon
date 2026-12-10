@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The appointment cancel page (`/appointments/cancel`) and the download confirm page (`/downloads/confirm`) no longer fail with 500 on websites with their own template directory: pages the core ships under `templates/website/` fall back to the core when the website does not override them. No migration.
 - Appointments: the location of an appointment type is no longer public. `GET /api/v1/appointments/services`, the website widget and `Vizyon\Api\PublishedAppointments::services()` leave it out, so it can hold a meeting link. It still reaches people who booked: in the booking response, confirmation, reminder, `.ics` file and cancel page, and in the operator's calendar subscription. Websites that showed `location` from `services()` must drop it. No migration.
 
 ## 1.4.0

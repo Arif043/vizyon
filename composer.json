@@ -62,6 +62,7 @@
         "test:mail-integration": "php tests/mail-integration.php",
         "test:appointments-config": "php tests/appointments-config.php",
         "test:appointments": "php tests/appointments.php",
+        "test:php-renderer": "php tests/php-renderer.php",
         "test:appointments-migration": "php tests/appointments-migration.php",
         "test:appointment-slots": "php tests/appointment-slots.php",
         "test:appointment-bookings": "php tests/appointment-bookings.php",
