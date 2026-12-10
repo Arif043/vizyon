@@ -31,7 +31,7 @@ export class PublicBooking {
     }
     renderServices() {
         this.get('service-list').replaceChildren(...this.services.map(service => {
-            const detail = [`${service.duration} Min.`, service.location, service.description].filter(Boolean).join(' · ');
+            const detail = [`${service.duration} Min.`, service.description].filter(Boolean).join(' · ');
             const item = choice('appointment-service', service.id, service.name, detail, id => this.choose(id));
             item.input.checked = service.id === this.service; return item.wrapper;
         }));

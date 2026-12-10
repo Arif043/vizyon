@@ -5,7 +5,7 @@ import { PublicBooking } from '../public/assets/js/appointments/public.js';
 import { BookingCancel } from '../public/assets/js/appointments/cancel.js';
 import { today } from '../public/assets/js/appointments/view.js';
 
-const service = { id: 4, name: 'Erstgespräch', description: '', duration: 30, location: 'Praxis' };
+const service = { id: 4, name: 'Erstgespräch', description: '', duration: 30 };
 const slots = days => ({ service: 4, timezone: 'Europe/Berlin', from: '2026-12-07', to: '2026-12-13', days });
 const monday = { date: '2026-12-07', slots: [{ start: '09:00', startsAt: '2026-12-07T08:00:00+00:00' }, { start: '09:30', startsAt: '2026-12-07T08:30:00+00:00' }] };
 

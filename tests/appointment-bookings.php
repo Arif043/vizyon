@@ -61,7 +61,8 @@ authCheck($data(authRequest($app, 'POST', "$admin/settings", [...$rules, 'notify
 
 $public = '/api/v1/appointments';
 $services = $data(authRequest($app, 'GET', "$public/services?locale=en-GB"))['services'];
-authCheck(count($services) === 1 && $services[0]['name'] === 'Erstgespräch' && $services[0]['location'] === 'Praxis, Raum 2', 'Only types with slots are listed, with fallback to the default language.');
+authCheck(count($services) === 1 && $services[0]['name'] === 'Erstgespräch', 'Only types with slots are listed, with fallback to the default language.');
+authCheck(array_keys($services[0]) === ['id', 'name', 'description', 'duration'], 'The public type list leaves the location out.');
 $slots = $data(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-07&to=2026-12-13"));
 authCheck($slots['timezone'] === 'Europe/Berlin' && array_column($slots['days'][0]['slots'], 'start') === ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'] && count($slots['days']) === 1, 'The weekly slots are listed per local day.');
 $fails(authRequest($app, 'GET', "$public/slots?service=$typeId&from=2026-12-07&to=2027-01-20"), 422, 'Ranges are limited.', 'invalid_appointment_range');
@@ -73,7 +74,7 @@ authCheck($data(authRequest($app, 'POST', "$public/bookings", [...$visitor, 'web
 $invalid = authRequest($app, 'POST', "$public/bookings", [...$visitor, 'name' => 'V', 'email' => 'nope', 'privacy' => false]);
 authCheck($invalid[0] === 422 && array_keys($invalid[1]['error']['fields']) === ['name', 'email', 'privacy'], 'Invalid fields are reported together.');
 $booked = $data(authRequest($app, 'POST', "$public/bookings", $visitor), 201)['booking'];
-authCheck($booked['start'] === '2026-12-07T09:00' && $booked['end'] === '2026-12-07T09:30' && $booked['status'] === 'confirmed', 'A visitor books a slot.');
+authCheck($booked['start'] === '2026-12-07T09:00' && $booked['end'] === '2026-12-07T09:30' && $booked['status'] === 'confirmed' && $booked['location'] === 'Praxis, Raum 2', 'A visitor books a slot and learns its location.');
 authCheck(count($sent) === 2 && $sent[0]->recipient === 'vera@visitor.example' && $sent[1]->recipient === 'team@praxis.example', 'The visitor and the notification address are informed.');
 $ics = $sent[0]->attachments[0]->content;
 authCheck(str_contains($ics, "METHOD:PUBLISH\r\n") && str_contains($ics, "DTSTART:20261207T080000Z\r\n") && str_contains($ics, 'LOCATION:Praxis\, Raum 2'), 'The calendar file is valid UTC.');

@@ -303,8 +303,8 @@ im Core-Checkout unter `/assets`. Die Website-Styles nutzen die Variablen aus
 
 PHP-Websites lesen Terminarten über den Vertrag `Vizyon\Api\PublishedAppointments`
 aus dem Container: `enabled()` und `services($locale)` (aktive Terminarten mit
-mindestens einem Slot: `id`, `name`, `description`, `duration`,
-`location`).
+mindestens einem Slot: `id`, `name`, `description`, `duration`).
+Der Ort gehört nicht dazu (siehe unten).
 
 Das Widget führt in drei Schritten durch Terminart, Tag und Uhrzeit (7 Tage je
 Ansicht, Zeiten in der Zeitzone der Website) und Angaben. Laden, Fehler mit
@@ -323,7 +323,7 @@ Bestätigung statt des Links den Hinweis, per Antwort abzusagen.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `GET /api/v1/appointments/services?locale=` | `{services, timezone}`: aktive Terminarten mit mindestens einem Slot, Texte mit Rückfall auf die Standardsprache |
+| `GET /api/v1/appointments/services?locale=` | `{services, timezone}`: aktive Terminarten mit mindestens einem Slot (`id`, `name`, `description`, `duration`), Texte mit Rückfall auf die Standardsprache |
 | `GET /api/v1/appointments/slots?service=&from=&to=` | `{days: [{date, slots: [{start, startsAt}]}]}`: freie Termine der Terminart, Datum `YYYY-MM-DD`, höchstens 31 Tage je Abfrage |
 | `POST /api/v1/appointments/bookings` | Buchen (nur JSON); `start` muss ein freier Termin sein; `201`, `409 appointment_slot_taken`, `422` bei ungültigen Eingaben oder zu vielen offenen Terminen (`appointment_email_limit`), `429` beim Limit |
 | `GET /api/v1/appointments/bookings/cancel/{token}` | `{booking, cancellable, deadline, contact}` für die Absageseite |
@@ -336,6 +336,12 @@ Der Buchungs-Body: `service`, `start` (lokale Zeit `YYYY-MM-DDTHH:MM`), `name`,
 liefert dieselbe Buchung, ohne eine zweite anzulegen oder erneut zu mailen.
 Antwort: `{booking: {service, location, status, start, end, timezone}, mail}`.
 Ohne freigeschaltetes Modul antworten alle Routen mit `404 appointments_disabled`.
+
+**Ort nur für Gebuchte.** Der Ort einer Terminart, etwa ein Raum oder der Link zu
+einem Videocall, steht nicht in der Liste der Terminarten, weder in der API noch im
+Widget noch in `PublishedAppointments`. Er erreicht nur, wer gebucht hat: in der
+Antwort auf die Buchung, in Bestätigung, Erinnerung und `.ics`-Datei, auf der
+Absageseite (nur mit Token) und im Kalender-Abo des Betreibers.
 
 Die öffentliche API gibt nie die Benachrichtigungsadresse, andere Buchungen
 oder interne Notizen heraus.

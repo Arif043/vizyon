@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Appointments: the location of an appointment type is no longer public. `GET /api/v1/appointments/services`, the website widget and `Vizyon\Api\PublishedAppointments::services()` leave it out, so it can hold a meeting link. It still reaches people who booked: in the booking response, confirmation, reminder, `.ics` file and cancel page, and in the operator's calendar subscription. Websites that showed `location` from `services()` must drop it. No migration.
+
 ## 1.4.0
 
 - Downloads (lead magnets): a new CMS area "Downloads" for administrators uploads files and publishes them per file as free, against a confirmed e-mail address (double opt-in, link valid 7 days) or in exchange for a newsletter sign-up. Websites embed the widget (`templates/website/downloads.php`, `js/downloads/public.js`) or use the public API under `/api/v1/downloads`; the link e-mail leads to `/downloads/confirm#<token>`. Contacts with consent texts and timestamps are listed, filtered, exported as CSV and deleted in the dashboard. See [DOWNLOADS.md](docs/DOWNLOADS.md). Migration `Version20261211090000` adds `cms_download_offers` and `cms_download_leads`.

@@ -30,15 +30,20 @@ final class PublicAppointments implements PublishedAppointments
         return [...$website, 'zone' => new DateTimeZone($website['timezone']), 'defaultLocale' => $website['defaultLocale'] ?? 'de-DE'];
     }
 
-    /** Lists active types with at least one weekly slot, in their configured order. */
+    /**
+     * Lists active types with at least one weekly slot, in their configured order. The location stays out: it may be a
+     * meeting link and reaches only people who booked, through their e-mails and calendar file.
+     */
     public function services(string $locale): array
     {
         $context = $this->context();
         $types = $this->manager->createQueryBuilder()->select('t')->from(AppointmentType::class, 't')->where('t.active = true')
             ->andWhere('EXISTS (SELECT s.id FROM ' . AppointmentSlot::class . ' s WHERE s.type = t)')
             ->orderBy('t.position')->addOrderBy('t.id')->getQuery()->getResult();
-        return array_map(static fn (AppointmentType $type): array => ['id' => $type->id(), ...$type->text($locale, $context['defaultLocale']),
-            'duration' => $type->view()['duration']], $types);
+        return array_map(static function (AppointmentType $type) use ($locale, $context): array {
+            $text = $type->text($locale, $context['defaultLocale']);
+            return ['id' => $type->id(), 'name' => $text['name'], 'description' => $text['description'], 'duration' => $type->view()['duration']];
+        }, $types);
     }
 
     /** Returns free starts per local day between two dates, at most BookingPolicy::SLOT_DAYS days. */
