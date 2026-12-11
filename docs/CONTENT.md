@@ -77,6 +77,27 @@ Der rekursive Elementinterpreter und der Wertvertrag stehen in
 `config/website.php` bleibt die separate Registrierung öffentlicher Routen und
 Templates. Änderungen an `cms.json` veröffentlichen keine Website-Routen.
 
+### Felder entfernen
+
+Entfernt man ein Feld aus `cms.json`, für das schon ein Wert gespeichert ist,
+lehnt Vizyon das Speichern dieses Abschnitts ab (`409 content_config_changed`,
+„Gespeicherte Elemente fehlen in der Config“). So geht kein Inhalt still verloren.
+Nach dem Entfernen räumt `vendor/bin/vizyon content:prune` die gespeicherten
+Werte auf, auch in Containern:
+
+- Ohne Option ist es ein Testlauf: Er listet je Seite, Sprache und Abschnitt,
+  was entfernt würde, und ändert nichts.
+- `--apply` entfernt die Werte aus Bearbeitungsstand und öffentlicher Fassung
+  in einer Transaktion. Vorher die Datenbank sichern.
+- Werte, die noch auf Medien verweisen, bleiben und werden gemeldet; ihre
+  Abschnitte bleiben gesperrt, bis die Medien bewusst entfernt sind.
+- Seiten und Abschnitte, die nicht mehr in `cms.json` stehen, bleiben unberührt.
+  Das Veröffentlichungsdatum (Sitemap `lastmod`) ändert sich nicht, weil sich
+  für Besucher nichts ändert.
+
+Der Befehl betrifft nur Seitenabschnitte, nicht allgemeine Inhalte, Popups oder
+Blogbeiträge.
+
 ## Sprachen und Berechtigungen
 
 Eine aktive Website-Sprache unter „Allgemein“ ist vor der Bearbeitung nötig.

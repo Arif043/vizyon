@@ -54,6 +54,8 @@ final class PageDraft
     public static function identity(string $key, string $locale): string { return $key . '@' . $locale; }
     /** Identifies the matching config entry. */
     public function pageKey(): string { return $this->pageKey; }
+    /** Names the content language. */
+    public function locale(): string { return $this->locale; }
     /** Exposes the concurrency version. */
     public function version(): int { return $this->version; }
     /** Stores only server-validated page metadata. */
@@ -74,6 +76,12 @@ final class PageDraft
         $this->publication['sections'][$key] = $values;
         $this->touch($before);
         $this->retainMedia();
+    }
+    /** Stores sections cleaned of config-removed elements; the public timestamp stays, as visitors see no change. */
+    public function prune(array $sections, array $published): void
+    {
+        $this->sections = $sections;
+        if ($this->publication !== null) $this->publication['sections'] = $published;
     }
     /** Returns persisted draft values, never public content. */
     public function values(): array { return ['title' => $this->title, 'seo' => $this->seo, 'version' => $this->version]; }

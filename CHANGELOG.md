@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New command `vizyon content:prune [--apply]`: after a field is removed from `config/cms.json`, it removes the field's stored page section values (also inside containers), so the section can be saved again instead of failing with `content_config_changed`. Without `--apply` it only lists what it would remove. Values that reference media are kept and reported. See [CONTENT.md](docs/CONTENT.md#felder-entfernen).
 - The appointment cancel page (`/appointments/cancel`) and the download confirm page (`/downloads/confirm`) no longer fail with 500 on websites with their own template directory: pages the core ships under `templates/website/` fall back to the core when the website does not override them. No migration.
 - Appointments: the location of an appointment type is no longer public. `GET /api/v1/appointments/services`, the website widget and `Vizyon\Api\PublishedAppointments::services()` leave it out, so it can hold a meeting link. It still reaches people who booked: in the booking response, confirmation, reminder, `.ics` file and cancel page, and in the operator's calendar subscription. Websites that showed `location` from `services()` must drop it. No migration.
 - "Visuell bearbeiten" outlines the whole text when a template splits it into several elements, such as one `<span>` per word; before, only the first word was outlined. Text values now carry an invisible end marker in the visual render as well. No migration.

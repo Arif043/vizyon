@@ -75,6 +75,7 @@
         "test:element-definitions": "php tests/element-definitions.php",
         "test:sections": "php tests/sections.php",
         "test:section-migration": "php tests/section-migration.php",
+        "test:content-prune": "php tests/content-prune.php",
         "test:section-values": "php tests/section-values.php",
         "test:auth": "php tests/auth.php",
         "test:fresh-installation": "php tests/fresh-installation.php",
