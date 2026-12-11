@@ -63,8 +63,10 @@ try {
     [$status] = $send('GET', $moderation); authCheck($status === 401, 'Only CMS identities can read moderation queues.');
     [, $session] = $send('POST', '/api/v1/auth/login', $moderator, $csrf); $csrf = $session['data']['csrfToken'];
     [, $queue] = $send('GET', $moderation); $comment = $queue['data']['comments'][0]; $hash = $queue['data']['schemaHash'];
+    [, $posts] = $send('GET', $collection); authCheck($posts['data']['posts'][0]['pendingComments'] === 1, 'Moderators see how many comments of each post wait for approval.');
     [$status, $approved] = $send('POST', $moderation . '/' . $comment['id'] . '/approve', ['version' => $comment['version'], 'schemaHash' => $hash], $csrf);
     authCheck($status === 200, 'Moderators may approve comments independently of read-only blog editing.');
+    [, $posts] = $send('GET', $collection); authCheck($posts['data']['posts'][0]['pendingComments'] === 0, 'An approved comment no longer waits.');
     [, $listing] = $send('GET', $public); $visible = $listing['data']['comments'][0];
     authCheck($visible['body'] === 'Mein Kommentar' && !isset($visible['version'], $visible['requestId'], $visible['status']), 'Public output contains approved display data only.');
     [$status] = $send('POST', $moderation . '/' . $comment['id'] . '/hide', ['version' => $comment['version'], 'schemaHash' => $hash], $csrf); authCheck($status === 409, 'Stale moderation cannot override newer actions.');

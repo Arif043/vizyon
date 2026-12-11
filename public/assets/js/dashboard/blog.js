@@ -87,7 +87,14 @@ export class BlogEditor {
             comments.className = 'blog-comments-link'; comments.href = this.hash(this.page, post.id, '/comments'); comments.dataset.contentPage = this.page.key;
             comments.textContent = 'Kommentare'; comments.setAttribute('aria-label', `Kommentare zu ${post.title}`);
             if (!this.page.canEdit) link.href = comments.href;
-            item.append(link, comments); this.get('posts').append(item);
+            item.append(link);
+            // Moderators see at a glance which posts have comments waiting for approval.
+            if (post.pendingComments) {
+                const waiting = `${post.pendingComments} ${post.pendingComments === 1 ? 'Kommentar wartet' : 'Kommentare warten'}`;
+                const chip = document.createElement('span'); chip.className = 'campaign-state'; chip.dataset.status = 'scheduled'; chip.textContent = waiting;
+                comments.setAttribute('aria-label', `Kommentare zu ${post.title}, ${waiting} auf Freigabe`); item.append(chip);
+            }
+            item.append(comments); this.get('posts').append(item);
         }
         this.get('empty').hidden = data.posts.length !== 0;
         this.get('empty').textContent = this.page.canEdit ? 'Noch keine Beiträge auf dieser Listenseite. Lege einen Beitrag an oder gehe zurück.' : 'Noch keine Beiträge auf dieser Listenseite. Ein Administrator oder Redakteur kann Beiträge anlegen.';

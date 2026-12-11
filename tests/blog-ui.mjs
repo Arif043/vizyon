@@ -52,6 +52,12 @@ test('blog list exposes loading, empty CTA, success and retry without page reloa
     api.request = async url => url.startsWith('/api/v1/posts?') ? listing([{ ...post(), title: '<literal>' }]) : page();
     await browser.load(hash, true);
     assert.equal(nodes['content-blog-posts'].children[0].children[0].textContent, '<literal> · Ausgeblendet');
+    assert.equal(nodes['content-blog-posts'].children[0].children.length, 2, 'Posts without waiting comments show no hint.');
+    api.request = async url => url.startsWith('/api/v1/posts?') ? listing([{ ...post(), title: 'Rosen', pendingComments: 2 }]) : page();
+    await browser.load(hash, true);
+    const [, waiting, comments] = nodes['content-blog-posts'].children[0].children;
+    assert.equal(waiting.textContent, '2 Kommentare warten'); assert.equal(waiting.dataset.status, 'scheduled');
+    assert.equal(comments.getAttribute('aria-label'), 'Kommentare zu Rosen, 2 Kommentare warten auf Freigabe');
     api.request = async () => { throw new Error('Verbindung fehlt'); }; await browser.load(hash, true);
     assert.equal(nodes['content-error'].hidden, false); assert.equal(nodes['content-retry'].hidden, false);
 });

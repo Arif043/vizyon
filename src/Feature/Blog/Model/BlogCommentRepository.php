@@ -36,4 +36,19 @@ final class BlogCommentRepository extends EntityRepository
         }
         return $result;
     }
+
+    /**
+     * Counts comments waiting for moderation per post, in one query.
+     *
+     * @param list<string> $ids post IDs
+     * @return array<string, int> pending comments per post ID; posts without any are left out
+     */
+    public function pendingByPost(array $ids): array
+    {
+        if ($ids === []) return [];
+        $rows = $this->createQueryBuilder('c')->select('IDENTITY(c.post) AS post, COUNT(c.id) AS pending')
+            ->where('c.status = :status AND c.post IN (:ids)')->setParameter('status', 'pending')->setParameter('ids', $ids)
+            ->groupBy('c.post')->getQuery()->getArrayResult();
+        return array_map('intval', array_column($rows, 'pending', 'post'));
+    }
 }

@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Blog\Service;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Vizyon\Feature\Auth\Model\{SetupClaim, User};
-use Vizyon\Feature\Blog\Model\{BlogInput, BlogPost, PostFields, PostImages, PublicationRules};
+use Vizyon\Feature\Blog\Model\{BlogComment, BlogInput, BlogPost, PostFields, PostImages, PublicationRules};
 use Vizyon\Feature\Content\Service\{ContentService, SectionMedia};
 use Vizyon\Feature\Content\Model\{SectionDefaults, SectionInput};
 use Vizyon\Feature\Media\Model\Media;
@@ -35,12 +35,16 @@ final class BlogService
         }
         return ['locale' => $catalog['locale'], 'blogs' => $blogs];
     }
-    /** Lists summaries with stable pagination, without manufacturing posts. */
+    /** Lists summaries with stable pagination; moderators also see each post's comments waiting for approval. */
     public function overview(User $actor, string $key, ?string $locale, int $offset, string $query = ''): array
     {
         $page = $this->context($actor, $key, $locale);
-        return [...$this->metadata($page), ...$this->manager->getRepository(BlogPost::class)
-            ->listing($key, $page['blog']['topic'], $page['locale'], $offset, $query)];
+        $list = $this->manager->getRepository(BlogPost::class)->listing($key, $page['blog']['topic'], $page['locale'], $offset, $query);
+        $pending = $actor->can('moderateComments')
+            ? $this->manager->getRepository(BlogComment::class)->pendingByPost(array_column($list['posts'], 'id')) : null;
+        foreach ($list['posts'] as &$post) $post['pendingComments'] = $pending === null ? null : ($pending[$post['id']] ?? 0);
+        unset($post);
+        return [...$this->metadata($page), ...$list];
     }
     /** Loads a draft only within its current configured scope. */
     public function detail(User $actor, string $key, ?string $locale, string $id): array

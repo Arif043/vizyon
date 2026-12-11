@@ -12,7 +12,7 @@ Payloads, Antworten und Benutzerrechte. API-Tokens öffnen keine PHP-Sitzung.
 | --- | --- |
 | `GET /blogs` | Konfigurierte Blogs suchen. Antwort mit `locale`, `blogs[]`, Seitenschlüsseln und Felddefinitionen |
 | `GET /blogs/overview` | Sammelansicht: je Blog Seite, Pfad, `total`, `published`, `updatedAt`, `pendingComments` (nur mit Moderationsrecht, sonst `null`) und die 8 zuletzt geänderten Beiträge (`recent[]`, ohne Text) |
-| `GET /posts?pageKey=journal` | Beiträge auflisten. Optional `q` für Titelsuche und `offset` für die Seitennummerierung in Schritten von 50 |
+| `GET /posts?pageKey=journal` | Beiträge auflisten. Optional `q` für Titelsuche und `offset` für die Seitennummerierung in Schritten von 50. Je Beitrag `pendingComments`: wartende Kommentare (nur mit Moderationsrecht, sonst `null`) |
 | `POST /posts?pageKey=journal` | Beitrag anlegen. Antwort HTTP 201 |
 | `GET /posts/{id}` | Beitrag lesen |
 | `POST /posts/{id}` | Beitrag mit `version` und `schemaHash` aktualisieren |
