@@ -4,7 +4,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * The request form of one offer: address, privacy notice, optional newsletter; the file arrives through an e-mail link.
- * For a newsletter exchange the sign-up is the one required checkbox and the privacy notice is plain text.
+ * For a newsletter exchange the sign-up is the one required checkbox and the privacy notice is plain text. With
+ * `signUpByButton` the form is only the address and the button; sign-up text and privacy notice stand small under it.
  */
 export class OfferForm {
     constructor(offer, api, privacyUrl = '') {
@@ -13,7 +14,9 @@ export class OfferForm {
         this.form = document.createElement('form'); this.form.noValidate = true;
         this.form.addEventListener('submit', event => { event.preventDefault(); this.submit(); });
         this.form.addEventListener('change', event => this.clear(event.target));
-        this.form.append(...this.fields(privacyUrl), this.actions());
+        this.byButton = offer.newsletterExchange && offer.signUpByButton === true;
+        if (this.byButton) this.form.classList.add('download-offer-inline');
+        this.form.append(...this.fields(privacyUrl), this.actions(), ...(this.byButton ? [this.terms(privacyUrl)] : []));
         this.root.append(this.form, this.failure(), this.success());
     }
     fields(privacyUrl) {
@@ -22,6 +25,7 @@ export class OfferForm {
         const trap = node('div', '', 'download-offer-trap'); trap.setAttribute('aria-hidden', 'true');
         const label = node('label', 'Website'); this.trap = document.createElement('input');
         Object.assign(this.trap, { id: `${this.prefix}-website`, tabIndex: -1, autocomplete: 'off' }); label.htmlFor = this.trap.id; trap.append(label, this.trap);
+        if (this.byButton) { this.email.placeholder = 'E-Mail-Adresse'; return [email.wrapper, trap]; }
         if (this.offer.newsletterExchange) {
             const newsletter = this.check('newsletter', this.offer.newsletterText); this.newsletter = newsletter.input; this.newsletter.required = true;
             return [email.wrapper, trap, newsletter.wrapper, this.notice(privacyUrl)];
@@ -30,6 +34,12 @@ export class OfferForm {
         const parts = [email.wrapper, trap, consent.wrapper];
         if (this.offer.newsletterText) { const newsletter = this.check('newsletter', this.offer.newsletterText); this.newsletter = newsletter.input; parts.push(newsletter.wrapper); }
         return parts;
+    }
+    /** Sign-up by button: what submitting agrees to, in one small paragraph with the privacy link. */
+    terms(privacyUrl) {
+        const terms = node('p', `${this.offer.newsletterText} ${this.offer.consentText}`.trim() + ' ', 'download-offer-hint download-offer-terms');
+        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'download-offer-privacy'); link.href = privacyUrl; terms.append(link); }
+        return terms;
     }
     notice(privacyUrl) {
         const notice = node('div', '', 'download-offer-field'); notice.append(node('p', this.offer.consentText, 'download-offer-hint'));
@@ -56,9 +66,10 @@ export class OfferForm {
     }
     actions() {
         const actions = node('div', '', 'download-offer-actions');
-        this.button = node('button', this.offer.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern', 'button button-primary'); this.button.type = 'submit';
+        this.button = node('button', this.byButton ? 'Kostenlos anfordern' : this.offer.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern', 'button button-primary'); this.button.type = 'submit';
         this.status = node('p', '', 'download-offer-hint'); this.status.setAttribute('role', 'status');
-        actions.append(this.button, this.status, node('p', 'Du bekommst eine E-Mail mit einem Link. Erst damit startet der Download.', 'download-offer-hint'));
+        actions.append(this.button, this.status);
+        if (!this.byButton) actions.append(node('p', 'Du bekommst eine E-Mail mit einem Link. Erst damit startet der Download.', 'download-offer-hint'));
         return actions;
     }
     failure() {
@@ -76,7 +87,7 @@ export class OfferForm {
         const value = this.email.value.trim(); const fields = {};
         if (!EMAIL.test(value)) fields.email = 'Bitte eine gültige E-Mail-Adresse eingeben.';
         if (this.consent && !this.consent.checked) fields.consent = 'Bitte den Hinweis zur Datenverarbeitung bestätigen.';
-        if (this.offer.newsletterExchange && !this.newsletter.checked) fields.newsletter = 'Bitte die Newsletter-Anmeldung bestätigen. Die Datei ist das Dankeschön dafür.';
+        if (this.offer.newsletterExchange && !this.byButton && !this.newsletter.checked) fields.newsletter = 'Bitte die Newsletter-Anmeldung bestätigen. Die Datei ist das Dankeschön dafür.';
         this.show(fields); return Object.keys(fields).length === 0;
     }
     show(fields) {
@@ -94,7 +105,7 @@ export class OfferForm {
     async submit() {
         if (this.sending || !this.validate()) return;
         this.busy(true); this.requestId ??= requestId();
-        const payload = { email: this.email.value.trim(), consent: true, newsletter: !!this.newsletter?.checked, requestId: this.requestId, website: this.trap.value };
+        const payload = { email: this.email.value.trim(), consent: true, newsletter: this.byButton || !!this.newsletter?.checked, requestId: this.requestId, website: this.trap.value };
         try {
             await this.api.request(`/api/v1/downloads/${this.offer.id}/requests`, payload);
             this.requestId = null; this.form.hidden = true; this.done.hidden = false; this.done.focus();

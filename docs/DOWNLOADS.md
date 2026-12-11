@@ -39,6 +39,20 @@ Newsletter-Anmeldung (`newsletterExchange: true`):
 - Gespeichert werden wie sonst Newsletter-Text, Datenschutzhinweis und
   Zeitpunkte als Nachweis.
 
+### Anmelden per Button
+
+Optional (`signUpByButton: true`, nur beim Newsletter-Tausch) hat das Formular
+kein Häkchen: E-Mail-Feld und Button „Kostenlos anfordern“ stehen nebeneinander,
+das Feld trägt den Platzhalter „E-Mail-Adresse“ (das Label bleibt für
+Screenreader). Darunter stehen klein der Newsletter-Text, der
+Datenschutzhinweis und der Link zur Datenschutzerklärung
+(`.download-offer-terms`). Wer absendet, meldet sich an; das Widget schickt
+`newsletter: true`, der Server prüft wie sonst. Gespeichert werden dieselben
+Texte als Nachweis, bestätigt wird weiter über den Link per E-Mail. Der
+Newsletter-Text muss deshalb klar sagen, dass man den Newsletter bekommt, z. B.
+„Du bekommst zusätzlich meinen Newsletter. Abmeldung jederzeit möglich.“
+Migration `Version20261215090000`.
+
 Rechtlich ist das eine Grauzone (Kopplungsverbot, Art. 7 Abs. 4 DSGVO).
 Sicherer ist „Gegen E-Mail-Adresse“ mit freiwilligem Newsletter-Häkchen. Der
 Newsletter-Text sollte klar sagen, dass man sich für den Newsletter anmeldet,
@@ -108,7 +122,7 @@ Layoutsprünge und `loading="lazy"`.
 | `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse |
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status (Session) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`) |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
@@ -202,7 +216,8 @@ Abmeldelink des Newsletters.
   `Version20261212090000` für Newsletter-Tausch und Reach-Status), `WEBSITE_ORIGIN`, SMTP
   (`MAIL_SMTP_*`, `MAIL_FROM`), der Cron und für Newsletter `REACH_API_TOKEN`,
   für Tags pro Datei auch `REACH_PROFILE_UUID` (Migrationen `Version20261213090000`
-  und `Version20261214090000` für das Vorschaubild).
+  `Version20261214090000` für das Vorschaubild und `Version20261215090000` für das
+  Anmelden per Button).
 
 ## Tests
 

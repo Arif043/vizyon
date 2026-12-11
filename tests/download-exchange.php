@@ -22,6 +22,16 @@ try {
     $public = json_decode(downloadRaw($app, 'GET', '/api/v1/downloads?locale=de-DE')[2], true)['data']['offers'][0];
     authCheck($public['newsletterExchange'] === true, 'The website learns that the form is a newsletter sign-up.');
 
+    authCheck($public['signUpByButton'] === false, 'An exchange keeps its checkbox unless the operator chooses the button.');
+    authCheck($field(downloadUpload($app, $url, [...$offer, 'newsletterExchange' => false, 'signUpByButton' => true], $csrf, ['r.pdf', downloadPdf()]), 'signUpByButton'), 'Signing up by button needs a newsletter exchange.');
+    authCheck($field(downloadUpload($app, $url, [...$offer, 'signUpByButton' => 'ja'], $csrf, ['r.pdf', downloadPdf()]), 'signUpByButton'), 'The button flag must be a boolean.');
+    $edit = authRequest($app, 'POST', "$url/{$saved['id']}", [...$offer, 'version' => $saved['version'], 'signUpByButton' => true], $csrf);
+    authCheck($edit[0] === 200, 'The operator can switch the exchange to the button.');
+    $public = json_decode(downloadRaw($app, 'GET', '/api/v1/downloads?locale=de-DE')[2], true)['data']['offers'][0];
+    authCheck($public['signUpByButton'] === true, 'The website learns that the button is the sign-up.');
+    $edit = authRequest($app, 'POST', "$url/{$saved['id']}", [...$offer, 'version' => $edit[1]['data']['offer']['version'] ?? $saved['version'] + 1], $csrf);
+    authCheck(json_decode(downloadRaw($app, 'GET', '/api/v1/downloads?locale=de-DE')[2], true)['data']['offers'][0]['signUpByButton'] === true, 'A client that does not send the flag keeps the stored choice.');
+
     $requests = "/api/v1/downloads/{$saved['id']}/requests";
     $visitor = ['email' => 'anna@example.org', 'newsletter' => false, 'requestId' => str_repeat('a', 32), 'website' => ''];
     authCheck($field(authRequest($app, 'POST', $requests, $visitor), 'newsletter') && $sent === [], 'Without the sign-up there is no file.');
@@ -36,7 +46,7 @@ try {
     $plain = array_values(array_filter($plain, fn ($item) => $item['title'] === 'Checkliste'))[0];
     authRequest($app, 'POST', "/api/v1/downloads/{$plain['id']}/requests", [...$visitor, 'email' => 'ben@example.org', 'consent' => true, 'requestId' => str_repeat('b', 32)]);
     authCheck(!str_contains(end($sent)->text, 'Newsletter'), 'Without a sign-up the e-mail does not mention the newsletter.');
-    echo "Download newsletter exchange: validation, required sign-up, e-mail wording and proof passed.\n";
+    echo "Download newsletter exchange: validation, sign-up by checkbox or button, required sign-up, e-mail wording and proof passed.\n";
 } finally {
     exec('rm -rf ' . escapeshellarg($directory));
 }

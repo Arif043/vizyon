@@ -17,6 +17,15 @@
 .download-offer-privacy { justify-self: start; display: inline-flex; align-items: center; min-height: var(--touch-target); font-size: var(--font-size-small); }
 .download-offer-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .download-offer-actions { display: grid; gap: var(--space-2); justify-items: start; }
+/* Sign-up by button: address and button side by side, the label read out but not shown, the terms small below. */
+.download-offer-request form.download-offer-inline > * { grid-column: 1 / -1; }
+.download-offer-inline .download-offer-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.download-offer-terms { margin: var(--space-0); }
+@media (min-width: 30rem) {
+    .download-offer-request form.download-offer-inline { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
+    .download-offer-request form.download-offer-inline > .download-offer-field { grid-column: 1; grid-row: 1; }
+    .download-offer-request form.download-offer-inline > .download-offer-actions { grid-column: 2; grid-row: 1; }
+}
 .download-offers .button { min-height: var(--touch-target); }
 .download-offer-direct { justify-self: start; }
 .download-offers-error { margin: var(--space-0); color: var(--color-error); }

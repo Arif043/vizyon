@@ -66,6 +66,7 @@ export class OfferEditor {
         this.get('locale').replaceChildren(...data.locales.map(locale => Object.assign(elementNode('option', languageNames.of(locale)), { value: locale })));
         this.get('locale').value = offer?.locale ?? data.defaultLocale ?? data.locales[0] ?? '';
         this.get('heading').value = offer?.title ?? ''; this.get('description').value = offer?.description ?? '';
+        this.get('signUpByButton').checked = offer?.signUpByButton === true;
         this.get(offer?.newsletterExchange ? 'access-newsletter' : offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
         this.get('consentText').value = offer ? offer.consentText : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
         this.get('reachTags').value = (offer?.reachTags ?? []).join(', ');
@@ -76,13 +77,16 @@ export class OfferEditor {
     }
     access() {
         const exchange = this.get('access-newsletter').checked; this.get('consent-fields').hidden = this.get('access-free').checked;
+        this.get('button-choice').hidden = !exchange; const button = exchange && this.get('signUpByButton').checked;
         const consent = this.get('consentText'); // Swaps only an untouched default text, never one the user wrote.
         if (consent.value === (exchange ? defaultConsent : exchangeConsent)) consent.value = exchange ? exchangeConsent : defaultConsent;
         this.get('newsletterText-label').textContent = exchange ? 'Newsletter-Anmeldung · Pflichtfeld' : 'Newsletter-Einwilligung (optional)';
-        this.get('newsletterText-help').textContent = exchange
+        this.get('newsletterText-help').textContent = button
+            ? 'Steht klein unter dem Button, wer absendet, meldet sich an. Nenne Newsletter, Inhalte und Abmeldung, z. B. „Du bekommst zusätzlich meinen Newsletter. Abmeldung jederzeit möglich.“'
+            : exchange
             ? 'Das einzige Häkchen im Formular, Besucher müssen es setzen. Nenne Newsletter, Inhalte, Abmeldung und die Datei als Dankeschön.'
             : 'Erscheint als eigenes, freiwilliges Häkchen. Leer lassen, wenn du keinen Newsletter anbietest. Gültig erst nach Bestätigung der Adresse.';
-        this.get('consentText-help').textContent = `${exchange ? 'Steht als Text unter dem Häkchen.' : 'Besucher bestätigen ihn per Häkchen.'} Nenne Zweck und Speicherdauer und verweise auf die Datenschutzerklärung.`;
+        this.get('consentText-help').textContent = `${button ? 'Steht klein unter dem Anmeldetext, gern kurz.' : exchange ? 'Steht als Text unter dem Häkchen.' : 'Besucher bestätigen ihn per Häkchen.'} Nenne Zweck und Speicherdauer und verweise auf die Datenschutzerklärung.`;
     }
     /** Shows the saved preview, the chosen image or that the preview goes on saving. */
     previewState() {
@@ -103,6 +107,7 @@ export class OfferEditor {
     payload() {
         const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
             locale: this.get('locale').value, requiresEmail: !this.get('access-free').checked, newsletterExchange: this.get('access-newsletter').checked,
+            signUpByButton: this.get('access-newsletter').checked && this.get('signUpByButton').checked,
             published: this.get('published').checked,
             consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value, reachTags: tagNames(this.get('reachTags').value),
             previewAlt: this.get('previewAlt').value, removePreview: this.removePreview === true };
