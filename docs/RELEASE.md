@@ -1,9 +1,13 @@
 # Release und Wiederherstellung
 
-## Version 1.4.0
+## Version 1.4.1
 
-`VERSION` definiert `1.4.0` (Tag `v1.4.0`). Die neue Serie startete mit `v1.0.0`.
-Der Starter verlangt `^1.4.0`. 1.4.0 bringt Termine ([APPOINTMENTS.md](APPOINTMENTS.md)),
+`VERSION` definiert `1.4.1` (Tag `v1.4.1`). Die neue Serie startete mit `v1.0.0`.
+Der Starter verlangt `^1.4.1`. 1.4.1 bringt die additive Migration
+`Version20261215090000` (Anmeldung per Button beim Newsletter-Tausch), den Befehl
+`vizyon content:prune` für Werte entfernter Felder, wartende Kommentare je Beitrag
+und Korrekturen an Absage- und Bestätigungsseite sowie „Visuell bearbeiten“. Der
+Ort einer Terminart ist nicht mehr öffentlich. 1.4.0 brachte Termine ([APPOINTMENTS.md](APPOINTMENTS.md)),
 Downloads mit Newsletter-Tausch und Hostinger Reach ([DOWNLOADS.md](DOWNLOADS.md)),
 die Blog-Übersicht und einen E-Mail-Ausgang über SMTP. Neue Migrationen:
 `Version20261206090000` bis `Version20261214090000`. `Version20261211100000` und
@@ -53,7 +57,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-1.4.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-1.4.1.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. Die Starter-Vorlage liegt im separaten
@@ -64,7 +68,7 @@ einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
 geprüft. Nach Veröffentlichung prüft
-`composer release:verify -- --github` den privaten Download vom Tag `v1.4.0`.
+`composer release:verify -- --github` den privaten Download vom Tag `v1.4.1`.
 Erst nach diesem Test die neue Starter-Vorlage separat veröffentlichen.
 
 ## Installation
@@ -102,14 +106,15 @@ E-Mails in der Warteschlange, bis er eingetragen ist.
 4. `composer migrate -- --no-interaction` mit Schreibrechten ausführen und
    anschließend `composer assets`, damit die aktualisierten Browser-Module
    bereitgestellt werden. 1.4.0 bringt die Migrationen für E-Mail-Ausgang,
-   Termine und Downloads; wer von 1.0.0 kommt, erhält zusätzlich die additive
+   Termine und Downloads, 1.4.1 die additive `Version20261215090000`;
+   wer von 1.0.0 kommt, erhält zusätzlich die additive
    Migration `Version20261203090000` für `/llms.txt`.
    Der Befehl berücksichtigt gegebenenfalls ältere ausstehende Migrationen.
 5. Auf das neue Build umschalten und Worker starten. Login, Live-Seite,
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
 **Wechsel von der bisherigen Serie:** Nach Backup zuerst die Paketquelle auf
-den neuen Build umstellen. Dann `composer require vizyon/core:^1.4.0 --with-all-dependencies`
+den neuen Build umstellen. Dann `composer require vizyon/core:^1.4.1 --with-all-dependencies`
 ausführen, die neue Lockdatei versionieren und die Website prüfen.
 Externe Blog-Clients vor dem Umschalten auf die gemeinsame API umstellen.
 Beim Wechsel vom historischen 1.0.0 berücksichtigen, dass Speichern im neuen

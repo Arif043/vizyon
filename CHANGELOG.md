@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.1
 
 - The post list of a blog shows moderators how many comments of each post wait for approval ("2 Kommentare warten"). `GET /api/v1/posts` returns `pendingComments` per post (`null` without the moderation right). No migration.
 - Downloads: a newsletter exchange can sign up by the button alone ("Anmelden per Button, ohne Häkchen" in the file form). The website form is then the address and a "Kostenlos anfordern" button side by side, with the sign-up text, the privacy notice and the privacy link small below (`.download-offer-terms`); submitting signs up, confirmed as before through the e-mail link. Public offers carry `signUpByButton`; admin API: optional `signUpByButton`. Migration `Version20261215090000`; run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website. See [DOWNLOADS.md](docs/DOWNLOADS.md#anmelden-per-button).
