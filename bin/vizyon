@@ -29,6 +29,22 @@ try {
         foreach ($report['kept'] as $path) fwrite(STDOUT, "Behalten, verweist auf Medien: {$path}\n");
         fwrite(STDOUT, $report['removed'] === [] ? "Keine gespeicherten Werte entfernter Felder gefunden.\n"
             : ($apply ? count($report['removed']) . " Werte entfernt.\n" : "Testlauf, nichts geändert. Mit --apply entfernen; vorher Datenbank sichern.\n"));
+    } elseif ($command === 'content:import') {
+        $options = array_slice($argv, 2);
+        $apply = in_array('--apply', $options, true);
+        $pages = []; $user = null;
+        foreach ($options as $option) {
+            if (str_starts_with($option, '--page=')) $pages[] = substr($option, 7);
+            elseif (str_starts_with($option, '--user=')) $user = substr($option, 7);
+            elseif ($option !== '--apply') throw new InvalidArgumentException("Unbekannte Option $option. Aufruf: vizyon content:import [--page=SEITE] [--user=BENUTZER] [--apply]");
+        }
+        $report = ApplicationFactory::container(getcwd())->get(\Vizyon\Feature\Content\Service\ContentImport::class)->run(getcwd(), $apply, $pages, $user);
+        $labels = ['import' => $apply ? 'Importiert' : 'Würde importieren', 'kept' => 'Schon gefüllt, unverändert', 'error' => 'Fehler'];
+        foreach ($report as $line) fwrite($line['status'] === 'error' ? STDERR : STDOUT, "{$labels[$line['status']]}: {$line['page']} ({$line['locale']}) {$line['part']}" . (isset($line['message']) ? " – {$line['message']}" : '') . "\n");
+        $errors = count(array_filter($report, static fn (array $line) => $line['status'] === 'error'));
+        $imports = count(array_filter($report, static fn (array $line) => $line['status'] === 'import'));
+        fwrite(STDOUT, $imports === 0 ? "Nichts zu importieren.\n" : ($apply ? "Gespeichert und sofort öffentlich.\n" : "Testlauf, nichts geändert. Mit --apply importieren.\n"));
+        if ($errors > 0) exit(1);
     } elseif ($command === 'mail:send') {
         $container = ApplicationFactory::container(getcwd());
         exit($container->get(\Vizyon\Feature\Mail\Controller\MailSendCommand::class)->run(array_slice($argv, 2), STDOUT));
@@ -39,7 +55,7 @@ try {
         $_SERVER['argc'] = $argc;
         require __DIR__ . ($command === 'migrations' ? '/migrations.php' : '/media-worker.php');
     } elseif ($command === 'help') {
-        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\nvizyon mail:send [--status]\nvizyon content:prune [--apply]\nvizyon admin:recover USERNAME [--password-stdin]\n");
+        fwrite(STDOUT, "Run from your website project:\nvizyon assets\nvizyon routing:publish\nvizyon migrations migrate\nvizyon media:worker [--once]\nvizyon mail:send [--status]\nvizyon content:prune [--apply]\nvizyon content:import [--page=SEITE] [--user=BENUTZER] [--apply]\nvizyon admin:recover USERNAME [--password-stdin]\n");
     } else {
         throw new InvalidArgumentException('Unknown Vizyon command. Run vizyon help.');
     }

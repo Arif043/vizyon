@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- New command `vizyon content:import [--page=SEITE] [--user=BENUTZER] [--apply]`: brings a website's starting content from `content/<seite>.<sprache>.json` into the CMS. It fills only empty sections, an empty title and empty SEO fields, so content edited in the CMS is never overwritten and a second run changes nothing. The files hold plain values; lists and nested lists get their instance IDs from Vizyon, and images or videos are given as `{"file": "pfad", "alt": "…"}` and are optimized like uploads. Every save goes through the dashboard's validation and is public at once. Without `--apply` it is a dry run. Runs without a password and without HTTP, like the migrations. See [CONTENT.md](docs/CONTENT.md#startinhalte-importieren). No migration.
+
 ## 1.5.0
 
 - Editable e-mail texts: administrators edit subject and text of the appointment and download e-mails under "Allgemein → E-Mail-Texte", in German and English (other website languages use English), with placeholders such as `{name}`, `{service}`, `{date}`, `{title}`. Facts, links and the calendar file stay automatic; an empty field uses the default. API: `GET`/`POST /api/v1/admin/settings/mail-texts`. See [docs/MAIL-TEXTS.md](docs/MAIL-TEXTS.md).

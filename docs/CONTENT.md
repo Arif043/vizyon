@@ -98,6 +98,48 @@ Werte auf, auch in Containern:
 Der Befehl betrifft nur Seitenabschnitte, nicht allgemeine Inhalte, Popups oder
 Blogbeiträge.
 
+### Startinhalte importieren
+
+Eine Website kann ihre Startinhalte mitbringen: die Texte, die beim ersten
+Einrichten in den Abschnitten stehen sollen. `vendor/bin/vizyon content:import`
+überträgt sie ins CMS. Sie liegen im Website-Projekt unter
+`content/<seite>.<sprache>.json`, zum Beispiel `content/home.de-DE.json`:
+
+```json
+{
+  "title": "Startseite · Beispiel",
+  "seo": { "description": "Was die Seite bietet." },
+  "sections": {
+    "hero": {
+      "heading": "Willkommen",
+      "photo": { "file": "resources/bilder/team.jpg", "alt": "Das Team" },
+      "box": { "note": "Ein fester Container ist ein Objekt." },
+      "items": [ { "title": "Eins", "tags": [ { "text": "a" } ] } ]
+    }
+  }
+}
+```
+
+- Die Datei enthält nur Werte. Listen (wiederholbare Container) sind Arrays,
+  auch verschachtelt; ihre Instanz-IDs vergibt Vizyon. Von der Config
+  vorgegebene Instanzen behalten ihre IDs, in ihrer Reihenfolge.
+- Bilder und Videos stehen als `{"file": "pfad", "alt": "…"}`, optional mit
+  `"mobile": {"file": …}`; Bilderserien als Liste davon. Pfade sind relativ zum
+  Website-Projekt. Vizyon optimiert sie wie beim Hochladen; die Datei bleibt liegen.
+- Gefüllt werden nur leere Abschnitte, ein leerer Titel und leere SEO-Felder.
+  Was im CMS steht, bleibt unverändert; ein zweiter Lauf ändert also nichts.
+- Ohne Option ist es ein Testlauf, der auflistet, was gefüllt würde.
+  `--apply` speichert. Jeder Abschnitt wird einzeln gespeichert, mit derselben
+  Prüfung wie im Dashboard, und ist sofort öffentlich. Ein ungültiger Abschnitt
+  wird mit Feld und Grund gemeldet, bleibt leer und hält die übrigen nicht auf.
+- `--page=SEITE` (mehrfach möglich) beschränkt den Lauf auf einzelne Seiten.
+  Gespeichert wird im Namen des ersten aktiven Benutzers, der die Website
+  bearbeiten darf, oder mit `--user=BENUTZER` im Namen dieses Benutzers.
+- Wie die Migrationen braucht der Befehl kein Passwort und keine HTTP-Verbindung,
+  nur die Datenbank aus der `.env`. Eine Installation ohne Terminal auf dem Server
+  führt ihn von einem Rechner aus, dessen `.env` auf die Produktionsdatenbank zeigt.
+  Die Einrichtung (erster Benutzer, Sprache) muss abgeschlossen sein.
+
 ## Sprachen und Berechtigungen
 
 Eine aktive Website-Sprache unter „Allgemein“ ist vor der Bearbeitung nötig.

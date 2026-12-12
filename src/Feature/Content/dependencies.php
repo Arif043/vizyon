@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Content\Controller\ContentController;
-use Vizyon\Feature\Content\Service\{ContentCatalog, ContentPrune, ContentService, SectionService, SectionMedia, MediaRules};
+use Vizyon\Feature\Content\Service\{ContentCatalog, ContentImport, ContentPrune, ContentService, SectionService, SectionMedia, MediaRules};
 use Vizyon\Feature\Media\Service\{MediaService, MediaStorage, MediaCleanup, VideoOptimizer};
 use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Shared\Http\JsonResponder;
@@ -24,6 +24,7 @@ return static function (Container $container): void {
     $container->addShared(MediaRules::class, fn () => new MediaRules($container->get(MediaStorage::class), $container->get('settings')['ffprobe_binary']));
     $container->addShared(SectionMedia::class)->addArguments([MediaService::class, VideoOptimizer::class, MediaStorage::class, MediaRules::class]);
     $container->addShared(SectionService::class)->addArguments([EntityManagerInterface::class, ContentService::class, ContentCatalog::class, SectionMedia::class, MediaCleanup::class]);
+    $container->addShared(ContentImport::class)->addArguments([EntityManagerInterface::class, ContentService::class, SectionService::class]);
     $container->addShared(\Vizyon\Feature\Content\Service\PagePublication::class)->addArguments([EntityManagerInterface::class, ContentService::class, ContentCatalog::class, SectionMedia::class, MediaCleanup::class]);
     $container->addShared(ContentController::class)->addArguments([AuthService::class, ContentService::class, JsonResponder::class, SectionService::class, \Vizyon\Feature\Content\Service\PagePublication::class]);
 };
