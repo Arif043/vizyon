@@ -30,6 +30,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [IMAGE-EDITOR.md](IMAGE-EDITOR.md) | Lokale Jimp-Bildbearbeitung vor dem gemeinsamen Formular-Upload |
 | [GENERAL-SEO.md](GENERAL-SEO.md) | Fester allgemeiner SEO-Dialog, Speicherung und API |
 | [GENERAL-PREFERENCES.md](GENERAL-PREFERENCES.md) | Feste Social-Profile und Sprach-/Darstellungsvorgaben, API und Tests |
+| [MAIL-TEXTS.md](MAIL-TEXTS.md) | Bearbeitbare Betreffe und Texte der Termin- und Download-Mails, Platzhalter, API |
 | [GENERAL-CONTENT.md](GENERAL-CONTENT.md) | Konfigurierte allgemeine Felder, sprachabhängige Werte und atomare Medienübernahme |
 | [POPUPS.md](POPUPS.md) | Popup-Vorlagen, Kampagnenverwaltung, Zielseiten und zeitgesteuerte Veröffentlichung |
 | [APPOINTMENTS.md](APPOINTMENTS.md) | Terminbuchung durch Besucher: fester Wochenplan mit Slots, Sperren, Benachrichtigung, Kalender-Abo und E-Mail-Versand |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+
+- Editable e-mail texts: administrators edit subject and text of the appointment and download e-mails under "Allgemein → E-Mail-Texte", in German and English (other website languages use English), with placeholders such as `{name}`, `{service}`, `{date}`, `{title}`. Facts, links and the calendar file stay automatic; an empty field uses the default. API: `GET`/`POST /api/v1/admin/settings/mail-texts`. See [docs/MAIL-TEXTS.md](docs/MAIL-TEXTS.md).
+- The German default texts of the booking e-mails now address visitors informally ("Hallo {name}, dein Termin ist bestätigt."), like the download e-mails. Installations that prefer the formal address change it under "E-Mail-Texte".
+- The download e-mail shows the link expiry in the website's time zone instead of UTC.
+- Additive migration `Version20261216090000` (column `mail_texts` in `cms_website_settings`). Republish the CMS assets.
+
 ## 1.4.2
 
 - Error details are switched by `APP_ENV` instead of `APP_DEBUG`: only `APP_ENV=development` shows them; no or any other value counts as production. `APP_DEBUG` has no effect any more: replace `APP_DEBUG=true` with `APP_ENV=development` in local `.env` files and drop `APP_DEBUG` everywhere else. No migration.

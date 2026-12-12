@@ -37,7 +37,7 @@ return static function (Container $container): void {
     $container->addShared(PublicAppointments::class)->addArguments([EntityManagerInterface::class, AppointmentAccess::class, AvailabilityLoader::class]);
     $container->addShared(PublishedAppointments::class, fn () => $container->get(PublicAppointments::class));
     $container->addShared(BookingMails::class, fn () => new BookingMails($container->get(MailOutbox::class), $container->get(MailTransport::class), $container->get(MailSettings::class),
-        $container->get(AppointmentRules::class), $settings('website_origin'), $settings('base_path')));
+        $container->get(AppointmentRules::class), $container->get(\Vizyon\Feature\General\Service\MailTextService::class), $settings('website_origin'), $settings('base_path')));
     $container->addShared(BookingRateLimiter::class, fn () => new BookingRateLimiter($settings('appointment_limits_directory')));
     $container->addShared(BookingService::class)->addArguments([EntityManagerInterface::class, PublicAppointments::class, AppointmentWriter::class,
         BookingMails::class, MailOutbox::class, BookingRateLimiter::class, AppointmentRules::class, CancelKey::class]);

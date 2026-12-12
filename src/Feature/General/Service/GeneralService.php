@@ -69,6 +69,12 @@ final class GeneralService
         return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setLlmsTxt($input));
     }
 
+    /** Commits validated e-mail text overrides of one language under the installation settings lock. */
+    public function saveMailTexts(User $actor, string $language, array $overrides): WebsiteSettings
+    {
+        return $this->saveSection($actor, fn (WebsiteSettings $settings) => $settings->setMailTexts($language, $overrides));
+    }
+
     /** Coordinates validated SEO/media updates under the same installation lock as other settings. */
     public function updateSeo(User $actor, callable $update): WebsiteSettings
     {

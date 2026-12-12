@@ -81,6 +81,11 @@ body:has(.seo-dialog:modal) { overflow: hidden; }
 .dialog-actions > .button { width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .seo-dialog > p, .seo-dialog > div { margin-bottom: var(--space-4); }
 .preferences-dialog form { display: grid; gap: var(--space-6); }
+.mail-texts-list { display: grid; gap: var(--space-6); }
+.mail-text { display: grid; gap: var(--space-4); margin: 0; padding: 0 0 var(--space-6); border: 0; border-bottom: var(--border-width) solid var(--color-border); }
+.mail-text:last-child { border-bottom: 0; padding-bottom: 0; }
+.mail-text > legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
+.mail-text textarea { resize: vertical; }
 
 @media (min-width: 48rem) {
     .seo-dialog { width: calc(100% - var(--space-8)); max-width: var(--dialog-max); height: fit-content; max-height: calc(100dvh - var(--space-8)); margin: auto; padding: var(--space-6); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-popover); }

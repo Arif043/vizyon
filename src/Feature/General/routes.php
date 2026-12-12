@@ -17,6 +17,10 @@ return static function (App $app): void {
         ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->post('/api/v1/admin/settings/robots', [\Vizyon\Feature\General\Controller\RobotsController::class, 'save'])
         ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+    $app->get('/api/v1/admin/settings/mail-texts', [\Vizyon\Feature\General\Controller\MailTextsController::class, 'read'])
+        ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
+    $app->post('/api/v1/admin/settings/mail-texts', [\Vizyon\Feature\General\Controller\MailTextsController::class, 'save'])
+        ->add(RequireAdminMiddleware::class)->add(CsrfMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->get('/api/v1/admin/general/content', [\Vizyon\Feature\General\Controller\GeneralContentController::class, 'read'])
         ->add(RequireAdminMiddleware::class)->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     $app->post('/api/v1/admin/general/content', [\Vizyon\Feature\General\Controller\GeneralContentController::class, 'save'])

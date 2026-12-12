@@ -29,6 +29,8 @@ final class WebsiteSettings
     private ?string $robotsTxt = null;
     #[ORM\Column(name: 'llms_txt', type: 'text', nullable: true)]
     private ?string $llmsTxt = null;
+    #[ORM\Column(name: 'mail_texts', type: 'json', nullable: true)]
+    private ?array $mailTexts = null;
     #[ORM\ManyToOne(targetEntity: Media::class)]
     #[ORM\JoinColumn(name: 'seo_preview_id', nullable: true)]
     private ?Media $seoPreview = null;
@@ -72,6 +74,16 @@ final class WebsiteSettings
     public function llmsTxt(): ?string { return $this->llmsTxt; }
     /** Publishes or withdraws the validated document. */
     public function setLlmsTxt(LlmsInput $input): void { $this->llmsTxt = $input->content; }
+
+    /** Returns the stored e-mail text overrides by language, see MailTexts. */
+    public function mailTexts(): array { return $this->mailTexts ?? []; }
+    /** Replaces the overrides of one language; an empty set removes the language. */
+    public function setMailTexts(string $language, array $overrides): void
+    {
+        $texts = $this->mailTexts ?? [];
+        if ($overrides === []) unset($texts[$language]); else $texts[$language] = $overrides;
+        $this->mailTexts = $texts === [] ? null : $texts;
+    }
 
     /** Replaces website-wide head metadata without changing title or favicon. */
     public function setSeo(SeoSettings $seo): void { $this->seo = $seo->values; }

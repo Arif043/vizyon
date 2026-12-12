@@ -65,6 +65,11 @@ Migration `Version20261203090000` aus und veröffentlichen die CMS-Assets neu.
 Eine bereits physisch im DocumentRoot vorhandene Datei liefert der
 Webserver direkt aus. Für die Pflege im CMS diese statische Datei zuerst übernehmen.
 
+### E-Mail-Texte
+
+`GET` und `POST /api/v1/admin/settings/mail-texts` lesen und speichern Betreff und
+Text der Termin- und Download-Mails je Sprache. Details: [MAIL-TEXTS.md](MAIL-TEXTS.md).
+
 ### Weitere Funktionen
 
 - Eigene Passwörter und Administrator-Resets: [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md).

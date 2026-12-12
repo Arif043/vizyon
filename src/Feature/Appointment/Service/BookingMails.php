@@ -7,6 +7,7 @@ namespace Vizyon\Feature\Appointment\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use Vizyon\Feature\Appointment\Model\{AppointmentBooking, BookingMailText, IcsCalendar, Utc};
+use Vizyon\Feature\General\Service\MailTextService;
 use Vizyon\Feature\Mail\Model\{MailAttachment, MailMessage, MailSettings, OutboxMail};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
 
@@ -15,7 +16,7 @@ final class BookingMails
 {
     /** Builds cancel links from WEBSITE_ORIGIN only, never from request headers. */
     public function __construct(private MailOutbox $outbox, private MailTransport $transport, private MailSettings $settings,
-        private AppointmentRules $rules, private string $origin, private string $basePath) {}
+        private AppointmentRules $rules, private MailTextService $texts, private string $origin, private string $basePath) {}
 
     /** Returns the visitor's cancel page, or null without a configured website origin. */
     public function cancelUrl(string $token): ?string
@@ -81,7 +82,7 @@ final class BookingMails
 
     private function send(string $kind, string $to, string $name, array $details, DateTimeZone $zone, ?string $method, int $sequence, ?array $cancel = null): OutboxMail
     {
-        [$subject, $lines] = BookingMailText::compose($kind, $details, $zone, $cancel);
+        [$subject, $lines] = BookingMailText::compose($kind, $details, $zone, $cancel, $this->texts->texts($details['locale']));
         $files = $method === null ? [] : [$this->calendar($details, $method, $sequence)];
         return $this->outbox->queue(new MailMessage('appointment.' . $kind, $to, $name, $subject, implode("\n", $lines) . "\n", $this->html($lines), $files));
     }

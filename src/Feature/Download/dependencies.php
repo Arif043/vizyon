@@ -18,7 +18,7 @@ return static function (Container $container): void {
     $settings = static fn (string $key) => $container->get('settings')[$key];
     $container->addShared(DownloadFiles::class, fn () => new DownloadFiles($settings('download_directory')));
     $container->addShared(DownloadAccess::class, fn () => new DownloadAccess($container->get(GeneralService::class), $container->get(MailTransport::class), $settings('website_origin')));
-    $container->addShared(DownloadMails::class, fn () => new DownloadMails($settings('website_origin'), $settings('base_path')));
+    $container->addShared(DownloadMails::class, fn () => new DownloadMails($settings('website_origin'), $settings('base_path'), $container->get(\Vizyon\Feature\General\Service\MailTextService::class)));
     $container->addShared(DownloadRateLimiter::class, fn () => new DownloadRateLimiter($settings('download_limits_directory')));
     $container->addShared(OfferService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, DownloadFiles::class, ReachGateway::class,
         MediaService::class, MediaStorage::class, MediaCleanup::class]);

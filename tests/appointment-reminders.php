@@ -98,7 +98,8 @@ authCheck(str_contains($task(), 'Appointments: 3 reminders queued'), 'Due remind
 $reminders = array_slice($sent, $before);
 authCheck(array_map(static fn (MailMessage $mail): string => $mail->recipient, $reminders) === ['vera@visitor.example', 'old@visitor.example', 'otto@visitor.example'], 'Reminders go to the visitors in start order.');
 authCheck(str_starts_with($reminders[0]->subject, 'Erinnerung: Erstgespräch') && $reminders[0]->attachments === [] && $token($reminders[0]) === $veraToken && str_contains($reminders[0]->text, 'Ort: Praxis'), 'The reminder repeats the cancel link, without a calendar file.');
-authCheck($token($reminders[1]) === null && str_contains($reminders[1]->text, 'antworten Sie bitte auf diese E-Mail'), 'Bookings without a seed get the contact line instead.');
+authCheck(str_contains($reminders[0]->text, 'wir erinnern dich an deinen Termin.') && !preg_match('/\\b(Sie|Ihr|Ihre|Ihren|Ihnen)\\b/u', $reminders[0]->text . $reminders[1]->text), 'German booking e-mails address the visitor informally, like the download e-mails.');
+authCheck($token($reminders[1]) === null && str_contains($reminders[1]->text, 'antworte bitte auf diese E-Mail'), 'Bookings without a seed get the contact line instead.');
 authCheck(str_contains($task(), 'Appointments: 0 reminders queued'), 'A reminder goes out once.');
 $now = new DateTimeImmutable('2026-12-06 10:00', new DateTimeZone('UTC'));
 $book('2026-12-07T11:30', 'late@visitor.example'); $before = count($sent);

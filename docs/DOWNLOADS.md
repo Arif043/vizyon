@@ -11,7 +11,9 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
   Newsletter-Anmeldung“ (Newsletter-Tausch, siehe unten) oder „Frei“.
 - **Double-Opt-in:** Der Besucher gibt seine Adresse an und bestätigt den
   Hinweis zur Datenverarbeitung. Er bekommt eine Mail mit einem Link. Erst der
-  Download über diesen Link bestätigt die Adresse. Der Link gilt 7 Tage.
+  Download über diesen Link bestätigt die Adresse. Der Link gilt 7 Tage. Betreff
+  und Text der Mail sind unter „Allgemein → E-Mail-Texte“ bearbeitbar
+  ([MAIL-TEXTS.md](MAIL-TEXTS.md)); der Ablauf steht in der Zeitzone der Website.
 - **Newsletter getrennt:** Eine eigene, nicht vorausgewählte Checkbox, nur wenn
   für die Datei ein Newsletter-Text gepflegt ist. Sie zählt erst nach der
   Bestätigung. Vizyon versendet keine Newsletter: bestätigte Kontakte mit

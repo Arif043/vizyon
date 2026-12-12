@@ -1,9 +1,14 @@
 # Release und Wiederherstellung
 
-## Version 1.4.2
+## Version 1.5.0
 
-`VERSION` definiert `1.4.2` (Tag `v1.4.2`). Die neue Serie startete mit `v1.0.0`.
-Der Starter verlangt `^1.4.2`. 1.4.2 schaltet Fehlerdetails über `APP_ENV` statt
+`VERSION` definiert `1.5.0` (Tag `v1.5.0`). Die neue Serie startete mit `v1.0.0`.
+Der Starter verlangt `^1.5.0`. 1.5.0 macht Betreff und Text der Termin- und
+Download-Mails unter „Allgemein → E-Mail-Texte“ bearbeitbar ([MAIL-TEXTS.md](MAIL-TEXTS.md)),
+duzt in den deutschen Standardtexten der Termin-Mails und zeigt den Ablauf des
+Download-Links in der Zeitzone der Website. Additive Migration
+`Version20261216090000`; danach die CMS-Assets neu veröffentlichen.
+1.4.2 schaltet Fehlerdetails über `APP_ENV` statt
 `APP_DEBUG`: nur `APP_ENV=development` zeigt sie, ohne Wert gilt Produktion.
 Lokale `.env`-Dateien ersetzen `APP_DEBUG=true` durch `APP_ENV=development`;
 `APP_DEBUG` hat keine Wirkung mehr. Keine Migration. 1.4.1 brachte die additive Migration
@@ -60,7 +65,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-1.4.2.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-1.5.0.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. Die Starter-Vorlage liegt im separaten
@@ -71,7 +76,7 @@ einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
 geprüft. Nach Veröffentlichung prüft
-`composer release:verify -- --github` den privaten Download vom Tag `v1.4.2`.
+`composer release:verify -- --github` den privaten Download vom Tag `v1.5.0`.
 Erst nach diesem Test die neue Starter-Vorlage separat veröffentlichen.
 
 ## Installation
@@ -117,7 +122,7 @@ E-Mails in der Warteschlange, bis er eingetragen ist.
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
 **Wechsel von der bisherigen Serie:** Nach Backup zuerst die Paketquelle auf
-den neuen Build umstellen. Dann `composer require vizyon/core:^1.4.2 --with-all-dependencies`
+den neuen Build umstellen. Dann `composer require vizyon/core:^1.5.0 --with-all-dependencies`
 ausführen, die neue Lockdatei versionieren und die Website prüfen.
 Externe Blog-Clients vor dem Umschalten auf die gemeinsame API umstellen.
 Beim Wechsel vom historischen 1.0.0 berücksichtigen, dass Speichern im neuen

@@ -212,6 +212,9 @@ Module nutzen können.
   `MAIL_FROM` und `MAIL_FROM_NAME`. Ohne Konfiguration
   bleibt das Modul nutzbar, das CMS warnt aber deutlich, dass keine E-Mails
   hinausgehen.
+- **Texte:** Betreff und Text jeder Termin-Mail sind unter „Allgemein →
+  E-Mail-Texte“ bearbeitbar ([MAIL-TEXTS.md](MAIL-TEXTS.md)); Termindaten,
+  Absagelink und Kalenderdatei fügt das CMS selbst hinzu.
 - **Bibliothek:** PHPMailer 7 (keine Symfony-Komponente, siehe
   [ARCHITECTURE.md](ARCHITECTURE.md)). Fehlertexte enthalten nie das Passwort.
 - **Ausgangsliste (Outbox):** Jede E-Mail wird in derselben Transaktion wie die

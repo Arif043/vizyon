@@ -21,6 +21,7 @@ import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
 import { LlmsSettings } from './llms.js';
+import { MailTextsSettings } from './mail-texts.js';
 import { PasswordChange } from './password-change.js'; import { SettingsPager } from './settings-pager.js';
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
@@ -36,6 +37,7 @@ export function startDashboard(root) {
     const passwords = new PasswordChange(root, api, load);
     const robots = new RobotsSettings(get('robots-settings'), api);
     const llms = new LlmsSettings(get('llms-settings'), api);
+    const mailTexts = new MailTextsSettings(get('mail-texts-settings'), api);
     const general = new GeneralSettings(get('general-settings'), api);
     const seo = new SeoSettings(get('general-settings'), api);
     const social = new SocialProfiles(get('social-settings'), api, get('social-row-template'));
@@ -63,6 +65,8 @@ export function startDashboard(root) {
         robots.close();
         llms.setAccess(false);
         llms.close();
+        mailTexts.setAccess(false);
+        mailTexts.close();
         state(null);
         contentLanguage.reset();
         content.reset();
@@ -120,6 +124,7 @@ export function startDashboard(root) {
         passwords.setUser(data.user);
         robots.setAccess(data.user.admin);
         llms.setAccess(data.user.admin);
+        mailTexts.setAccess(data.user.admin);
         get('user-management').hidden = !data.user.admin;
         get('logout').hidden = false;
         state('dashboard-content');

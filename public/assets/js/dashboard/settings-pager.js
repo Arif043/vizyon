@@ -1,4 +1,4 @@
-const pages = ['general', 'seo', 'social', 'presentation', 'robots', 'llms'];
+const pages = ['general', 'seo', 'social', 'presentation', 'robots', 'llms', 'mail-texts'];
 const backIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>';
 
 /** Opens a settings dialog in place as a pushed page when it is marked as one, otherwise modally. */
@@ -81,7 +81,7 @@ export class SettingsPager {
 
     /** Follows deep links and browser history: `#general/<page>` pushes, `#general` pops. */
     sync(hash = location.hash) {
-        const wanted = /^#general\/([a-z]+)$/.exec(hash)?.[1];
+        const wanted = /^#general\/([a-z-]+)$/.exec(hash)?.[1];
         for (const key of pages) {
             const dialog = this.get(key, 'dialog');
             if (dialog?.open && key !== wanted) this.get(key, 'close').click();
