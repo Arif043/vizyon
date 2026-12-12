@@ -16,5 +16,11 @@ try {
     foreach (['media_directory' => 'media', 'auth_pepper_directory' => 'secrets', 'comment_limits_directory' => 'comment-limits'] as $key => $path) {
         authCheck($settings[$key] === $directory . '/var/' . $path, 'Storage directories must ignore environment overrides.');
     }
+    // Error details: only APP_ENV=development; APP_DEBUG no longer has any effect.
+    foreach (['development' => true, 'production' => false, '' => false, 'dev' => false] as $environment => $debug) {
+        putenv('APP_ENV=' . $environment); putenv('APP_DEBUG=true');
+        authCheck(\Vizyon\Core\ApplicationFactory::container($directory)->get('settings')['debug'] === $debug, "APP_ENV=$environment must " . ($debug ? 'show' : 'hide') . ' error details.');
+    }
+    putenv('APP_ENV'); putenv('APP_DEBUG');
 } finally { rmdir($directory); }
-echo "Write/read environment names and fixed installation storage paths passed.\n";
+echo "Write/read environment names, fixed installation storage paths and APP_ENV error details passed.\n";

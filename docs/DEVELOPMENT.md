@@ -126,8 +126,8 @@ Wechsel zwischen den Zugangsansichten laden den Session-Status per Fetch nach,
 aktualisieren DOM und URL über die History-API und laden das Dokument nicht neu.
 Während laufender Anfragen wird die zuletzt gewählte Ansicht vorgemerkt;
 Mutationen werden nicht durch Navigation abgebrochen oder doppelt gestartet.
-Für lokale Fehlerdetails: `APP_DEBUG=true composer start`; standardmäßig sind
-Details deaktiviert. Die projektlokale `.env` wird automatisch geladen;
+Für lokale Fehlerdetails: `APP_ENV=development composer start`; ohne `APP_ENV` oder mit
+einem anderen Wert gilt Produktion, und Details sind deaktiviert. Die projektlokale `.env` wird automatisch geladen;
 bereits gesetzte Prozessvariablen haben Vorrang.
 
 ## Einstiegspunkte und Apache
@@ -142,7 +142,7 @@ Validierung, Rechte, CSRF und die additive Datenbankmigration.
 - `src/Feature/<Feature>/dependencies.php` / `routes.php`: lokale DI und Routen.
 - `src/Shared/`: gemeinsame HTTP- und Doctrine-Infrastruktur.
 - `config/routes.php` / `config/middleware.php`: getrennte HTTP-Konfiguration.
-- `config/settings.php`: `APP_DEBUG` und optional `APP_BASE_PATH` (z. B. `/cms`).
+- `config/settings.php`: `APP_ENV` und optional `APP_BASE_PATH` (z. B. `/cms`).
 - `public/router.php`: Asset- und Anwendungsrouting für den PHP-Entwicklungsserver.
 
 Apache muss `public/` als DocumentRoot verwenden. `mod_rewrite` sowie

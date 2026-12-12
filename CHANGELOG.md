@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+- Error details are switched by `APP_ENV` instead of `APP_DEBUG`: only `APP_ENV=development` shows them; no or any other value counts as production. `APP_DEBUG` has no effect any more: replace `APP_DEBUG=true` with `APP_ENV=development` in local `.env` files and drop `APP_DEBUG` everywhere else. No migration.
+
 ## 1.4.1
 
 - The post list of a blog shows moderators how many comments of each post wait for approval ("2 Kommentare warten"). `GET /api/v1/posts` returns `pendingComments` per post (`null` without the moderation right). No migration.

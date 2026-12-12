@@ -22,7 +22,8 @@ return [
     'download_directory' => $storageDirectory . '/downloads',
     'download_limits_directory' => $projectDirectory . '/var/download-limits',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
-    'debug' => filter_var(getenv('APP_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN),
+    // Error details only on a developer's machine; any other or no APP_ENV counts as production.
+    'debug' => getenv('APP_ENV') === 'development',
     'base_path' => rtrim(getenv('APP_BASE_PATH') ?: '', '/'),
     'trusted_proxies' => getenv('TRUSTED_PROXIES') ?: '',
     'database_url' => getenv('DATABASE_WRITE_URL') ?: '',
