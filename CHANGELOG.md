@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- Tags per download reach Hostinger Reach again: Reach names a tag `value` in its answer, Vizyon only looked for `name`, so every transfer of a contact with tags paused with „Reach hat den Tag … nicht angelegt.“ Both names are accepted now. Also updates slim/slim to 4.16.1 for advisory GHSA-w62v-rcw8-mxvw (method override; Vizyon does not use it). No migration.
+
 ## 1.6.1
 
 - Download times are read as UTC: the contact list and the CSV export showed request, confirmation and download times an hour early on servers whose PHP time zone is not UTC (e.g. Europe/Berlin), and confirmation links stopped working an hour before their expiry. The created and changed times of offers are fixed the same way. Stored data stays as it is. No migration.
