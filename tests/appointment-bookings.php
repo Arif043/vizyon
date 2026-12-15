@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
 use Vizyon\Feature\Appointment\Model\AppointmentBooking;
-use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AvailabilityLoader, BookingRateLimiter, CancelKey, PublicAppointments};
+use Vizyon\Feature\Appointment\Service\{AppointmentAccess, AppointmentOverview, AppointmentRules, AvailabilityLoader, BookingRateLimiter, CalendarFeed, CancelKey, PublicAppointments};
 use Vizyon\Feature\Auth\Service\{SessionStore, LoginRateLimiter};
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
@@ -28,6 +28,8 @@ $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($direc
 $now = new DateTimeImmutable('2026-12-05 10:00', new DateTimeZone('UTC'));
 $container->extend(PublicAppointments::class)->setConcrete(new PublicAppointments($container->get(EntityManagerInterface::class),
     $container->get(AppointmentAccess::class), $container->get(AvailabilityLoader::class), function () use (&$now) { return $now; }));
+$container->extend(AppointmentOverview::class)->setConcrete(new AppointmentOverview($container->get(EntityManagerInterface::class), $container->get(AppointmentAccess::class),
+    $container->get(AppointmentRules::class), $container->get(CalendarFeed::class), function () use (&$now) { return $now; }));
 $sent = [];
 $container->extend(MailTransport::class)->setConcrete(new class ($sent) implements MailTransport {
     public function __construct(private array &$sent) {}

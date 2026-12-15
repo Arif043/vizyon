@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Appointment\Service;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,8 +14,9 @@ use Vizyon\Feature\Auth\Model\User;
 /** Builds the complete management state of the appointment area in one response. */
 final class AppointmentOverview
 {
-    /** Receives access rules, persistence, the booking rules and the calendar address. */
-    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private AppointmentRules $rules, private CalendarFeed $feed) {}
+    /** Receives access rules, persistence, the booking rules, the calendar address and optionally a clock for tests. */
+    public function __construct(private EntityManagerInterface $manager, private AppointmentAccess $access, private AppointmentRules $rules, private CalendarFeed $feed,
+        private ?Closure $clock = null) {}
 
     /** Returns types, the weekly slots, blocked dates from today on, the booking rules and the calendar address. */
     public function view(User $actor): array
@@ -29,7 +31,8 @@ final class AppointmentOverview
 
     private function closures(string $timezone): array
     {
-        $today = (new DateTimeImmutable('now', new DateTimeZone($timezone)))->format('Y-m-d');
+        $now = $this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now');
+        $today = $now->setTimezone(new DateTimeZone($timezone))->format('Y-m-d');
         $rows = $this->manager->createQueryBuilder()->select('c')->from(AppointmentClosure::class, 'c')->where('c.day >= :today')
             ->setParameter('today', new DateTimeImmutable($today), 'date_immutable')->orderBy('c.day')->addOrderBy('c.id')->getQuery()->getResult();
         return array_map(static fn (AppointmentClosure $closure) => $closure->view(), $rows);
