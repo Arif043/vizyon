@@ -1,9 +1,11 @@
 # Release und Wiederherstellung
 
-## Version 1.6.0
+## Version 1.6.1
 
-`VERSION` definiert `1.6.0` (Tag `v1.6.0`). Die neue Serie startete mit `v1.0.0`.
-Der Starter verlangt `^1.6.0`. 1.6.0 bringt den Befehl `vizyon content:import`, der
+`VERSION` definiert `1.6.1` (Tag `v1.6.1`). Die neue Serie startete mit `v1.0.0`.
+Der Starter verlangt `^1.6.1`. 1.6.1 liest die Zeiten von Download-Kontakten und
+-Angeboten als UTC, auch wenn PHP auf dem Server in einer anderen Zeitzone läuft;
+keine Migration. 1.6.0 bringt den Befehl `vizyon content:import`, der
 Startinhalte aus `content/<seite>.<sprache>.json` in leere Abschnitte überträgt
 ([CONTENT.md](CONTENT.md#startinhalte-importieren)); keine Migration. 1.5.0 macht Betreff und Text der Termin- und
 Download-Mails unter „Allgemein → E-Mail-Texte“ bearbeitbar ([MAIL-TEXTS.md](MAIL-TEXTS.md)),
@@ -67,7 +69,7 @@ laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
 Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
 
-Der Build erzeugt `var/releases/vizyon-core-1.6.0.zip` und `.zip.sha256`.
+Der Build erzeugt `var/releases/vizyon-core-1.6.1.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-
 Bibliotheken sowie auf ausgeschlossene Geheimnisse/Entwicklungsdaten geprüft.
 Vorhandene Archive werden nicht überschrieben. Die Starter-Vorlage liegt im separaten
@@ -78,7 +80,7 @@ einem privaten Composer-Repository beziehen. Ein Tag erst nach bestandenen
 Prüfungen bewusst erstellen und veröffentlichen; diese Befehle tun das nicht.
 Die lokale Archivinstallation wird mit einem temporären Composer-Repository
 geprüft. Nach Veröffentlichung prüft
-`composer release:verify -- --github` den privaten Download vom Tag `v1.6.0`.
+`composer release:verify -- --github` den privaten Download vom Tag `v1.6.1`.
 Erst nach diesem Test die neue Starter-Vorlage separat veröffentlichen.
 
 ## Installation
@@ -124,7 +126,7 @@ E-Mails in der Warteschlange, bis er eingetragen ist.
    direktes Speichern, Aus-/Einblenden und Medienabruf prüfen.
 
 **Wechsel von der bisherigen Serie:** Nach Backup zuerst die Paketquelle auf
-den neuen Build umstellen. Dann `composer require vizyon/core:^1.6.0 --with-all-dependencies`
+den neuen Build umstellen. Dann `composer require vizyon/core:^1.6.1 --with-all-dependencies`
 ausführen, die neue Lockdatei versionieren und die Website prüfen.
 Externe Blog-Clients vor dem Umschalten auf die gemeinsame API umstellen.
 Beim Wechsel vom historischen 1.0.0 berücksichtigen, dass Speichern im neuen
