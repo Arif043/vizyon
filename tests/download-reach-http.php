@@ -16,7 +16,8 @@ $body = json_decode(file_get_contents('php://input'), true);
 file_put_contents($log, json_encode([$_SERVER['REQUEST_URI'], $body, $_SERVER['HTTP_AUTHORIZATION'] ?? '']) . "\n", FILE_APPEND);
 header('Content-Type: application/json');
 if (str_ends_with($_SERVER['REQUEST_URI'], '/tags')) {
-    echo json_encode(['data' => array_map(static fn (string $name) => ['uuid' => 'uuid-' . strtolower(str_replace(' ', '-', $name)), 'name' => $name], $body['names'])]);
+    // Shaped like Reach's real answer (2026-12-15): a plain list, the tag's name in `value`.
+    echo json_encode(array_map(static fn (string $name) => ['uuid' => 'uuid-' . strtolower(str_replace(' ', '-', $name)), 'type' => 'custom', 'value' => $name, 'created_at' => '2026-12-10T06:43:24Z'], $body['names']));
     return;
 }
 if (($body['email'] ?? '') === 'refused@example.org') { http_response_code(422); echo json_encode(['message' => 'The email is invalid.']); return; }

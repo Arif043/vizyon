@@ -41,17 +41,17 @@ final class HostingerReach implements ReachGateway
         if ($missing !== []) {
             [$status, $answer] = $this->post($this->path('/tags'), ['names' => $missing]);
             if ($status < 200 || $status >= 300) throw self::failure($status, $answer);
-            foreach (self::items($answer) as $tag) $this->known[mb_strtolower((string) $tag['name'])] = (string) $tag['uuid'];
+            foreach (self::items($answer) as $tag) $this->known[mb_strtolower((string) ($tag['value'] ?? $tag['name']))] = (string) $tag['uuid'];
         }
         return array_map(fn (string $name) => $this->known[mb_strtolower($name)]
             ?? throw new ReachFailed("Reach hat den Tag „{$name}“ nicht angelegt."), $names);
     }
 
-    /** Tags from `{data: [...]}`, `{data: {tags: [...]}}` or a plain list; only entries with name and uuid. */
+    /** Tags from a plain list (Reach's answer), `{data: [...]}` or `{data: {tags: [...]}}`; Reach names a tag `value`, `name` is accepted too. */
     private static function items(?array $answer): array
     {
         $list = $answer['data']['tags'] ?? $answer['data'] ?? $answer['tags'] ?? $answer ?? [];
-        return array_values(array_filter(is_array($list) ? $list : [], static fn ($tag) => is_array($tag) && isset($tag['name'], $tag['uuid'])));
+        return array_values(array_filter(is_array($list) ? $list : [], static fn ($tag) => is_array($tag) && isset($tag['uuid']) && (isset($tag['value']) || isset($tag['name']))));
     }
 
     /** @return array{int, ?array} Status (0 when unreachable) and decoded answer. */
