@@ -7,6 +7,7 @@ namespace Vizyon\Feature\Download\Model;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
+use Vizyon\Feature\Appointment\Model\Utc;
 use Vizyon\Feature\Media\Model\Media;
 
 /** A file the operator offers on the website: freely, for a confirmed e-mail address, or as thanks for a newsletter sign-up. */
@@ -140,7 +141,7 @@ final class DownloadOffer
     public function view(): array
     {
         return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(), 'previewAlt' => $this->previewAlt,
-            'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];
+            'version' => $this->version, 'createdAt' => Utc::of($this->createdAt)->format(DATE_ATOM), 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
     }
 
     /** Visitor view: texts, file name and size, never the storage name or counters. */

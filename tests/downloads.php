@@ -7,6 +7,8 @@ use Vizyon\Feature\Mail\Service\MailOutbox;
 use Doctrine\ORM\EntityManagerInterface;
 
 require __DIR__ . '/Feature/Download/setup.php';
+// Live servers often run in a local zone; stored UTC times must still come back as UTC.
+date_default_timezone_set('Europe/Berlin');
 
 $directory = sys_get_temp_dir() . '/vizyon-downloads-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 $sent = []; $app = downloadApp($directory, $sent);
@@ -56,7 +58,10 @@ try {
     authCheck(preg_match('~https://shop\.example/downloads/confirm#([A-Za-z0-9_-]{43})~', $mail->text, $match) === 1 && str_contains((string) $mail->html, $match[0]), 'The link carries the token in the fragment.');
     $link = "/api/v1/downloads/links/{$match[1]}";
 
+    $app->getContainer()->get(EntityManagerInterface::class)->clear();
     $contacts = $data(authRequest($app, 'GET', "$url/contacts"));
+    $requested = new DateTimeImmutable((string) $contacts['contacts'][0]['requestedAt']);
+    authCheck(abs($requested->getTimestamp() - time()) < 120, 'Request times read back from the database keep their UTC instant: ' . $contacts['contacts'][0]['requestedAt']);
     authCheck($contacts['total'] === 1 && !$contacts['contacts'][0]['confirmed'] && !$contacts['contacts'][0]['newsletter'] && $contacts['contacts'][0]['newsletterRequested'], 'Before the link is used, nothing is confirmed.');
     $view = $data(authRequest($app, 'GET', $link)); authCheck($view['title'] === 'Checkliste Umzug' && $view['file']['name'] === 'Checkliste Umzug.pdf', 'Opening the link shows the offer.');
     authCheck(!$data(authRequest($app, 'GET', "$url/contacts"))['contacts'][0]['confirmed'], 'Merely opening the link (e.g. by a mail scanner) confirms nothing.');

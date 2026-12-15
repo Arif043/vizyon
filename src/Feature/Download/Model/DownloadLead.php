@@ -6,6 +6,7 @@ namespace Vizyon\Feature\Download\Model;
 
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
+use Vizyon\Feature\Appointment\Model\Utc;
 
 /** A visitor's request for one offer with the consent texts they saw; confirmed by the first download from the e-mail link. */
 #[ORM\Entity]
@@ -88,7 +89,7 @@ final class DownloadLead
     public function forgetOffer(): void { $this->offer = null; }
 
     /** True while the e-mail link works. */
-    public function usable(DateTimeImmutable $now): bool { return $now < $this->expiresAt && $this->offer?->published() === true; }
+    public function usable(DateTimeImmutable $now): bool { return $now < $this->expiresAt() && $this->offer?->published() === true; }
     /** Returns the offer, or null after it was deleted. */
     public function offer(): ?DownloadOffer { return $this->offer; }
     /** Returns the recipient address. */
@@ -98,12 +99,13 @@ final class DownloadLead
     /** Returns the language of the e-mail. */
     public function locale(): string { return $this->locale; }
     /** Returns the moment the link stops working. */
-    public function expiresAt(): DateTimeImmutable { return $this->expiresAt; }
+    public function expiresAt(): DateTimeImmutable { return Utc::of($this->expiresAt); }
 
     /** Management and export view; the token hash and request identity never leave the server. */
     public function view(): array
     {
-        $date = static fn (?DateTimeImmutable $value): ?string => $value?->format(DATE_ATOM);
+        // Stored as UTC wall times; Doctrine reads them in PHP's default zone, so they are reinterpreted as UTC.
+        $date = static fn (?DateTimeImmutable $value): ?string => $value === null ? null : Utc::of($value)->format(DATE_ATOM);
         return ['id' => $this->id, 'email' => $this->email, 'offerId' => $this->offer?->id(), 'offerTitle' => $this->offerTitle, 'locale' => $this->locale,
             'confirmed' => $this->confirmedAt !== null, 'newsletter' => $this->newsletter && $this->confirmedAt !== null, 'newsletterRequested' => $this->newsletter,
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'requestedAt' => $date($this->requestedAt),
