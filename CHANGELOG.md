@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Own pages for downloads: every file can get a landing page of its own at a path chosen in the dashboard (section "Eigene Seite": path, small heading, heading, intro, "Das steckt drin" points, a note, page title and description for search engines). The page appears while the file is published and the page is switched on, in the file's language, after the website's configured pages and posts; a trailing slash redirects. Paths of the CMS, of pages and posts, and paths of another file of the same language are refused. Download pages are listed in `sitemap.xml`. The website renders them with its own template `templates/website/download-page.php` (variable `$downloadPage`); without it there are no download pages and the dashboard says so. See [DOWNLOADS.md](docs/DOWNLOADS.md#eigene-seite).
+- Download fields for posts and sections: a text field with `"validation": {"format": "download"}` becomes a list of the download files in the editor instead of a field for the ID. The value stays the file's ID, so templates that read it keep working. New `GET /api/v1/admin/downloads/choices` (rights `managePosts` or `manageWebsite`). See [DOWNLOADS.md](docs/DOWNLOADS.md#download-in-beitragen-und-abschnitten).
+- Additive migration `Version20261217090000` (columns `pagePath` and `page`, index `cms_download_offer_page` in `cms_download_offers`). Run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website.
+
 ## 1.6.2
 
 - Tags per download reach Hostinger Reach again: Reach names a tag `value` in its answer, Vizyon only looked for `name`, so every transfer of a contact with tags paused with „Reach hat den Tag … nicht angelegt.“ Both names are accepted now. Also updates slim/slim to 4.16.1 for advisory GHSA-w62v-rcw8-mxvw (method override; Vizyon does not use it). No migration.
