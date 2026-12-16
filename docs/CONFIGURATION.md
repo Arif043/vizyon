@@ -90,10 +90,13 @@ Es gibt genau acht Typen. `textarea`, `richtext`, `boolean`, `select`, `seo`,
 `contact` und `opening_hours` sind keine zusätzlichen Elementtypen.
 Mehrzeiliger Text ist `text` mit `multiline: true`; Auswahlfelder verwenden
 `text.validation.allowedValues`. Komplexe Inhalte bestehen aus Containern.
+Mit `"format": "download"` wählt der Editor eine Datei aus „Downloads“ aus einer Liste;
+gespeichert wird ihre ID (32 Zeichen), ein Template übergibt sie als `$downloadOffer` an den
+Download-Baustein ([DOWNLOADS.md](DOWNLOADS.md#download-in-beitragen-und-abschnitten)).
 
 | Typ | Gespeicherter Wert | Validierung |
 | --- | --- | --- |
-| `text` | String | Unicode-Länge, allowedValues, Format plain/email/phone/color |
+| `text` | String | Unicode-Länge, allowedValues, Format plain/email/phone/color/download |
 | `number` | JSON-Zahl | Endlich; optional minimum/maximum, integer |
 | `date` | `YYYY-MM-DD` | Gültiges Kalenderdatum; minimum/maximum, keine Uhrzeit |
 | `image` | `{mediaId, alt}` | Berechtigtes, fertiges Bild; Alt-Text |

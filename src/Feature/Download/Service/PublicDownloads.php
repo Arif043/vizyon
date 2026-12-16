@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Download\Service;
 
+use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Download\Model\{DownloadOffer, StoredFile};
 use Vizyon\Shared\Http\ApiException;
@@ -22,6 +23,23 @@ final class PublicDownloads
         }
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['locale' => $locale, 'published' => true], ['createdAt' => 'DESC']);
         return array_map(static fn (DownloadOffer $offer) => $offer->publicView(), $offers);
+    }
+
+    /** The own page of a published offer at a prefix-free path, or null; unknown paths stay 404 before installation and migration. */
+    public function page(string $locale, string $path): ?array
+    {
+        if ($path === '') return null;
+        try { $offer = $this->manager->getRepository(DownloadOffer::class)->findOneBy(['locale' => $locale, 'pagePath' => $path, 'published' => true]); }
+        catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return null; }
+        return $offer?->pageView();
+    }
+
+    /** The own pages of the published offers of one language, newest first; none while the database cannot answer. @return list<array> */
+    public function pages(string $locale): array
+    {
+        try { $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['locale' => $locale, 'published' => true], ['createdAt' => 'DESC']); }
+        catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return []; }
+        return array_values(array_map(static fn (DownloadOffer $offer) => $offer->pageView(), array_filter($offers, static fn (DownloadOffer $offer) => $offer->pagePath() !== '')));
     }
 
     /** Returns a published offer or 404. */

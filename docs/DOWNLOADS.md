@@ -98,6 +98,59 @@ Fragment und erreicht so weder Server-Logs noch Referrer. Die Seite lädt nur di
 Angaben zur Datei; erst ein Klick auf „Datei herunterladen“ lädt sie per POST.
 Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.
 
+## Eigene Seite
+
+Jede Datei kann eine eigene Seite auf der Website bekommen, eine Landingpage nur für
+sie (Abschnitt „Eigene Seite“ im Formular). Migration `Version20261217090000`.
+
+- **Pfad frei wählbar**, ohne Sprachpräfix, z. B. `/checkliste-umzug`: Kleinbuchstaben,
+  Ziffern und Bindestriche, Abschnitte mit `/`, höchstens 160 Zeichen. Nicht erlaubt sind
+  `/`, die Pfade des CMS (`/admin`, `/api`, `/assets`, `/media`, `/downloads` …) und
+  Pfade, unter denen schon eine Seite oder ein Beitrag der Website steht. Zwei Dateien
+  einer Sprache können sich keinen Pfad teilen. Bei mehreren Sprachen steht das Präfix
+  der Sprache der Datei davor (`/de/checkliste-umzug`).
+- **Reihenfolge:** Seiten aus `config/website.php` und Beiträge haben Vorrang, danach
+  kommen die Download-Seiten. Ein abschließender Schrägstrich leitet mit 301 auf den
+  Pfad ohne ihn um.
+- **Sichtbar**, solange die Datei veröffentlicht und die Seite eingeschaltet ist; sonst
+  404. Ausgeschaltet bleiben Pfad und Texte gespeichert.
+- **Texte (alle optional, Klartext):** kleine Überschrift (`eyebrow`, 60), Überschrift
+  (`heading`, 160, mehrzeilig; leer: Titel der Datei), Einleitung (`intro`, 1000; leer:
+  Beschreibung), „Das steckt drin“ (`contents`, ein Punkt pro Zeile, höchstens 12),
+  Hinweis (`facts`, 200), Seitentitel (`title`, 120; leer: Titel der Datei) und
+  Seitenbeschreibung (`description`, 300) für Suchmaschinen.
+- **Sitemap:** veröffentlichte Download-Seiten stehen in `sitemap.xml`.
+
+### Vorlage der Website
+
+Die Seite rendert die Vorlage `templates/website/download-page.php` des
+Website-Projekts. Ohne sie gibt es keine Download-Seiten, und das Dashboard weist im
+Abschnitt darauf hin. Die Vorlage bekommt die üblichen Website-Variablen (`$locale`,
+`$basePath`, `$escape`, `$seoTitle`, `$headTags`, `$headLinks`, `$general`,
+`$generalContent`, `$websiteRouter` …, `$pageKey` ist `vizyon_download_page`) und
+`$downloadPage`: die öffentliche Sicht der Datei (`id`, `title`, `description`,
+`preview` …) plus `page` mit `path`, `title`, `description`, `eyebrow`, `heading`,
+`intro`, `contents` (Liste) und `facts`, Leerstellen schon mit Titel und Beschreibung
+gefüllt. Das Formular bindet sie wie sonst ein:
+
+```php
+<?php $downloadOffer = $downloadPage['id']; require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/downloads.php'; ?>
+```
+
+## Download in Beiträgen und Abschnitten
+
+Ein Textfeld mit `"validation": {"format": "download"}` in `config/cms.json` wird im
+Editor eine Auswahlliste der Dateien („Kein Download“, dann Titel · Sprache, Entwürfe
+gekennzeichnet). Gespeichert wird die ID; eine gelöschte Datei bleibt als „Gelöschte
+oder unbekannte Datei“ wählbar, bis jemand sie ändert. Das Template liest den Wert und
+übergibt ihn als `$downloadOffer` an den Baustein. Die Liste kommt von
+`GET /api/v1/admin/downloads/choices` (Sitzung; Recht `managePosts` oder
+`manageWebsite`), nur mit `id`, `title`, `locale` und `published`.
+
+```json
+"download": {"type": "text", "label": "Download zum Beitrag", "validation": {"format": "download"}}
+```
+
 ## Vorschaubild
 
 Jede Datei kann ein optionales Vorschaubild haben, etwa das Cover oder die erste
@@ -123,8 +176,9 @@ Layoutsprünge und `loading="lazy"`.
 | `GET /api/v1/downloads/links/{token}` | Angaben zur Datei hinter einem Link |
 | `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse |
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
-| `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status (Session) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags |
+| `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status, `pages.available` (Session) |
+| `GET /api/v1/admin/downloads/choices` | Titel, Sprache und Status aller Dateien für Download-Felder (Session, `managePosts` oder `manageWebsite`) |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags; `page` optional (`enabled`, `path` und die Texte, siehe „Eigene Seite“), fehlt es, bleibt die gespeicherte Seite |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`) |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
@@ -219,7 +273,7 @@ Abmeldelink des Newsletters.
   (`MAIL_SMTP_*`, `MAIL_FROM`), der Cron und für Newsletter `REACH_API_TOKEN`,
   für Tags pro Datei auch `REACH_PROFILE_UUID` (Migrationen `Version20261213090000`
   `Version20261214090000` für das Vorschaubild und `Version20261215090000` für das
-  Anmelden per Button).
+  Anmelden per Button, `Version20261217090000` für die eigene Seite).
 
 ## Tests
 
@@ -230,7 +284,9 @@ Abmeldelink des Newsletters.
   Datei; `tests/download-reach-http.php`: die HTTP-Anbindung gegen einen lokalen
   Ersatz der Reach-API (Tags per Name, Pause ohne Profil);
   `tests/download-preview.php`: Vorschaubild (nur Bilder, Größe und
-  Alternativtext, ersetzen, entfernen, löschen ohne Reste).
+  Alternativtext, ersetzen, entfernen, löschen ohne Reste);
+  `tests/download-pages.php`: eigene Seite (Pfadregeln, Kollisionen, Sprache,
+  Umleitung, Entwurf, Sitemap) und die Auswahl für Download-Felder.
 - `tests/download-exchange.php` (ebenfalls in `composer test:downloads`):
   Newsletter-Tausch mit Pflicht-Anmeldung, Mailtext und Nachweis.
 - `composer test:download-migration`: beide Migrationen gegen das Mapping.

@@ -14,6 +14,7 @@ return static function (App $app): void {
     $id = '{id:[a-f0-9]{32}}';
     $app->group('/api/v1/admin/downloads', function (RouteCollectorProxy $routes) use ($id): void {
         $routes->get('', [Admin::class, 'overview']);
+        $routes->get('/choices', [Admin::class, 'choices']);
         $routes->get('/contacts', [Admin::class, 'contacts']);
         $routes->get('/contacts/export', [Admin::class, 'export']);
         $routes->post('', [Admin::class, 'save'])->add(CsrfMiddleware::class);

@@ -8,7 +8,7 @@ use Closure;
 
 /**
  * Builds sitemap.xml from the saved state on every request: indexable pages in every published
- * language plus their published blog posts, each with lastmod. Nothing is stored or scheduled.
+ * language plus their published blog posts and the own pages of published downloads, each with lastmod. Nothing is stored or scheduled.
  */
 final class SitemapService
 {
@@ -56,7 +56,8 @@ final class SitemapService
             foreach ($this->posts($route['pageKey'], $route['locale']) as $entry) $urls[] = $entry;
             if (count($urls) >= self::LIMIT) return array_slice($urls, 0, self::LIMIT);
         }
-        return $urls;
+        foreach ($this->website->downloadRoutes() as $route) $urls[] = $this->entry($route['path'], $route['lastmod']);
+        return array_slice($urls, 0, self::LIMIT);
     }
 
     private function posts(string $pageKey, string $locale): array

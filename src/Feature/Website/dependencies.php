@@ -6,7 +6,8 @@ use Vizyon\Api\CmsReader;
 use Vizyon\Feature\Localization\Service\WebsiteRouterFactory;
 use Vizyon\Feature\Website\Controller\WebsiteController;
 use Vizyon\Feature\Website\Service\{WebsitePageView, WebsiteService};
-use Vizyon\Feature\Website\Service\WebsiteBlogRouter;
+use Vizyon\Feature\Website\Service\{WebsiteBlogRouter, WebsiteDownloadRouter};
+use Vizyon\Feature\Download\Service\PublicDownloads;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Shared\View\PhpRenderer;
 use League\Container\Container;
@@ -14,6 +15,9 @@ use League\Container\Container;
 return static function (Container $container): void {
     $container->addShared(WebsiteBlogRouter::class, fn () => new WebsiteBlogRouter($container->get(ContentCatalog::class),
         fn (string $key, string $locale, string $slug) => $container->get(CmsReader::class)->post($key, $locale, $slug)));
+    $container->addShared(WebsiteDownloadRouter::class, fn () => new WebsiteDownloadRouter($container->get('download.pages'),
+        fn (string $locale, string $path) => $container->get(PublicDownloads::class)->page($locale, $path),
+        fn (string $locale) => $container->get(PublicDownloads::class)->pages($locale)));
     $container->addShared('website.pages', function () use ($container): array {
         $file = $container->get('settings')['website_config'];
         return is_file($file) ? require $file : [];
@@ -24,7 +28,7 @@ return static function (Container $container): void {
             fn (array $pages) => $container->get(WebsiteRouterFactory::class)->create($pages),
             fn () => $container->get(CmsReader::class)->general(), $basePath, $container->get('settings')['website_origin'],
             fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class),
-            fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale));
+            fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale), $container->get(WebsiteDownloadRouter::class));
     });
     $container->addShared(\Vizyon\Feature\Website\Service\SitemapService::class, fn () => new \Vizyon\Feature\Website\Service\SitemapService(
         $container->get(WebsiteService::class), fn () => $container->get(CmsReader::class)->general(),

@@ -74,6 +74,22 @@ $downloadField = static function (string $key, string $label, string $help, stri
                         </div>
                     </fieldset>
                     <fieldset class="campaign-section">
+                        <legend>Eigene Seite (optional)</legend>
+                        <p id="download-page-unavailable" class="general-hint" hidden>Die Website hat keine Vorlage für Download-Seiten (templates/website/download-page.php). Bis sie eine bekommt, erscheint die Datei nur im Download-Baustein.</p>
+                        <label class="campaign-choice"><input id="download-page-enabled" type="checkbox" aria-describedby="download-page-enabled-error"><span>Eigene Seite auf der Website <span class="general-hint">Eine Landingpage nur für diese Datei, mit Formular. Sie erscheint, solange die Datei veröffentlicht ist.</span></span></label>
+                        <p id="download-page-enabled-error" class="field-error" hidden></p>
+                        <div id="download-page-fields" hidden>
+                            <?= $downloadField('page-path', 'Pfad · Pflichtfeld', 'Zum Beispiel /checkliste-umzug: Kleinbuchstaben, Ziffern und Bindestriche. Seiten und Beiträge der Website haben Vorrang.', 'input', 'maxlength="160" autocomplete="off" spellcheck="false"') ?>
+                            <?= $downloadField('page-eyebrow', 'Kleine Überschrift (optional)', 'Steht über der Überschrift, z. B. „Kostenlose Checkliste“.', 'input', 'maxlength="60"') ?>
+                            <?= $downloadField('page-heading', 'Überschrift (optional)', 'Leer: der Titel der Datei. Ein Zeilenumbruch teilt sie, wenn die Website das vorsieht.', 'textarea', 'maxlength="160" rows="2"') ?>
+                            <?= $downloadField('page-intro', 'Einleitung (optional)', 'Leer: die Beschreibung der Datei.', 'textarea', 'maxlength="1000"') ?>
+                            <?= $downloadField('page-contents', 'Das steckt drin (optional)', 'Ein Punkt pro Zeile, höchstens 12.', 'textarea', 'maxlength="2000" rows="5"') ?>
+                            <?= $downloadField('page-facts', 'Hinweis (optional)', 'Zum Beispiel „5 Seiten zum Ausfüllen, am Bildschirm oder ausgedruckt.“', 'input', 'maxlength="200"') ?>
+                            <?= $downloadField('page-title', 'Seitentitel für Suchmaschinen (optional)', 'Steht im Browser-Tab und bei Google. Leer: der Titel der Datei.', 'input', 'maxlength="120"') ?>
+                            <?= $downloadField('page-description', 'Seitenbeschreibung für Suchmaschinen (optional)', 'Ein, zwei Sätze für Google und beim Teilen. Leer: die allgemeine Beschreibung der Website.', 'textarea', 'maxlength="300"') ?>
+                        </div>
+                    </fieldset>
+                    <fieldset class="campaign-section">
                         <legend>Veröffentlichung</legend>
                         <label class="campaign-choice"><input id="download-published" type="checkbox"><span>Auf der Website anbieten <span class="general-hint">Nur veröffentlichte Dateien erscheinen im Download-Baustein und lassen sich herunterladen.</span></span></label>
                         <p id="download-embed" class="general-hint"></p>

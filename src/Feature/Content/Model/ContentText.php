@@ -24,7 +24,7 @@ final class ContentText
             if (!is_int($value) || $value < 0 || $value > self::MAX_LENGTH) self::config();
         }
         if (($rules['minLength'] ?? 0) > ($rules['maxLength'] ?? 10000)
-            || !in_array($rules['format'] ?? 'plain', ['plain', 'email', 'phone', 'color'], true)) self::config();
+            || !in_array($rules['format'] ?? 'plain', ['plain', 'email', 'phone', 'color', 'download'], true)) self::config();
         if (isset($rules['allowedValues']) && (!is_array($rules['allowedValues']) || !array_is_list($rules['allowedValues'])
             || $rules['allowedValues'] === [] || count($rules['allowedValues']) > 100)) self::config();
         foreach ($rules['allowedValues'] ?? [] as $value) if (!is_string($value)) self::config();
@@ -52,9 +52,10 @@ final class ContentText
         $valid = match ($format) {
             'email' => filter_var($text, FILTER_VALIDATE_EMAIL) !== false,
             'phone' => preg_match('~\A\+?[0-9 ()/\-]*[0-9][0-9 ()/\-]*\z~', $text),
-            'color' => preg_match('/\A#[0-9a-fA-F]{6}\z/', $text), default => true,
+            'color' => preg_match('/\A#[0-9a-fA-F]{6}\z/', $text),
+            'download' => preg_match('/\A[a-f0-9]{32}\z/', $text), default => true, // The ID of a download offer; the editor offers a list.
         };
-        if (!$valid) $errors[$path] = 'Bitte einen gültigen Wert im Format ' . $format . ' eingeben.';
+        if (!$valid) $errors[$path] = $format === 'download' ? 'Bitte eine Datei aus der Liste wählen.' : 'Bitte einen gültigen Wert im Format ' . $format . ' eingeben.';
     }
 
     private static function config(): never

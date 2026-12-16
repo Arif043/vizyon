@@ -40,6 +40,7 @@ final class OfferInput
         $values['reachTags'] = array_key_exists('reachTags', $input) ? self::tags($input['reachTags'], $errors) : null; // Older clients do not send it.
         $values['previewAlt'] = array_key_exists('previewAlt', $input) ? self::text($input['previewAlt'], false, 0, 200, $errors, 'previewAlt') : null;
         $values['removePreview'] = ($input['removePreview'] ?? false) === true;
+        $values['page'] = array_key_exists('page', $input) ? OfferPageInput::read($input['page'], $errors) : null; // Older clients do not send it.
         self::exchange($values, $errors);
         if ($errors) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', $errors);
         return $values;

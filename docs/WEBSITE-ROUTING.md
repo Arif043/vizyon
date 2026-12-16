@@ -101,7 +101,9 @@ sprachabhängigen Pfad unterhalb des Themas. Titeländerungen wirken erst nach
 erneuter Veröffentlichung; historische Beitrags-Slugs erhalten 301-Weiterleitungen.
 Siehe [BLOG.md](BLOG.md) für Titelableitung, Kollisionen und Veröffentlichungsgrenzen.
 Eigene `WebsiteService`-Instanzen übergeben den registrierten `WebsiteBlogRouter`
-als letzten Konstruktorparameter. Beitragsviews erhalten `blogPost`; dessen
+und danach, nach dem Leser der Beitragslisten, den `WebsiteDownloadRouter` für die
+eigenen Seiten von Downloads ([DOWNLOADS.md](DOWNLOADS.md#eigene-seite)); er wird
+nach Seiten und Beiträgen gefragt. Beitragsviews erhalten `blogPost`; dessen
 `bodyHtml` stammt aus dem sicheren Rich-Text-Renderer, übrige Texte werden escaped.
 
 ## Tests

@@ -18,7 +18,8 @@ final class WebsiteService
     /** Lazy providers keep unconfigured sites DB-free; optional content reads follow route resolution. */
     public function __construct(private array $pages, private Closure $createRouter,
         private Closure $readGeneral, private string $basePath, private string $origin = '',
-        private ?Closure $readContent = null, private ?WebsiteBlogRouter $blogs = null, private ?Closure $readPosts = null)
+        private ?Closure $readContent = null, private ?WebsiteBlogRouter $blogs = null, private ?Closure $readPosts = null,
+        private ?WebsiteDownloadRouter $downloads = null)
     {
         if ($origin !== '' && (!preg_match('~\Ahttps?://[^/?#]+\z~', $origin) || filter_var($origin, FILTER_VALIDATE_URL) === false
             || isset(parse_url($origin)['user']) || isset(parse_url($origin)['pass']))) throw new InvalidArgumentException('WEBSITE_ORIGIN must contain only the trusted HTTP(S) origin.');
@@ -38,8 +39,29 @@ final class WebsiteService
     {
         if ($this->pages === [] || WebsitePath::reserved($path)) return null;
         $this->router = ($this->createRouter)($this->pages);
-        try { return $this->router->resolve($path) ?? $this->blogs?->resolve($this->router, $path); }
+        try { return $this->router->resolve($path) ?? $this->blogs?->resolve($this->router, $path) ?? $this->downloads?->resolve($this->router, $path); }
         catch (InvalidArgumentException) { return null; }
+    }
+
+    /** True when a configured page or a blog post answers the prefix-free path in this language (download pages must not hide them). */
+    public function owns(string $path, string $locale): bool
+    {
+        if ($this->pages === []) return false;
+        if (WebsitePath::reserved($path)) return true;
+        $this->router = ($this->createRouter)($this->pages);
+        try { $url = $this->router->localized($path, $locale); return ($this->router->resolve($url) ?? $this->blogs?->resolve($this->router, $url)) !== null; }
+        catch (InvalidArgumentException) { return false; }
+    }
+
+    /** @return list<array{path: string, lastmod: ?string}> own pages of published downloads in every language, for the sitemap. */
+    public function downloadRoutes(): array
+    {
+        if ($this->pages === [] || $this->downloads === null || !$this->downloads->enabled()) return [];
+        $this->router = ($this->createRouter)($this->pages); $routes = [];
+        foreach ($this->router->configuration()['routing']['languages'] as $language) {
+            try { array_push($routes, ...$this->downloads->routes($this->router, $language['locale'])); } catch (InvalidArgumentException) { /* Unsafe stored paths are left out. */ }
+        }
+        return $routes;
     }
 
     /** @return list<array{pageKey: string, locale: string, path: string}> canonical routes from the routing snapshot. */
@@ -86,6 +108,7 @@ final class WebsiteService
     public function page(array $match, ?array $content = null): array
     {
         $general = ($this->readGeneral)();
+        if (isset($match['downloadPage'])) return $this->downloadPage($match, $general);
         $page = $this->pages[$match['pageKey']];
         $post = $match['blogPost'] ?? null;
         $content ??= $this->readContent === null ? [] : ($this->readContent)($match['pageKey'], $match['locale'], $post);
@@ -102,6 +125,17 @@ final class WebsiteService
             ...$this->postList($match, $page, $post),
         ]];
     }
+    /** The own page of a download offer: its texts as title and description, rendered by `website/download-page`. */
+    private function downloadPage(array $match, array $general): array
+    {
+        $offer = $match['downloadPage'];
+        $page = ['title' => $offer['page']['title'], 'seo' => array_filter(['description' => $offer['page']['description']]), 'home' => false];
+        $head = SeoHead::build($general, $page, $match['locale'], $this->basePath . $match['canonicalPath'], [$match['locale'] => $this->basePath . $match['canonicalPath']], $this->origin);
+        return ['template' => WebsiteDownloadRouter::TEMPLATE, 'data' => ['title' => $page['title'], 'seo' => $page['seo'], 'downloadPage' => $offer,
+            'pageKey' => $match['pageKey'], 'locale' => $match['locale'], 'basePath' => $this->basePath, 'general' => $general,
+            ...$head, 'websiteRouter' => $this->router, 'routingSettings' => $this->router->configuration()]];
+    }
+
     /** Opt-in (`listPosts`) list of the newest published posts for a blog overview page. */
     private function postList(array $match, array $page, ?array $post): array
     {

@@ -21,6 +21,12 @@ final class DownloadAdminController
         return $this->respond($response, $this->offers->overview($this->auth->requireUser()));
     }
 
+    /** Lists title, language and state of every offer, for the download field of posts and sections. */
+    public function choices(Request $request, Response $response): Response
+    {
+        return $this->respond($response, $this->offers->choices($this->auth->requireUser()));
+    }
+
     /** Accepts JSON, or multipart with a JSON field "payload" and the optional fields "file" and "preview" (an image). */
     public function save(Request $request, Response $response, array $args): Response
     {

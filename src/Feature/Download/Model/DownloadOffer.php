@@ -15,6 +15,7 @@ use Vizyon\Feature\Media\Model\Media;
 #[ORM\Table(name: 'cms_download_offers')]
 #[ORM\Index(name: 'cms_download_offer_public', columns: ['locale', 'published'])]
 #[ORM\Index(name: 'cms_download_offer_preview', columns: ['preview_id'])]
+#[ORM\Index(name: 'cms_download_offer_page', columns: ['locale', 'pagePath'])]
 final class DownloadOffer
 {
     #[ORM\Id, ORM\Column(length: 32)]
@@ -51,6 +52,12 @@ final class DownloadOffer
     private int $previewWidth = 0;
     #[ORM\Column(type: 'integer', options: ['default' => 0])]
     private int $previewHeight = 0;
+    /** Prefix-free path of the offer's own website page; empty without a page. */
+    #[ORM\Column(length: 160, options: ['default' => ''])]
+    private string $pagePath = '';
+    /** Texts of the own page (OfferPageInput), kept while the page is switched off. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $page = null;
     #[ORM\Column(length: 200)]
     private string $fileName;
     #[ORM\Column(length: 120)]
@@ -84,6 +91,7 @@ final class DownloadOffer
         if ($values['signUpByButton'] !== null) $this->signUpByButton = $values['signUpByButton'] && $this->newsletterExchange; // null: the client did not send it.
         if ($values['reachTags'] !== null) $this->reachTags = implode("\n", $values['reachTags']); // null: the client did not send tags.
         if ($values['previewAlt'] !== null) $this->previewAlt = $values['previewAlt'];
+        if ($values['page'] !== null) { $this->page = $values['page']; $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; } // null: the client did not send it.
         $this->updatedAt = self::now();
     }
 
@@ -126,6 +134,8 @@ final class DownloadOffer
     public function published(): bool { return $this->published; }
     /** Returns the names of the Reach tags newsletter contacts of this offer get. @return list<string> */
     public function reachTags(): array { return $this->reachTags === '' ? [] : explode("\n", $this->reachTags); }
+    /** Returns the prefix-free path of the own page, or '' without one. */
+    public function pagePath(): string { return $this->pagePath; }
     /** Returns the optimistic concurrency token. */
     public function version(): int { return $this->version; }
     /** Returns the privacy notice and the optional newsletter consent as shown in the form. */
@@ -141,6 +151,7 @@ final class DownloadOffer
     public function view(): array
     {
         return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(), 'previewAlt' => $this->previewAlt,
+            'page' => $this->page ?? OfferPageInput::empty(),
             'version' => $this->version, 'createdAt' => Utc::of($this->createdAt)->format(DATE_ATOM), 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
     }
 
@@ -151,6 +162,16 @@ final class DownloadOffer
             'newsletterExchange' => $this->newsletterExchange, 'signUpByButton' => $this->signUpByButton(), 'preview' => $this->previewView(),
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText,
             'file' => ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
+    }
+
+    /** The own page for the website template: the visitor view plus its texts; empty texts fall back to title and description. */
+    public function pageView(): array
+    {
+        $page = $this->page ?? OfferPageInput::empty();
+        return [...$this->publicView(), 'page' => ['path' => $this->pagePath, 'title' => $page['title'] ?: $this->title,
+            'description' => $page['description'], 'eyebrow' => $page['eyebrow'], 'heading' => $page['heading'] ?: $this->title,
+            'intro' => $page['intro'] ?: $this->description, 'contents' => $page['contents'], 'facts' => $page['facts']],
+            'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
     }
 
     /** Path, size and alternative text of a ready preview; the path gets the website's base path in front. */

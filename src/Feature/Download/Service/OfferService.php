@@ -16,9 +16,12 @@ use Vizyon\Shared\Http\ApiException;
 /** Creates, changes and deletes download offers; files and preview images are stored before and removed after the database change. */
 final class OfferService
 {
-    /** Receives persistence, access rules, the private file storage, Reach for the tag state and the media services for previews. */
+    /**
+     * Receives persistence, access rules, the private file storage, Reach for the tag state and the media services for previews.
+     * Own pages need the website template (`$pages`); `$routeTaken(path, locale)` tells whether a page or post of the website owns a path.
+     */
     public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private DownloadFiles $files, private ReachGateway $reach,
-        private MediaService $media, private MediaStorage $storage, private MediaCleanup $cleanup) {}
+        private MediaService $media, private MediaStorage $storage, private MediaCleanup $cleanup, private bool $pages = false, private ?\Closure $routeTaken = null) {}
 
     /** Lists all offers, newest change first, with languages and the e-mail state. */
     public function overview(User $actor): array
@@ -27,7 +30,15 @@ final class OfferService
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy([], ['updatedAt' => 'DESC']);
         return [...$this->access->context(), 'offers' => array_map(static fn (DownloadOffer $offer) => $offer->view(), $offers),
             'extensions' => DownloadFiles::extensions(), 'maxBytes' => DownloadFiles::MAX_BYTES,
-            'reach' => ['configured' => $this->reach->configured(), 'tags' => $this->reach->tagsAvailable()]];
+            'reach' => ['configured' => $this->reach->configured(), 'tags' => $this->reach->tagsAvailable()], 'pages' => ['available' => $this->pages]];
+    }
+
+    /** Title, language and state of every offer for editors of posts and pages, without texts, files or counters. */
+    public function choices(User $actor): array
+    {
+        if (!$actor->can('managePosts') && !$actor->can('manageWebsite')) throw new ApiException(403, 'downloads_forbidden', 'Dein Zugang darf keine Downloads auswählen.');
+        $offers = $this->manager->getRepository(DownloadOffer::class)->findBy([], ['title' => 'ASC']);
+        return ['offers' => array_map(static fn (DownloadOffer $offer) => ['id' => $offer->id(), 'title' => $offer->title(), 'locale' => $offer->locale(), 'published' => $offer->published()], $offers)];
     }
 
     /** Creates an offer (a file is required) or updates one; a new file or preview replaces the old one. */
@@ -36,6 +47,7 @@ final class OfferService
         $this->access->require($actor);
         $values = OfferInput::read($input, $this->access->context()['locales']);
         $offer = $id === null ? null : $this->find($id, OfferInput::version($input));
+        $this->checkPage($offer, $values);
         if ($offer === null && $upload === null) throw new ApiException(422, 'invalid_download', 'Bitte eine Datei auswählen.', ['file' => 'Bitte eine Datei auswählen.']);
         $preview = $previewUpload === null ? null : $this->preview($previewUpload);
         try {
@@ -105,6 +117,20 @@ final class OfferService
     {
         if ($preview === null) return;
         try { $this->cleanup->purge($preview); } catch (Throwable $error) { error_log('Download preview cleanup: ' . $error->getMessage()); }
+    }
+
+    /** An own page needs a path that no other offer of its language and no page or post of the website has. */
+    private function checkPage(?DownloadOffer $offer, array $values): void
+    {
+        if (!($values['page']['enabled'] ?? false)) return;
+        $path = $values['page']['path'];
+        $other = $this->manager->getRepository(DownloadOffer::class)->findOneBy(['locale' => $values['locale'], 'pagePath' => $path]);
+        $message = match (true) {
+            $other !== null && $other !== $offer => "Die Datei „{$other->title()}“ hat schon eine Seite unter diesem Pfad.",
+            $this->routeTaken !== null && ($this->routeTaken)($path, $values['locale']) => 'Unter diesem Pfad steht schon eine Seite der Website.',
+            default => null,
+        };
+        if ($message !== null) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', ['page.path' => $message]);
     }
 
     private function find(string $id, int $version): DownloadOffer

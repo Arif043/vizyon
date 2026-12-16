@@ -33,11 +33,8 @@ final class WebsiteRouter
     public function url(string $pageKey, ?string $locale = null): string
     {
         $locale ??= $this->policy['defaultLocale'];
-        $language = $this->language($locale);
-        $path = $this->path($pageKey, $locale);
-        $url = $this->policy['multilingual'] ? '/' . $language['prefix'] . ($path === '/' ? '/' : $path) : $path;
-        $this->checkPath($url);
-        return $url;
+        $this->language($locale);
+        return $this->localized($this->path($pageKey, $locale), $locale);
     }
     /** Generates a published post URL without reading its content or the database. */
     public function postUrl(string $pageKey, string $slug, ?string $locale = null): string
@@ -47,6 +44,27 @@ final class WebsiteRouter
         $this->checkPath($path);
         if (WebsitePath::reserved($path)) throw new InvalidArgumentException('Post path is reserved.');
         return $path;
+    }
+
+    /** Puts the language prefix in front of a prefix-free path, as for pages (download pages use it). */
+    public function localized(string $path, string $locale): string
+    {
+        $this->checkPath($path); $language = $this->language($locale);
+        $url = $this->policy['multilingual'] ? '/' . $language['prefix'] . ($path === '/' ? '/' : $path) : $path;
+        $this->checkPath($url);
+        return $url;
+    }
+
+    /** Splits a requested path into its language and the prefix-free rest; null without a matching prefix. */
+    public function split(string $path): ?array
+    {
+        $this->checkPath($path);
+        if (!$this->policy['multilingual']) return ['locale' => $this->policy['defaultLocale'], 'path' => $path];
+        foreach ($this->policy['languages'] as $language) {
+            $prefix = '/' . $language['prefix'];
+            if (str_starts_with($path, $prefix . '/')) return ['locale' => $language['locale'], 'path' => substr($path, strlen($prefix))];
+        }
+        return null;
     }
 
     /** Resolves only known pages; redirect results must be applied by the frontend. */

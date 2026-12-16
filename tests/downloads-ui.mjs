@@ -194,3 +194,30 @@ test('switching to the newsletter exchange swaps only the untouched default priv
     consent.value = 'Eigener Text.'; area.nodes['download-access-email'].checked = false; area.nodes['download-access-newsletter'].checked = true; ui.offers.access();
     assert.equal(consent.value, 'Eigener Text.');
 });
+
+test('the dashboard edits the own page of an offer, keeps its texts when switched off and opens it on errors', async () => {
+    const area = root('x'); const page = { enabled: true, path: '/checkliste', title: '', description: '', eyebrow: 'Kostenlos', heading: 'Eins\nZwei', intro: '', contents: ['A', 'B'], facts: '' };
+    const offer = { ...gated, page, published: false, locale: 'de-DE', downloads: 0, version: 1 };
+    const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024, pages: { available: false } };
+    const ui = new Downloads(area.node, { request: async () => data });
+    await ui.load(`#downloads/${gated.id}`);
+    assert.equal(area.nodes['download-page-enabled'].checked, true); assert.equal(area.nodes['download-page-fields'].hidden, false);
+    assert.equal(area.nodes['download-page-contents'].value, 'A\nB'); assert.equal(area.nodes['download-page-unavailable'].hidden, false);
+    assert.match(area.nodes['download-embed'].textContent, /Eigene Seite: \/checkliste \(erscheint nach dem Veröffentlichen\)/);
+    area.nodes['download-page-enabled'].checked = false; area.nodes['download-page-enabled'].events.change();
+    assert.equal(area.nodes['download-page-fields'].hidden, true);
+    assert.deepEqual(ui.offers.payload().page, { enabled: false, path: '/checkliste', eyebrow: 'Kostenlos', heading: 'Eins\nZwei', intro: '', contents: 'A\nB', facts: '', title: '', description: '' });
+    ui.offers.errors({ 'page.path': 'Schon vergeben.' });
+    assert.equal(area.nodes['download-page-path-error'].textContent, 'Schon vergeben.'); assert.equal(area.nodes['download-page-fields'].hidden, false);
+    data.pages.available = true; ui.offers.fill(data, { ...offer, page: undefined });
+    assert.equal(area.nodes['download-page-unavailable'].hidden, true); assert.equal(area.nodes['download-page-enabled'].checked, false);
+});
+
+test('a download field of posts offers the downloads by title and keeps an unknown saved ID', async () => {
+    const { fillChoices, choiceLabel } = await import('../public/assets/js/dashboard/download-choices.js');
+    const select = element('select'); const offers = [{ id: 'a'.repeat(32), title: 'Checkliste', locale: 'de-DE', published: true }, { id: 'b'.repeat(32), title: 'Vorlage', locale: 'en-GB', published: false }];
+    fillChoices(select, offers, 'c'.repeat(32));
+    assert.deepEqual(select.children.map(option => option.value), ['', 'a'.repeat(32), 'b'.repeat(32), 'c'.repeat(32)]);
+    assert.equal(select.children[0].textContent, 'Kein Download'); assert.equal(select.value, 'c'.repeat(32));
+    assert.equal(choiceLabel(offers[0]), 'Checkliste · Deutsch (Deutschland)'); assert.match(choiceLabel(offers[1]), /Englisch \(Vereinigtes Königreich\) · Entwurf/);
+});

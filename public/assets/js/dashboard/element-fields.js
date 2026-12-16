@@ -1,4 +1,5 @@
 import { elementNode, elementError, linkError } from './element-core.js';
+import { downloadChoices, fillChoices } from './download-choices.js';
 
 /** Generates linked labels, helper text and blur-based error feedback. */
 export class ElementFields {
@@ -55,11 +56,22 @@ export class ElementFields {
     }
     scalar(host, definition, entry) {
         const rules = definition.validation || {};
+        if (definition.type === 'text' && rules.format === 'download') return this.download(host, definition, entry);
         const type = definition.type === 'text' ? { email: 'email', phone: 'tel' }[rules.format] || 'text' : definition.type;
         this.field(host, entry, 'value', definition.label, { type, help: definition.help, required: definition.required, multiline: definition.multiline, values: rules.allowedValues,
             min: rules.minimum, max: rules.maximum, step: definition.type === 'number' ? rules.integer ? '1' : 'any' : undefined,
             maxLength: definition.type === 'text' ? rules.maxLength ?? 10000 : undefined, rows: 4,
             validate: value => this.editor.live && definition.required && !value.trim() ? 'Dieses Feld ist erforderlich.' : elementError(definition, value) });
+    }
+    /** A choice of the download offers; the saved value is the offer's ID. */
+    download(host, definition, entry) {
+        const { input } = this.field(host, entry, 'value', definition.label, { help: definition.help || 'Eine Datei aus „Downloads“.', required: definition.required, values: entry.value ? [entry.value] : [],
+            validate: value => this.editor.live && definition.required && !value ? 'Dieses Feld ist erforderlich.' : elementError(definition, value) });
+        input.setAttribute('aria-busy', 'true');
+        downloadChoices(this.editor.basePath || '').then(offers => fillChoices(input, offers, entry.value || '')).catch(() => {
+            const hint = host.querySelector(`#${input.id}-hint`); hint.hidden = false;
+            hint.textContent = `${definition.help ? definition.help + ' ' : ''}Die Liste der Downloads konnte nicht geladen werden. Bitte die Seite neu laden.`;
+        }).finally(() => input.removeAttribute('aria-busy'));
     }
     link(host, definition, entry) {
         this.field(host, entry, 'value', 'Link-Adresse', { help: definition.help || 'Vollständige URL oder interner Pfad ab /.', maxLength: 2048, validate: value => linkError(definition, value) });

@@ -12,6 +12,7 @@ use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService, MediaStorage};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
 use Vizyon\Shared\Http\{ClientAddress, JsonResponder};
+use Vizyon\Feature\Website\Service\{WebsiteDownloadRouter, WebsiteService};
 use Vizyon\Shared\View\PhpRenderer;
 
 return static function (Container $container): void {
@@ -20,8 +21,12 @@ return static function (Container $container): void {
     $container->addShared(DownloadAccess::class, fn () => new DownloadAccess($container->get(GeneralService::class), $container->get(MailTransport::class), $settings('website_origin')));
     $container->addShared(DownloadMails::class, fn () => new DownloadMails($settings('website_origin'), $settings('base_path'), $container->get(\Vizyon\Feature\General\Service\MailTextService::class)));
     $container->addShared(DownloadRateLimiter::class, fn () => new DownloadRateLimiter($settings('download_limits_directory')));
-    $container->addShared(OfferService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, DownloadFiles::class, ReachGateway::class,
-        MediaService::class, MediaStorage::class, MediaCleanup::class]);
+    // Own pages of offers exist once the website has the template website/download-page.
+    $container->addShared('download.pages', fn (): bool => is_file($settings('website_templates') . '/' . WebsiteDownloadRouter::TEMPLATE . '.php'));
+    $container->addShared(OfferService::class, fn () => new OfferService($container->get(EntityManagerInterface::class), $container->get(DownloadAccess::class),
+        $container->get(DownloadFiles::class), $container->get(ReachGateway::class), $container->get(MediaService::class), $container->get(MediaStorage::class),
+        $container->get(MediaCleanup::class), $container->get('download.pages'),
+        fn (string $path, string $locale): bool => $container->get(WebsiteService::class)->owns($path, $locale)));
     $container->addShared(LeadService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, ReachGateway::class]);
     $container->addShared(PublicDownloads::class)->addArguments([EntityManagerInterface::class, DownloadFiles::class]);
     $container->addShared(DownloadRequests::class)->addArguments([EntityManagerInterface::class, PublicDownloads::class, DownloadAccess::class,
