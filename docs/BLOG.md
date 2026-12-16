@@ -56,7 +56,8 @@ aus dem ersten nichtleeren Textfeld oder dem Anfang des Editorinhalts.
 Es gibt weiterhin kein zusätzliches fest eingebautes Titel-Eingabefeld.
 Quill 2.0.3 (100.000 Textzeichen) wird lokal ausgeliefert und erst beim Öffnen eines
 Beitrags geladen; kein Laufzeit-CDN. Die native, beschriftete Toolbar unterstützt
-Fett/Kursiv/Unterstrichen/Durchgestrichen, H2/H3, Listen, Zitate und Links.
+Fett/Kursiv/Unterstrichen/Durchgestrichen, Code im Text, H2/H3, Listen, Zitate,
+Codeblöcke und Links.
 Beliebiges HTML sowie Bild-/Video-Embeds sind nicht erlaubt. Medien bleiben im
 vorhandenen, optimierten Medien-Workflow.
 
@@ -78,6 +79,17 @@ Operationen, unsicheren URLs oder Embeds. Maximal 10.000 Operationen und 2 MiB
 serialisiertes JSON. `body` wird daraus als Klartext abgeleitet. Alte Beiträge
 mit `bodyDelta: null` werden unverändert als Klartext in Quill geladen. Speichern
 über einen alten Klartext-Client ersetzt die Formatierung bewusst durch Klartext.
+Code im Text ist `{"code": true}` und wird `<code>`. Ein Codeblock steht wie eine
+Überschrift auf dem Zeilenumbruch: `{"code-block": "php"}` mit einer Sprache aus
+`RichText::LANGUAGES` (bash, css, dart, html, java, javascript, json, kotlin, php,
+python, sql, swift, typescript, yaml) oder `"plain"` bzw. `true` ohne Sprache.
+Aufeinanderfolgende Zeilen derselben Sprache werden ein Block:
+`<pre class="post-code" data-language="PHP"><code class="language-php">…</code></pre>`,
+ohne Sprache ohne `data-language` und Klasse. Leerzeichen, Tabs und Leerzeilen
+bleiben, Formatierungen im Code nicht. Die Gestaltung liefert die Website
+(`.prose .post-code`); `language-…` passt zu üblichen Syntax-Hervorhebern.
+In der Toolbar wählt die Liste „Codeblock“ die Sprache; steht der Cursor in einem
+Codeblock, gilt sie für den ganzen Block.
 `RichTextRenderer` erzeugt ausschließlich escaped Text und erlaubte HTML-Tags;
 Frontend-Adapter dürfen gespeicherte Strings niemals als ungeprüftes HTML ausgeben.
 

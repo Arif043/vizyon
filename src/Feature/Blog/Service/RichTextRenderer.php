@@ -16,20 +16,45 @@ final class RichTextRenderer
     public static function render(?array $delta, string $plainText = '', array $media = []): string
     {
         if ($delta === null) return '<p>' . nl2br(self::escape($plainText), false) . '</p>';
-        $html = ''; $line = ''; $list = null;
+        $html = ''; $line = ''; $raw = ''; $list = null; $code = null;
         foreach (RichText::validate($delta)['ops'] as $op) {
             if (is_array($op['insert'])) {
-                $html .= ($line === '' ? '' : self::line($line, [], $list)) . self::close($list) . self::figure($op['insert'][PostImage::NAME], $media);
-                $line = ''; continue;
+                $html .= self::code($code) . ($line === '' ? '' : self::line($line, [], $list)) . self::close($list) . self::figure($op['insert'][PostImage::NAME], $media);
+                $line = ''; $raw = ''; continue;
             }
             $parts = explode("\n", $op['insert']); $attributes = $op['attributes'] ?? [];
             foreach ($parts as $index => $part) {
-                if ($index > 0) { $html .= self::line($line, $attributes, $list); $line = ''; }
-                $line .= self::inline($part, $attributes);
+                if ($index > 0) {
+                    if (isset($attributes['code-block'])) {
+                        // Lines of one language in a row are one block; code keeps its spaces and shows no formatting.
+                        $language = $attributes['code-block'] === true ? 'plain' : $attributes['code-block'];
+                        if ($code !== null && $code['language'] !== $language) $html .= self::code($code);
+                        $html .= self::close($list);
+                        $code ??= ['language' => $language, 'lines' => []];
+                        $code['lines'][] = $raw;
+                    } else {
+                        $html .= self::code($code) . self::line($line, $attributes, $list);
+                    }
+                    $line = ''; $raw = '';
+                }
+                $line .= self::inline($part, $attributes); $raw .= self::escape($part);
             }
         }
         // Quill keeps an empty last line after a trailing image; empty lines at the end never carry content.
-        return preg_replace('~(?:<p><br></p>)+$~', '', $html . self::close($list)) ?? '';
+        return preg_replace('~(?:<p><br></p>)+$~', '', $html . self::close($list) . self::code($code)) ?? '';
+    }
+    /**
+     * A code block: `<pre class="post-code">` with the language's label in `data-language` and `language-…` on `<code>`.
+     * @param-out null $code
+     */
+    private static function code(?array &$code): string
+    {
+        if ($code === null) return '';
+        $label = RichText::LANGUAGES[$code['language']] ?? '';
+        $html = '<pre class="post-code"' . ($label === '' ? '' : ' data-language="' . $label . '"') . '><code'
+            . ($label === '' ? '' : ' class="language-' . $code['language'] . '"') . '>' . implode("\n", $code['lines']) . '</code></pre>';
+        $code = null;
+        return $html;
     }
     /** @param-out null $list */
     private static function close(?string &$list): string
@@ -61,7 +86,7 @@ final class RichTextRenderer
     {
         if ($text === '') return '';
         $html = self::escape($text);
-        foreach (['bold' => 'strong', 'italic' => 'em', 'underline' => 'u', 'strike' => 's'] as $key => $tag) {
+        foreach (['code' => 'code', 'bold' => 'strong', 'italic' => 'em', 'underline' => 'u', 'strike' => 's'] as $key => $tag) {
             if ($attributes[$key] ?? false) $html = '<' . $tag . '>' . $html . '</' . $tag . '>';
         }
         if (isset($attributes['link'])) $html = '<a href="' . self::escape($attributes['link']) . '">' . $html . '</a>';

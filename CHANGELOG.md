@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- Code in posts: the blog editor has "Code" for code in the text and a list "Codeblock" for blocks of code, without a language or in Bash, CSS, Dart, HTML, Java, JavaScript, JSON, Kotlin, PHP, Python, SQL, Swift, TypeScript or YAML. Inside a block the list changes the language of the whole block. `RichTextRenderer` turns them into `<code>` and `<pre class="post-code" data-language="PHP"><code class="language-php">`, keeping spaces, tabs and empty lines; the website styles them. The API accepts `{"code": true}` and `{"code-block": "php"}` (or `"plain"`, `true`) in `bodyDelta`. See [BLOG.md](docs/BLOG.md). No migration; run `composer assets` in the website.
+
 ## 1.7.0
 
 - Own pages for downloads: every file can get a landing page of its own at a path chosen in the dashboard (section "Eigene Seite": path, small heading, heading, intro, "Das steckt drin" points, a note, page title and description for search engines). The page appears while the file is published and the page is switched on, in the file's language, after the website's configured pages and posts; a trailing slash redirects. Paths of the CMS, of pages and posts, and paths of another file of the same language are refused. Download pages are listed in `sitemap.xml`. The website renders them with its own template `templates/website/download-page.php` (variable `$downloadPage`); without it there are no download pages and the dashboard says so. See [DOWNLOADS.md](docs/DOWNLOADS.md#eigene-seite).

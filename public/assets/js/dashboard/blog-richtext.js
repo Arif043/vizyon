@@ -22,13 +22,13 @@ export class BlogRichText {
     }
     create(Quill) {
         const editor = this;
-        this.icons(Quill);
+        this.icons(Quill); codeBlocks(Quill);
         const uploader = this.images.register(Quill);
         this.quill = new Quill(this.host, {
-            formats: ['bold', 'italic', 'underline', 'strike', 'header', 'list', 'blockquote', 'link', 'figure'],
+            formats: ['bold', 'italic', 'underline', 'strike', 'code', 'header', 'list', 'blockquote', 'code-block', 'link', 'figure'],
             placeholder: 'Schreibe deinen Beitrag …', readOnly: true,
             modules: { history: { userOnly: true }, uploader, toolbar: { container: this.toolbar,
-                handlers: { link(value) { editor.link(value); }, figure() { editor.images.pick(); } } } },
+                handlers: { link(value) { editor.link(value); }, figure() { editor.images.pick(); }, 'code-block'(value) { editor.codeBlock(value); } } } },
         });
         this.images.attach(this.quill);
         this.quill.root.id = 'content-blog-body';
@@ -79,6 +79,16 @@ export class BlogRichText {
             }
         }
     }
+    /** A language chosen inside a code block applies to the whole block; elsewhere the selected lines become code. */
+    codeBlock(value) {
+        if (!this.editable) return;
+        const range = this.quill.getSelection(true), [line] = this.quill.getLine(range.index);
+        if (value && range.length === 0 && line?.statics.blotName === 'code-block') {
+            this.quill.formatLine(this.quill.getIndex(line.parent), line.parent.length(), 'code-block', value, 'user');
+            return;
+        }
+        this.quill.format('code-block', value || false, 'user');
+    }
     async link(value) {
         if (!this.editable) return;
         if (!value) { this.quill.format('link', false, 'user'); return; }
@@ -90,4 +100,27 @@ export class BlogRichText {
         if (range) quill.setSelection(range.index, range.length, 'silent');
         quill.format('link', url.trim() || false, 'user');
     }
+}
+
+/** Code blocks that keep their language in `data-language`; the value is the language name, `plain` for none. */
+export function codeBlocks(Quill) {
+    const CodeBlock = Quill.import('formats/code-block');
+    if (typeof CodeBlock !== 'function' || CodeBlock.languages) return;
+    class LanguageCodeBlock extends CodeBlock {
+        static create(value) {
+            const node = super.create(value);
+            node.setAttribute('data-language', typeof value === 'string' ? value : 'plain');
+            return node;
+        }
+        static formats(node) { return node.getAttribute('data-language') || 'plain'; }
+        format(name, value) {
+            if (name === this.statics.blotName && value) this.domNode.setAttribute('data-language', typeof value === 'string' ? value : 'plain');
+            else super.format(name, value);
+        }
+    }
+    class LanguageCodeBlockContainer extends CodeBlock.requiredContainer {}
+    LanguageCodeBlockContainer.allowedChildren = [LanguageCodeBlock];
+    LanguageCodeBlock.requiredContainer = LanguageCodeBlockContainer;
+    LanguageCodeBlock.languages = true;
+    Quill.register({ 'formats/code-block': LanguageCodeBlock, 'formats/code-block-container': LanguageCodeBlockContainer }, true);
 }

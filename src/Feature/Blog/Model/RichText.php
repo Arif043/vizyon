@@ -9,6 +9,11 @@ use Vizyon\Shared\Http\ApiException;
 /** Validates complete Quill documents with text and image blocks, never change operations or executable HTML. */
 final class RichText
 {
+    /** Languages a code block may name, with their label; `plain` names none. */
+    public const LANGUAGES = ['plain' => '', 'bash' => 'Bash', 'css' => 'CSS', 'dart' => 'Dart', 'html' => 'HTML', 'java' => 'Java',
+        'javascript' => 'JavaScript', 'json' => 'JSON', 'kotlin' => 'Kotlin', 'php' => 'PHP', 'python' => 'Python', 'sql' => 'SQL',
+        'swift' => 'Swift', 'typescript' => 'TypeScript', 'yaml' => 'YAML'];
+
     /** Allows bounded text inserts and an explicit subset of formatting attributes. */
     public static function validate(mixed $delta): array
     {
@@ -42,17 +47,18 @@ final class RichText
     }
     private static function attributes(mixed $attributes, string $text): void
     {
-        if (!is_array($attributes) || array_diff(array_keys($attributes), ['bold', 'italic', 'underline', 'strike', 'link', 'header', 'list', 'blockquote'])) self::fail();
+        if (!is_array($attributes) || array_diff(array_keys($attributes), ['bold', 'italic', 'underline', 'strike', 'code', 'link', 'header', 'list', 'blockquote', 'code-block'])) self::fail();
         foreach ($attributes as $key => $value) {
             $valid = match ($key) {
-                'bold', 'italic', 'underline', 'strike', 'blockquote' => $value === true,
+                'bold', 'italic', 'underline', 'strike', 'code', 'blockquote' => $value === true,
+                'code-block' => $value === true || (is_string($value) && isset(self::LANGUAGES[$value])),
                 'header' => in_array($value, [2, 3], true), 'list' => in_array($value, ['ordered', 'bullet'], true),
                 'link' => is_string($value) && self::link($value),
                 default => false,
             };
             if (!$valid) self::fail();
         }
-        $blocks = array_intersect_key($attributes, array_flip(['header', 'list', 'blockquote']));
+        $blocks = array_intersect_key($attributes, array_flip(['header', 'list', 'blockquote', 'code-block']));
         if (count($blocks) > 1 || ($blocks && trim($text, "\n") !== '')) self::fail();
     }
     private static function link(string $url): bool

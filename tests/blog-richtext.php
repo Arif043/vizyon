@@ -38,4 +38,19 @@ foreach ($invalid as $value) {
     try { RichText::validate($value); throw new RuntimeException('Invalid rich text accepted.'); }
     catch (ApiException $error) { authCheck($error->status === 422, 'Rich-text validation must produce field errors.'); }
 }
-echo "Quill Delta validation, legacy text, safe formatting, links, embeds and size limits passed.\n";
+$code = ['ops' => [['insert' => 'Nutze '], ['insert' => 'new Builder()', 'attributes' => ['code' => true]], ['insert' => ":\n"],
+    ['insert' => '$a = "<b>";'], ['insert' => "\n", 'attributes' => ['code-block' => 'php']], ['insert' => "\tif (x) {"], ['insert' => "\n", 'attributes' => ['code-block' => 'php']],
+    ['insert' => "\n", 'attributes' => ['code-block' => 'php']], ['insert' => '}'], ['insert' => "\n", 'attributes' => ['code-block' => 'php']],
+    ['insert' => 'ls'], ['insert' => "\n", 'attributes' => ['code-block' => true]], ['insert' => 'npm i'], ['insert' => "\n", 'attributes' => ['code-block' => 'plain']],
+    ['insert' => 'Punkt'], ['insert' => "\n", 'attributes' => ['list' => 'bullet']], ['insert' => 'x'], ['insert' => "\n", 'attributes' => ['code-block' => 'bash']]]];
+authCheck(RichTextRenderer::render($code) === '<p>Nutze <code>new Builder()</code>:</p><pre class="post-code" data-language="PHP"><code class="language-php">$a = &quot;&lt;b&gt;&quot;;' . "\n\tif (x) {\n\n}"
+    . '</code></pre><pre class="post-code"><code>ls' . "\n" . 'npm i</code></pre><ul><li>Punkt</li></ul><pre class="post-code" data-language="Bash"><code class="language-bash">x</code></pre>',
+    'Code blocks join their lines per language, keep spaces and empty lines, close lists and escape their text.');
+foreach (['cobol', 1, false, ''] as $language) {
+    try { RichText::validate(['ops' => [['insert' => 'x'], ['insert' => "\n", 'attributes' => ['code-block' => $language]]]]); throw new RuntimeException('Unknown code language accepted.'); }
+    catch (ApiException $error) { authCheck($error->status === 422, 'A code block names a known language or none.'); }
+}
+preg_match('~<select class="ql-code-block".*?</select>~s', (string) file_get_contents(dirname(__DIR__) . '/templates/dashboard/blog.php'), $select);
+preg_match_all('~<option value="([a-z]+)"~', $select[0] ?? '', $options);
+authCheck($options[1] === array_keys(RichText::LANGUAGES), 'The editor offers exactly the code languages the server accepts.');
+echo "Quill Delta validation, legacy text, safe formatting, links, inline code, code blocks, embeds and size limits passed.\n";

@@ -40,12 +40,31 @@
                         <button type="button" class="ql-italic" aria-label="Kursiv" title="Kursiv" aria-pressed="false">Kursiv</button>
                         <button type="button" class="ql-underline" aria-label="Unterstrichen" title="Unterstrichen" aria-pressed="false">Unterstrichen</button>
                         <button type="button" class="ql-strike" aria-label="Durchgestrichen" title="Durchgestrichen" aria-pressed="false">Durchgestrichen</button>
+                        <button type="button" class="ql-code" aria-label="Code im Text" title="Code im Text" aria-pressed="false">Code</button>
                         </span>
                         <span class="blog-toolbar-group" role="group" aria-label="Listen und Zitate">
                         <button type="button" class="ql-list" value="ordered" aria-pressed="false">Nummeriert</button>
                         <button type="button" class="ql-list" value="bullet" aria-pressed="false">Aufzählung</button>
                         <button type="button" class="ql-blockquote" aria-pressed="false">Zitat</button>
                         </span>
+                        <select class="ql-code-block" aria-label="Codeblock" title="Codeblock">
+                            <option value="" selected>Kein Code</option>
+                            <option value="plain">Codeblock</option>
+                            <option value="bash">Codeblock: Bash</option>
+                            <option value="css">Codeblock: CSS</option>
+                            <option value="dart">Codeblock: Dart</option>
+                            <option value="html">Codeblock: HTML</option>
+                            <option value="java">Codeblock: Java</option>
+                            <option value="javascript">Codeblock: JavaScript</option>
+                            <option value="json">Codeblock: JSON</option>
+                            <option value="kotlin">Codeblock: Kotlin</option>
+                            <option value="php">Codeblock: PHP</option>
+                            <option value="python">Codeblock: Python</option>
+                            <option value="sql">Codeblock: SQL</option>
+                            <option value="swift">Codeblock: Swift</option>
+                            <option value="typescript">Codeblock: TypeScript</option>
+                            <option value="yaml">Codeblock: YAML</option>
+                        </select>
                         <span class="blog-toolbar-group" role="group" aria-label="Links und Formatierung">
                         <button type="button" class="ql-link" aria-pressed="false">Link</button>
                         <button type="button" class="ql-figure" aria-label="Bild einfügen" title="Bild einfügen">Bild</button>

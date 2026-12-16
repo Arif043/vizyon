@@ -41,7 +41,8 @@ Content-Type: application/json
 {"body": "Mein neuer Beitrag."}
 ```
 
-Alternativ zum Klartext kann `bodyDelta` ein Quill-Delta enthalten. Zusätzliche
+Alternativ zum Klartext kann `bodyDelta` ein Quill-Delta enthalten (Formate:
+[BLOG.md](BLOG.md), auch Code im Text und Codeblöcke). Zusätzliche
 Werte wie Titel folgen der CMS-Konfiguration und stehen unter `elements`.
 Bei einer Neuanlage ohne `version` und `schemaHash` liest der Server die
 aktuelle Konfiguration und ergänzt fehlende Standardwerte. Das Dashboard
