@@ -5,6 +5,10 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    services:
+      mailpit:
+        image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+        ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
@@ -26,6 +30,9 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: npm ci
       - run: npm run build:css
+      # The package checks install the public starter next to the core; it must already require this VERSION.
+      - name: Check out the starter
+        run: git clone --depth 1 https://github.com/Arif043/vizyon-starter.git ../vizyon-starter
       - run: composer release:check
       - run: php tests/table-prefix-mariadb.php
         env:
@@ -33,5 +40,12 @@ jobs:
       - run: php tests/auth-race.php
         env:
           TEST_DATABASE_URL: mysql://vizyon_ci:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+      - run: php tests/appointment-booking-race.php
+        env:
+          TEST_DATABASE_URL: mysql://vizyon_ci:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+      - run: php tests/mail-integration.php
+        env:
+          TEST_DATABASE_URL: mysql://vizyon_ci:ci-only-password@127.0.0.1:3306/vizyon_ci_test?charset=utf8mb4
+          TEST_SMTP_HOST: 127.0.0.1
       - run: composer release:build
       - run: composer release:verify

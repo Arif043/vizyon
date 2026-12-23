@@ -70,10 +70,12 @@ Manifestprüfung, Aktualitätsprüfung der kompilierten CSS-Dateien und beide
 Dependency-Audits aus. Der Release-Build baut CSS mit Lightning CSS vor der
 Archivierung neu; Website-Installationen benötigen dafür kein Node.js.
 Protokolle liegen geschützt in
-`var/release-checks/`. MariaDB-Präfixmigrationen und der parallele First-Admin-Test
-laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
+`var/release-checks/`. MariaDB-Präfixmigrationen, die parallelen Tests für First-Admin und
+Terminbuchung sowie der Mailversand über Mailpit laufen separat in `.github/workflows/release-checks.yml`, gegen eine Wegwerf-
 Datenbank. Die Workflow-Actions sind auf geprüfte Commit-IDs festgelegt.
-Die Workflow-Datei ist vorbereitet; ihr Remote-Lauf erfolgt nach dem Push.
+Der Workflow läuft bei jedem Push und holt den öffentlichen Starter dazu. Bei einer neuen
+`VERSION` schlägt `package.php` dort fehl, bis der Starter sie verlangt; den Lauf danach
+mit `gh run rerun <id> --failed` wiederholen.
 
 Der Build erzeugt `var/releases/vizyon-core-1.8.1.zip` und `.zip.sha256`.
 Der Archivinhalt wird auf erforderliche Core-Dateien und gebündelte Editor-

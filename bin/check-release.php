@@ -8,7 +8,7 @@ $logs = $root . '/var/release-checks';
 if (!is_dir($logs) && !mkdir($logs, 0700, true)) throw new RuntimeException('Cannot create release check logs.');
 $commands = [['composer', 'validate', '--strict', '--no-check-publish'], ['npm', 'run', 'check:css'], ['composer', 'analyse'], ['npm', 'test']];
 foreach (glob($root . '/tests/*.php') as $test) {
-    if (!in_array(basename($test), ['table-prefix-mariadb.php', 'auth-race.php'], true)) $commands[] = [PHP_BINARY, $test];
+    if (!in_array(basename($test), ['table-prefix-mariadb.php', 'auth-race.php', 'appointment-booking-race.php', 'mail-integration.php'], true)) $commands[] = [PHP_BINARY, $test];
 }
 $commands[] = ['composer', 'audit', '--locked']; $commands[] = ['npm', 'audit'];
 $failed = [];
@@ -21,4 +21,4 @@ foreach ($commands as $index => $command) {
     if (!$ok) { $failed[] = $log; fwrite(STDERR, implode("\n", array_slice(explode("\n", file_get_contents($log)), -30)) . "\n"); }
 }
 if ($failed) { fwrite(STDERR, count($failed) . " release checks failed. See var/release-checks.\n"); exit(1); }
-fwrite(STDOUT, count($commands) . " release checks passed. MariaDB checks run separately in CI.\n");
+fwrite(STDOUT, count($commands) . " release checks passed. MariaDB and mail checks run separately in CI.\n");
