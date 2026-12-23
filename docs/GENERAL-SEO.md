@@ -149,7 +149,7 @@ keine Sprachfassungen.
 `/sitemap.xml` entsteht bei jedem Abruf aus dem gespeicherten Stand (`SitemapService`):
 alle Seiten mit Adresse in jeder aktiven Sprache, ihre veröffentlichten Blogbeiträge und
 `<lastmod>` (Seiten: letztes Speichern, das den öffentlichen Inhalt geändert hat; Beiträge: ebenso
-`publishedAt`). Speichern ohne inhaltliche Änderung verschiebt den Zeitpunkt nicht; der
+`updatedAt`). Speichern ohne inhaltliche Änderung verschiebt den Zeitpunkt nicht; der
 Vergleich ignoriert die Schlüsselreihenfolge der JSON-Spalten (`JsonDocument::same`). Seiten mit
 eigenem `noindex` (Seitenfeld `seo.robots`) fehlen. Höchstens 50.000 URLs.
 404 ohne `WEBSITE_ORIGIN`, ohne angebundene Seiten, bei „Suchmaschinen: Nicht indexieren“

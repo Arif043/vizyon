@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1
+
+- Posts keep the date of their first publication: `publishedAt` no longer moves when a published post is changed, or hidden and shown again, so the date on the website stays and a changed post does not jump to the top of the blog. The last change is the new field `updatedAt` in the published post documents; the sitemap uses it as `<lastmod>`. Dates of posts changed before this version stay at their last change. See [BLOG.md](docs/BLOG.md). No migration.
+- The lock file updates slim/slim to 4.16.3 (GHSA-h797-3cr3-pc3x, GHSA-jjw6-p6v3-7mc7: denial of service through XML request bodies) and slim/psr7 to 1.9.0 (GHSA-v5c2-ff5f-p98x: nested uploads). Update them in the website too: `composer update vizyon/core --with-all-dependencies`.
+
 ## 1.8.0
 
 - Code in posts: the blog editor has "Code" for code in the text and a list "Codeblock" for blocks of code, without a language or in Bash, CSS, Dart, HTML, Java, JavaScript, JSON, Kotlin, PHP, Python, SQL, Swift, TypeScript or YAML. Inside a block the list changes the language of the whole block. `RichTextRenderer` turns them into `<code>` and `<pre class="post-code" data-language="PHP"><code class="language-php">`, keeping spaces, tabs and empty lines; the website styles them. The API accepts `{"code": true}` and `{"code-block": "php"}` (or `"plain"`, `true`) in `bodyDelta`. See [BLOG.md](docs/BLOG.md). No migration; run `composer assets` in the website.

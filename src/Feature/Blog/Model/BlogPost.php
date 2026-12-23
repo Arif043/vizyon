@@ -113,14 +113,15 @@ final class BlogPost
         $this->elements = $elements; $before = [$this->publication, $this->publishedSlug];
         $this->publishedSlug = $slug ?? PostSlug::fromTitle($this->title);
         $this->publication = $this->document($elements);
-        // Unchanged saves keep publishedAt, so neither the sitemap lastmod nor the shown date moves.
-        if (!JsonDocument::same($before, [$this->publication, $this->publishedSlug]) || $this->publishedAt === null) $this->publishedAt = $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        // Unchanged saves keep updatedAt (sitemap lastmod); publishedAt is the first publication and never moves again.
+        if (!JsonDocument::same($before, [$this->publication, $this->publishedSlug])) $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->publishedAt ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $this->retainDraftAndPublishedMedia();
     }
-    /** Removes public visibility, preserving the editable draft. */
+    /** Removes public visibility, preserving the editable draft and the date of the first publication. */
     public function unpublish(): void
     {
-        $this->publication = null; $this->publishedAt = null;
+        $this->publication = null;
         $this->updatedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $this->retainDraftAndPublishedMedia();
     }
@@ -134,8 +135,8 @@ final class BlogPost
     {
         return ['title' => $this->title, 'body' => $this->body, 'bodyDelta' => $this->bodyDelta, 'elements' => $elements ?? $this->elements ?? []];
     }
-    /** Time of the last save that changed the public post (UTC), or null while hidden. */
-    public function publishedAt(): ?DateTimeImmutable { return $this->publishedAt; }
+    /** Time of the first publication (UTC), or null while hidden. */
+    public function publishedAt(): ?DateTimeImmutable { return $this->publication === null ? null : $this->publishedAt; }
     /** Exposes only the immutable public document, never newer draft fields. */
     public function publication(): ?array { return $this->publication; }
     /** Returns persisted custom values; null identifies legacy metadata not yet adopted. */
@@ -147,7 +148,7 @@ final class BlogPost
     {
         return ['id' => $this->id, 'title' => $this->title, 'excerpt' => $this->excerpt, 'body' => $this->body,
             'bodyDelta' => $this->bodyDelta,
-            'status' => $this->publication === null ? 'draft' : 'published', 'publishedAt' => $this->publishedAt?->format(DATE_ATOM),
+            'status' => $this->publication === null ? 'draft' : 'published', 'publishedAt' => $this->publishedAt()?->format(DATE_ATOM),
             'slug' => $this->publishedSlug,
             'hasUnpublishedChanges' => $this->publication !== null && $this->publication !== $this->document(),
             'version' => $this->version, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'updatedAt' => $this->updatedAt->format(DATE_ATOM)];

@@ -49,9 +49,15 @@ $page->saveSection('hero', ['text' => 'Zwei', 'list' => [['id' => 'a', 'elements
 authCheck($page->publishedAt() !== $third, 'Swapped values are a real change.');
 $post = new BlogPost('journal', 'journal', 'de-DE');
 $post->content('Titel', 'Text', null, ['a' => 1], []); $post->publish(['a' => 1], 'titel');
-$published = $post->publishedAt();
+$age = static function (string $field, string $time) use ($post): void { (new ReflectionProperty($post, $field))->setValue($post, new DateTimeImmutable($time)); };
+$age('publishedAt', '2026-01-01 10:00:00 UTC'); $age('updatedAt', '2026-01-02 10:00:00 UTC');
+$published = $post->publishedAt(); $changed = $post->toArray()['updatedAt'];
 $post->content('Titel', 'Text', null, ['a' => 1], []); $post->publish(['a' => 1], 'titel');
-authCheck($post->publishedAt() === $published, 'Saving an unchanged post keeps its date and lastmod.');
+authCheck($post->publishedAt() === $published && $post->toArray()['updatedAt'] === $changed, 'Saving an unchanged post keeps its date and lastmod.');
 $post->content('Titel', 'Neuer Text', null, ['a' => 1], []); $post->publish(['a' => 1], 'titel');
-authCheck($post->publishedAt() !== $published, 'Changed posts move their date and lastmod.');
+authCheck($post->publishedAt() === $published && $post->toArray()['updatedAt'] !== $changed, 'Changed posts keep the date of their first publication and move lastmod.');
+$post->unpublish();
+authCheck($post->publishedAt() === null && $post->toArray()['publishedAt'] === null && $post->toArray()['status'] === 'draft', 'Hidden posts show no publication date.');
+$post->publish(['a' => 1], 'titel');
+authCheck($post->publishedAt() === $published, 'Showing a hidden post again keeps the date of its first publication.');
 echo "Direct saves: scoped snapshots, metadata, legacy isolation, initial sections and visibility passed.\n";

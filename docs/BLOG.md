@@ -116,7 +116,10 @@ Website-Integrationen injizieren `Vizyon\Feature\Blog\Service\PublishedBlog`
 und verwenden `posts($pageKey, $locale, $offset = 0, $limit = 50)` nach der
 Sprachauflösung durch den Frontend-Router. Die Ausgabe enthält ausschließlich
 veröffentlichte Snapshots mit `elements`, `body`, `bodyDelta`, sicherem `bodyHtml`,
-`publishedAt` und Medien – niemals neuere Entwürfe oder administrative Versionen.
+`publishedAt`, `updatedAt` und Medien – niemals neuere Entwürfe oder administrative Versionen.
+`publishedAt` ist die erste Veröffentlichung: Spätere Änderungen sowie Aus- und wieder
+Einblenden verschieben sie nicht, die Liste bleibt danach sortiert (neueste zuerst).
+`updatedAt` ist die letzte Änderung und steht als `<lastmod>` in der Sitemap.
 Kein öffentliches REST-API wird automatisch freigeschaltet.
 
 Ohne eigenen Dienst genügt für eine Übersichtsseite `'listPosts' => true` am Seiteneintrag

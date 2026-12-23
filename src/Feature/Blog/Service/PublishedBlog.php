@@ -32,7 +32,7 @@ final class PublishedBlog
         foreach ($ids ? $this->manager->getRepository(Media::class)->findBy(['id' => array_values($ids)]) : [] as $item) {
             if ($item->ready()) $media[] = $item->toArray();
         }
-        return ['id' => $row['id'], ...$document, 'slug' => $row['publishedSlug'], 'publishedAt' => $row['publishedAt']->format(DATE_ATOM),
+        return ['id' => $row['id'], ...$document, 'slug' => $row['publishedSlug'], 'publishedAt' => $row['publishedAt']->format(DATE_ATOM), 'updatedAt' => $row['updatedAt']->format(DATE_ATOM),
             'bodyHtml' => RichTextRenderer::render($document['bodyDelta'], $document['body'], array_column($media, 'url', 'id')), 'media' => $media];
     }
     /** Public detail reads reject drafts, removed topics, foreign locales and unsafe segments. */

@@ -24,12 +24,14 @@ final class BlogPostRepository extends EntityRepository
         if ($search !== '') $query->andWhere("LOWER(p.title) LIKE LOWER(:search) ESCAPE '!'")
             ->setParameter('search', '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%');
         $total = (int) (clone $query)->select('COUNT(p.id)')->getQuery()->getSingleScalarResult();
-        $posts = $query->select('p.id, p.title, p.version, p.updatedAt, p.publishedAt')
+        $posts = $query->select('p.id, p.title, p.version, p.updatedAt, p.publishedAt, CASE WHEN p.publication IS NULL THEN 0 ELSE 1 END AS visible')
             ->orderBy('p.updatedAt', 'DESC')->addOrderBy('p.id', 'ASC')->setFirstResult($offset)->setMaxResults(50)->getQuery()->getArrayResult();
         foreach ($posts as &$post) {
             $post['updatedAt'] = $post['updatedAt']->format(DATE_ATOM);
-            $post['status'] = $post['publishedAt'] === null ? 'draft' : 'published';
-            $post['publishedAt'] = $post['publishedAt']?->format(DATE_ATOM);
+            // A hidden post keeps the date of its first publication internally; only the snapshot decides about visibility.
+            $post['status'] = $post['visible'] ? 'published' : 'draft';
+            $post['publishedAt'] = $post['visible'] ? $post['publishedAt']?->format(DATE_ATOM) : null;
+            unset($post['visible']);
         }
         return ['posts' => $posts, 'total' => $total, 'offset' => $offset, 'limit' => 50];
     }
@@ -42,7 +44,7 @@ final class BlogPostRepository extends EntityRepository
     {
         if ($topics === []) return [];
         $rows = $this->scoped($locale, $topics)->select('p.pageKey, p.topic, COUNT(p.id) AS total, MAX(p.updatedAt) AS updatedAt')
-            ->addSelect('SUM(CASE WHEN p.publishedAt IS NULL THEN 0 ELSE 1 END) AS published')
+            ->addSelect('SUM(CASE WHEN p.publication IS NULL THEN 0 ELSE 1 END) AS published')
             ->groupBy('p.pageKey, p.topic')->getQuery()->getArrayResult();
         $result = [];
         foreach ($rows as $row) $result[$row['pageKey']] = ['total' => (int) $row['total'], 'published' => (int) $row['published'],
@@ -57,10 +59,10 @@ final class BlogPostRepository extends EntityRepository
     public function recent(string $locale, array $topics, int $limit): array
     {
         if ($topics === []) return [];
-        $posts = $this->scoped($locale, $topics)->select('p.id, p.pageKey, p.title, p.updatedAt, p.publishedAt')
+        $posts = $this->scoped($locale, $topics)->select('p.id, p.pageKey, p.title, p.updatedAt, CASE WHEN p.publication IS NULL THEN 0 ELSE 1 END AS visible')
             ->orderBy('p.updatedAt', 'DESC')->addOrderBy('p.id', 'ASC')->setMaxResults($limit)->getQuery()->getArrayResult();
         return array_map(static fn (array $post): array => ['id' => $post['id'], 'pageKey' => $post['pageKey'], 'title' => $post['title'],
-            'status' => $post['publishedAt'] === null ? 'draft' : 'published', 'updatedAt' => $post['updatedAt']->format(DATE_ATOM)], $posts);
+            'status' => $post['visible'] ? 'published' : 'draft', 'updatedAt' => $post['updatedAt']->format(DATE_ATOM)], $posts);
     }
     /** Limits a query to the given page/topic pairs of one language. */
     private function scoped(string $locale, array $topics): \Doctrine\ORM\QueryBuilder
@@ -76,7 +78,7 @@ final class BlogPostRepository extends EntityRepository
     /** Restricts public reads before pagination; never selects draft bodies or fields. */
     public function published(string $pageKey, string $topic, string $locale, int $offset, int $limit): array
     {
-        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt, p.publishedSlug, p.commentMode')
+        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt, p.updatedAt, p.publishedSlug, p.commentMode')
             ->where('p.pageKey = :page AND p.topic = :topic AND p.locale = :locale')
             ->andWhere('p.publication IS NOT NULL AND p.publishedAt IS NOT NULL')
             ->setParameter('page', $pageKey)->setParameter('topic', $topic)->setParameter('locale', $locale)
@@ -86,7 +88,7 @@ final class BlogPostRepository extends EntityRepository
     /** Resolves canonical slugs and old reservations only while their owner is published. */
     public function publishedPost(string $pageKey, string $topic, string $locale, string $slug): ?array
     {
-        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt, p.publishedSlug, p.commentMode')
+        return $this->createQueryBuilder('p')->select('p.id, p.publication, p.publishedAt, p.updatedAt, p.publishedSlug, p.commentMode')
             ->leftJoin(BlogPostPath::class, 'path', 'WITH', 'path.post = p AND path.slug = :slug')
             ->where('p.pageKey = :page AND p.topic = :topic AND p.locale = :locale')
             ->andWhere('p.publication IS NOT NULL AND p.publishedAt IS NOT NULL')

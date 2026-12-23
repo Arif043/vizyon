@@ -67,7 +67,7 @@ final class SitemapService
             $page = ($this->readPosts)($pageKey, $locale, $offset);
             foreach ($page as $post) {
                 $path = $this->website->postPath($pageKey, (string) ($post['slug'] ?? ''), $locale);
-                if ($path !== null) $entries[] = $this->entry($path, $post['publishedAt'] ?? null);
+                if ($path !== null) $entries[] = $this->entry($path, $post['updatedAt'] ?? $post['publishedAt'] ?? null);
             }
             if (count($page) < self::PAGE_SIZE) break;
         }

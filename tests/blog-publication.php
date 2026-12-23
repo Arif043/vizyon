@@ -68,6 +68,19 @@ try {
     $tokens = fn () => ['schemaHash' => $hash, 'version' => $post['version']];
     [, $saved] = authRequest($app, 'POST', $url . '/' . $id . '/unpublish', $tokens(), $csrf); $post = $saved['data']['post'];
     authCheck($post['status'] === 'draft' && $post['body'] === 'Private revision' && $feed->posts('journal', 'de-DE') === [], 'Withdrawal hides live content without removing the draft.');
+    // The date of the first publication survives changes, hiding and showing; the last change is separate.
+    $connection = $manager->getConnection();
+    $connection->executeStatement("UPDATE cms_blog_posts SET publishedAt = '2026-01-01 10:00:00', updatedAt = '2026-01-02 10:00:00' WHERE id = ?", [$id]); $manager->clear();
+    [, $list] = authRequest($app, 'GET', $collection); $listed = $list['data']['posts'][0];
+    authCheck($listed['status'] === 'draft' && $listed['publishedAt'] === null && !isset($listed['visible']) && $post['publishedAt'] === null, 'Hidden posts are listed as drafts without a date.');
+    [, $saved] = authRequest($app, 'POST', $url . '/' . $id . '/publish', ['schemaHash' => $hash, 'version' => $post['version']], $csrf); $post = $saved['data']['post'];
+    [, $saved] = authRequest($app, 'POST', $url . '/' . $id, [...$input, 'schemaHash' => $hash, 'version' => $post['version'], 'body' => 'Later revision', 'elements' => ['name' => 'Private heading']], $csrf); $post = $saved['data']['post'];
+    $live = $feed->posts('journal', 'de-DE')[0];
+    authCheck($live['body'] === 'Later revision' && $live['publishedAt'] === '2026-01-01T10:00:00+00:00' && $live['updatedAt'] > '2026-01-02T10:00:00+00:00', 'Changed and shown again, a post keeps the date of its first publication.');
+    [, $list] = authRequest($app, 'GET', $collection);
+    authCheck($list['data']['posts'][0]['status'] === 'published' && $list['data']['posts'][0]['publishedAt'] === $live['publishedAt'], 'The dashboard lists the same date.');
+    [, $saved] = authRequest($app, 'POST', $url . '/' . $id, [...$input, 'schemaHash' => $hash, 'version' => $post['version'], 'body' => 'Private revision', 'elements' => ['name' => 'Private heading']], $csrf); $post = $saved['data']['post'];
+    [, $saved] = authRequest($app, 'POST', $url . '/' . $id . '/unpublish', ['schemaHash' => $hash, 'version' => $post['version']], $csrf); $post = $saved['data']['post'];
     $moderator = [...$admin, 'username' => 'publish-mod', 'group' => 'moderator'];
     authRequest($app, 'POST', '/api/v1/admin/users', $moderator, $csrf);
     [, $session] = authRequest($app, 'POST', '/api/v1/auth/login', $moderator, $csrf); $csrf = ['X-CSRF-Token' => $session['data']['csrfToken']];

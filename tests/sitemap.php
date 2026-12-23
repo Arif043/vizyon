@@ -24,7 +24,7 @@ $policy = ['language' => 'de-DE', 'languages' => ['de-DE', 'en-GB']];
 $website = new WebsiteService($pages, fn (array $definitions) => new WebsiteRouter($policy, $definitions), fn () => [], '/site');
 $siteRobots = ''; $postReads = 0;
 $posts = [...array_map(static fn (int $i) => ['slug' => "eintrag-$i", 'publishedAt' => null], range(0, 110)),
-    ...array_map(static fn (int $n) => ['slug' => "beitrag-$n", 'publishedAt' => "2026-11-0{$n}T10:00:00+00:00"], range(1, 9))]; // 120 posts
+    ...array_map(static fn (int $n) => ['slug' => "beitrag-$n", 'publishedAt' => '2026-10-01T10:00:00+00:00', 'updatedAt' => "2026-11-0{$n}T10:00:00+00:00"], range(1, 9))]; // 120 posts
 $sitemap = function (string $origin) use ($website, $posts, &$siteRobots, &$postReads): SitemapService { return new SitemapService($website, function () use (&$siteRobots): array { return ['seo' => ['robots' => $siteRobots]]; },
     fn (string $key, string $locale) => match ($key) {
         'home' => ['seo' => [], 'lastModified' => '2026-11-20T08:00:00+00:00'],
@@ -49,7 +49,7 @@ authCheck(!array_key_exists('https://example.com/site/de/kontakt', $locations), 
 authCheck($locations['https://example.com/site/de/'] === '2026-11-20T08:00:00+00:00', 'Pages carry lastmod from their last save.');
 authCheck(count(array_filter(array_keys($locations), static fn ($url) => str_starts_with($url, 'https://example.com/site/de/journal/'))) === 120 && $postReads === 3,
     'All published posts are listed, read page by page.');
-authCheck($locations['https://example.com/site/de/journal/beitrag-9'] === '2026-11-09T10:00:00+00:00', 'Posts carry lastmod from their publication.');
+authCheck($locations['https://example.com/site/de/journal/beitrag-9'] === '2026-11-09T10:00:00+00:00', 'Posts carry lastmod from their last change, not from their publication.');
 
 $response = (new SitemapController($sitemap('https://example.com')))->show((new ServerRequestFactory())->createServerRequest('GET', '/site/sitemap.xml'), new Response());
 $xml = (string) $response->getBody();

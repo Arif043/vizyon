@@ -33,6 +33,7 @@ final class PostPreview implements PreviewBuilder
             'id' => $post['id'] ?? 'preview', 'title' => $title, 'body' => $input->body, 'bodyDelta' => $delta,
             'elements' => $values, 'slug' => $post['slug'] ?? PostSlug::fromTitle($title),
             'publishedAt' => $post['publishedAt'] ?? (new DateTimeImmutable())->format(DATE_ATOM),
+            'updatedAt' => $post['updatedAt'] ?? (new DateTimeImmutable())->format(DATE_ATOM),
             'bodyHtml' => RichTextRenderer::render($delta, $input->body, array_column($media->documents(), 'url', 'id')),
             'media' => array_values($media->documents()), 'commentsEnabled' => false,
         ]);
