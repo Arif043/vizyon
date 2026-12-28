@@ -81,16 +81,32 @@ try {
     $routes = $container->get(WebsiteService::class)->routes();
     authCheck(in_array(['pageKey' => 'services', 'locale' => 'en-GB', 'path' => '/en/services'], $routes, true) && $databaseCalls === 0,
         'Canonical language routes for the sitemap come from the snapshot without Doctrine (sitemap content: tests/sitemap.php).');
+    unlink($store->file());
+    $path = $prefix . '/leistungen?source=test&view=details';
+    $response = $app->handle($requestFactory->createServerRequest('GET', $path));
+    $html = (string) $response->getBody();
+    authCheck($response->getStatusCode() === 503 && $response->getHeaderLine('Content-Type') === 'text/html; charset=utf-8'
+        && $response->getHeaderLine('Cache-Control') === 'no-store' && $response->getHeaderLine('X-Robots-Tag') === 'noindex'
+        && str_contains($html, 'Website vorübergehend nicht verfügbar') && str_contains($html, 'href="?source=test&amp;view=details"')
+        && !str_contains($html, 'routing_unavailable'), 'A missing routing file must show a safe, retryable HTML 503.');
+    $response = $app->handle($requestFactory->createServerRequest('HEAD', $path));
+    authCheck($response->getStatusCode() === 503 && $response->getHeaderLine('Content-Type') === 'text/html; charset=utf-8'
+        && (string) $response->getBody() === '', 'HEAD errors must keep the status and headers without a body.');
     foreach (['{broken', json_encode([...$payload, 'version' => 2]), json_encode([...$payload, 'content' => 'forbidden'])] as $broken) {
         file_put_contents($store->file(), $broken);
         try { $store->read(); throw new RuntimeException('Corrupt routing accepted.'); }
         catch (ApiException $error) { authCheck($error->errorCode === 'routing_unavailable', 'Reject corrupt, unsupported and non-routing files.'); }
         $response = $app->handle($requestFactory->createServerRequest('GET', $prefix . '/leistungen'));
-        authCheck($response->getStatusCode() === 503, 'Expose snapshot unavailability through HTTP without a database fallback.');
+        authCheck($response->getStatusCode() === 503 && str_contains((string) $response->getBody(), 'Erneut versuchen'),
+            'Invalid snapshots must also return an HTML 503 without a database fallback.');
     }
     $publisher->rebuild(fn () => $multiple);
     try { $factory->create(['home' => ['path' => '/changed']]); throw new RuntimeException('Stale definitions accepted.'); }
     catch (ApiException $error) { authCheck($error->errorCode === 'routing_outdated', 'Config changes require explicit republishing.'); }
+    (new RoutingPublicationService($store, fn () => ['home' => ['path' => '/changed']]))->rebuild(fn () => $multiple);
+    $response = $app->handle($requestFactory->createServerRequest('GET', $prefix . '/leistungen'));
+    authCheck($response->getStatusCode() === 503 && str_contains((string) $response->getBody(), 'Website vorübergehend nicht verfügbar'),
+        'Stale snapshots must also return an HTML 503.');
     authCheck($databaseCalls === 0, 'Error handling must not fall back to Doctrine.');
     require __DIR__ . '/Feature/Localization/concurrent-snapshots.php';
 } finally {

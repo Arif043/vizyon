@@ -67,9 +67,12 @@ Der vorhandene Dashboard-Fehlerzustand bietet hierfür „Erneut versuchen“.
 
 Dateisystem und DB bilden keine gemeinsame Transaktion: Ein Prozessabbruch
 zwischen Commit und Aktivierung wird beim nächsten Dashboard-Aufruf repariert.
-Fehlende, beschädigte oder nicht unterstützte Snapshots liefern bei angebundenen
-Seiten `503 routing_unavailable`, ohne versteckten DB-Fallback. Abweichende
-Config-Pfade liefern `503 routing_outdated` bis zum nächsten Dashboard-Abgleich.
+Fehlende, beschädigte oder nicht unterstützte Snapshots (`routing_unavailable`)
+und abweichende Config-Pfade (`routing_outdated`) liefern für öffentliche
+Webseiten eine HTML-Fehlerseite mit HTTP 503 und „Erneut versuchen“. Die
+Fehlerseite benötigt weder die Routingdatei noch eine Datenbankverbindung.
+Betreiber können die Datei über das Dashboard oder
+`vendor/bin/vizyon routing:publish` neu veröffentlichen.
 Unsichere URLs bleiben 404; reservierte CMS-/Infrastrukturpfade sind unzulässig.
 
 CMS-PHP und CLI benötigen passende Schreibrechte für `var/website` und die

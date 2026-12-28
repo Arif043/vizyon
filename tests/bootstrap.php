@@ -64,13 +64,17 @@ foreach (['/health'] as $path) {
 
 $missing = $app->handle($factory->createServerRequest('GET', $prefix . '/missing'));
 check($missing->getStatusCode() === 404, 'Unknown routes must return 404.');
-check(str_contains($missing->getHeaderLine('Content-Type'), 'application/json'), 'Errors must use JSON.');
-json_decode((string) $missing->getBody(), true, 512, JSON_THROW_ON_ERROR);
+check(str_contains($missing->getHeaderLine('Content-Type'), 'text/html'), 'Public website errors must use HTML.');
+check(str_contains((string) $missing->getBody(), 'Seite nicht gefunden'), 'Show the public 404 page.');
 
 foreach (['/', '/admin/missing', '/api/missing', '/assets/missing', '/media/missing'] as $path) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $path));
     check($response->getStatusCode() === 404, 'Unconfigured website and infrastructure paths must return 404.');
     check(!str_contains((string) $response->getBody(), 'data-dashboard'), 'Website paths must never render the CMS.');
+    if ($path !== '/') {
+        check(str_contains($response->getHeaderLine('Content-Type'), 'application/json'), 'Infrastructure errors must use JSON.');
+        json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+    }
 }
 foreach (['/login' => '/admin/login', '/register' => '/admin/register', '/admin/' => '/admin'] as $from => $to) {
     $response = $app->handle($factory->createServerRequest('GET', $prefix . $from));

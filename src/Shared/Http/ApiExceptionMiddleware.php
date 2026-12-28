@@ -24,10 +24,16 @@ final class ApiExceptionMiddleware implements MiddlewareInterface
         try {
             return $handler->handle($request);
         } catch (ApiException $error) {
-            return $this->json->respond($this->responses->createResponse(), [
-                'error' => ['code' => $error->errorCode, 'message' => $error->getMessage(),
-                    ...($error->fields ? ['fields' => $error->fields] : [])],
-            ], $error->status);
+            return $this->respond($error);
         }
+    }
+
+    /** Builds the JSON error response for callers that also support HTML errors. */
+    public function respond(ApiException $error): ResponseInterface
+    {
+        return $this->json->respond($this->responses->createResponse(), [
+            'error' => ['code' => $error->errorCode, 'message' => $error->getMessage(),
+                ...($error->fields ? ['fields' => $error->fields] : [])],
+        ], $error->status);
     }
 }

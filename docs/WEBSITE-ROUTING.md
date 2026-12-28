@@ -116,3 +116,11 @@ prüfen PHP-/JavaScript-Parität; Auth-Navigation wird mit
 `node --test tests/Feature/Auth/navigation.mjs` geprüft. Beitrags-URLs benötigen
 Migration `Version20261021090000`; `composer test:blog-urls` prüft deren Zusammenspiel
 mit Titeln, Sprachen, Unterverzeichnis-Installation und URL-Historie.
+
+## Öffentliche Fehlerseiten
+
+Vizyon zeigt eigene HTML-Seiten für HTTP 404, 405, 500 und 503. Die Fehlerseiten
+verwenden das Vizyon-Theme und funktionieren auch bei fehlender Routingdatei.
+Sie werden mit `Cache-Control: no-store` und `X-Robots-Tag: noindex` ausgeliefert.
+API- und Infrastrukturpfade verwenden ihre bisherigen Fehlerantworten.
+Für bestehende Website-Projekte veröffentlicht `composer assets` das Stylesheet.

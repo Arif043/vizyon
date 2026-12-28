@@ -30,6 +30,9 @@ foreach (['', '/site'] as $basePath) {
     (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
     $settings = new WebsiteSettings();
     $settings->title('Integration website');
+    $response = $app->handle($factory->createServerRequest('POST', $basePath . '/unknown'));
+    authCheck($response->getStatusCode() === 405 && str_contains($response->getHeaderLine('Allow'), 'GET')
+        && str_contains((string) $response->getBody(), 'Anfrage nicht erlaubt'), 'Public method errors must keep their Allow header.');
     foreach ([false, true] as $multiple) {
         $settings->setPresentation(PresentationSettings::fromInput(['language' => 'de-DE',
             'languages' => $multiple ? ['de-DE', 'en-GB'] : ['de-DE'],
@@ -38,16 +41,25 @@ foreach (['', '/site'] as $basePath) {
         $manager->flush();
         $container->get(RoutingPublicationService::class)->rebuild(fn () => $settings->presentation());
         // Recreate the request-scoped resolver after changing the test policy.
-        $container->extend(WebsiteService::class)->setConcrete(function () use ($container, $basePath, $pages): WebsiteService {
+        $failRendering = true;
+        $container->extend(WebsiteService::class)->setConcrete(function () use ($container, $basePath, $pages, &$failRendering): WebsiteService {
             return new WebsiteService($pages,
                 fn (array $definitions) => $container->get(Vizyon\Feature\Localization\Service\WebsiteRouterFactory::class)->create($definitions),
-                fn () => $container->get(Vizyon\Feature\General\Service\GeneralService::class)->get()->toArray($basePath), $basePath);
+                function () use ($container, $basePath, &$failRendering): array {
+                    if ($failRendering) throw new RuntimeException('Private server error details');
+                    return $container->get(Vizyon\Feature\General\Service\GeneralService::class)->get()->toArray($basePath);
+                }, $basePath);
         });
         $container->extend(Vizyon\Feature\Website\Controller\WebsiteController::class)->setConcrete(
             new Vizyon\Feature\Website\Controller\WebsiteController($container->get(WebsiteService::class),
                 new Vizyon\Feature\Website\Service\WebsitePageView($container->get(WebsiteService::class), $container->get(PhpRenderer::class),
                     $container->get('settings')), $container->get('settings')));
         $canonical = $multiple ? '/de/leistungen' : '/leistungen';
+        $response = $app->handle($factory->createServerRequest('GET', $basePath . $canonical));
+        authCheck($response->getStatusCode() === 500 && $response->getHeaderLine('Content-Type') === 'text/html; charset=utf-8'
+            && str_contains((string) $response->getBody(), 'Die Seite konnte nicht geladen werden')
+            && !str_contains((string) $response->getBody(), 'Private server error details'), 'Public server errors must render safe HTML.');
+        $failRendering = false;
         $response = $app->handle($factory->createServerRequest('GET', $basePath . $canonical));
         authCheck($response->getStatusCode() === 200, 'Canonical website pages must render.');
         $html = (string) $response->getBody();
@@ -63,6 +75,13 @@ foreach (['', '/site'] as $basePath) {
             $response = $app->handle($factory->createServerRequest('GET', $basePath . $path));
             authCheck($response->getStatusCode() === 404, 'Unknown or infrastructure paths must remain 404: ' . $path);
         }
+        $response = $app->handle($factory->createServerRequest('GET', $basePath . '/unknown'));
+        $html = (string) $response->getBody();
+        authCheck($response->getHeaderLine('Content-Type') === 'text/html; charset=utf-8'
+            && str_contains($html, 'Seite nicht gefunden') && str_contains($html, 'href="' . $basePath . '/"')
+            && str_contains($html, 'href="' . $basePath . '/assets/css/website-error.css"'), 'Public 404 HTML must use deployment paths.');
+        $response = $app->handle($factory->createServerRequest('GET', $basePath . '/api/unknown', ['HTTP_ACCEPT' => 'text/html']));
+        authCheck(str_contains($response->getHeaderLine('Content-Type'), 'application/json'), 'Unknown API endpoints must still return JSON.');
         $response = $app->handle($factory->createServerRequest('GET', $basePath . '/health'));
         authCheck($response->getStatusCode() === 200 && str_contains($response->getHeaderLine('Content-Type'), 'application/json'), 'Concrete API routes must win over website fallback.');
         $response = $app->handle($factory->createServerRequest('GET', $basePath . '/api/v1/general'));
