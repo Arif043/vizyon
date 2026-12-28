@@ -10,6 +10,7 @@ $downloadField = static function (string $key, string $label, string $help, stri
     <nav class="appointment-tabs" aria-label="Downloads verwalten">
         <a id="download-tab-offers" href="#downloads" data-download-link>Dateien</a>
         <a id="download-tab-contacts" href="#downloads/contacts" data-download-link>Kontakte</a>
+        <a id="download-tab-funnel" href="#downloads/funnel" data-download-link>Funnel</a>
     </nav>
     <p id="download-mail-warning" class="cms-notice cms-error" hidden></p>
     <p id="download-loading" class="cms-notice" role="status" hidden>Downloads werden geladen …</p>
@@ -83,10 +84,37 @@ $downloadField = static function (string $key, string $label, string $help, stri
                             <?= $downloadField('page-eyebrow', 'Kleine Überschrift (optional)', 'Steht über der Überschrift, z. B. „Kostenlose Checkliste“.', 'input', 'maxlength="60"') ?>
                             <?= $downloadField('page-heading', 'Überschrift (optional)', 'Leer: der Titel der Datei. Ein Zeilenumbruch teilt sie, wenn die Website das vorsieht.', 'textarea', 'maxlength="160" rows="2"') ?>
                             <?= $downloadField('page-intro', 'Einleitung (optional)', 'Leer: die Beschreibung der Datei.', 'textarea', 'maxlength="1000"') ?>
+                            <?= $downloadField('page-headingB', 'Zweite Überschrift für den Split-Test (optional)', 'Die Hälfte der Besucher sieht sie statt der Überschrift oben. Der Tab „Funnel“ zeigt, welche mehr Eintragungen bringt. Teste immer nur eine Sache.', 'textarea', 'maxlength="160" rows="2"') ?>
+                            <?= $downloadField('page-introB', 'Zweite Einleitung für den Split-Test (optional)', 'Leer: die Einleitung oben. Wirkt nur zusammen mit einer zweiten Überschrift oder allein als eigener Test.', 'textarea', 'maxlength="1000"') ?>
                             <?= $downloadField('page-contents', 'Das steckt drin (optional)', 'Ein Punkt pro Zeile, höchstens 12.', 'textarea', 'maxlength="2000" rows="5"') ?>
                             <?= $downloadField('page-facts', 'Hinweis (optional)', 'Zum Beispiel „5 Seiten zum Ausfüllen, am Bildschirm oder ausgedruckt.“', 'input', 'maxlength="200"') ?>
                             <?= $downloadField('page-title', 'Seitentitel für Suchmaschinen (optional)', 'Steht im Browser-Tab und bei Google. Leer: der Titel der Datei.', 'input', 'maxlength="120"') ?>
                             <?= $downloadField('page-description', 'Seitenbeschreibung für Suchmaschinen (optional)', 'Ein, zwei Sätze für Google und beim Teilen. Leer: die allgemeine Beschreibung der Website.', 'textarea', 'maxlength="300"') ?>
+                        </div>
+                    </fieldset>
+                    <fieldset class="campaign-section">
+                        <legend>Nach dem Download (optional)</legend>
+                        <label class="campaign-choice"><input id="download-next-enabled" type="checkbox" aria-describedby="download-next-enabled-error"><span>Nächsten Schritt anbieten <span class="general-hint">Wer die Datei gerade geladen hat, ist am aufmerksamsten. Biete hier die nächste Stufe an, zum Beispiel das Erstgespräch.</span></span></label>
+                        <p id="download-next-enabled-error" class="field-error" hidden></p>
+                        <div id="download-next-fields" class="download-funnel-fields" hidden>
+                            <?= $downloadField('next-heading', 'Überschrift · Pflichtfeld', 'Zum Beispiel „Sollen wir uns deinen Ablauf gemeinsam ansehen?“', 'input', 'maxlength="120"') ?>
+                            <?= $downloadField('next-text', 'Text (optional)', 'Ein, zwei Sätze: was man bekommt und was es kostet.', 'textarea', 'maxlength="600"') ?>
+                            <?= $downloadField('next-label', 'Beschriftung des Buttons · Pflichtfeld', 'Zum Beispiel „Erstgespräch buchen“.', 'input', 'maxlength="60"') ?>
+                            <?= $downloadField('next-url', 'Ziel · Pflichtfeld', 'Ein Pfad der Website wie /termin oder eine Adresse mit https://.', 'input', 'maxlength="500" autocomplete="off" spellcheck="false"') ?>
+                        </div>
+                    </fieldset>
+                    <fieldset class="campaign-section">
+                        <legend>Follow-up-E-Mails (optional)</legend>
+                        <label class="campaign-choice"><input id="download-series-enabled" type="checkbox" aria-describedby="download-series-enabled-error"><span>E-Mail-Reihe nach dem Download senden <span class="general-hint">Nur an Kontakte mit bestätigter Adresse und Newsletter-Einwilligung. Braucht den Zugang gegen E-Mail-Adresse, einen Einwilligungstext und <code>vizyon mail:send</code>. Sendet Hostinger Reach schon eine Reihe für diese Datei, lass diese hier aus.</span></span></label>
+                        <p id="download-series-enabled-error" class="field-error" hidden></p>
+                        <div id="download-series-fields" class="download-funnel-fields" hidden>
+                            <label class="campaign-choice"><input id="download-series-stopOnBooking" type="checkbox"><span>Beenden, sobald der Kontakt einen Termin bucht <span class="general-hint">Wer gebucht hat, braucht keine Einladung mehr.</span></span></label>
+                            <div id="download-series-mails" class="download-series-mails"></div>
+                            <p id="download-series-mails-error" class="field-error" hidden></p>
+                            <div class="media-actions">
+                                <button id="download-series-add" class="button button-secondary" type="button">E-Mail hinzufügen</button>
+                                <button id="download-series-template" class="button button-secondary" type="button">Gerüst mit fünf E-Mails einfügen</button>
+                            </div>
                         </div>
                     </fieldset>
                     <fieldset class="campaign-section">
@@ -104,4 +132,5 @@ $downloadField = static function (string $key, string $label, string $help, stri
         </div>
     </section>
     <?php require __DIR__ . '/download-contacts.php'; ?>
+    <?php require __DIR__ . '/download-funnel.php'; ?>
 </div>

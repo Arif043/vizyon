@@ -16,6 +16,8 @@ use Vizyon\Feature\Appointment\Model\Utc;
 #[ORM\Index(name: 'cms_download_lead_email', columns: ['email'])]
 #[ORM\Index(name: 'cms_download_lead_requested', columns: ['requestedAt'])]
 #[ORM\Index(name: 'cms_download_lead_offer', columns: ['offer_id'])]
+#[ORM\Index(name: 'cms_download_lead_series', columns: ['seriesNextAt'])]
+#[ORM\UniqueConstraint(name: 'cms_download_lead_unsubscribe', columns: ['unsubscribeHash'])]
 final class DownloadLead
 {
     /** How long an e-mail link works. */
@@ -56,6 +58,34 @@ final class DownloadLead
     private ?DateTimeImmutable $reachSyncedAt = null;
     #[ORM\Column(length: 200, options: ['default' => ''])]
     private string $reachError = '';
+    /** Where the contact came from: campaign source or referring site, campaign name, and the page with the form. */
+    #[ORM\Column(length: 60, options: ['default' => ''])]
+    private string $source = '';
+    #[ORM\Column(length: 80, options: ['default' => ''])]
+    private string $campaign = '';
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    private string $entryPath = '';
+    /** Variant of a split test the contact saw: "a", "b" or "" without a test. */
+    #[ORM\Column(length: 1, options: ['default' => ''])]
+    private string $variant = '';
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $nextStepAt = null;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $bookedAt = null;
+    /** Follow-up series: e-mails sent so far and when the next one is due; null when none is due. */
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $seriesStep = 0;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $seriesNextAt = null;
+    /** Seed and hash of the unsubscribe token (UnsubscribeToken); set when the series starts. */
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $unsubscribeSeed = null;
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $unsubscribeHash = null;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $unsubscribedAt = null;
+    #[ORM\Column(options: ['default' => false])]
+    private bool $consentRenewed = false;
 
     /** Starts a lead for an offer and an address; request() sets the consent and the link. */
     public function __construct(DownloadOffer $offer, string $email)
@@ -69,22 +99,60 @@ final class DownloadLead
         $this->consentText = $consent['consentText'];
         if ($newsletter) { $this->newsletter = true; $this->newsletterText = $consent['newsletterText']; $this->reachError = ''; }
         $this->offerTitle = $this->offer?->title() ?? $this->offerTitle;
-        $this->tokenHash = $tokenHash; $this->requestId = $requestId;
+        $this->tokenHash = $tokenHash; $this->requestId = $requestId; $this->consentRenewed = $newsletter && $this->unsubscribedAt !== null;
         $this->requestedAt = $now; $this->expiresAt = $now->modify('+' . self::LINK_DAYS . ' days');
     }
 
-    /** The first download confirms the address (double opt-in); later ones only count. */
+    /** The first download confirms the address (double opt-in); later ones only count. A consent given again after unsubscribing counts from here. */
     public function redeem(DateTimeImmutable $now): void
     {
         $this->confirmedAt ??= $now; $this->lastDownloadAt = $now; $this->downloads++;
+        if ($this->consentRenewed) { $this->unsubscribedAt = null; $this->consentRenewed = false; }
     }
 
+    /** Keeps the first known origin (LeadOrigin); later requests of the same address do not overwrite it. */
+    public function origin(array $origin): void
+    {
+        if ($this->source === '' && $this->campaign === '' && $this->entryPath === '') [$this->source, $this->campaign, $this->entryPath] = [$origin['source'], $origin['campaign'], $origin['entryPath']];
+        if ($this->variant === '') $this->variant = $origin['variant'];
+    }
+    /** Notes the first click on the next step; false when it was counted before. */
+    public function takeNextStep(DateTimeImmutable $now): bool
+    {
+        if ($this->nextStepAt !== null) return false;
+        $this->nextStepAt = $now; return true;
+    }
+    /** Notes that the contact booked an appointment; a series that stops on bookings ends. */
+    public function booked(DateTimeImmutable $now, bool $endSeries): void
+    {
+        $this->bookedAt = $now;
+        if ($endSeries) $this->seriesNextAt = null;
+    }
+    /** True when a series may start: newsletter consent, confirmed, not unsubscribed and never started before. */
+    public function awaitsSeries(): bool
+    {
+        return $this->newsletter && $this->confirmedAt !== null && $this->unsubscribedAt === null && $this->seriesStep === 0 && $this->seriesNextAt === null && $this->unsubscribeSeed === null;
+    }
+    /** Starts the series: the first e-mail is due at the given moment; seed and hash belong to the unsubscribe link. */
+    public function startSeries(DateTimeImmutable $due, string $seed, string $hash): void
+    {
+        $this->seriesNextAt = $due; $this->unsubscribeSeed = $seed; $this->unsubscribeHash = $hash;
+    }
+    /** Notes one sent e-mail of the series and when the next is due (null: the series is over). */
+    public function seriesSent(?DateTimeImmutable $next): void { $this->seriesStep++; $this->seriesNextAt = $next; }
+    /** Ends the series without sending, for example when the offer lost its series. */
+    public function endSeries(): void { $this->seriesNextAt = null; }
+    /** Withdraws the consent to further e-mails; false when it was withdrawn before. */
+    public function unsubscribe(DateTimeImmutable $now): bool
+    {
+        $this->seriesNextAt = null;
+        if ($this->unsubscribedAt !== null) return false;
+        $this->unsubscribedAt = $now; return true;
+    }
     /** Notes that Hostinger Reach accepted the contact. */
     public function reachSynced(DateTimeImmutable $now): void { $this->reachSyncedAt = $now; $this->reachError = ''; }
-
     /** Notes why Reach refused the address; it is not tried again until a new newsletter request. */
     public function reachRejected(string $reason): void { $this->reachError = mb_substr($reason, 0, 200); }
-
     /** Keeps the contact when its offer is deleted; the title stays for the export. */
     public function forgetOffer(): void { $this->offer = null; }
 
@@ -98,6 +166,12 @@ final class DownloadLead
     public function offerTitle(): string { return $this->offerTitle; }
     /** Returns the language of the e-mail. */
     public function locale(): string { return $this->locale; }
+    /** Returns the moment of the confirmation, or null. */
+    public function confirmedAt(): ?DateTimeImmutable { return $this->confirmedAt === null ? null : Utc::of($this->confirmedAt); }
+    /** Returns the variant of the split test, or ''. */
+    public function variant(): string { return $this->variant; }
+    /** Returns the number of series e-mails sent and the seed of the unsubscribe token. */
+    public function series(): array { return ['step' => $this->seriesStep, 'seed' => $this->unsubscribeSeed]; }
     /** Returns the moment the link stops working. */
     public function expiresAt(): DateTimeImmutable { return Utc::of($this->expiresAt); }
 
@@ -107,10 +181,13 @@ final class DownloadLead
         // Stored as UTC wall times; Doctrine reads them in PHP's default zone, so they are reinterpreted as UTC.
         $date = static fn (?DateTimeImmutable $value): ?string => $value === null ? null : Utc::of($value)->format(DATE_ATOM);
         return ['id' => $this->id, 'email' => $this->email, 'offerId' => $this->offer?->id(), 'offerTitle' => $this->offerTitle, 'locale' => $this->locale,
-            'confirmed' => $this->confirmedAt !== null, 'newsletter' => $this->newsletter && $this->confirmedAt !== null, 'newsletterRequested' => $this->newsletter,
+            'confirmed' => $this->confirmedAt !== null, 'newsletter' => $this->newsletter && $this->confirmedAt !== null && $this->unsubscribedAt === null, 'newsletterRequested' => $this->newsletter,
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'requestedAt' => $date($this->requestedAt),
             'confirmedAt' => $date($this->confirmedAt), 'lastDownloadAt' => $date($this->lastDownloadAt), 'downloads' => $this->downloads,
-            'reach' => $this->reachState(), 'reachError' => $this->reachError, 'reachSyncedAt' => $date($this->reachSyncedAt)];
+            'reach' => $this->reachState(), 'reachError' => $this->reachError, 'reachSyncedAt' => $date($this->reachSyncedAt),
+            'source' => $this->source, 'campaign' => $this->campaign, 'entryPath' => $this->entryPath, 'variant' => $this->variant,
+            'nextStepAt' => $date($this->nextStepAt), 'bookedAt' => $date($this->bookedAt), 'unsubscribedAt' => $date($this->unsubscribedAt),
+            'series' => ['sent' => $this->seriesStep, 'nextAt' => $date($this->seriesNextAt)]];
     }
 
     /** synced, rejected, pending (confirmed newsletter contact not yet transferred) or null. */
@@ -118,6 +195,6 @@ final class DownloadLead
     {
         if ($this->reachSyncedAt !== null) return 'synced';
         if ($this->reachError !== '') return 'rejected';
-        return $this->newsletter && $this->confirmedAt !== null ? 'pending' : null;
+        return $this->newsletter && $this->confirmedAt !== null && $this->unsubscribedAt === null ? 'pending' : null;
     }
 }

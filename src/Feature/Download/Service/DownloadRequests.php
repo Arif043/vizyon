@@ -12,12 +12,16 @@ use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer, RequestInput};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\Http\ApiException;
 
-/** Double opt-in: a request sends an e-mail link; the first download through that link confirms the address. */
+/**
+ * Double opt-in: a request sends an e-mail link; the first download through that link confirms the address. Each step
+ * is counted for the funnel, and the confirmation starts the offer's follow-up series for contacts who agreed to it.
+ */
 final class DownloadRequests
 {
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private PublicDownloads $public, private DownloadAccess $access,
-        private DownloadMails $mails, private MailOutbox $outbox, private DownloadRateLimiter $limiter, private ?Closure $clock = null) {}
+        private DownloadMails $mails, private MailOutbox $outbox, private DownloadRateLimiter $limiter, private FunnelCounter $counter,
+        private SeriesPlan $series, private ?Closure $clock = null) {}
 
     /** Validates the form, limits abuse and sends the confirmation e-mail; a repeated requestId sends nothing new. */
     public function request(string $id, mixed $input, string $address): array
@@ -30,7 +34,8 @@ final class DownloadRequests
         $this->limiter->address($address);
         if ($values['requestId'] !== null && $this->leads()->findOneBy(['requestId' => $values['requestId']]) !== null) return ['sent' => true];
         $this->limiter->recipient($values['email']);
-        $mail = $this->manager->wrapInTransaction(fn () => $this->record($offer, $values));
+        [$mail, $new, $variant] = $this->manager->wrapInTransaction(fn () => $this->record($offer, $values));
+        if ($new) $this->counter->count($offer->id(), $variant, 'requests');
         $this->outbox->deliverNow($mail);
         return ['sent' => true];
     }
@@ -39,26 +44,38 @@ final class DownloadRequests
     public function view(string $token): array
     {
         $lead = $this->lead($token); $offer = $lead->offer();
-        return ['title' => $offer->title(), 'file' => $offer->publicView()['file'], 'expiresAt' => $lead->expiresAt()->format(DATE_ATOM)];
+        return ['title' => $offer->title(), 'file' => $offer->publicView()['file'], 'expiresAt' => $lead->expiresAt()->format(DATE_ATOM), 'nextStep' => $offer->nextStep()];
     }
 
     /** Confirms the address on the first use and returns the file. */
     public function redeem(string $token): array
     {
-        $lead = $this->lead($token); $offer = $lead->offer();
-        $lead->redeem($this->now()); $offer->countDownload(); $this->manager->flush();
+        $lead = $this->lead($token); $offer = $lead->offer(); $first = $lead->confirmedAt() === null;
+        $lead->redeem($this->now()); $offer->countDownload(); $this->series->start($lead, $offer, $this->now()); $this->manager->flush();
+        if ($first) $this->counter->count($offer->id(), $lead->variant(), 'confirmations');
         return $this->public->file($offer->file());
     }
-
-    private function record(DownloadOffer $offer, array $values): mixed
+    /** Counts the first click on the offer's next step (thank-you page) for the funnel. */
+    public function nextStep(string $token): array
     {
-        $lead = $this->leads()->findOneBy(['offer' => $offer, 'email' => $values['email']]) ?? new DownloadLead($offer, $values['email']);
+        $lead = $this->lead($token); $offer = $lead->offer();
+        if ($offer->nextStep() === null || !$lead->takeNextStep($this->now())) return ['counted' => false];
+        $this->manager->flush(); $this->counter->count($offer->id(), $lead->variant(), 'nextSteps');
+        return ['counted' => true];
+    }
+
+    /** Returns the queued e-mail, whether the contact is new and the split-test variant it counts for. */
+    private function record(DownloadOffer $offer, array $values): array
+    {
+        $known = $this->leads()->findOneBy(['offer' => $offer, 'email' => $values['email']]);
+        $lead = $known ?? new DownloadLead($offer, $values['email']);
+        $lead->origin([...$values['origin'], 'variant' => $offer->tested() ? $values['origin']['variant'] : '']);
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $lead->request($offer->consent(), $values['newsletter'], hash('sha256', $token), $values['requestId'], $this->now());
         $this->manager->persist($lead);
         $mail = $this->outbox->queue($this->mails->confirmation($lead, $offer->title(), $token));
         $this->manager->flush();
-        return $mail;
+        return [$mail, $known === null, $lead->variant()];
     }
 
     private function lead(string $token): DownloadLead

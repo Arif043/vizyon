@@ -17,6 +17,7 @@ Mails; bereits im Ausgang wartende Mails bleiben unverändert.
 | Benachrichtigung: neue Buchung | Benachrichtigungsadresse | Betreff, Text | `{name}`, `{service}`, `{date}` |
 | Benachrichtigung: Absage | Benachrichtigungsadresse | Betreff, Text | `{name}`, `{service}`, `{date}` |
 | Download-Bestätigung | Besucher | Betreff, Text, Hinweis zum Newsletter, Schluss | `{title}`; im Schluss `{until}` |
+| Follow-up-Reihe: Fußzeile | Kontakte einer Follow-up-Reihe ([FUNNELS.md](FUNNELS.md)) | Fußzeile | `{title}` |
 
 Das CMS fügt selbst hinzu, was nicht bearbeitbar ist: Termindaten (Termin, Wann,
 Ort, bei Benachrichtigungen auch Kontaktdaten), die Begründung einer Absage, den

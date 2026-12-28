@@ -29,6 +29,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
         <button data-download="download" class="button button-primary" type="button">Datei herunterladen</button>
         <p data-download="done" class="download-offer-success" tabindex="-1" hidden>Danke, deine E-Mail-Adresse ist bestätigt. Der Download hat begonnen.</p>
     </div>
+    <div data-download="next" hidden></div>
     <noscript><p>Zum Herunterladen bitte JavaScript aktivieren.</p></noscript>
 </main>
 </body>

@@ -42,7 +42,7 @@ final class ReachSync implements MailTask
     private function due(): array
     {
         return $this->manager->createQueryBuilder()->select('l')->from(DownloadLead::class, 'l')
-            ->where('l.newsletter = true')->andWhere('l.confirmedAt IS NOT NULL')->andWhere('l.reachSyncedAt IS NULL')->andWhere("l.reachError = ''")
+            ->where('l.newsletter = true')->andWhere('l.confirmedAt IS NOT NULL')->andWhere('l.reachSyncedAt IS NULL')->andWhere("l.reachError = ''")->andWhere('l.unsubscribedAt IS NULL')
             ->orderBy('l.confirmedAt', 'ASC')->setMaxResults(self::BATCH)->getQuery()->getResult();
     }
 

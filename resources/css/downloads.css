@@ -36,3 +36,7 @@ div.download-offers-error p { margin: var(--space-0); }
 .download-confirm-page { margin: var(--space-0); padding: var(--space-6) var(--space-4); color: var(--color-text); background: var(--color-background); }
 .download-confirm-page .download-offers { max-width: 36rem; margin: var(--space-0) auto; }
 .download-confirm-page .download-offer { justify-items: start; }
+/* The offer after the download (next step of the funnel): set apart from the file, one clear button. */
+.download-next-step { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; padding: var(--space-6); background: var(--color-surface-muted); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.download-next-step p { margin: var(--space-0); white-space: pre-line; }
+.download-offer > .download-next-step { padding: var(--space-4); }

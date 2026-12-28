@@ -10,7 +10,7 @@ use Vizyon\Shared\Http\ApiException;
 /** Validates a visitor's download request: address, privacy consent and the newsletter consent (optional, or required for a newsletter exchange). */
 final class RequestInput
 {
-    /** Returns email, newsletter, requestId and bot (true when the hidden field was filled). */
+    /** Returns email, newsletter, requestId, origin (LeadOrigin) and bot (true when the hidden field was filled). */
     public static function read(mixed $input, bool $newsletterOffered, bool $exchange = false): array
     {
         if (!is_array($input)) throw new ApiException(422, 'invalid_download_request', 'Die Angaben konnten nicht gelesen werden.');
@@ -23,6 +23,6 @@ final class RequestInput
         $requestId = $input['requestId'] ?? null;
         if ($requestId !== null && (!is_string($requestId) || !preg_match('/\A[a-f0-9]{32}\z/', $requestId))) $errors['requestId'] = 'Ungültige Anfragekennung.';
         if ($errors) throw new ApiException(422, 'invalid_download_request', 'Bitte die markierten Felder prüfen.', $errors);
-        return ['email' => $email, 'newsletter' => $newsletter, 'requestId' => $requestId, 'bot' => ($input['website'] ?? '') !== ''];
+        return ['email' => $email, 'newsletter' => $newsletter, 'requestId' => $requestId, 'bot' => ($input['website'] ?? '') !== '', 'origin' => LeadOrigin::read($input['origin'] ?? null)];
     }
 }

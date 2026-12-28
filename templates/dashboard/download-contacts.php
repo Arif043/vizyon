@@ -15,7 +15,7 @@
     <p id="download-contact-empty" class="cms-notice" hidden>Noch keine Kontakte für diesen Filter. Sie entstehen, sobald Besucher eine Datei gegen ihre E-Mail-Adresse anfordern.</p>
     <div id="download-contact-table" class="download-contacts-scroll" hidden>
         <table class="statistics-table">
-            <thead><tr><th scope="col">E-Mail</th><th scope="col">Datei</th><th scope="col">Status</th><th scope="col">Newsletter</th><th scope="col">Angefordert</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr></thead>
+            <thead><tr><th scope="col">E-Mail</th><th scope="col">Datei</th><th scope="col">Status</th><th scope="col">Newsletter</th><th scope="col">Angefordert</th><th scope="col">Herkunft</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr></thead>
             <tbody id="download-contact-rows"></tbody>
         </table>
     </div>

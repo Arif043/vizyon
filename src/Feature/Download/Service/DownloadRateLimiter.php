@@ -14,6 +14,8 @@ final class DownloadRateLimiter
     public const PER_ADDRESS = 20;
     /** Confirmation e-mails per recipient and hour. */
     public const PER_EMAIL = 3;
+    /** Counted form views per address and hour; more are answered but not counted. */
+    public const VIEWS = 120;
     private RateLimiter $limiter;
 
     /** Counters are hashed files in a private directory, never stored with the contacts. */
@@ -28,6 +30,12 @@ final class DownloadRateLimiter
         $this->consume('downloads:' . ClientAddress::normalize($address), self::PER_ADDRESS);
     }
 
+    /** True while a client's form views still count for the funnel; never an error, a view is not worth one. */
+    public function view(string $address): bool
+    {
+        try { $this->limiter->consume('download-views:' . ClientAddress::normalize($address), self::VIEWS); return true; }
+        catch (RateLimitExceeded) { return false; }
+    }
     /** Counts one e-mail to a recipient. */
     public function recipient(string $email): void
     {

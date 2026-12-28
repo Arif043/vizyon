@@ -1,6 +1,6 @@
-const texts = ['path', 'eyebrow', 'heading', 'intro', 'contents', 'facts', 'title', 'description'];
+const texts = ['path', 'eyebrow', 'heading', 'intro', 'headingB', 'introB', 'contents', 'facts', 'title', 'description'];
 
-/** The optional own page of a download offer: switch, path and texts; errors arrive as "page.<field>". */
+/** The optional own page of a download offer: switch, path, texts and the second heading of a split test; errors arrive as "page.<field>". */
 export class OfferPage {
     constructor(get) {
         this.get = get;

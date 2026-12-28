@@ -1,10 +1,14 @@
 import { AuthApi } from '../auth/api.js';
 import { fileFacts } from './view.js';
+import { sendSignal, nextStepBlock } from './funnel.js';
 
-/** The page behind the e-mail link: shows the offer and downloads it on an explicit click, which confirms the address. */
+/**
+ * The page behind the e-mail link: shows the offer and downloads it on an explicit click, which confirms the address.
+ * After the download it offers the next step of the offer, if it has one; the first click on it is counted.
+ */
 export class DownloadConfirm {
-    constructor(root, token, api = new AuthApi(root.dataset.basePath || ''), save = saveFile) {
-        this.root = root; this.token = token; this.api = api; this.save = save;
+    constructor(root, token, api = new AuthApi(root.dataset.basePath || ''), save = saveFile, signal = sendSignal) {
+        this.root = root; this.token = token; this.api = api; this.save = save; this.signal = signal;
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('download').addEventListener('click', () => this.download());
     }
@@ -16,7 +20,7 @@ export class DownloadConfirm {
         await this.run('Download wird geladen …', async () => {
             const offer = await this.api.request(this.path());
             this.get('title').textContent = offer.title; this.get('facts').textContent = fileFacts(offer.file);
-            this.file = offer.file; this.get('details').hidden = false;
+            this.file = offer.file; this.step = offer.nextStep || null; this.get('next').hidden = true; this.get('details').hidden = false;
         });
     }
     async download() {
@@ -29,8 +33,13 @@ export class DownloadConfirm {
             }
             this.save(await response.blob(), this.file?.name || 'download');
             this.get('download').textContent = 'Erneut herunterladen';
-            this.get('done').hidden = false; this.get('done').focus();
+            this.get('done').hidden = false; this.get('done').focus(); this.next();
         });
+    }
+    /** Shows the offer's next step under the finished download. */
+    next() {
+        const place = this.get('next'); place.hidden = !this.step;
+        place.replaceChildren(...(this.step ? [nextStepBlock(this.step, () => this.signal(`${this.api.basePath}${this.path()}/next`), 'h2', this.api.basePath)] : []));
     }
     async run(message, task) {
         this.get('loading').textContent = message; this.get('loading').hidden = false; this.get('error').hidden = true;
@@ -40,7 +49,7 @@ export class DownloadConfirm {
         finally { this.get('loading').hidden = true; this.get('download').disabled = false; this.root.setAttribute('aria-busy', 'false'); }
     }
     reset() {
-        this.file = null; this.get('details').hidden = this.get('done').hidden = this.get('error').hidden = true;
+        this.file = this.step = null; this.get('details').hidden = this.get('done').hidden = this.get('error').hidden = this.get('next').hidden = true;
         this.get('download').textContent = 'Datei herunterladen';
     }
     error(error) {

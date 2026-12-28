@@ -47,11 +47,13 @@ final class LeadService
     {
         $this->access->require($actor);
         $leads = $this->filtered($this->status($query))->select('l')->orderBy('l.requestedAt', 'DESC')->getQuery()->toIterable();
-        $rows = [['E-Mail', 'Download', 'Sprache', 'Bestätigt', 'Bestätigt am', 'Newsletter-Einwilligung', 'Angefordert am', 'Downloads', 'Datenschutzhinweis', 'Newsletter-Text']];
+        $rows = [['E-Mail', 'Download', 'Sprache', 'Bestätigt', 'Bestätigt am', 'Newsletter-Einwilligung', 'Angefordert am', 'Downloads', 'Datenschutzhinweis', 'Newsletter-Text',
+            'Herkunft', 'Kampagne', 'Einstiegsseite', 'Variante', 'Nächster Schritt am', 'Termin gebucht am', 'Follow-up-E-Mails', 'Abgemeldet am']];
         foreach ($leads as $lead) {
             $view = $lead->view();
             $rows[] = [$view['email'], $view['offerTitle'], $view['locale'], $view['confirmed'] ? 'ja' : 'nein', $view['confirmedAt'] ?? '',
-                $view['newsletter'] ? 'ja' : 'nein', $view['requestedAt'], (string) $view['downloads'], $view['consentText'], $view['newsletter'] ? $view['newsletterText'] : ''];
+                $view['newsletter'] ? 'ja' : 'nein', $view['requestedAt'], (string) $view['downloads'], $view['consentText'], $view['newsletter'] ? $view['newsletterText'] : '',
+                $view['source'], $view['campaign'], $view['entryPath'], $view['variant'], $view['nextStepAt'] ?? '', $view['bookedAt'] ?? '', (string) $view['series']['sent'], $view['unsubscribedAt'] ?? ''];
         }
         return "\u{FEFF}" . implode('', array_map(self::row(...), $rows));
     }
@@ -68,7 +70,7 @@ final class LeadService
         $builder = $this->manager->createQueryBuilder()->from(DownloadLead::class, 'l');
         if ($status === 'confirmed' || $status === 'newsletter') $builder->andWhere('l.confirmedAt IS NOT NULL');
         if ($status === 'pending') $builder->andWhere('l.confirmedAt IS NULL');
-        if ($status === 'newsletter') $builder->andWhere('l.newsletter = true');
+        if ($status === 'newsletter') $builder->andWhere('l.newsletter = true')->andWhere('l.unsubscribedAt IS NULL');
         return $builder;
     }
 

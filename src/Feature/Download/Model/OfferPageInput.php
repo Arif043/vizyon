@@ -8,7 +8,8 @@ use Vizyon\Feature\Localization\Model\WebsitePath;
 
 /**
  * Validates the optional page of a download offer: whether it has one, its prefix-free path and its plain texts.
- * The website's template `website/download-page` decides how the texts look.
+ * The website's template `website/download-page` decides how the texts look. `headingB` and `introB` are the
+ * second variant of a split test: half of the visitors see them in place of heading and introduction.
  */
 final class OfferPageInput
 {
@@ -16,7 +17,8 @@ final class OfferPageInput
     public const PATH_LENGTH = 160;
     public const CONTENTS = 12;
     private const LIMITS = ['title' => [120, false], 'description' => [300, false], 'eyebrow' => [60, false],
-        'heading' => [160, true], 'intro' => [1000, true], 'contents' => [2000, true], 'facts' => [200, false]];
+        'heading' => [160, true], 'intro' => [1000, true], 'contents' => [2000, true], 'facts' => [200, false],
+        'headingB' => [160, true], 'introB' => [1000, true]];
 
     /** Returns the clean page or notes errors under "page.<field>". */
     public static function read(mixed $input, array &$errors): array
@@ -31,7 +33,31 @@ final class OfferPageInput
     /** The page of an offer that has none yet. */
     public static function empty(): array
     {
-        return ['enabled' => false, 'path' => '', 'title' => '', 'description' => '', 'eyebrow' => '', 'heading' => '', 'intro' => '', 'contents' => [], 'facts' => ''];
+        return ['enabled' => false, 'path' => '', 'title' => '', 'description' => '', 'eyebrow' => '', 'heading' => '', 'intro' => '', 'contents' => [], 'facts' => '',
+            'headingB' => '', 'introB' => ''];
+    }
+
+    /** The texts for the website template; empty ones fall back to title and description, variant "b" swaps in its texts. */
+    public static function view(?array $page, string $path, string $title, string $description, string $variant = 'a'): array
+    {
+        $page = [...self::empty(), ...($page ?? [])]; $second = $variant === 'b';
+        return ['path' => $path, 'title' => $page['title'] ?: $title, 'description' => $page['description'], 'eyebrow' => $page['eyebrow'],
+            'heading' => ($second ? $page['headingB'] : '') ?: ($page['heading'] ?: $title),
+            'intro' => ($second ? $page['introB'] : '') ?: ($page['intro'] ?: $description), 'contents' => $page['contents'], 'facts' => $page['facts']];
+    }
+
+    /** Notes the UTC day a split test started: whenever variant B's texts change, counting starts anew. */
+    public static function stamp(array $page, ?array $before): array
+    {
+        $same = ($before['headingB'] ?? '') === $page['headingB'] && ($before['introB'] ?? '') === $page['introB'];
+        $page['testSince'] = $same && isset($before['testSince']) ? $before['testSince'] : gmdate('Y-m-d');
+        return $page;
+    }
+
+    /** True when the page runs a split test: variant B has its own heading or introduction. */
+    public static function tested(?array $page): bool
+    {
+        return $page !== null && ($page['enabled'] ?? false) && (($page['headingB'] ?? '') !== '' || ($page['introB'] ?? '') !== '');
     }
 
     /** A page needs a safe, lowercase path that is not the homepage and not reserved for the CMS. */

@@ -58,6 +58,12 @@ final class DownloadOffer
     /** Texts of the own page (OfferPageInput), kept while the page is switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $page = null;
+    /** The offer shown right after the download (NextStepInput), kept while switched off. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $nextStep = null;
+    /** The follow-up e-mails (SeriesInput), kept while switched off. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $series = null;
     #[ORM\Column(length: 200)]
     private string $fileName;
     #[ORM\Column(length: 120)]
@@ -91,7 +97,8 @@ final class DownloadOffer
         if ($values['signUpByButton'] !== null) $this->signUpByButton = $values['signUpByButton'] && $this->newsletterExchange; // null: the client did not send it.
         if ($values['reachTags'] !== null) $this->reachTags = implode("\n", $values['reachTags']); // null: the client did not send tags.
         if ($values['previewAlt'] !== null) $this->previewAlt = $values['previewAlt'];
-        if ($values['page'] !== null) { $this->page = $values['page']; $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; } // null: the client did not send it.
+        foreach (['nextStep', 'series'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key]; // null: the client did not send it.
+        if ($values['page'] !== null) { $this->page = OfferPageInput::stamp($values['page'], $this->page); $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; } // null: the client did not send it.
         $this->updatedAt = self::now();
     }
 
@@ -114,10 +121,14 @@ final class DownloadOffer
 
     /** Returns the preview image, or null. */
     public function preview(): ?Media { return $this->preview; }
-
     /** Counts one delivered download. */
     public function countDownload(): void { $this->downloads++; }
-
+    /** Returns the switched-on next step for visitors, or null. */
+    public function nextStep(): ?array { return NextStepInput::visible($this->nextStep); }
+    /** Returns the follow-up series that is sent, or null. */
+    public function series(): ?array { return SeriesInput::active($this->series); }
+    /** True when the own page shows half of its visitors a second heading or introduction. */
+    public function tested(): bool { return $this->pagePath !== '' && OfferPageInput::tested($this->page); }
     /** Returns the stable identifier. */
     public function id(): string { return $this->id; }
     /** Returns the title shown to visitors. */
@@ -151,7 +162,7 @@ final class DownloadOffer
     public function view(): array
     {
         return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(), 'previewAlt' => $this->previewAlt,
-            'page' => $this->page ?? OfferPageInput::empty(),
+            'page' => [...OfferPageInput::empty(), ...($this->page ?? [])], 'nextStep' => $this->nextStep ?? NextStepInput::empty(), 'series' => $this->series ?? SeriesInput::empty(),
             'version' => $this->version, 'createdAt' => Utc::of($this->createdAt)->format(DATE_ATOM), 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
     }
 
@@ -160,18 +171,16 @@ final class DownloadOffer
     {
         return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail,
             'newsletterExchange' => $this->newsletterExchange, 'signUpByButton' => $this->signUpByButton(), 'preview' => $this->previewView(),
-            'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText,
+            'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'nextStep' => $this->requiresEmail ? null : $this->nextStep(),
             'file' => ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
     }
 
-    /** The own page for the website template: the visitor view plus its texts; empty texts fall back to title and description. */
-    public function pageView(): array
+    /** The own page for the website template in variant "a" or "b"; empty texts fall back to title and description. */
+    public function pageView(string $variant = 'a'): array
     {
-        $page = $this->page ?? OfferPageInput::empty();
-        return [...$this->publicView(), 'page' => ['path' => $this->pagePath, 'title' => $page['title'] ?: $this->title,
-            'description' => $page['description'], 'eyebrow' => $page['eyebrow'], 'heading' => $page['heading'] ?: $this->title,
-            'intro' => $page['intro'] ?: $this->description, 'contents' => $page['contents'], 'facts' => $page['facts']],
-            'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
+        $variant = $variant === 'b' && $this->tested() ? 'b' : 'a';
+        return [...$this->publicView(), 'variant' => $this->tested() ? $variant : null, 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM),
+            'page' => OfferPageInput::view($this->page, $this->pagePath, $this->title, $this->description, $variant)];
     }
 
     /** Path, size and alternative text of a ready preview; the path gets the website's base path in front. */

@@ -7,6 +7,7 @@ use Slim\Routing\RouteCollectorProxy;
 use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, SessionMiddleware};
 use Vizyon\Feature\Download\Controller\DownloadAdminController as Admin;
 use Vizyon\Feature\Download\Controller\DownloadPublicController as Visitor;
+use Vizyon\Feature\Download\Controller\FunnelPublicController as Funnel;
 use Vizyon\Feature\Download\Middleware\VisitorHeaders;
 use Vizyon\Shared\Http\ApiExceptionMiddleware;
 
@@ -17,6 +18,7 @@ return static function (App $app): void {
         $routes->get('/choices', [Admin::class, 'choices']);
         $routes->get('/contacts', [Admin::class, 'contacts']);
         $routes->get('/contacts/export', [Admin::class, 'export']);
+        $routes->get('/funnel', [Admin::class, 'funnel']);
         $routes->post('', [Admin::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post("/{$id}", [Admin::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post("/{$id}/delete", [Admin::class, 'delete'])->add(CsrfMiddleware::class);
@@ -30,6 +32,12 @@ return static function (App $app): void {
         $routes->get($token, [Visitor::class, 'link']);
         $routes->post($token, [Visitor::class, 'redeem']);
         $routes->get("/{$id}/file", [Visitor::class, 'free']);
+        // Funnel: form views, the step after the download and the unsubscribe link of follow-up e-mails.
+        $routes->post("/{$id}/views", [Funnel::class, 'viewed']);
+        $routes->post("{$token}/next", [Funnel::class, 'nextStep']);
+        $routes->get('/unsubscribe/{token:[A-Za-z0-9_-]{43}}', [Funnel::class, 'subscription']);
+        $routes->post('/unsubscribe/{token:[A-Za-z0-9_-]{43}}', [Funnel::class, 'unsubscribe']);
     })->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
     $app->get('/downloads/confirm', [Visitor::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
+    $app->get('/downloads/unsubscribe', [Funnel::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
 };

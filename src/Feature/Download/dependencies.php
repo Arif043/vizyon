@@ -5,9 +5,11 @@ declare(strict_types=1);
 use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Feature\Download\Controller\{DownloadAdminController, DownloadPublicController};
+use Vizyon\Feature\Appointment\Service\CancelKey;
+use Vizyon\Feature\Download\Controller\{DownloadAdminController, DownloadPublicController, FunnelPublicController};
 use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadFiles, DownloadMails, DownloadRateLimiter, DownloadRequests, DownloadRetention,
-    HostingerReach, LeadService, OfferService, PublicDownloads, ReachGateway, ReachSync};
+    FollowUpSeries, FunnelCounter, FunnelEvents, FunnelGoals, FunnelReport, HostingerReach, LeadService, OfferService, PublicDownloads, ReachGateway,
+    ReachSync, SeriesMails, SeriesPlan, Unsubscribes};
 use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService, MediaStorage};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
@@ -29,13 +31,26 @@ return static function (Container $container): void {
         fn (string $path, string $locale): bool => $container->get(WebsiteService::class)->owns($path, $locale)));
     $container->addShared(LeadService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, ReachGateway::class]);
     $container->addShared(PublicDownloads::class)->addArguments([EntityManagerInterface::class, DownloadFiles::class]);
+    // Funnel: counters per step, the follow-up series with its unsubscribe link, and the report for the dashboard.
+    $container->addShared(FunnelCounter::class)->addArguments([EntityManagerInterface::class]);
+    $container->addShared(SeriesPlan::class)->addArguments([CancelKey::class]);
+    $container->addShared(SeriesMails::class, fn () => new SeriesMails($settings('website_origin'), $settings('base_path'), $container->get(\Vizyon\Feature\General\Service\MailTextService::class)));
+    $container->addShared(FunnelEvents::class)->addArguments([PublicDownloads::class, DownloadRateLimiter::class, FunnelCounter::class]);
+    $container->addShared(Unsubscribes::class)->addArguments([EntityManagerInterface::class, FunnelCounter::class]);
+    $container->addShared(FunnelReport::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class]);
     $container->addShared(DownloadRequests::class)->addArguments([EntityManagerInterface::class, PublicDownloads::class, DownloadAccess::class,
-        DownloadMails::class, MailOutbox::class, DownloadRateLimiter::class]);
+        DownloadMails::class, MailOutbox::class, DownloadRateLimiter::class, FunnelCounter::class, SeriesPlan::class]);
     $container->addShared(DownloadRetention::class)->addArguments([EntityManagerInterface::class, MailOutbox::class])->addTag('mail.tasks');
     $container->addShared(ReachGateway::class, fn () => new HostingerReach($settings('reach')['token'], $settings('reach')['profile'], $settings('reach')['tags']));
     $container->addShared(ReachSync::class)->addArguments([EntityManagerInterface::class, ReachGateway::class])->addTag('mail.tasks');
+    // Goals run before the series, so a contact who booked gets no further e-mail of a series that stops on bookings.
+    $container->addShared(FunnelGoals::class)->addArguments([EntityManagerInterface::class, FunnelCounter::class])->addTag('mail.tasks');
+    $container->addShared(FollowUpSeries::class)->addArguments([EntityManagerInterface::class, SeriesPlan::class, SeriesMails::class, MailOutbox::class,
+        FunnelCounter::class, DownloadAccess::class])->addTag('mail.tasks');
     $container->addShared(\Vizyon\Feature\Download\Middleware\VisitorHeaders::class);
-    $container->addShared(DownloadAdminController::class)->addArguments([AuthService::class, OfferService::class, LeadService::class, JsonResponder::class]);
+    $container->addShared(DownloadAdminController::class)->addArguments([AuthService::class, OfferService::class, LeadService::class, JsonResponder::class, FunnelReport::class]);
+    $container->addShared(FunnelPublicController::class, fn () => new FunnelPublicController($container->get(FunnelEvents::class), $container->get(DownloadRequests::class),
+        $container->get(Unsubscribes::class), $container->get(JsonResponder::class), $container->get(ClientAddress::class), $container->get(PhpRenderer::class), $container->get('settings')));
     $container->addShared(DownloadPublicController::class, fn () => new DownloadPublicController($container->get(PublicDownloads::class),
         $container->get(DownloadRequests::class), $container->get(JsonResponder::class), $container->get(ClientAddress::class),
         $container->get(PhpRenderer::class), $container->get('settings')));

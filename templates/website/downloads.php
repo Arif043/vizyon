@@ -2,12 +2,15 @@
 /**
  * Download offers for the website; expects $basePath, $locale and $escape.
  * Optional: $downloadOffer (an offer id to show only that one), $downloadsHeading and $privacyUrl (linked under every form).
+ * On an offer's own page the split-test variant of $downloadPage is passed on, so requests count for the heading shown.
  * Needs css/downloads.css and the module js/downloads/public.js.
  */
 $downloadOffer ??= null; $downloadsHeading ??= 'Downloads'; $privacyUrl ??= null;
+$downloadVariant ??= is_array($downloadPage ?? null) ? ($downloadPage['variant'] ?? null) : null;
 ?>
 <section class="download-offers" data-public-downloads data-base-path="<?= $escape($basePath) ?>" data-locale="<?= $escape($locale) ?>"
     <?= $downloadOffer === null ? '' : 'data-offer="' . $escape((string) $downloadOffer) . '"' ?>
+    <?= in_array($downloadVariant, ['a', 'b'], true) ? 'data-variant="' . $downloadVariant . '"' : '' ?>
     <?= $privacyUrl === null ? '' : 'data-privacy-url="' . $escape((string) $privacyUrl) . '"' ?> aria-labelledby="download-offers-heading">
     <h2 id="download-offers-heading"><?= $escape($downloadsHeading) ?></h2>
     <p data-download="loading" role="status">Downloads werden geladen …</p>

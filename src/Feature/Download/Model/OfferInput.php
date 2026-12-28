@@ -41,7 +41,10 @@ final class OfferInput
         $values['previewAlt'] = array_key_exists('previewAlt', $input) ? self::text($input['previewAlt'], false, 0, 200, $errors, 'previewAlt') : null;
         $values['removePreview'] = ($input['removePreview'] ?? false) === true;
         $values['page'] = array_key_exists('page', $input) ? OfferPageInput::read($input['page'], $errors) : null; // Older clients do not send it.
+        $values['nextStep'] = array_key_exists('nextStep', $input) ? NextStepInput::read($input['nextStep'], $errors) : null; // Older clients do not send it.
+        $values['series'] = array_key_exists('series', $input) ? SeriesInput::read($input['series'], $errors) : null;
         self::exchange($values, $errors);
+        self::series($values, $errors);
         if ($errors) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', $errors);
         return $values;
     }
@@ -56,6 +59,15 @@ final class OfferInput
         if (!$values['requiresEmail']) $errors['requiresEmail'] = 'Ein Newsletter-Tausch braucht das E-Mail-Formular.';
         if ($values['newsletterText'] === '' && !isset($errors['newsletterText'])) {
             $errors['newsletterText'] = 'Bitte den Anmeldetext eintragen, z. B. „Ja, ich melde mich zum Newsletter an und erhalte den Ratgeber als Dankeschön.“';
+        }
+    }
+
+    /** A follow-up series needs contacts who can agree to further e-mails: the e-mail form and the newsletter text. */
+    private static function series(array $values, array &$errors): void
+    {
+        if (!($values['series']['enabled'] ?? false) || isset($errors['series.enabled'])) return;
+        if (!$values['requiresEmail'] || $values['newsletterText'] === '') {
+            $errors['series.enabled'] = 'Die Reihe geht nur an Kontakte, die weiteren E-Mails zugestimmt haben. Bitte „Gegen E-Mail-Adresse“ wählen und die Newsletter-Einwilligung eintragen.';
         }
     }
 

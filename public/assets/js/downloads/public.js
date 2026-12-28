@@ -1,11 +1,15 @@
 import { AuthApi } from '../auth/api.js';
 import { OfferForm } from './form.js';
 import { node, fileFacts, previewImage } from './view.js';
+import { origin, sendSignal, whenSeen, nextStepBlock } from './funnel.js';
 
-/** Lists the published offers of the page language; free files link directly, others show the request form. */
+/**
+ * Lists the published offers of the page language; free files link directly, others show the request form.
+ * A form that comes on screen is counted once (anonymously); `data-variant` names the split-test variant of the page.
+ */
 export class PublicDownloads {
-    constructor(root, api = new AuthApi(root.dataset.basePath || '')) {
-        this.root = root; this.api = api; this.locale = root.dataset.locale || 'de-DE';
+    constructor(root, api = new AuthApi(root.dataset.basePath || ''), signal = sendSignal) {
+        this.root = root; this.api = api; this.signal = signal; this.locale = root.dataset.locale || 'de-DE'; this.variant = root.dataset.variant || '';
         this.get('retry').addEventListener('click', () => this.load());
     }
     get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
@@ -36,10 +40,17 @@ export class PublicDownloads {
             const link = node('a', 'Herunterladen', 'button button-primary download-offer-direct');
             link.href = `${this.api.basePath}/api/v1/downloads/${offer.id}/file`; link.setAttribute('download', offer.file.name);
             link.setAttribute('aria-label', `${offer.title} herunterladen (${fileFacts(offer.file, this.locale)})`);
-            item.append(link); return item;
+            item.append(link); if (offer.nextStep) this.after(item, link, offer.nextStep);
+            return item;
         }
-        item.append(new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '').root);
+        const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.variant));
+        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, { variant: this.variant }));
         return item;
+    }
+    /** Free files have no e-mail link page: their next step appears under the link once it was used. */
+    after(item, link, step) {
+        const block = nextStepBlock(step, null, 'h4', this.api.basePath); block.hidden = true; item.append(block);
+        link.addEventListener('click', () => { block.hidden = false; });
     }
 }
 

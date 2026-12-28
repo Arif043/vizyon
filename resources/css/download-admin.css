@@ -7,7 +7,9 @@
 .download-contacts-toolbar .campaign-field { min-width: min(100%, 16rem); }
 .download-contacts-toolbar select { min-height: var(--touch-target); }
 .download-contacts-toolbar > .button[hidden] { display: none; }
-.download-contacts-scroll { overflow-x: auto; }
+/* position: the visually hidden column label must not widen the page beyond the scrolling table. */
+.download-contacts-scroll { position: relative; max-width: 100%; overflow-x: auto; }
+.download-contacts-scroll td.download-contact-origin { min-width: 14ch; max-width: 32ch; white-space: normal; }
 .download-contacts-scroll[hidden] { display: none; }
 .download-contacts-scroll td { overflow-wrap: anywhere; vertical-align: middle; }
 .download-contacts-scroll .button { min-height: var(--touch-target); }
@@ -15,3 +17,29 @@
 .download-preview-image { display: block; width: auto; max-width: min(100%, 16rem); height: auto; max-height: 16rem; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
 .download-preview-image[hidden] { display: none; }
 #download-preview-remove[hidden] { display: none; }
+/* Funnel parts of the form: next step and follow-up e-mails; repeatable e-mails fold like other repeatable entries. */
+.download-funnel-fields, .download-series-mails { display: grid; gap: var(--space-4); min-width: 0; }
+.download-funnel-fields[hidden], #download-series-add[hidden], #download-series-template[hidden] { display: none; }
+.download-series-mail { display: grid; gap: var(--space-4); min-width: 0; padding-block: var(--space-2); border-top: var(--border-width) solid var(--color-border); }
+.download-series-mail > summary { min-height: var(--touch-target); padding-block: var(--space-3); font-weight: var(--font-weight-bold); cursor: pointer; overflow-wrap: anywhere; }
+.download-series-mail[open] > :not(summary) { margin-block-end: var(--space-4); }
+.download-series-mail > .button { justify-self: start; min-height: var(--touch-target); }
+/* Tab "Funnel": one card per offer, steps as a list with a bar each. */
+.download-funnel-list { display: grid; gap: var(--space-6); min-width: 0; margin: var(--space-4) var(--space-0); padding: var(--space-0); list-style: none; }
+.download-funnel-list[hidden] { display: none; }
+.download-funnel-card { display: grid; gap: var(--space-4); min-width: 0; padding: var(--space-6); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.download-funnel-card h3, .download-funnel-card h4, .download-funnel-card p { margin: var(--space-0); }
+.download-funnel-card h3 { overflow-wrap: anywhere; }
+.download-funnel-card .campaign-header { justify-items: start; }
+.download-funnel-card > *, .download-funnel-origins > * { min-width: 0; }
+.download-funnel-steps { display: grid; gap: var(--space-3); min-width: 0; margin: var(--space-0); padding: var(--space-0); list-style: none; font-variant-numeric: tabular-nums; }
+.download-funnel-steps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-1) var(--space-3); min-width: 0; }
+.download-funnel-steps progress { grid-column: 1 / -1; width: 100%; height: var(--space-2); border: none; border-radius: var(--radius-control); background: var(--color-surface-muted); accent-color: var(--color-primary); appearance: none; overflow: hidden; }
+.download-funnel-steps progress::-webkit-progress-bar { background: var(--color-surface-muted); }
+.download-funnel-steps progress::-webkit-progress-value { background: var(--color-primary); }
+.download-funnel-steps progress::-moz-progress-bar { background: var(--color-primary); }
+.download-funnel-steps .general-hint { grid-column: 1 / -1; }
+.download-funnel-test { display: grid; gap: var(--space-2); min-width: 0; padding-block-start: var(--space-4); border-top: var(--border-width) solid var(--color-border); }
+.download-funnel-test ul { margin: var(--space-0); padding-inline-start: var(--space-6); }
+.download-funnel-origins { min-width: 0; border-top: var(--border-width) solid var(--color-border); }
+.download-funnel-origins > summary { min-height: var(--touch-target); padding-block: var(--space-3); cursor: pointer; }

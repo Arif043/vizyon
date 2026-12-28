@@ -30,6 +30,7 @@ function downloadApp(string $directory, array &$sent, bool $mail = true): App
     $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($directory . '/cms.json'));
     $container->extend(DownloadFiles::class)->setConcrete(new DownloadFiles($directory . '/files'));
     $container->extend(DownloadRateLimiter::class)->setConcrete(new DownloadRateLimiter($directory . '/download-limits'));
+    $container->extend(\Vizyon\Feature\Appointment\Service\CancelKey::class)->setConcrete(new \Vizyon\Feature\Appointment\Service\CancelKey($directory . '/secrets'));
     $transport = new class ($sent) implements MailTransport {
         public function __construct(private array &$sent) {}
         public function configured(): bool { return true; }

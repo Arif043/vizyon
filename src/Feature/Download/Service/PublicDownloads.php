@@ -12,8 +12,12 @@ use Vizyon\Shared\Http\ApiException;
 /** Published offers for the website; drafts and counters never leave the server. */
 final class PublicDownloads
 {
-    /** Receives persistence and the file storage. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadFiles $files) {}
+    /**
+     * Receives persistence and the file storage. `$pick` chooses the variant ("a" or "b") a visitor of a split test
+     * sees; without it every request draws at random, so no cookie and no visitor identity is needed.
+     * @param \Closure(): string|null $pick
+     */
+    public function __construct(private EntityManagerInterface $manager, private DownloadFiles $files, private ?\Closure $pick = null) {}
 
     /** Lists the published offers of one website language, newest first. */
     public function offers(mixed $locale): array
@@ -31,7 +35,8 @@ final class PublicDownloads
         if ($path === '') return null;
         try { $offer = $this->manager->getRepository(DownloadOffer::class)->findOneBy(['locale' => $locale, 'pagePath' => $path, 'published' => true]); }
         catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return null; }
-        return $offer?->pageView();
+        if ($offer === null) return null;
+        return $offer->pageView($offer->tested() ? ($this->pick !== null ? ($this->pick)() : ['a', 'b'][random_int(0, 1)]) : 'a');
     }
 
     /** The own pages of the published offers of one language, newest first; none while the database cannot answer. @return list<array> */

@@ -3,20 +3,21 @@ import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 import { OfferEditor } from './download-form.js';
 import { ContactList } from './download-contacts.js';
+import { FunnelView } from './download-funnel.js';
 
-/** Parses #downloads, #downloads/new, #downloads/<id> and #downloads/contacts. */
+/** Parses #downloads, #downloads/new, #downloads/<id>, #downloads/contacts and #downloads/funnel. */
 export function downloadRoute(hash) {
-    if (hash === '#downloads/contacts') return { tab: 'contacts', id: '' };
+    if (hash === '#downloads/contacts' || hash === '#downloads/funnel') return { tab: hash.slice(11), id: '' };
     const match = /^#downloads\/(new|[a-f0-9]{32})$/.exec(hash);
     return { tab: 'offers', id: match ? match[1] : '' };
 }
 
-/** The download area: offers with a form, contacts with filter and export; loading, error with retry, empty and success states. */
+/** The download area: offers with a form, contacts with filter and export, the funnel report; loading, error with retry, empty and success states. */
 export class Downloads {
     constructor(root, api) {
         this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#downloads';
         this.get = key => root.querySelector(`#download-${key}`);
-        this.offers = new OfferEditor(this); this.contacts = new ContactList(this);
+        this.offers = new OfferEditor(this); this.contacts = new ContactList(this); this.funnel = new FunnelView(this);
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash); });
         root.addEventListener('click', event => this.navigate(event));
@@ -47,11 +48,11 @@ export class Downloads {
     }
     show(hash, focus = false) {
         const route = downloadRoute(hash); this.hash = hash;
-        for (const tab of ['offers', 'contacts']) {
+        for (const tab of ['offers', 'contacts', 'funnel']) {
             this.get(tab).hidden = tab !== route.tab;
             if (tab === route.tab) this.get(`tab-${tab}`).setAttribute('aria-current', 'page'); else this.get(`tab-${tab}`).removeAttribute('aria-current');
         }
-        if (route.tab === 'contacts') return this.contacts.load();
+        if (route.tab !== 'offers') return this[route.tab].load();
         this.offers.render(this.data, route.id);
         if (focus && route.id) this.get('title').focus();
     }
@@ -61,7 +62,7 @@ export class Downloads {
         if (warnings.length) warnings.push('Bis dahin können Besucher nur frei herunterladbare Dateien bekommen.');
         this.get('mail-warning').textContent = warnings.join(' '); this.get('mail-warning').hidden = warnings.length === 0;
     }
-    hidePanels() { this.get('offers').hidden = this.get('contacts').hidden = true; }
+    hidePanels() { this.get('offers').hidden = this.get('contacts').hidden = this.get('funnel').hidden = true; }
     /** Sends one write; the answer is the complete fresh list of offers. Options: retry, fields, next. */
     async write(path, payload, message, options = {}) {
         if (this.saving) return;

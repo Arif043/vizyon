@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Funnels for downloads: every file offered for an e-mail address becomes a measured funnel from form view to booked appointment. See [FUNNELS.md](docs/FUNNELS.md).
+  - Next step: an offer with heading, text and one button on the page behind the e-mail link, shown once the download has started (section "Nach dem Download"); the first click per contact is counted. Free files show it under their link.
+  - Follow-up e-mails: up to 10 e-mails per file on days after the confirmation, only for confirmed contacts with newsletter consent, sent by `vizyon mail:send`, each with the editable footer "Follow-up-Reihe: Fußzeile" and an unsubscribe link (`/downloads/unsubscribe`). A series can end when the contact books an appointment. Use either this or an automation in Hostinger Reach for a file, not both.
+  - Split test: a second heading and intro for a file's own page; `$downloadPage['variant']` names the variant shown and the report says which one leads and whether the gap is beyond chance. Pages with a test must not be cached as a whole.
+  - Origin: contacts keep source (`utm_source` or the referring website), campaign and entry page, so the report shows which post or campaign brings contacts. No cookies, no visitor profile.
+  - Report: new tab "Funnel" with steps, rates, the weakest step against benchmarks, the split test and origins; new `GET /api/v1/admin/downloads/funnel`. The contact list and the CSV export show origin, next step, booking, follow-up e-mails and unsubscribed contacts.
+- Additive migration `Version20261228090000` (columns in `cms_download_offers` and `cms_download_leads`, new table `cms_download_funnel_days`). Run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website. Websites that copied `templates/website/download-confirm.php` add `<div data-download="next" hidden></div>` to it.
+
 ## 1.8.1
 
 - Posts keep the date of their first publication: `publishedAt` no longer moves when a published post is changed, or hidden and shown again, so the date on the website stays and a changed post does not jump to the top of the blog. The last change is the new field `updatedAt` in the published post documents; the sitemap uses it as `<lastmod>`. Dates of posts changed before this version stay at their last change. See [BLOG.md](docs/BLOG.md). No migration.

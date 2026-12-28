@@ -62,7 +62,7 @@ test('the request form checks consent, reuses its request identity after a failu
     await find(problem, node => node.tagName === 'BUTTON').events.click();
     assert.equal(sent.length, 2); assert.equal(sent[0][0], `/api/v1/downloads/${gated.id}/requests`);
     assert.match(sent[0][1].requestId, /^[a-f0-9]{32}$/); assert.equal(sent[1][1].requestId, sent[0][1].requestId);
-    assert.deepEqual({ ...sent[1][1], requestId: '' }, { email: 'anna@example.org', consent: true, newsletter: false, requestId: '', website: '' });
+    assert.deepEqual({ ...sent[1][1], requestId: '' }, { email: 'anna@example.org', consent: true, newsletter: false, requestId: '', website: '', origin: { source: '', campaign: '', entryPath: '', variant: '' } });
     assert.equal(form.hidden, true); assert.match(find(item, node => node.className === 'download-offer-success').children[1].textContent, /anna@example\.org/);
 });
 
@@ -206,7 +206,7 @@ test('the dashboard edits the own page of an offer, keeps its texts when switche
     assert.match(area.nodes['download-embed'].textContent, /Eigene Seite: \/checkliste \(erscheint nach dem Veröffentlichen\)/);
     area.nodes['download-page-enabled'].checked = false; area.nodes['download-page-enabled'].events.change();
     assert.equal(area.nodes['download-page-fields'].hidden, true);
-    assert.deepEqual(ui.offers.payload().page, { enabled: false, path: '/checkliste', eyebrow: 'Kostenlos', heading: 'Eins\nZwei', intro: '', contents: 'A\nB', facts: '', title: '', description: '' });
+    assert.deepEqual(ui.offers.payload().page, { enabled: false, path: '/checkliste', eyebrow: 'Kostenlos', heading: 'Eins\nZwei', intro: '', headingB: '', introB: '', contents: 'A\nB', facts: '', title: '', description: '' });
     ui.offers.errors({ 'page.path': 'Schon vergeben.' });
     assert.equal(area.nodes['download-page-path-error'].textContent, 'Schon vergeben.'); assert.equal(area.nodes['download-page-fields'].hidden, false);
     data.pages.available = true; ui.offers.fill(data, { ...offer, page: undefined });

@@ -6,10 +6,11 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * The request form of one offer: address, privacy notice, optional newsletter; the file arrives through an e-mail link.
  * For a newsletter exchange the sign-up is the one required checkbox and the privacy notice is plain text. With
  * `signUpByButton` the form is only the address and the button; sign-up text and privacy notice stand small under it.
+ * `origin` returns where the visitor came from (funnel.js); it travels with the request.
  */
 export class OfferForm {
-    constructor(offer, api, privacyUrl = '') {
-        this.offer = offer; this.api = api; this.prefix = `download-${offer.id}`; this.requestId = null; this.sending = false;
+    constructor(offer, api, privacyUrl = '', origin = () => ({})) {
+        this.offer = offer; this.api = api; this.origin = origin; this.prefix = `download-${offer.id}`; this.requestId = null; this.sending = false;
         this.root = node('div', '', 'download-offer-request');
         this.form = document.createElement('form'); this.form.noValidate = true;
         this.form.addEventListener('submit', event => { event.preventDefault(); this.submit(); });
@@ -105,7 +106,7 @@ export class OfferForm {
     async submit() {
         if (this.sending || !this.validate()) return;
         this.busy(true); this.requestId ??= requestId();
-        const payload = { email: this.email.value.trim(), consent: true, newsletter: this.byButton || !!this.newsletter?.checked, requestId: this.requestId, website: this.trap.value };
+        const payload = { email: this.email.value.trim(), consent: true, newsletter: this.byButton || !!this.newsletter?.checked, requestId: this.requestId, website: this.trap.value, origin: this.origin() };
         try {
             await this.api.request(`/api/v1/downloads/${this.offer.id}/requests`, payload);
             this.requestId = null; this.form.hidden = true; this.done.hidden = false; this.done.focus();

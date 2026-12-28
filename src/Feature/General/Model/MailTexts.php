@@ -33,11 +33,13 @@ final class MailTexts
             'fields' => ['subject' => ['{service}', '{date}', '{name}'], 'body' => ['{name}', '{service}', '{date}']]],
         'download.confirm' => ['label' => 'Download-Bestätigung', 'hint' => 'An Besucher, die eine Datei anfordern. Der Bestätigungslink folgt automatisch auf den Text.',
             'fields' => ['subject' => ['{title}'], 'body' => ['{title}'], 'newsletter' => [], 'closing' => ['{until}']]],
+        'download.followup' => ['label' => 'Follow-up-Reihe: Fußzeile', 'hint' => 'Steht unter jeder E-Mail einer Follow-up-Reihe (Downloads). Der Abmeldelink folgt automatisch. Ergänze hier Anschrift und Impressum.',
+            'fields' => ['footer' => ['{title}']]],
     ];
 
     private const FIELDS = ['subject' => ['Betreff', 200, false], 'body' => ['Text', 2000, true], 'link' => ['Mit Absagelink', 500, false],
         'contact' => ['Ohne Absagelink', 500, false], 'newsletter' => ['Hinweis zum Newsletter (nur beim Newsletter-Tausch)', 1000, true],
-        'closing' => ['Schluss', 1000, true]];
+        'closing' => ['Schluss', 1000, true], 'footer' => ['Fußzeile', 1000, true]];
 
     private const PLACEHOLDERS = ['{name}' => 'Name des Besuchers', '{service}' => 'Terminart', '{date}' => 'Datum des Termins',
         '{deadline}' => 'Absagefrist', '{url}' => 'Absagelink', '{title}' => 'Titel der Datei', '{until}' => 'Ablauf des Links'];
@@ -56,6 +58,7 @@ final class MailTexts
                 'body' => "Hallo,\n\ndu hast „{title}“ angefordert. Bitte bestätige deine E-Mail-Adresse über diesen Link, dann kannst du die Datei herunterladen:",
                 'newsletter' => 'Mit der Bestätigung meldest du dich auch für unseren Newsletter an. Abmelden kannst du dich jederzeit über den Link in jedem Newsletter.',
                 'closing' => "Der Link funktioniert bis {until}.\n\nDu hast nichts angefordert? Dann ignoriere diese E-Mail einfach; ohne Bestätigung löschen wir deine Adresse nach Ablauf des Links."],
+            'download.followup' => ['footer' => 'Du bekommst diese E-Mail, weil du „{title}“ angefordert und weiteren E-Mails zugestimmt hast. Mit diesem Link meldest du dich ab:'],
         ],
         'en' => [
             'appointment.confirmation' => ['subject' => 'Appointment confirmed: {service} on {date}', 'body' => "Hello {name},\nyour appointment is confirmed."],
@@ -70,6 +73,7 @@ final class MailTexts
                 'body' => "Hello,\n\nyou requested “{title}”. Please confirm your e-mail address with this link to download the file:",
                 'newsletter' => 'Confirming also signs you up for our newsletter. You can unsubscribe at any time with the link in every newsletter.',
                 'closing' => "The link works until {until}.\n\nDid not request anything? Simply ignore this e-mail; without confirmation we delete your address when the link expires."],
+            'download.followup' => ['footer' => 'You receive this e-mail because you requested “{title}” and agreed to further e-mails. Unsubscribe with this link:'],
         ],
     ];
 

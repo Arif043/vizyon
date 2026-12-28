@@ -5,7 +5,7 @@ import { snackbar } from './snackbar.js';
 const reachStates = { synced: ', in Reach', pending: ', wird an Reach übertragen', rejected: ', von Reach abgelehnt' };
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** The contacts of all offers: filter, pages, deletion and CSV export. */
+/** The contacts of all offers with their origin and funnel progress: filter, pages, deletion and CSV export. */
 export class ContactList {
     constructor(owner) {
         this.owner = owner; this.get = owner.get; this.offset = 0; this.generation = 0;
@@ -41,12 +41,17 @@ export class ContactList {
     row(contact) {
         const row = elementNode('tr');
         const status = elementNode('span', contact.confirmed ? 'Bestätigt' : 'Unbestätigt', 'campaign-state'); status.dataset.status = contact.confirmed ? 'active' : 'scheduled';
-        const newsletter = contact.newsletter ? `Ja${this.reach ? reachStates[contact.reach] ?? '' : ''}` : contact.newsletterRequested ? 'Nach Bestätigung' : 'Nein';
+        const sent = contact.series?.sent > 0 ? `, ${contact.series.sent} Follow-up-${contact.series.sent === 1 ? 'E-Mail' : 'E-Mails'}` : '';
+        const newsletter = contact.unsubscribedAt ? `Abgemeldet${sent}` : contact.newsletter ? `Ja${this.reach ? reachStates[contact.reach] ?? '' : ''}${sent}` : contact.newsletterRequested ? 'Nach Bestätigung' : 'Nein';
+        const origin = [contact.source, contact.campaign, contact.entryPath].filter(Boolean).join(' · ') || '–';
         const remove = elementNode('button', 'Löschen', 'button button-quiet'); remove.type = 'button';
         remove.dataset.contact = String(contact.id); remove.dataset.email = contact.email; remove.setAttribute('aria-label', `Kontakt ${contact.email} löschen`);
         const cells = [elementNode('td', contact.email), elementNode('td', contact.offerTitle + (contact.offerId ? '' : ' (gelöscht)')), elementNode('td'),
-            elementNode('td', newsletter), elementNode('td', dateFormat.format(new Date(contact.requestedAt))), elementNode('td')];
-        cells[2].append(status); cells[5].append(remove); row.append(...cells); return row;
+            elementNode('td', newsletter), elementNode('td', dateFormat.format(new Date(contact.requestedAt))), elementNode('td', origin, 'download-contact-origin'), elementNode('td')];
+        cells[2].append(status); if (contact.bookedAt) cells[2].append(this.chip('Termin gebucht')); else if (contact.nextStepAt) cells[2].append(this.chip('Weitergeklickt'));
+        cells[6].append(remove); row.append(...cells); return row;
+    }
+    chip(text) { const chip = elementNode('span', text, 'campaign-state'); chip.dataset.status = 'active'; return chip;
     }
     async remove(id, email) {
         if (!await dialogs.confirm(`Kontakt ${email} endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return;

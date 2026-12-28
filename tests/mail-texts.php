@@ -27,7 +27,7 @@ try {
         'The editor offers German first (website default) and English for en-GB.');
     authCheck($editor['texts']['de'] === $editor['defaults']['de'] && $editor['texts']['de']['appointment.confirmation']['body'] === "Hallo {name},\ndein Termin ist bestätigt.",
         'Without edits the defaults apply; German addresses visitors informally.');
-    authCheck(in_array('download.confirm', array_column($editor['mails'], 'key'), true) && count($editor['mails']) === 8, 'All eight mails are editable.');
+    authCheck(in_array('download.confirm', array_column($editor['mails'], 'key'), true) && in_array('download.followup', array_column($editor['mails'], 'key'), true) && count($editor['mails']) === 9, 'All nine mails are editable.');
 
     $formal = ['appointment.confirmation' => ['subject' => 'Ihr Termin: {service} am {date}', 'body' => "Guten Tag {name},\nIhr Termin ist bestätigt."],
         'appointment.cancel' => ['link' => 'Absage bis {deadline} unter {url}', 'contact' => 'Für eine Absage antworten Sie bitte auf diese E-Mail.'],

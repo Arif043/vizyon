@@ -18,7 +18,11 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
   für die Datei ein Newsletter-Text gepflegt ist. Sie zählt erst nach der
   Bestätigung. Vizyon versendet keine Newsletter: bestätigte Kontakte mit
   Einwilligung gehen an Hostinger Reach (siehe unten) oder per CSV-Export an
-  einen anderen Dienst.
+  einen anderen Dienst. Eine feste Reihe von Follow-up-E-Mails je Datei kann
+  Vizyon selbst senden ([FUNNELS.md](FUNNELS.md)).
+- **Funnel:** Nächster Schritt nach dem Download, Follow-up-E-Mails, Split-Test
+  der Überschrift, Herkunft der Kontakte und die Auswertung im Tab „Funnel“
+  stehen in [FUNNELS.md](FUNNELS.md).
 - **Nachweis:** Zu jedem Kontakt werden Hinweistext, Newsletter-Text, Zeitpunkt
   der Anforderung und der Bestätigung gespeichert (Art. 7 Abs. 1 DSGVO).
 - **Integration:** Core-Partial plus öffentliche API, wie bei den Kommentaren.
@@ -64,7 +68,7 @@ geht. Das Dashboard weist bei der Auswahl darauf hin.
 ## Dashboard
 
 Bereich **Downloads** unter `/admin#downloads`, nur mit dem Recht
-`manageWebsite` (Administratoren). Zwei Tabs:
+`manageWebsite` (Administratoren). Drei Tabs, der dritte ist „Funnel“ ([FUNNELS.md](FUNNELS.md)):
 
 - **Dateien** (`#downloads`, `#downloads/new`, `#downloads/<id>`): Liste links,
   Formular rechts. Titel, Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei), Hinweistext,

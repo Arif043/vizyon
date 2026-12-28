@@ -6,14 +6,14 @@ namespace Vizyon\Feature\Download\Controller;
 
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request, UploadedFileInterface};
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Feature\Download\Service\{LeadService, OfferService};
+use Vizyon\Feature\Download\Service\{FunnelReport, LeadService, OfferService};
 use Vizyon\Shared\Http\{ApiException, JsonResponder};
 
 /** Maps dashboard requests to the offer and contact use cases. */
 final class DownloadAdminController
 {
     /** Receives identity, the use cases and JSON presentation. */
-    public function __construct(private AuthService $auth, private OfferService $offers, private LeadService $leads, private JsonResponder $json) {}
+    public function __construct(private AuthService $auth, private OfferService $offers, private LeadService $leads, private JsonResponder $json, private FunnelReport $funnel) {}
 
     /** Lists the offers. */
     public function overview(Request $request, Response $response): Response
@@ -44,6 +44,12 @@ final class DownloadAdminController
     public function contacts(Request $request, Response $response): Response
     {
         return $this->respond($response, $this->leads->listing($this->auth->requireUser(), $request->getQueryParams()));
+    }
+
+    /** Reports the funnel of every offer for a period. */
+    public function funnel(Request $request, Response $response): Response
+    {
+        return $this->respond($response, $this->funnel->report($this->auth->requireUser(), $request->getQueryParams()));
     }
 
     /** Deletes one contact. */
