@@ -19,7 +19,8 @@ const { Downloads, downloadRoute } = await import('../public/assets/js/dashboard
 
 function root(prefix, data = {}) {
     const nodes = {}; const node = element('section'); Object.assign(node.dataset, data);
-    node.querySelector = selector => { const key = /"([^"]+)"|#(.+)$/.exec(selector); const name = key[1] ?? key[2]; return nodes[name] ??= element(); };
+    node.querySelector = selector => { const key = /"([^"]+)"|#(.+)$/.exec(selector); const name = key ? key[1] ?? key[2] : selector; const found = nodes[name] ??= element();
+        found.querySelector ??= node.querySelector; found.querySelectorAll ??= () => []; return found; };
     return { node, nodes, get: name => node.querySelector(`[data-${prefix}="${name}"]`) };
 }
 const find = (tree, test) => { if (test(tree)) return tree; for (const child of tree.children || []) { const hit = find(child, test); if (hit) return hit; } return null; };
@@ -84,7 +85,7 @@ test('a broken or expired link explains itself without a pointless retry', async
 });
 
 test('dashboard routes and the mail warning', async () => {
-    assert.deepEqual(downloadRoute('#downloads'), { tab: 'offers', id: '' });
+    assert.deepEqual(downloadRoute('#downloads'), { tab: 'funnels', id: '' }); assert.deepEqual(downloadRoute('#downloads/files'), { tab: 'offers', id: '' });
     assert.deepEqual(downloadRoute('#downloads/new'), { tab: 'offers', id: 'new' });
     assert.deepEqual(downloadRoute(`#downloads/${gated.id}`), { tab: 'offers', id: gated.id });
     assert.deepEqual(downloadRoute('#downloads/contacts'), { tab: 'contacts', id: '' });

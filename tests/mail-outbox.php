@@ -2,33 +2,17 @@
 
 declare(strict_types=1);
 
-use Doctrine\ORM\Tools\SchemaTool;
 use Vizyon\Feature\Mail\Controller\MailSendCommand;
 use Vizyon\Feature\Mail\Model\{MailAttachment, MailMessage, MailSettings, OutboxMail};
-use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport, MailTransportFailed, SmtpTransport};
-use Vizyon\Shared\Persistence\EntityManagerFactory;
+use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransportFailed, SmtpTransport};
+use Vizyon\Testing\{FakeMailTask, FakeMailTransport, MemoryDatabase};
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/helpers.php';
 
-/** Records messages and fails on demand instead of opening network connections. */
-final class MemoryTransport implements MailTransport
-{
-    public array $sent = [];
-    public int $failures = 0;
-    public bool $ready = true;
-    public function configured(): bool { return $this->ready; }
-    public function send(MailMessage $message): void
-    {
-        if ($this->failures-- > 0) throw new MailTransportFailed('SMTP 421 try later');
-        $this->sent[] = $message;
-    }
-}
-
-$manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => '']);
-(new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
+$manager = MemoryDatabase::create();
 $now = new DateTimeImmutable('2026-12-06 10:00:00', new DateTimeZone('UTC'));
-$transport = new MemoryTransport();
+$transport = new FakeMailTransport();
 $outbox = new MailOutbox($manager, $transport, function () use (&$now): DateTimeImmutable { return $now; });
 $message = fn (string $to = 'gast@example.org') => new MailMessage('appointment.confirmation', $to, 'Gast', 'Termin bestätigt', "Hallo\nbis bald", '<p>Hallo</p>',
     [new MailAttachment('termin.ics', 'text/calendar', "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR\r\n")]);
@@ -66,11 +50,11 @@ $stored = $manager->find(OutboxMail::class, $doomed->id()); $manager->refresh($s
 authCheck($stored->status() === OutboxMail::FAILED && $stored->attempts() === OutboxMail::MAX_ATTEMPTS, 'After five attempts an e-mail must be marked as failed.');
 $transport->failures = 0;
 
-$transport->ready = false;
+$transport->configured = false;
 $waiting = $outbox->queue($message('wait@example.org')); $manager->flush(); $outbox->deliverNow($waiting); $outbox->deliverDue(); $manager->clear();
 $stored = $manager->find(OutboxMail::class, $waiting->id());
 authCheck($stored->status() === OutboxMail::PENDING && $stored->attempts() === 0, 'Without SMTP e-mails must wait without using attempts.');
-$transport->ready = true;
+$transport->configured = true;
 
 $repository = $manager->getRepository(OutboxMail::class);
 authCheck($repository->claim($waiting->id(), $now) && !$repository->claim($waiting->id(), $now), 'Only one process may claim an e-mail.');
@@ -86,8 +70,8 @@ $held = fopen($directory . '/send.lock', 'c'); flock($held, LOCK_EX);
 $command->run([], $output); rewind($output);
 authCheck(str_contains(stream_get_contents($output), 'already running'), 'Parallel mail:send runs must stop quietly.');
 flock($held, LOCK_UN); fclose($held);
-$failing = new class implements Vizyon\Feature\Mail\Service\MailTask { public function run(): string { throw new RuntimeException('database gone'); } };
-$counting = new class implements Vizyon\Feature\Mail\Service\MailTask { public int $runs = 0; public function run(): string { return 'Counted ' . ++$this->runs . '.'; } };
+$failing = new FakeMailTask(failure: new RuntimeException('database gone'));
+$counting = new FakeMailTask('Counted {runs}.');
 $output = fopen('php://memory', 'w+');
 authCheck((new MailSendCommand($outbox, $directory, [$failing, $counting]))->run([], $output) === 1 && $counting->runs === 1, 'A failing task is reported with exit code 1 and does not stop the others.');
 rewind($output); $text = stream_get_contents($output);

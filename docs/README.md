@@ -23,6 +23,8 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [CMS-READ-API.md](CMS-READ-API.md) | Implementierte PHP-Lese-API, Website-Grenze und Read-only-Datenbankzugriff |
 | [DESIGN.md](DESIGN.md) | Rot-Weiß-Theme und Regeln für die CMS-Oberfläche |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | PHP-/Composer-Setup und installierte Abhängigkeiten |
+| [DOCKER.md](DOCKER.md) | Docker-Setup für Entwicklung und Test: App, MariaDB, Mailpit, Mail-Cron und Medien-Worker |
+| [TESTING.md](TESTING.md) | Fakes und Stubs unter `src/Testing/`, Speicher-Datenbank und isolierte Test-App |
 | [AUTH.md](AUTH.md) | Erste Admin-Anlage, Sessions, Berechtigungen und Auth-API |
 | [PASSWORD-CHANGE.md](PASSWORD-CHANGE.md) | Eigene Passwortänderung, Admin-Resets und atomarer Sitzungs-/Token-Widerruf |
 | [API-TOKENS.md](API-TOKENS.md) | Benutzergebundene API-Tokens, gleiche Gruppenrechte und Verwaltungsendpunkte |
@@ -35,7 +37,7 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [POPUPS.md](POPUPS.md) | Popup-Vorlagen, Kampagnenverwaltung, Zielseiten und zeitgesteuerte Veröffentlichung |
 | [APPOINTMENTS.md](APPOINTMENTS.md) | Terminbuchung durch Besucher: fester Wochenplan mit Slots, Sperren, Benachrichtigung, Kalender-Abo und E-Mail-Versand |
 | [DOWNLOADS.md](DOWNLOADS.md) | Dateien als Lead-Magnet: frei oder per Double-Opt-in, Website-Baustein, API und Kontakte mit CSV-Export |
-| [FUNNELS.md](FUNNELS.md) | Funnels für Downloads: nächster Schritt, Follow-up-E-Mails mit Abmeldung, Split-Test, Herkunft, Ziel Termin und Auswertung |
+| [FUNNELS.md](FUNNELS.md) | Funnels als Diagramm: Quellen, Lead-Magnet, Eintragungsseite, Dankeseite mit Angebot, Follow-up-E-Mails, Split-Test und Zahlen je Schritt |
 | [MULTILINGUAL.md](MULTILINGUAL.md) | Aktive Sprachen, CMS-Inhaltssprache und automatische URL-Präfixe |
 | [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md) | Gemeinsamer Document Root, `/admin`, Website-Templates und HTTP-Redirects |
 | [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md) | Privater Composer-Core, Website-Starter und Build/Deployment |

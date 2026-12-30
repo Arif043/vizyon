@@ -680,6 +680,28 @@ Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 Statusmeldungen über `role="status"`, dringende Fehler über `role="alert"`
 ankündigen. Fokus bei Aktualisierungen erhalten.
 
+„Funnels“ (Bereich `#downloads`) hat drei Tabs: „Funnels“, „Lead-Magnete“ und
+„Kontakte“. Der Tab „Funnels“ zeigt einen Funnel als Diagramm
+(`funnel-canvas.css`): Schritte sind Karten auf einer freien, gepunkteten
+Fläche; Quellen haben einen gestrichelten Rand, das Ziel einen grünen. Jede
+Karte nennt Typ, Namen und die Zahl der Menschen, die sie erreicht haben. Die
+Verbindungen sind so dick wie die Zahl der Menschen, die sie gehen, und tragen
+Quote und Absprung; die erste Verbindung unter ihrem Richtwert ist rot als
+„Engpass“ markiert, aber erst ab 30 Menschen. „Nachverfolgen“ beschränkt alle
+Zahlen auf eine Quelle und dämpft Schritte, die sie nicht erreicht. Karten
+lassen sich mit der Maus ziehen oder mit Alt und den Pfeiltasten verschieben.
+Das Plus an Dankeseite und E-Mails startet das Verbinden: Nur sinnvolle Ziele
+bleiben hervorgehoben, Escape bricht ab; dieselbe Verbindung lässt sich im
+Seitenfeld über „Verbinden mit“ wählen. Ein Klick auf eine Karte öffnet rechts
+ein Seitenfeld nur mit den Zahlen und Einstellungen dieses Schritts; fehlende
+Teile stehen als gelber Hinweis an der Karte und in der Statuszeile. Feste
+Schritte (Lead-Magnet, Eintragungsseite, Bestätigung, Dankeseite) lassen sich
+nicht entfernen. Unter 64rem ersetzt eine geordnete Liste derselben Schritte
+die Fläche, mit einem Balken je Schritt und dem Absprung dazwischen; das
+Seitenfeld steht dann darunter. Laden, Fehler mit „Erneut versuchen“, leerer
+Zustand und „Funnel speichern“ mit „Ungespeicherte Änderungen.“ folgen den
+übrigen Bereichen; abgelehnte Felder erscheinen am Feld und an der Karte.
+
 ## Barrierefreiheit und Bewegung
 
 Alle Funktionen sind per Tastatur bedienbar. `:focus-visible` erhält eine Kontur

@@ -44,7 +44,7 @@ export class PublicDownloads {
             return item;
         }
         const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.variant));
-        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, { variant: this.variant }));
+        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, origin(this.variant)));
         return item;
     }
     /** Free files have no e-mail link page: their next step appears under the link once it was used. */

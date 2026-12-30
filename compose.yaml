@@ -1,0 +1,97 @@
+# Local development and testing only, see docs/DOCKER.md. The passwords below are not secrets.
+name: vizyon-dev
+
+x-vizyon: &vizyon
+  image: vizyon-dev:latest
+  init: true
+  volumes:
+    - .:/app
+    - vendor:/app/vendor
+    - var:/app/var
+  # Every key from .env.example is set, so a .env in the project directory cannot leak into the containers.
+  environment:
+    DATABASE_WRITE_URL: mysql://vizyon:vizyon-dev-only@db:3306/vizyon?charset=utf8mb4
+    DATABASE_READ_URL: ""
+    AUTH_COOKIE_SECURE: "false"
+    APP_ENV: development
+    APP_BASE_PATH: ""
+    TRUSTED_PROXIES: ""
+    WEBSITE_ORIGIN: http://localhost:${VIZYON_HTTP_PORT:-8180}
+    FFMPEG_BINARY: /usr/bin/ffmpeg
+    FFPROBE_BINARY: /usr/bin/ffprobe
+    MAIL_SMTP_HOST: mailpit
+    MAIL_SMTP_PORT: "1025"
+    MAIL_SMTP_ENCRYPTION: none
+    MAIL_SMTP_USER: ""
+    MAIL_SMTP_PASSWORD: ""
+    MAIL_FROM: vizyon@example.org
+    MAIL_FROM_NAME: Vizyon Dev
+    REACH_API_TOKEN: ""
+    REACH_PROFILE_UUID: ""
+    REACH_TAG_UUIDS: ""
+
+services:
+  app:
+    <<: *vizyon
+    build: .
+    ports:
+      - "127.0.0.1:${VIZYON_HTTP_PORT:-8180}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+      start_interval: 2s
+
+  # Stands in for the cron job: `vizyon mail:send` every minute.
+  mail-cron:
+    <<: *vizyon
+    pull_policy: never
+    command: ["mail-cron"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  media-worker:
+    <<: *vizyon
+    pull_policy: never
+    command: ["media-worker"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.8
+    command: ["--max-allowed-packet=64M", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MARIADB_DATABASE: vizyon
+      MARIADB_USER: vizyon
+      MARIADB_PASSWORD: vizyon-dev-only
+      MARIADB_ROOT_PASSWORD: root-dev-only
+    ports:
+      - "127.0.0.1:${VIZYON_DB_PORT:-3316}:3306"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${VIZYON_SMTP_PORT:-1125}:1025"
+      - "127.0.0.1:${VIZYON_MAILPIT_PORT:-8125}:8025"
+
+volumes:
+  vendor:
+  var:
+  db:

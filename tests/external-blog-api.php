@@ -18,16 +18,7 @@ putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
 putenv('COMMENT_LIMITS_DIRECTORY=' . $directory . '/limits');
 $app = authIsolateRuntime(require dirname(__DIR__) . '/bootstrap.php');
 $container = $app->getContainer();
-$session = new class implements SessionStore {
-    public int $starts = 0;
-    private array $values = [];
-    public function start(): void { $this->starts++; }
-    public function close(): void {}
-    public function get(string $key): mixed { return $this->values[$key] ?? null; }
-    public function set(string $key, mixed $value): void { $this->values[$key] = $value; }
-    public function regenerate(): void {}
-    public function clear(): void { $this->values = []; }
-};
+$session = new MemorySession();
 $container->extend(SessionStore::class)->setConcrete($session);
 $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory . '/auth'));
 $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory . '/routing'));

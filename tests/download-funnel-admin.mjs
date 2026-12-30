@@ -18,7 +18,8 @@ const { ContactList } = await import('../public/assets/js/dashboard/download-con
 
 function area() {
     const nodes = {}; const node = element('section');
-    node.querySelector = selector => { const name = /#(.+)$/.exec(selector)[1]; return nodes[name] ??= element(); };
+    node.querySelector = selector => { const name = /#(.+)$/.exec(selector)?.[1] ?? selector; const found = nodes[name] ??= element();
+        found.querySelector ??= node.querySelector; found.querySelectorAll ??= () => []; return found; };
     return { node, nodes, get: key => node.querySelector(`#download-${key}`) };
 }
 const text = tree => [tree.textContent, ...(tree.children || []).map(text)].join(' ');
@@ -27,73 +28,69 @@ const mails = [{ day: 0, subject: 'Willkommen', body: 'Hallo' }, { day: 2, subje
 const offer = { id: 'a'.repeat(32), title: 'Checkliste', description: '', requiresEmail: true, consentText: 'Hinweis', newsletterText: 'Ja', file: { name: 'liste.pdf', size: 2048 },
     published: true, locale: 'de-DE', downloads: 0, version: 3, nextStep: step, series: { enabled: true, stopOnBooking: true, mails } };
 const base = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024, pages: { available: true } };
-const totals = { views: 200, requests: 20, confirmations: 15, nextSteps: 3, bookings: 1, mails: 12, unsubscribes: 1 };
-const report = { days: 30, benchmarks: { optin: 20, confirmation: 60, nextStep: 10 }, sample: 30, testViews: 100, offers: [
-    { id: offer.id, title: 'Checkliste', published: true, requiresEmail: true, hasNextStep: true, hasSeries: true, seriesMails: 2, totals,
-        rates: { optin: 10, confirmation: 75, nextStep: 20, booking: 6.7 }, bottleneck: 'optin',
-        test: { since: '2026-12-01', a: { views: 100, requests: 8, rate: 8 }, b: { views: 100, requests: 12, rate: 12 }, leader: 'b', enough: true, significant: false },
-        sources: [{ name: 'linkedin', contacts: 12, confirmed: 9, booked: 1 }, { name: '', contacts: 8, confirmed: 6, booked: 0 }], entries: [] },
-    { id: 'b'.repeat(32), title: 'Preise', published: true, requiresEmail: false, hasNextStep: false, hasSeries: false, seriesMails: 0,
-        totals: { ...totals, views: 0, requests: 0 }, rates: {}, bottleneck: null, test: null, sources: [], entries: [] }] };
+const { canConnect, issues, nodeOf, targets } = await import('../public/assets/js/dashboard/funnel-rules.js');
+const { bottleneck, bySource, edgeStat, order, totals } = await import('../public/assets/js/dashboard/funnel-flow.js');
+const { addNode, addable, change, cuttable, removeNode, serialize } = await import('../public/assets/js/dashboard/funnel-edit.js');
 
-test('the form shows, sends and folds next step and follow-up e-mails', async () => {
-    const page = area(); const ui = new Downloads(page.node, { request: async () => base });
+const node = (id, type, settings = {}, fixed = true) => ({ id, type, title: id, x: 0, y: 0, settings, fixed });
+const funnel = () => ({ id: offer.id, name: 'Checkliste', version: 3,
+    nodes: [node('other', 'source', { kind: 'other' }), node('s1', 'source', { kind: 'link', target: 'linkedin' }, false), node('magnet', 'magnet'), node('optin', 'optin'), node('confirm', 'confirm'),
+        node('thanks', 'thanks'), node('goal', 'goal', { url: '/termin' }, false), node('m0', 'mail', { day: 0, subject: 'Willkommen', body: 'Hallo' }, false), node('m1', 'mail', { day: 2, subject: 'Der Fehler', body: 'Text' }, false)],
+    edges: [['other', 'optin'], ['s1', 'optin'], ['magnet', 'optin'], ['optin', 'confirm'], ['confirm', 'thanks'], ['thanks', 'goal'], ['thanks', 'm0'], ['m0', 'm1']].map(([from, to]) => ({ from, to })),
+    stats: { other: { other: 100, optin: 100, confirm: 8, thanks: 6, goal: 1, m0: 6, m1: 5 }, s1: { s1: 100, optin: 100, confirm: 12, thanks: 9, goal: 2, m0: 9, m1: 9 } }, booked: { s1: 1 }, test: null });
+
+test('the form hands next step, follow-up e-mails and the split-test texts back unchanged', async () => {
+    const page = area(); const ui = new Downloads(page.node, { request: async () => ({ ...base, offers: [{ ...offer, page: { enabled: true, path: '/liste', headingB: 'Zweite', introB: 'B' } }] }) });
     await ui.load(`#downloads/${offer.id}`);
-    assert.equal(page.get('next-enabled').checked, true); assert.equal(page.get('next-fields').hidden, false); assert.equal(page.get('next-url').value, '/termin');
-    assert.equal(page.get('series-mails').children.length, 2); assert.equal(page.get('series-mails').children[1].children[0].textContent, 'Tag 2 · Der Fehler');
-    assert.equal(page.get('series-template').hidden, true, 'The skeleton is offered only for an empty series.');
     const payload = ui.offers.payload(); assert.deepEqual(payload.nextStep, step); assert.deepEqual(payload.series, { enabled: true, stopOnBooking: true, mails });
-    page.get('series-add').events.click();
-    assert.equal(ui.offers.payload().series.mails[2].day, 4, 'A new e-mail proposes a later day.'); assert.equal(ui.offers.dirty, true);
-    assert.equal(page.get('series-mails').children[2].open, true);
-    ui.offers.funnel.mails[2].day.value = ''; assert.equal(ui.offers.payload().series.mails[2].day, null, 'An emptied day is no day 0.');
-    ui.offers.funnel.mails[0].root.children.at(-1).events.click();
-    assert.deepEqual(ui.offers.payload().series.mails.map(mail => mail.subject), ['Der Fehler', '']);
+    assert.equal(payload.page.headingB, 'Zweite'); assert.equal(payload.page.introB, 'B');
+    await ui.load('#downloads/new'); assert.deepEqual(ui.offers.payload().series, { enabled: false, stopOnBooking: true, mails: [] }); assert.equal(ui.offers.payload().nextStep.enabled, false);
 });
 
-test('errors of next step and series open their part and mark the e-mail', async () => {
-    const page = area(); const ui = new Downloads(page.node, { request: async () => ({ ...base, offers: [{ ...offer, nextStep: { ...step, enabled: false }, series: { enabled: false, stopOnBooking: false, mails } }] }) });
-    await ui.load(`#downloads/${offer.id}`);
-    assert.equal(page.get('next-fields').hidden, true); assert.equal(page.get('series-fields').hidden, true); assert.equal(page.get('series-stopOnBooking').checked, false);
-    ui.offers.errors({ 'nextStep.url': 'Bitte einen Pfad angeben.', 'series.mails.1.day': 'Später als die E-Mail davor.', 'series.enabled': 'Braucht eine Einwilligung.' });
-    assert.equal(page.get('next-url-error').textContent, 'Bitte einen Pfad angeben.'); assert.equal(page.get('next-fields').hidden, false);
-    assert.equal(page.get('series-enabled-error').hidden, false); assert.equal(page.get('series-fields').hidden, false);
-    const second = ui.offers.funnel.mails[1]; assert.equal(second.root.open, true); assert.equal(second.errors.day.textContent, 'Später als die E-Mail davor.'); assert.equal(second.day.attributes['aria-invalid'], 'true');
-    ui.offers.errors(); assert.equal(second.errors.day.hidden, true); assert.equal(second.day.attributes['aria-invalid'], undefined);
+test('the area opens on the funnels and keeps the lead magnets and contacts as tabs', async () => {
+    assert.deepEqual(downloadRoute('#downloads'), { tab: 'funnels', id: '' }); assert.deepEqual(downloadRoute('#downloads/funnel'), { tab: 'funnels', id: '' });
+    const page = area(); const paths = []; const ui = new Downloads(page.node, { request: async path => { paths.push(path); if (path.includes('/funnels')) throw Object.assign(new Error('Serverfehler'), { status: 500 }); return base; } });
+    await ui.load('#downloads');
+    assert.equal(paths[1], '/api/v1/admin/funnels?days=30'); assert.equal(page.get('funnels').hidden, false); assert.equal(page.get('offers').hidden, true);
+    assert.equal(page.get('tab-funnels').attributes['aria-current'], 'page');
+    assert.equal(page.nodes['funnel-error'].hidden, false, 'A failed load offers a retry.'); assert.equal(page.nodes['funnel-error-message'].textContent, 'Serverfehler');
 });
 
-test('an empty series offers a skeleton of five e-mails', async () => {
-    const page = area(); const ui = new Downloads(page.node, { request: async () => ({ ...base, offers: [] }) });
-    await ui.load('#downloads/new'); assert.equal(page.get('series-template').hidden, false);
-    page.get('series-template').events.click();
-    assert.deepEqual(ui.offers.payload().series.mails.map(mail => mail.day), [0, 1, 3, 5, 7]); assert.equal(page.get('series-template').hidden, true);
-    assert.ok(ui.offers.payload().series.mails.every(mail => mail.subject && mail.body));
+test('only sensible connections are possible and missing parts are named', () => {
+    const data = funnel(); const at = id => nodeOf(data, id);
+    assert.equal(canConnect(data, at('m1'), at('goal')), false, 'An e-mail leads to e-mails only.'); assert.equal(canConnect(data, at('thanks'), at('optin')), false);
+    assert.equal(canConnect(data, at('m1'), at('m0')), false, 'No circles.'); assert.equal(canConnect(data, at('optin'), at('goal')), false);
+    const mail = addNode(data, 'mail'); assert.equal(mail.id, 'm2'); assert.equal(mail.settings.day, 4); assert.equal(mail.title, 'Tag 4: ohne Betreff');
+    assert.deepEqual(targets(data, at('m1')).map(item => item.id), ['m2']); assert.deepEqual(targets(data, at('thanks')), [], 'The thank-you page has its goal and its first e-mail.');
+    assert.deepEqual(issues(data).byNode.m2, ['Nicht verbunden: Diese E-Mail wird nicht gesendet.', 'Betreff fehlt.']);
+    data.edges = data.edges.filter(edge => edge.to !== 'goal');
+    assert.match(issues(data).byNode.thanks[0], /Kein Angebot/); assert.match(issues(data).byNode.goal[0], /Nicht verbunden/);
+    assert.deepEqual(issues(data, { 'goal.url': 'Bitte einen Pfad angeben.', graph: 'Zu viele E-Mails.' }).global, ['Zu viele E-Mails.']);
+    assert.ok(issues(data, { 'goal.url': 'Bitte einen Pfad angeben.' }).byNode.goal.includes('Bitte einen Pfad angeben.'));
 });
 
-test('the funnel tab shows steps, the weakest step, the split test and origins for offers with a form', async () => {
-    assert.deepEqual(downloadRoute('#downloads/funnel'), { tab: 'funnel', id: '' });
-    const page = area(); const paths = []; page.get('funnel-period').value = '90';
-    const ui = new Downloads(page.node, { request: async path => { paths.push(path); return path.includes('/funnel') ? report : base; } });
-    await ui.load('#downloads/funnel');
-    assert.equal(paths[1], '/api/v1/admin/downloads/funnel?days=90'); assert.equal(page.get('funnel').hidden, false); assert.equal(page.get('offers').hidden, true);
-    assert.equal(page.get('funnel-list').children.length, 1, 'Free files have no funnel.'); assert.equal(page.get('funnel-empty').hidden, true);
-    const card = text(page.get('funnel-list').children[0]);
-    assert.match(card, /Eingetragen\s+20\s+10 % der Besucher · Richtwert ab 20 %/); assert.match(card, /Engpass: die Eintragung/);
-    assert.match(card, /Follow-up-E-Mails: 12 gesendet, 1 Abmeldung\./); assert.match(card, /B, zweite Überschrift: 12 von 100 Besuchern eingetragen \(12 %\)/);
-    assert.match(card, /Der Unterschied kann Zufall sein/); assert.match(card, /linkedin\s+12\s+9\s+1/); assert.match(card, /Direkt oder unbekannt/);
-    assert.equal(page.get('tab-funnel').attributes['aria-current'], 'page');
+test('every step and connection has its numbers, per source and in total', () => {
+    const data = funnel(); const all = totals(data); const edge = (from, to) => data.edges.find(item => item.from === from && item.to === to);
+    assert.equal(all.optin, 200); assert.equal(totals(data, 's1').confirm, 12);
+    assert.deepEqual(edgeStat(data, all, edge('optin', 'confirm')), { count: 20, rate: 10, lost: 180, benchmark: 20, before: 200 });
+    assert.equal(edgeStat(data, all, edge('s1', 'optin')).count, 100); assert.equal(edgeStat(data, all, edge('magnet', 'optin')), null);
+    assert.equal(bottleneck(data, all), 'optin>confirm'); assert.equal(bottleneck(data, totals(data, 'other')), 'optin>confirm');
+    data.stats.other = { other: 20, optin: 20, confirm: 1 }; assert.equal(bottleneck(data, totals(data, 'other')), '', 'Too few people for a verdict.');
+    assert.deepEqual(bySource(data, 'thanks').map(row => [row.id, row.count, row.visitors]), [['other', 0, 20], ['s1', 9, 100]]);
+    assert.deepEqual(order(data).map(item => item.id).slice(-5), ['confirm', 'thanks', 'goal', 'm0', 'm1']);
 });
 
-test('the funnel tab says when visitors are too few, when nothing is measured and offers a retry on errors', async () => {
-    const page = area(); let mode = 'few';
-    const few = { ...report, offers: [{ ...report.offers[0], bottleneck: null, test: null, totals: { ...totals, views: 12 } }] };
-    const ui = new Downloads(page.node, { request: async path => { if (!path.includes('/funnel')) return base; if (mode === 'fail') throw Object.assign(new Error('Serverfehler'), { status: 500 }); return mode === 'few' ? few : { ...report, offers: [] }; } });
-    await ui.load('#downloads/funnel'); assert.match(text(page.get('funnel-list').children[0]), /Noch zu wenige Besucher für eine Aussage: 12 von mindestens 30/);
-    few.offers[0].totals = { ...totals, views: 40, requests: 10, confirmations: 0 }; await ui.funnel.load();
-    assert.match(text(page.get('funnel-list').children[0]), /Noch zu wenige Eintragungen für eine Aussage: 10 von mindestens 30/, 'A step with too few people is not called fine.');
-    mode = 'none'; await page.get('funnel-period').events.change(); assert.equal(page.get('funnel-empty').hidden, false); assert.equal(page.get('funnel-list').hidden, true);
-    mode = 'fail'; await ui.funnel.load(); assert.equal(page.get('error').hidden, false); assert.equal(page.get('retry').hidden, false);
-    mode = 'none'; await page.get('retry').events.click(); assert.equal(page.get('error').hidden, true);
+test('steps are added, changed, removed and sent as the server reads them', () => {
+    const data = funnel();
+    assert.deepEqual(addable(data), { source: true, mail: true, goal: false });
+    const source = addNode(data, 'source', () => 0.5); assert.equal(source.id, 's7fffffff'); assert.ok(data.edges.some(edge => edge.from === source.id && edge.to === 'optin'), 'A source is wired at once.');
+    change(nodeOf(data, 'm0'), 'day', ''); assert.equal(nodeOf(data, 'm0').settings.day, null, 'An emptied day is no day 0.');
+    change(nodeOf(data, 'm0'), 'subject', 'Neu'); change(nodeOf(data, 'm0'), 'day', '3'); assert.equal(nodeOf(data, 'm0').title, 'Tag 3: Neu');
+    assert.equal(removeNode(data, nodeOf(data, 'optin')), false, 'Fixed steps stay.'); assert.equal(removeNode(data, nodeOf(data, 'm0')), true);
+    assert.equal(data.edges.some(edge => edge.from === 'm0' || edge.to === 'm0'), false);
+    assert.equal(cuttable(data, { from: 'thanks', to: 'goal' }), true); assert.equal(cuttable(data, { from: 'optin', to: 'confirm' }), false);
+    const sent = serialize(data); assert.equal(sent.version, 3); assert.deepEqual(Object.keys(sent.nodes[0]), ['id', 'type', 'title', 'x', 'y', 'settings']); assert.equal('stats' in sent, false);
+    removeNode(data, nodeOf(data, 'goal')); assert.equal(addable(data).goal, true);
 });
 
 test('the contact list shows origin, funnel progress and unsubscribed contacts', () => {

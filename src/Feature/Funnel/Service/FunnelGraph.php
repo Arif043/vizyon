@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Funnel\Service;
+
+use Vizyon\Feature\Download\Model\{DownloadOffer, SeriesInput};
+use Vizyon\Feature\Funnel\Model\Funnel;
+
+/**
+ * Draws a download offer as a funnel: sources, lead magnet, opt-in page, confirmation e-mail, thank-you page,
+ * goal and follow-up e-mails, with the connections that are live. The offer holds the texts, the stored funnel
+ * the positions, the sources and what is not connected.
+ */
+final class FunnelGraph
+{
+    private const PLACES = ['magnet' => [400, 40], 'optin' => [400, 230], 'confirm' => [760, 230], 'thanks' => [1120, 230], 'goal' => [1480, 100]];
+
+    /** Returns the steps and connections of an offer; without a stored funnel everything gets its standard place. */
+    public function view(DownloadOffer $offer, ?Funnel $funnel): array
+    {
+        $view = $offer->view(); $layout = $funnel?->layout() ?? []; $sent = SeriesInput::active($view['series'])['mails'] ?? [];
+        $loose = $funnel?->loose() ?? ['mails' => $sent === [] ? $view['series']['mails'] : [], 'goal' => false, 'goalTitle' => ''];
+        $nodes = [...$this->sources($funnel?->sources() ?? []), ...$this->fixed($view), ...$this->goal($view['nextStep'], $loose), ...$this->mails($sent, $loose['mails'])];
+        foreach ($nodes as &$node) [$node['x'], $node['y']] = [(int) ($layout[$node['id']]['x'] ?? $node['x']), (int) ($layout[$node['id']]['y'] ?? $node['y'])];
+        return ['nodes' => $nodes, 'edges' => $this->edges($nodes, $view['nextStep']['enabled'], count($sent))];
+    }
+
+    private function sources(array $stored): array
+    {
+        $nodes = [$this->node('other', 'source', 'Direkt und andere Wege', 40, 60, ['kind' => 'other'], true)];
+        foreach ($stored as $index => $source) {
+            $nodes[] = $this->node($source['id'], 'source', $source['title'], 40, 60 + 170 * ($index + 1), ['kind' => $source['kind'], 'target' => $source['target']]);
+        }
+        return $nodes;
+    }
+
+    private function fixed(array $view): array
+    {
+        $page = $view['page']; $step = $view['nextStep']; $path = $page['enabled'] ? $page['path'] : '';
+        $settings = ['magnet' => ['file' => $view['file']['name']], 'optin' => ['path' => $path, 'heading' => $page['heading'], 'intro' => $page['intro'], 'headingB' => $page['headingB'], 'introB' => $page['introB']],
+            'confirm' => [], 'thanks' => ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']]];
+        $titles = ['magnet' => $view['file']['name'], 'optin' => rtrim("Eintragungsseite {$path}"), 'confirm' => 'Adresse bestätigen', 'thanks' => 'Download und Angebot'];
+        return array_map(fn (string $id) => $this->node($id, $id, $titles[$id], self::PLACES[$id][0], self::PLACES[$id][1], $settings[$id], true), array_keys($settings));
+    }
+
+    private function goal(array $step, array $loose): array
+    {
+        if (!$step['enabled'] && $step['url'] === '' && !$loose['goal']) return [];
+        return [$this->node('goal', 'goal', $loose['goalTitle'] ?: 'Angebot', self::PLACES['goal'][0], self::PLACES['goal'][1], ['url' => $step['url']])];
+    }
+
+    /** Sent e-mails first, as m0, m1 …; unconnected ones follow below them. */
+    private function mails(array $sent, array $loose): array
+    {
+        $nodes = [];
+        foreach ([...$sent, ...$loose] as $index => $mail) {
+            $title = ($mail['subject'] ?? '') === '' ? 'Neue E-Mail' : "Tag {$mail['day']}: {$mail['subject']}";
+            $nodes[] = $this->node("m{$index}", 'mail', $title, 1480 + 360 * $index, $index < count($sent) ? 360 : 530, ['day' => $mail['day'] ?? 0, 'subject' => $mail['subject'] ?? '', 'body' => $mail['body'] ?? '']);
+        }
+        return $nodes;
+    }
+
+    private function edges(array $nodes, bool $offers, int $sent): array
+    {
+        $edges = [];
+        foreach ($nodes as $node) if (in_array($node['type'], ['source', 'magnet'], true)) $edges[] = ['from' => $node['id'], 'to' => 'optin'];
+        array_push($edges, ['from' => 'optin', 'to' => 'confirm'], ['from' => 'confirm', 'to' => 'thanks']);
+        if ($offers) $edges[] = ['from' => 'thanks', 'to' => 'goal'];
+        for ($index = 0; $index < $sent; $index++) $edges[] = ['from' => $index === 0 ? 'thanks' : 'm' . ($index - 1), 'to' => "m{$index}"];
+        return $edges;
+    }
+
+    private function node(string $id, string $type, string $title, int $x, int $y, array $settings, bool $fixed = false): array
+    {
+        return ['id' => $id, 'type' => $type, 'title' => $title, 'x' => $x, 'y' => $y, 'settings' => $settings, 'fixed' => $fixed];
+    }
+}

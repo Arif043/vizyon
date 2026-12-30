@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Appointment\Model\AppointmentBooking;
-use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadFiles, FollowUpSeries, FunnelCounter, FunnelGoals, PublicDownloads, ReachGateway, SeriesMails, SeriesPlan};
+use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadFiles, FollowUpSeries, FunnelCounter, FunnelGoals, PublicDownloads, SeriesMails, SeriesPlan};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\View\PhpRenderer;
 
-/** Funnels of download offers: next step, origins, split test, follow-up series with unsubscribe, booking goal and the report. */
+/** Funnels of download offers: next step, origins, split test, follow-up series with unsubscribe, booking goal and the report. */use Vizyon\Testing\FakeReach;
+
 require __DIR__ . '/Feature/Download/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-download-funnel-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
@@ -39,7 +40,7 @@ $page = ['enabled' => true, 'path' => '/checkliste', 'eyebrow' => '', 'heading' 
 $offer = ['version' => 0, 'title' => 'Checkliste', 'description' => 'Eine Seite.', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
     'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte weitere E-Mails zur Checkliste.', 'page' => $page,
     'nextStep' => $step, 'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => $mails]];
-$funnel = static fn (int $days = 30): array => $data(authRequest($app, 'GET', "$url/funnel?days=$days"));
+$funnel = static fn (int $days = 30): array => $data(authRequest($app, 'GET', "/api/v1/admin/funnels?days=$days"));
 
 try {
     $csrf = downloadAdmin($app);
@@ -96,8 +97,7 @@ try {
     authCheck(authRequest($app, 'GET', '/api/v1/downloads/unsubscribe/' . str_repeat('x', 43))[0] === 404, 'Unknown unsubscribe links are rejected.');
     $manager->clear(); $contact = array_column($data(authRequest($app, 'GET', "$url/contacts"))['contacts'], null, 'email')['anna@example.org'];
     authCheck($contact['series']['sent'] === 2 && $contact['unsubscribedAt'] !== null && $contact['newsletter'] === false && $contact['nextStepAt'] !== null, 'The contact shows its series state; the consent is withdrawn.');
-    $reach = new class implements ReachGateway { public array $added = []; public function configured(): bool { return true; } public function tagsAvailable(): bool { return true; }
-        public function subscribe(string $email, string $note, array $tags = []): void { $this->added[] = $email; } };
+    $reach = new FakeReach();
     (new Vizyon\Feature\Download\Service\ReachSync($manager, $reach))->run(); authCheck($reach->added === [], 'Unsubscribed contacts no longer go to Reach.');
 
     authCheck(array_column($data(authRequest($app, 'GET', "$url/contacts?status=newsletter"))['contacts'], 'email') === [], 'Unsubscribed contacts leave the newsletter filter and its export.');
@@ -126,14 +126,11 @@ try {
     $series->run(); $clock = $clock->modify('+1 minute'); $series->run(); $clock = $clock->modify('+1 minute'); $series->run();
     authCheck(count($sent) === $count + 1 && end($sent)->recipient === 'dora@example.org', 'A contact confirmed long ago gets the series one e-mail at a time, not all at once.');
 
-    $report = $funnel(); $row = $report['offers'][0];
-    authCheck($report['days'] === 30 && $report['benchmarks']['optin'] === 20 && $row['totals'] === ['views' => 6, 'requests' => 4, 'confirmations' => 4, 'nextSteps' => 1, 'bookings' => 1, 'mails' => 4, 'unsubscribes' => 1], 'The report counts every step once per contact: ' . json_encode($row['totals']));
-    authCheck($row['rates'] == ['optin' => 66.7, 'confirmation' => 100, 'nextStep' => 25, 'booking' => 25] && $row['bottleneck'] === null && $row['hasNextStep'] && $row['hasSeries'] && $row['seriesMails'] === 3, 'Rates are shares of the step before; few people give no bottleneck.');
+    $report = $funnel(); $row = $report['funnels'][0];
+    authCheck($report['days'] === 30 && $row['id'] === $id && $row['stats'] === ['other' => ['other' => 6, 'optin' => 6, 'confirm' => 4, 'thanks' => 4, 'goal' => 1, 'm0' => 3, 'm1' => 1]] && $row['booked'] === ['other' => 1], 'Without own sources every step counts under "other", once per contact: ' . json_encode([$row['stats'], $row['booked']]));
     authCheck($row['test']['since'] === gmdate('Y-m-d') && $row['test']['a']['views'] === 3 && $row['test']['a']['requests'] === 2 && $row['test']['b']['views'] === 2 && $row['test']['b']['requests'] === 1
         && $row['test']['leader'] === 'a' && $row['test']['enough'] === false && $row['test']['significant'] === false, 'The split test compares both variants and waits for enough views: ' . json_encode($row['test']));
-    $sources = array_column($row['sources'], null, 'name'); $entries = array_column($row['entries'], null, 'name');
-    authCheck($sources['linkedin'] === ['name' => 'linkedin', 'contacts' => 2, 'confirmed' => 2, 'booked' => 1] && $sources['']['contacts'] === 2 && $entries['/de/blog/automatisieren']['contacts'] === 1, 'Origins list contacts, confirmed and booked per source and entry page.');
-    $fails(authRequest($app, 'GET', "$url/funnel?days=13"), 422, 'Only the offered periods are reported.');
+    $fails(authRequest($app, 'GET', '/api/v1/admin/funnels?days=13'), 422, 'Only the offered periods are reported.');
 
     $math = Vizyon\Feature\Download\Model\FunnelMath::class;
     $weak = ['views' => 400, 'requests' => 40, 'confirmations' => 30, 'nextSteps' => 1, 'bookings' => 0, 'mails' => 0, 'unsubscribes' => 0];
@@ -147,7 +144,7 @@ try {
     $older = $data(authRequest($app, 'POST', "$url/$id", ['version' => $changed['version'], 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
         'consentText' => 'Hinweis', 'newsletterText' => 'Newsletter'], $csrf))['offers'][0];
     authCheck($older['nextStep'] === $step && count($older['series']['mails']) === 3, 'Clients that do not send next step and series keep the stored ones.');
-    authCheck($data(authRequest($app, 'POST', "$url/$id/delete", ['version' => $older['version']], $csrf))['offers'] === [] && $funnel()['offers'] === [], 'Deleting the offer removes it from the report.');
+    authCheck($data(authRequest($app, 'POST', "$url/$id/delete", ['version' => $older['version']], $csrf))['offers'] === [] && $funnel()['funnels'] === [], 'Deleting the offer removes its funnel.');
     $clock = $clock->modify('+10 days'); authCheck(str_starts_with($series->run(), 'Follow-up: 0 e-mails queued'), 'Contacts of a deleted offer get no further e-mail.');
 } finally {
     array_map('unlink', glob($directory . '/{files,download-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
@@ -155,4 +152,4 @@ try {
     foreach (['files', 'download-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }
-echo "Download funnel: next step, origins, split test, follow-up series, unsubscribe, booking goal, report and its arithmetic passed.\n";
+echo "Download funnel: next step, origins, split test, follow-up series, unsubscribe, booking goal, numbers per step and their arithmetic passed.\n";

@@ -84,8 +84,7 @@ final class DownloadOffer
     /** A new offer needs a validated file and validated values from OfferInput. */
     public function __construct(StoredFile $file, array $values)
     {
-        $this->id = bin2hex(random_bytes(16));
-        $this->createdAt = self::now();
+        $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now();
         $this->assign($file);
         $this->update($values);
     }
@@ -97,16 +96,21 @@ final class DownloadOffer
         if ($values['signUpByButton'] !== null) $this->signUpByButton = $values['signUpByButton'] && $this->newsletterExchange; // null: the client did not send it.
         if ($values['reachTags'] !== null) $this->reachTags = implode("\n", $values['reachTags']); // null: the client did not send tags.
         if ($values['previewAlt'] !== null) $this->previewAlt = $values['previewAlt'];
-        foreach (['nextStep', 'series'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key]; // null: the client did not send it.
-        if ($values['page'] !== null) { $this->page = OfferPageInput::stamp($values['page'], $this->page); $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; } // null: the client did not send it.
+        $this->funnel($values);
+    }
+
+    /** Applies validated page, next step and series; a part that is null or missing stays as it is. */
+    public function funnel(array $values): void
+    {
+        foreach (['nextStep', 'series'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
+        if (($values['page'] ?? null) !== null) { $this->page = OfferPageInput::stamp($values['page'], $this->page); $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; }
         $this->updatedAt = self::now();
     }
 
     /** Points the offer at a new stored file and returns the storage name of the replaced one. */
     public function replaceFile(StoredFile $file): string
     {
-        $previous = $this->storageName;
-        $this->assign($file); $this->updatedAt = self::now();
+        $previous = $this->storageName; $this->assign($file); $this->updatedAt = self::now();
         return $previous;
     }
 
@@ -153,10 +157,7 @@ final class DownloadOffer
     public function consent(): array { return ['consentText' => $this->consentText, 'newsletterText' => $this->newsletterText]; }
 
     /** Returns the stored file; its storage name stays inside the server. */
-    public function file(): StoredFile
-    {
-        return new StoredFile($this->storageName, $this->fileName, $this->mimeType, $this->fileSize);
-    }
+    public function file(): StoredFile { return new StoredFile($this->storageName, $this->fileName, $this->mimeType, $this->fileSize); }
 
     /** Management view including counters and version. */
     public function view(): array
@@ -192,8 +193,7 @@ final class DownloadOffer
 
     private function assign(StoredFile $file): void
     {
-        $this->storageName = $file->storageName; $this->fileName = $file->fileName;
-        $this->mimeType = $file->mimeType; $this->fileSize = $file->size;
+        [$this->storageName, $this->fileName, $this->mimeType, $this->fileSize] = [$file->storageName, $file->fileName, $file->mimeType, $file->size];
     }
 
     private static function now(): DateTimeImmutable { return new DateTimeImmutable('now', new DateTimeZone('UTC')); }

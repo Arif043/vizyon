@@ -1,7 +1,6 @@
 import { elementNode } from './element-core.js';
 import { dialogs } from './action-dialog.js';
 import { OfferPage } from './download-page-form.js';
-import { OfferFunnel } from './download-funnel-form.js';
 
 const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'reachTags', 'file', 'preview', 'previewAlt'];
 const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
@@ -24,7 +23,7 @@ export function fileSize(bytes) {
 /** List and form of the offered files. */
 export class OfferEditor {
     constructor(owner) {
-        this.owner = owner; this.get = owner.get; this.dirty = false; this.page = new OfferPage(owner.get); this.funnel = new OfferFunnel(owner.get, () => this.changed());
+        this.owner = owner; this.get = owner.get; this.dirty = false; this.page = new OfferPage(owner.get);
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.save(); });
         this.get('form').addEventListener('input', () => this.changed());
         this.get('form').addEventListener('change', () => { this.changed(); this.access(); });
@@ -36,7 +35,7 @@ export class OfferEditor {
     changed() { this.dirty = true; this.get('dirty').hidden = false; }
     render(data, id) {
         const offers = data.offers; this.get('split').dataset.view = id ? 'detail' : 'overview';
-        this.get('count').textContent = `${offers.length} ${offers.length === 1 ? 'Datei' : 'Dateien'}`;
+        this.get('count').textContent = `${offers.length} ${offers.length === 1 ? 'Lead-Magnet' : 'Lead-Magnete'}`;
         this.get('empty').hidden = offers.length > 0;
         this.get('list').replaceChildren(...offers.map(offer => this.link(offer, id)));
         const offer = id === 'new' ? null : offers.find(item => item.id === id);
@@ -57,7 +56,7 @@ export class OfferEditor {
     }
     fill(data, offer) {
         this.current = offer; this.dirty = false; this.get('dirty').hidden = true; this.errors();
-        this.get('title').textContent = offer ? offer.title : 'Neue Datei';
+        this.get('title').textContent = offer ? offer.title : 'Neuer Lead-Magnet';
         const state = this.get('state'); state.hidden = !offer;
         if (offer) { state.textContent = offer.published ? 'Veröffentlicht' : 'Entwurf'; state.dataset.status = offer.published ? 'active' : 'draft'; }
         this.get('current').textContent = offer ? `Aktuelle Datei: ${offer.file.name} (${fileSize(offer.file.size)}). Eine neue Datei ersetzt sie.` : 'Noch keine Datei ausgewählt.';
@@ -75,7 +74,7 @@ export class OfferEditor {
         this.get('reachTags-help').textContent = tagHelp + tagSetup[data.reach?.tags === true];
         this.get('published').checked = offer?.published ?? false; this.get('delete').hidden = !offer;
         this.get('embed').textContent = offer ? `Erscheint im Download-Baustein der Website für ${languageNames.of(offer.locale)}. Nur diese Datei zeigen: $downloadOffer = '${offer.id}'.${this.page.hint(offer)}` : '';
-        this.page.fill(data, offer); this.funnel.fill(offer);
+        this.page.fill(data, offer);
         this.access();
     }
     access() {
@@ -113,7 +112,7 @@ export class OfferEditor {
             signUpByButton: this.get('access-newsletter').checked && this.get('signUpByButton').checked,
             published: this.get('published').checked,
             consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value, reachTags: tagNames(this.get('reachTags').value),
-            previewAlt: this.get('previewAlt').value, removePreview: this.removePreview === true, page: this.page.payload(), ...this.funnel.payload() };
+            previewAlt: this.get('previewAlt').value, removePreview: this.removePreview === true, page: this.page.payload(), ...this.funnelParts() };
         const file = this.get('file').files?.[0]; const preview = this.get('preview').files?.[0];
         if (!file && !preview) return values;
         const form = new FormData(); form.append('payload', JSON.stringify(values));
@@ -121,13 +120,18 @@ export class OfferEditor {
         if (preview) form.append('preview', preview);
         return form;
     }
+    /** Next step and follow-up e-mails belong to the funnel diagram; the form hands them back unchanged. */
+    funnelParts() {
+        const step = this.current?.nextStep ?? { enabled: false, heading: '', text: '', label: '', url: '' };
+        return { nextStep: step, series: this.current?.series ?? { enabled: false, stopOnBooking: true, mails: [] } };
+    }
     errors(messages = {}) {
         for (const key of fields) {
             const message = (key === 'heading' ? messages.title : messages[key]) || ''; const error = this.get(`${key}-error`);
             error.textContent = message; error.hidden = !message;
             if (message) this.get(key).setAttribute('aria-invalid', 'true'); else this.get(key).removeAttribute('aria-invalid');
         }
-        this.page.errors(messages); this.funnel.errors(messages);
+        this.page.errors(messages);
     }
     save() {
         if (this.owner.saving) return;
@@ -142,7 +146,7 @@ export class OfferEditor {
         const offer = this.current;
         if (!offer || this.owner.saving || !await dialogs.confirm(`„${offer.title}“ löschen? Die Datei verschwindet von der Website, alte E-Mail-Links funktionieren nicht mehr. Kontakte bleiben erhalten.`)) return;
         this.dirty = false;
-        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, 'Datei gelöscht.', { retry: () => this.remove(), next: () => '#downloads' });
+        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, 'Datei gelöscht.', { retry: () => this.remove(), next: () => '#downloads/files' });
     }
     busy(flag) { this.get('save').disabled = this.get('delete').disabled = flag; }
 }

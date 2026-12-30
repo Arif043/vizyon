@@ -11,6 +11,7 @@ use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
 use Vizyon\Feature\Mail\Controller\MailSendCommand;
 use Vizyon\Feature\Mail\Model\{MailMessage, OutboxMail};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
+use Vizyon\Testing\FakeMailTransport;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/MemorySession.php';
@@ -30,11 +31,7 @@ $now = new DateTimeImmutable('2026-12-05 10:00', new DateTimeZone('UTC')); $cloc
 $manager = $container->get(EntityManagerInterface::class);
 $container->extend(PublicAppointments::class)->setConcrete(new PublicAppointments($manager, $container->get(AppointmentAccess::class), $container->get(AvailabilityLoader::class), $clock));
 $sent = [];
-$transport = new class ($sent) implements MailTransport {
-    public function __construct(private array &$sent) {}
-    public function configured(): bool { return true; }
-    public function send(MailMessage $message): void { $this->sent[] = $message; }
-};
+$transport = new FakeMailTransport($sent);
 $container->extend(MailTransport::class)->setConcrete($transport);
 $container->extend(MailOutbox::class)->setConcrete(new MailOutbox($manager, $transport, $clock));
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());

@@ -10,6 +10,7 @@ use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
 use Vizyon\Feature\Mail\Model\MailMessage;
 use Vizyon\Feature\Mail\Service\MailTransport;
+use Vizyon\Testing\FakeMailTransport;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/Feature/Auth/MemorySession.php';
@@ -31,11 +32,7 @@ $container->extend(PublicAppointments::class)->setConcrete(new PublicAppointment
 $container->extend(AppointmentOverview::class)->setConcrete(new AppointmentOverview($container->get(EntityManagerInterface::class), $container->get(AppointmentAccess::class),
     $container->get(AppointmentRules::class), $container->get(CalendarFeed::class), function () use (&$now) { return $now; }));
 $sent = [];
-$container->extend(MailTransport::class)->setConcrete(new class ($sent) implements MailTransport {
-    public function __construct(private array &$sent) {}
-    public function configured(): bool { return true; }
-    public function send(MailMessage $message): void { $this->sent[] = $message; }
-});
+$container->extend(MailTransport::class)->setConcrete(new FakeMailTransport($sent));
 $manager = $container->get(EntityManagerInterface::class);
 (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
 $config = ['schemaVersion' => 1, 'revision' => 'bookings', 'general' => [], 'content' => ['home' => ['label' => 'Home', 'order' => 0, 'path' => '/', 'sections' => []]]];

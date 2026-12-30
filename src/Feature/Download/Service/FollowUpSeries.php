@@ -46,7 +46,7 @@ final class FollowUpSeries implements MailTask
         $step = $lead->series()['step']; $token = $this->plan->token($lead);
         if ($series === null || $token === null || !isset($series['mails'][$step])) return null;
         $lead->seriesSent($this->plan->next($series, $step + 1, $now));
-        $this->counter->count($offer->id(), $lead->variant(), 'mails');
+        $this->counter->count($offer->id(), $lead->variant(), 'mails', null, $lead->originKey());
         return $this->mails->message($lead, $series['mails'][$step], $token);
     }
 

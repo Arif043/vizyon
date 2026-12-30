@@ -8,7 +8,7 @@ const { areas, areaFromHash, renderArea } = await import(`data:text/javascript;b
 test('all eight areas have stable deep links and removed settings fall back safely', () => {
     assert.equal(Object.keys(areas).length, 8);
     assert.equal(areas.appointments, 'Termine');
-    assert.equal(areas.downloads, 'Downloads');
+    assert.equal(areas.downloads, 'Funnels');
     assert.equal(areas.blogs, 'Blogs');
     assert.equal(Object.hasOwn(areas, 'settings'), false);
     assert.equal(areaFromHash('#settings'), 'general');

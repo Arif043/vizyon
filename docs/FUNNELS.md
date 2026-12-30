@@ -1,19 +1,62 @@
-# Funnels für Downloads
+# Funnels
 
-Ein Download ist die erste Stufe eines Funnels: Der Besucher sieht das Formular,
-trägt sich ein, bestätigt seine Adresse, geht einen nächsten Schritt und bucht am
-Ende einen Termin. Vizyon führt durch diese Stufen und misst sie. Grundlage ist
-[DOWNLOADS.md](DOWNLOADS.md); Feature-Ordner `src/Feature/Download/`, Migration
-`Version20261228090000`.
+Ein Funnel führt Besucher Schritt für Schritt von einer Quelle zum Erstgespräch:
+Quelle, Eintragungsseite mit Lead-Magnet, Bestätigungs-E-Mail, Dankeseite mit
+Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als Diagramm, führt durch
+die Schritte und zählt sie je Quelle. Jede Datei, die es gegen eine
+E-Mail-Adresse gibt, ist genau ein Funnel. Grundlage ist
+[DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, das
+Diagramm in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
+`Version20261230090000`.
 
-| Baustein | Wo | Wozu |
-| --- | --- | --- |
-| Nächster Schritt | Formular der Datei, „Nach dem Download“ | Angebot auf der Seite hinter dem E-Mail-Link, direkt nach dem Download |
-| Follow-up-E-Mails | Formular der Datei | Reihe von bis zu 10 E-Mails nach der Bestätigung |
-| Split-Test | Formular der Datei, „Eigene Seite“ | Zweite Überschrift gegen die erste testen |
-| Herkunft | automatisch | Quelle, Kampagne und Einstiegsseite je Kontakt |
-| Ziel Termin | automatisch | Kontakte, die danach einen Termin buchen |
-| Auswertung | Tab „Funnel“ | Stufen, Quoten, Engpass, Split-Test, Herkunft |
+| Schritt im Diagramm | Kennung | Gehört zu | Einstellungen |
+| --- | --- | --- | --- |
+| Quelle | `other`, `s` + 8 Hex | Funnel | Art (`page`, `link`), Ziel, Titel |
+| Lead-Magnet | `magnet` | Datei | nur lesbar |
+| Eintragungsseite | `optin` | eigene Seite der Datei | `heading`, `intro`, `headingB`, `introB`; `path` nur lesbar |
+| Bestätigungs-E-Mail | `confirm` | E-Mail-Texte | keine |
+| Dankeseite mit Angebot | `thanks` | nächster Schritt | `heading`, `text`, `label` |
+| Ziel | `goal` | nächster Schritt | `url` |
+| Follow-up-E-Mail | `m0`, `m1`, … | Reihe | `day`, `subject`, `body` |
+
+## Diagramm
+
+Erlaubt sind nur diese Verbindungen: Quelle → Eintragungsseite, Lead-Magnet →
+Eintragungsseite, Eintragungsseite → Bestätigungs-E-Mail, Bestätigungs-E-Mail →
+Dankeseite, Dankeseite → Ziel, Dankeseite → E-Mail, E-Mail → E-Mail. Jeder
+Schritt hat höchstens einen Nachfolger je Art, E-Mails und Ziel höchstens einen
+Vorgänger, und jede Quelle führt zur Eintragungsseite (`FunnelRules`).
+
+- **Die Datei bleibt die Wahrheit.** Das Diagramm schreibt in die Datei: die
+  Texte der Eintragungsseite, den nächsten Schritt und die Reihe. Die Tabelle
+  `cms_funnels` hält nur Positionen, Quellen und unverbundene Schritte.
+- **Verbunden heißt aktiv.** Führt die Dankeseite zum Ziel, ist der nächste
+  Schritt eingeschaltet. Die E-Mails, die an der Dankeseite hängen, sind die
+  Reihe, in der Reihenfolge der Kette. Unverbundene E-Mails und ein
+  unverbundenes Ziel bleiben als Entwurf im Diagramm und werden nicht benutzt.
+- **Nummern folgen der Kette.** Nach dem Speichern heißen die gesendeten
+  E-Mails `m0`, `m1`, … in ihrer Reihenfolge, Entwürfe folgen danach.
+- **Ganz oder gar nicht.** Ein Diagramm mit einem Fehler ändert nichts. Fehler
+  kommen je Schritt als `<kennung>.<feld>`, etwa `m1.day`, `goal.url`,
+  `s1a2b3c4d.target`; Fehler des Aufbaus unter `graph`.
+- **Den Pfad der Eintragungsseite** und die Einwilligungstexte ändert man an der
+  Datei, nicht im Diagramm.
+
+## Quellen und Zahlen
+
+Eine Quelle ist ein Kampagnenlink (`link`, Ziel ist der Wert von `utm_source`)
+oder eine Seite der Website (`page`, Ziel ist ihr Pfad, etwa ein Blogbeitrag
+mit dem Formular). Ein Kampagnenlink gewinnt vor der Seite; alles andere zählt
+unter „Direkt und andere Wege“ (`other`). Die Zuordnung geschieht beim Aufruf
+des Formulars und bei der Anfrage; ein Kontakt behält seine erste Quelle
+(`originKey`).
+
+`stats` nennt je Quelle, wie viele Menschen jeden Schritt erreicht haben:
+die Quelle selbst und `optin` (Aufrufe des Formulars), `confirm` (eingetragen),
+`thanks` (bestätigt), `goal` (weitergeklickt), `m0` … (Kontakte, die diese
+E-Mail bekommen haben). `booked` nennt die gebuchten Termine je Quelle. Zahlen
+einer gelöschten Quelle zählen als `other`; Zahlen von vor dieser Version
+ebenfalls. Quote, Absprung und Engpass rechnet das Dashboard aus diesen Zahlen.
 
 ## Entscheidungen
 
@@ -38,7 +81,7 @@ Ende einen Termin. Vizyon führt durch diese Stufen und misst sie. Grundlage ist
 
 ## Nächster Schritt
 
-Überschrift, Text, Beschriftung des Buttons und Ziel: ein Pfad der Website wie
+Im Diagramm sind das die Schritte „Dankeseite mit Angebot“ und „Ziel“. Überschrift, Text, Beschriftung des Buttons und Ziel: ein Pfad der Website wie
 `/termin` (mit `APP_BASE_PATH` davor) oder eine Adresse mit `https://`. Der Block erscheint auf
 `/downloads/confirm`, sobald der Download begonnen hat. Der erste Klick je
 Kontakt zählt als Stufe „Nächsten Schritt geklickt“. Bei freien Dateien
@@ -47,7 +90,7 @@ wird dort nichts.
 
 ## Follow-up-E-Mails
 
-Je E-Mail: Tag (0 bis 90, aufsteigend), Betreff und Text. Tag 0 ist der Start
+Im Diagramm ist jede E-Mail ein eigener Schritt, verbunden ab der Dankeseite. Je E-Mail: Tag (0 bis 90, aufsteigend), Betreff und Text. Tag 0 ist der Start
 der Reihe; danach zählt der Abstand zur E-Mail davor, mindestens ein Tag. Fällt
 der Cron aus oder startet ein alter Kontakt die Reihe, kommen die E-Mails
 deshalb nacheinander und nie mehrere auf einmal.
@@ -79,8 +122,8 @@ enden die alten Abmeldelinks.
 
 ## Split-Test
 
-„Zweite Überschrift für den Split-Test“ und „Zweite Einleitung“ unter „Eigene
-Seite“. Solange eines der Felder gefüllt ist, zeigt die Seite der Datei bei
+„Überschrift B“ und „Einleitung B“ im Schritt „Eintragungsseite“ des Diagramms.
+Solange eines der Felder gefüllt ist, zeigt die Seite der Datei bei
 jedem Aufruf zufällig Variante A oder B. `$downloadPage['variant']` nennt sie
 (`a`, `b` oder `null` ohne Test); das Core-Partial gibt sie als `data-variant`
 an den Baustein weiter, damit Aufruf und Eintragung für dieselbe Variante
@@ -110,17 +153,7 @@ nicht; gezählt wird am Tag der Buchung. Der Abgleich läuft nur über die Adres
 die der Besucher zweimal selbst angegeben hat, ohne Rücksicht auf Groß- und
 Kleinschreibung.
 
-## Auswertung
-
-Tab **Funnel** (`#downloads/funnel`), Zeitraum 7, 30, 90 oder 365 Tage. Je Datei:
-
-- die Stufen mit Zahl und Quote zur Stufe davor,
-- ein Satz zum Stand: der Engpass mit einem Vorschlag, zu wenige Besucher, oder
-  alles über den Richtwerten,
-- gesendete Follow-up-E-Mails und Abmeldungen,
-- der Split-Test mit beiden Varianten und einem Urteil,
-- Herkunft und Einstiegsseiten (je die 8 häufigsten) mit Kontakten, Bestätigten
-  und Terminen.
+## Kontakte
 
 Die Liste der Kontakte zeigt Herkunft, „Weitergeklickt“, „Termin gebucht“, die
 Zahl der Follow-up-E-Mails und „Abgemeldet“; der CSV-Export hat dafür eigene
@@ -130,13 +163,14 @@ Spalten.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen, `variant` optional (`a`, `b`); `204`; 120 je Netzadresse und Stunde |
+| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `variant`); `204`; 120 je Netzadresse und Stunde |
 | `POST /api/v1/downloads/{id}/requests` | zusätzlich `origin` optional: `source`, `campaign`, `entryPath`, `variant` |
 | `GET /api/v1/downloads/links/{token}` | zusätzlich `nextStep` (`heading`, `text`, `label`, `url`) oder `null` |
 | `POST /api/v1/downloads/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
 | `GET /api/v1/downloads/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
 | `POST /api/v1/downloads/unsubscribe/{token}` | abmelden |
-| `GET /api/v1/admin/downloads/funnel?days=30` | Auswertung (Session oder API-Token) |
+| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `test`; `days` ist 7, 30, 90 oder 365 |
+| `POST /api/v1/admin/funnels/{id}?days=30` | Diagramm speichern: `version`, `nodes[]`, `edges[]`; Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
 | `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `subject`, `body`) und in `page` `headingB`, `introB`; fehlen `nextStep` oder `series`, bleiben die gespeicherten |
 
 Fehler der Felder kommen als `nextStep.<feld>`, `series.enabled`, `series.mails`
@@ -145,10 +179,11 @@ und `series.mails.<nr>.<feld>`.
 ## Daten
 
 - `cms_download_offers`: `nextStep`, `series` (JSON).
-- `cms_download_leads`: `source`, `campaign`, `entryPath`, `variant`,
+- `cms_funnels`: je Datei `layout`, `sources`, `loose` (JSON).
+- `cms_download_leads`: `source`, `campaign`, `entryPath`, `variant`, `originKey`,
   `nextStepAt`, `bookedAt`, `seriesStep`, `seriesNextAt`, `unsubscribedAt`, `consentRenewed`,
   `unsubscribeSeed`, `unsubscribeHash`.
-- `cms_download_funnel_days`: je Datei, Tag und Variante die Summen `views`,
+- `cms_download_funnel_days`: je Datei, Tag, Variante und Quelle (`origin`) die Summen `views`,
   `requests`, `confirmations`, `nextSteps`, `bookings`, `mails`, `unsubscribes`.
   Die Zeilen enthalten keine Angaben zu Personen und bleiben nach dem Löschen
   eines Kontakts bestehen.
@@ -167,7 +202,9 @@ Rechtsberatung.
 
 - `composer test:downloads` enthält `tests/download-funnel.php`: nächster
   Schritt, Herkunft, Aufrufzähler, Split-Test, Reihe mit Abmeldung und Ende
-  nach Buchung, Ziel Termin, Auswertung und ihre Rechnung.
+  nach Buchung, Ziel Termin, Zahlen je Schritt und ihre Rechnung; `tests/funnel-graph.php`
+  (auch `composer test:funnels`): Diagramm aus der Datei, Regeln, Speichern,
+  unverbundene Schritte, Zahlen je Quelle, Löschen.
 - `composer test:download-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
 - `npm test`: `tests/download-funnel-ui.mjs` (Baustein, Link- und Abmeldeseite)
-  und `tests/download-funnel-admin.mjs` (Formular, Tab „Funnel“, Kontakte).
+  und `tests/download-funnel-admin.mjs` (Regeln, Zahlen und Bearbeiten des Diagramms, Formular, Kontakte).

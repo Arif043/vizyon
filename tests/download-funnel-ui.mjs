@@ -38,7 +38,7 @@ test('a form on screen is counted once with the variant of the page, and the req
     const signals = []; const sent = []; const widget = root({ variant: 'b' });
     const api = { basePath: '/cms', request: async (path, payload) => { if (!payload) return { offers: [gated, free] }; sent.push(payload); return { sent: true }; } };
     await new PublicDownloads(widget.node, api, (url, body) => signals.push([url, body])).load();
-    assert.deepEqual(signals, [[`/cms/api/v1/downloads/${gated.id}/views`, { variant: 'b' }]], 'Only forms are counted, free files are not.');
+    assert.deepEqual(signals, [[`/cms/api/v1/downloads/${gated.id}/views`, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', variant: 'b' }]], 'Only forms are counted, free files are not; the view carries the origin, so every source of the funnel is counted on its own.');
     const form = find(widget.get('list').children[0], node => node.tagName === 'FORM');
     find(form, node => node.id === `download-${gated.id}-email`).value = 'anna@example.org'; find(form, node => node.id === `download-${gated.id}-consent`).checked = true;
     await form.events.submit({ preventDefault() {} });

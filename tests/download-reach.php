@@ -5,22 +5,14 @@ declare(strict_types=1);
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Download\Service\{ReachFailed, ReachGateway, ReachSync};
 
+use Vizyon\Testing\FakeReach;
+
 /** Confirmed download contacts with newsletter consent reach Hostinger Reach once; others never do. */
 require __DIR__ . '/Feature/Download/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-download-reach-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 $sent = []; $app = downloadApp($directory, $sent);
-$reach = new class implements ReachGateway {
-    public array $added = []; public ?ReachFailed $failure = null; public array $refused = []; public bool $ready = true;
-    public function configured(): bool { return $this->ready; }
-    public function tagsAvailable(): bool { return $this->ready; }
-    public function subscribe(string $email, string $note, array $tags = []): void
-    {
-        if ($this->failure !== null) throw $this->failure;
-        if (in_array($email, $this->refused, true)) throw new ReachFailed('Reach lehnt die Adresse ab: invalid', true);
-        $this->added[] = $tags === [] ? [$email, $note] : [$email, $note, $tags];
-    }
-};
+$reach = new FakeReach();
 $app->getContainer()->extend(ReachGateway::class)->setConcrete($reach);
 $sync = new ReachSync($app->getContainer()->get(EntityManagerInterface::class), $reach);
 $url = '/api/v1/admin/downloads';
@@ -36,8 +28,8 @@ try {
         preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); return "/api/v1/downloads/links/{$match[1]}";
     };
     $anna = $request('anna@example.org', true, 1); $ben = $request('ben@example.org', false, 2); $cleo = $request('cleo@example.org', true, 3);
-    $reach->ready = false; authCheck($sync->run() === 'Reach: not configured.' && $reach->added === [], 'Without a token nothing is transferred.');
-    $reach->ready = true;
+    $reach->configured = $reach->tagsAvailable = false; authCheck($sync->run() === 'Reach: not configured.' && $reach->added === [], 'Without a token nothing is transferred.');
+    $reach->configured = $reach->tagsAvailable = true;
     authCheck(str_contains($sync->run(), '0 contacts added') , 'Unconfirmed contacts are never transferred.');
     foreach ([$anna, $ben] as $link) downloadRaw($app, 'POST', $link, '{}');
     $reach->failure = new ReachFailed('Hostinger Reach antwortet mit 401: Unauthenticated');

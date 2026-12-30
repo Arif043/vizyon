@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Funnel\Controller;
+
+use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Feature\Funnel\Service\FunnelService;
+use Vizyon\Shared\Http\JsonResponder;
+
+/** Maps dashboard requests to the funnels: the list with numbers and saving one diagram. */
+final class FunnelAdminController
+{
+    /** Receives identity, the use cases and JSON presentation. */
+    public function __construct(private AuthService $auth, private FunnelService $funnels, private JsonResponder $json) {}
+
+    /** Lists the funnels with the numbers of a period. */
+    public function overview(Request $request, Response $response): Response
+    {
+        return $this->json->respond($response, ['data' => $this->funnels->overview($this->auth->requireUser(), $request->getQueryParams())]);
+    }
+
+    /** Saves the diagram of one funnel. */
+    public function save(Request $request, Response $response, array $args): Response
+    {
+        return $this->json->respond($response, ['data' => $this->funnels->save($this->auth->requireUser(), $args['id'], $request->getParsedBody(), $request->getQueryParams())]);
+    }
+}

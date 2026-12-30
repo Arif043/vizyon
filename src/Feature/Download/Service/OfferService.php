@@ -9,6 +9,7 @@ use Psr\Http\Message\UploadedFileInterface;
 use Throwable;
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer, OfferInput, StoredFile};
+use Vizyon\Feature\Funnel\Model\Funnel;
 use Vizyon\Feature\Media\Model\Media;
 use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService, MediaStorage};
 use Vizyon\Shared\Http\ApiException;
@@ -68,7 +69,7 @@ final class OfferService
         return $this->overview($actor);
     }
 
-    /** Deletes an offer, its file and its preview; contacts stay with the offer's title. */
+    /** Deletes an offer, its file, its preview and its funnel diagram; contacts stay with the offer's title. */
     public function delete(User $actor, string $id, mixed $input): array
     {
         $this->access->require($actor);
@@ -76,6 +77,8 @@ final class OfferService
         $storageName = $offer->file()->storageName; $preview = $offer->preview();
         $this->manager->wrapInTransaction(function () use ($offer, $preview): void {
             foreach ($this->manager->getRepository(DownloadLead::class)->findBy(['offer' => $offer]) as $lead) $lead->forgetOffer();
+            $funnel = $this->manager->find(Funnel::class, $offer->id());
+            if ($funnel !== null) $this->manager->remove($funnel);
             $this->manager->remove($offer); $this->manager->flush();
             if ($preview !== null) { $this->cleanup->schedule($preview); $this->manager->flush(); }
         });

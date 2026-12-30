@@ -7,12 +7,12 @@ namespace Vizyon\Feature\Download\Model;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Funnel counters of one offer, UTC day and split-test variant. Only numbers: no address, no visitor identity.
+ * Funnel counters of one offer, UTC day, split-test variant and funnel source. Only numbers: no address, no visitor identity.
  * They stay when contacts are deleted, so the funnel of past weeks remains readable.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_download_funnel_days')]
-#[ORM\UniqueConstraint(name: 'cms_download_funnel_day', columns: ['offerId', 'day', 'variant'])]
+#[ORM\UniqueConstraint(name: 'cms_download_funnel_day', columns: ['offerId', 'day', 'variant', 'origin'])]
 final class DownloadFunnelDay
 {
     /** The countable steps; each is a column. */
@@ -27,6 +27,9 @@ final class DownloadFunnelDay
     /** "a" or "b" for visitors of a split test, "" for everyone else. */
     #[ORM\Column(length: 1)]
     private string $variant = '';
+    /** Id of the funnel source the visitor came through, "" for every other way. */
+    #[ORM\Column(length: 32, options: ['default' => ''])]
+    private string $origin = '';
     #[ORM\Column(type: 'integer', options: ['default' => 0])]
     private int $views = 0;
     #[ORM\Column(type: 'integer', options: ['default' => 0])]

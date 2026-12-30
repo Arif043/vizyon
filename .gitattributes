@@ -4,3 +4,7 @@
 /AGENTS.md export-ignore
 /.impeccable export-ignore
 /design-qa.md export-ignore
+/Dockerfile export-ignore
+/compose.yaml export-ignore
+/.dockerignore export-ignore
+/docker export-ignore

@@ -25,7 +25,7 @@
     },
     "bin": ["bin/vizyon"],
     "archive": {
-        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/.DS_Store", "/**/.DS_Store", "/tests", "/deploy", "/.git", "/.github", "/.impeccable", "/design-qa.md"]
+        "exclude": ["/vendor", "/node_modules", "/var", "/.env", "/.env.*", "/auth.json", "/.DS_Store", "/**/.DS_Store", "/tests", "/deploy", "/.git", "/.github", "/.impeccable", "/design-qa.md", "/Dockerfile", "/compose.yaml", "/.dockerignore", "/docker"]
     },
     "scripts": {
         "release:check": "@php bin/check-release.php",
@@ -43,6 +43,7 @@
         "start": "php -d upload_max_filesize=100M -d post_max_size=105M -d memory_limit=256M -S 127.0.0.1:8080 -t public public/router.php",
         "test:bootstrap": "php tests/bootstrap.php",
         "test:content": "php tests/content.php",
+        "test:testing": "php tests/testing-fakes.php",
         "test:blog": "php tests/blog.php",
         "test:blog-overview": "php tests/blog-overview.php",
         "test:blog-migration": "php tests/blog-migration.php",
@@ -56,7 +57,8 @@
         "test:statistics": "php tests/statistics.php",
         "test:popups": "php tests/popups.php",
         "test:downloads": ["php tests/downloads.php", "php tests/download-reach.php", "php tests/download-reach-http.php", "php tests/download-preview.php", "php tests/download-exchange.php",
-            "php tests/download-pages.php", "php tests/download-funnel.php"],
+            "php tests/download-pages.php", "php tests/download-funnel.php", "php tests/funnel-graph.php"],
+        "test:funnels": "php tests/funnel-graph.php",
         "test:download-migration": "php tests/download-migration.php",
         "test:mail-outbox": "php tests/mail-outbox.php",
         "test:mail-migration": "php tests/mail-migration.php",

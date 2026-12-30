@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'blogs' => 'Blogs', 'popups' => 'Popups', 'downloads' => 'Downloads', 'appointments' => 'Termine', 'statistics' => 'Statistik', 'users' => 'Benutzer und Gruppen'];
+$areas = ['general' => 'Allgemein', 'content' => 'Inhalt', 'blogs' => 'Blogs', 'popups' => 'Popups', 'downloads' => 'Funnels', 'appointments' => 'Termine', 'statistics' => 'Statistik', 'users' => 'Benutzer und Gruppen'];
 $areaIcons = require __DIR__ . '/icons.php';
 ?>
 <!DOCTYPE html>
@@ -30,6 +30,7 @@ $areaIcons = require __DIR__ . '/icons.php';
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/campaigns.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/appointments.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/download-admin.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/funnel-canvas.css">
     <script type="module" src="<?= $escape($assetsPath) ?>/js/dashboard/bootstrap.js"></script>
 </head>
 <body>

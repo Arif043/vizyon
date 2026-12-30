@@ -2,16 +2,10 @@
 
 declare(strict_types=1);
 
-use Doctrine\ORM\{EntityManagerInterface, Tools\SchemaTool};
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\UploadedFile;
-use Vizyon\Feature\Auth\Service\{LoginRateLimiter, SessionStore};
-use Vizyon\Feature\Content\Service\ContentCatalog;
-use Vizyon\Feature\Download\Service\{DownloadFiles, DownloadRateLimiter};
-use Vizyon\Feature\Localization\Service\RoutingSnapshotStore;
-use Vizyon\Feature\Mail\Model\MailMessage;
-use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport};
+use Vizyon\Testing\{FakeMailTransport, FakeReach, TestApp};
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 require dirname(__DIR__) . '/Auth/MemorySession.php';
@@ -21,28 +15,10 @@ require dirname(__DIR__) . '/Auth/helpers.php';
 function downloadApp(string $directory, array &$sent, bool $mail = true): App
 {
     putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
-    $app = authIsolateRuntime(require dirname(__DIR__, 3) . '/bootstrap.php'); $container = $app->getContainer();
-    $settings = $container->get('settings'); $settings['website_origin'] = $mail ? 'https://shop.example' : '';
-    $container->extend('settings')->setConcrete($settings);
-    $container->extend(SessionStore::class)->setConcrete(new MemorySession());
-    $container->extend(LoginRateLimiter::class)->setConcrete(new LoginRateLimiter($directory . '/limits'));
-    $container->extend(RoutingSnapshotStore::class)->setConcrete(new RoutingSnapshotStore($directory . '/routing'));
-    $container->extend(ContentCatalog::class)->setConcrete(new ContentCatalog($directory . '/cms.json'));
-    $container->extend(DownloadFiles::class)->setConcrete(new DownloadFiles($directory . '/files'));
-    $container->extend(DownloadRateLimiter::class)->setConcrete(new DownloadRateLimiter($directory . '/download-limits'));
-    $container->extend(\Vizyon\Feature\Appointment\Service\CancelKey::class)->setConcrete(new \Vizyon\Feature\Appointment\Service\CancelKey($directory . '/secrets'));
-    $transport = new class ($sent) implements MailTransport {
-        public function __construct(private array &$sent) {}
-        public function configured(): bool { return true; }
-        public function send(MailMessage $message): void { $this->sent[] = $message; }
-    };
-    $manager = $container->get(EntityManagerInterface::class);
-    $container->extend(MailTransport::class)->setConcrete($transport);
-    $container->extend(MailOutbox::class)->setConcrete(new MailOutbox($manager, $transport));
-    (new SchemaTool($manager))->createSchema($manager->getMetadataFactory()->getAllMetadata());
-    file_put_contents($directory . '/cms.json', json_encode(['schemaVersion' => 1, 'revision' => 'r', 'general' => [],
-        'content' => ['home' => ['label' => 'Home', 'order' => 0, 'path' => '/', 'sections' => []]]]));
-    return $app;
+    // Built on TestApp with the repository as website project; Reach stays unconfigured unless a test replaces it.
+    $test = TestApp::create($directory, dirname(__DIR__, 3), ['website_origin' => $mail ? 'https://shop.example' : ''],
+        new FakeMailTransport($sent), new FakeReach(false, false));
+    return authIsolateRuntime($test->app);
 }
 
 /** Signs in a fresh administrator and returns the CSRF header. */

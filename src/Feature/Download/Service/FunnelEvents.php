@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Download\Service;
 
+use Vizyon\Feature\Download\Model\LeadOrigin;
+use Vizyon\Feature\Funnel\Service\FunnelSources;
+
 /** Counts how often the form of a published offer was seen on the website: the first step of the funnel. */
 final class FunnelEvents
 {
-    /** Receives the published offers, the per-address budget and the counter. */
-    public function __construct(private PublicDownloads $public, private DownloadRateLimiter $limiter, private FunnelCounter $counter) {}
+    /** Receives the published offers, the per-address budget, the counter and the sources of the funnels. */
+    public function __construct(private PublicDownloads $public, private DownloadRateLimiter $limiter, private FunnelCounter $counter, private FunnelSources $sources) {}
 
-    /** Counts one view; `variant` counts only while the offer's page runs a split test. Stores no visitor data. */
+    /** Counts one view for the source the visitor came through; `variant` counts only while the page runs a split test. Stores no visitor data. */
     public function view(string $id, mixed $input, string $address): void
     {
         $offer = $this->public->offer($id);
         if (!$this->limiter->view($address)) return;
-        $variant = is_array($input) ? ($input['variant'] ?? '') : '';
-        $this->counter->count($offer->id(), $offer->tested() && in_array($variant, ['a', 'b'], true) ? $variant : '', 'views');
+        $origin = LeadOrigin::read($input);
+        $this->counter->count($offer->id(), $offer->tested() ? $origin['variant'] : '', 'views', null, $this->sources->match($offer->id(), $origin));
     }
 }

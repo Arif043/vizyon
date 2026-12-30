@@ -18,7 +18,6 @@ return static function (App $app): void {
         $routes->get('/choices', [Admin::class, 'choices']);
         $routes->get('/contacts', [Admin::class, 'contacts']);
         $routes->get('/contacts/export', [Admin::class, 'export']);
-        $routes->get('/funnel', [Admin::class, 'funnel']);
         $routes->post('', [Admin::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post("/{$id}", [Admin::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post("/{$id}/delete", [Admin::class, 'delete'])->add(CsrfMiddleware::class);

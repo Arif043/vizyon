@@ -68,6 +68,8 @@ final class DownloadLead
     /** Variant of a split test the contact saw: "a", "b" or "" without a test. */
     #[ORM\Column(length: 1, options: ['default' => ''])]
     private string $variant = '';
+    #[ORM\Column(length: 32, options: ['default' => ''])]
+    private string $originKey = '';
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?DateTimeImmutable $nextStepAt = null;
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
@@ -110,23 +112,21 @@ final class DownloadLead
         if ($this->consentRenewed) { $this->unsubscribedAt = null; $this->consentRenewed = false; }
     }
 
-    /** Keeps the first known origin (LeadOrigin); later requests of the same address do not overwrite it. */
+    /** Keeps the first known origin (LeadOrigin) and funnel source (`key`); later requests of the same address do not overwrite them. */
     public function origin(array $origin): void
     {
         if ($this->source === '' && $this->campaign === '' && $this->entryPath === '') [$this->source, $this->campaign, $this->entryPath] = [$origin['source'], $origin['campaign'], $origin['entryPath']];
-        if ($this->variant === '') $this->variant = $origin['variant'];
+        $this->variant = $this->variant ?: $origin['variant']; $this->originKey = $this->originKey ?: ($origin['key'] ?? '');
     }
     /** Notes the first click on the next step; false when it was counted before. */
     public function takeNextStep(DateTimeImmutable $now): bool
     {
-        if ($this->nextStepAt !== null) return false;
-        $this->nextStepAt = $now; return true;
+        $first = $this->nextStepAt === null; $this->nextStepAt ??= $now; return $first;
     }
     /** Notes that the contact booked an appointment; a series that stops on bookings ends. */
     public function booked(DateTimeImmutable $now, bool $endSeries): void
     {
-        $this->bookedAt = $now;
-        if ($endSeries) $this->seriesNextAt = null;
+        $this->bookedAt = $now; $this->seriesNextAt = $endSeries ? null : $this->seriesNextAt;
     }
     /** True when a series may start: newsletter consent, confirmed, not unsubscribed and never started before. */
     public function awaitsSeries(): bool
@@ -145,9 +145,7 @@ final class DownloadLead
     /** Withdraws the consent to further e-mails; false when it was withdrawn before. */
     public function unsubscribe(DateTimeImmutable $now): bool
     {
-        $this->seriesNextAt = null;
-        if ($this->unsubscribedAt !== null) return false;
-        $this->unsubscribedAt = $now; return true;
+        $first = $this->unsubscribedAt === null; $this->seriesNextAt = null; $this->unsubscribedAt ??= $now; return $first;
     }
     /** Notes that Hostinger Reach accepted the contact. */
     public function reachSynced(DateTimeImmutable $now): void { $this->reachSyncedAt = $now; $this->reachError = ''; }
@@ -170,6 +168,8 @@ final class DownloadLead
     public function confirmedAt(): ?DateTimeImmutable { return $this->confirmedAt === null ? null : Utc::of($this->confirmedAt); }
     /** Returns the variant of the split test, or ''. */
     public function variant(): string { return $this->variant; }
+    /** Returns the id of the funnel source the contact came through, or ''. */
+    public function originKey(): string { return $this->originKey; }
     /** Returns the number of series e-mails sent and the seed of the unsubscribe token. */
     public function series(): array { return ['step' => $this->seriesStep, 'seed' => $this->unsubscribeSeed]; }
     /** Returns the moment the link stops working. */
