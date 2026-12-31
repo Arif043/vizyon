@@ -3,18 +3,19 @@
 declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Service\{ReachFailed, ReachGateway, ReachSync};
+use Vizyon\Feature\Download\Service\NewsletterSync;
+use Vizyon\Feature\Mail\Service\{NewsletterFailed, NewsletterGateway};
 
-use Vizyon\Testing\FakeReach;
+use Vizyon\Testing\FakeNewsletter;
 
 /** Confirmed download contacts with newsletter consent reach Hostinger Reach once; others never do. */
 require __DIR__ . '/Feature/Download/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-download-reach-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 $sent = []; $app = downloadApp($directory, $sent);
-$reach = new FakeReach();
-$app->getContainer()->extend(ReachGateway::class)->setConcrete($reach);
-$sync = new ReachSync($app->getContainer()->get(EntityManagerInterface::class), $reach);
+$reach = new FakeNewsletter();
+$app->getContainer()->extend(NewsletterGateway::class)->setConcrete($reach);
+$sync = new NewsletterSync($app->getContainer()->get(EntityManagerInterface::class), $reach);
 $url = '/api/v1/admin/downloads';
 $offer = ['version' => 0, 'title' => 'Ratgeber Garten', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
     'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte den Newsletter.'];
@@ -32,7 +33,7 @@ try {
     $reach->configured = $reach->tagsAvailable = true;
     authCheck(str_contains($sync->run(), '0 contacts added') , 'Unconfirmed contacts are never transferred.');
     foreach ([$anna, $ben] as $link) downloadRaw($app, 'POST', $link, '{}');
-    $reach->failure = new ReachFailed('Hostinger Reach antwortet mit 401: Unauthenticated');
+    $reach->failure = new NewsletterFailed('Hostinger Reach antwortet mit 401: Unauthenticated');
     authCheck(str_contains($sync->run(), 'Paused: Hostinger Reach antwortet mit 401'), 'A service error pauses the run.');
     $reach->failure = null;
     authCheck(str_contains($sync->run(), '1 contacts added') && $reach->added === [['anna@example.org', 'Download: Ratgeber Garten']], 'Only confirmed newsletter contacts are added, after a pause too.');

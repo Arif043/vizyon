@@ -1,10 +1,12 @@
 /** Tab "Funnels": one funnel as a diagram with the numbers on every step; loading, error with retry, empty and success states. */
 import { FunnelCanvas } from './funnel-canvas.js';
+import { FunnelFullscreen } from './funnel-fullscreen.js';
 import { addNode, addable, change, removeNode, serialize } from './funnel-edit.js';
-import { bottleneck, totals } from './funnel-flow.js';
+import { reselect, syncReach } from './funnel-external.js';
 import { FunnelInspector } from './funnel-inspector.js';
-import { issues, nodeOf } from './funnel-rules.js';
+import { nodeOf } from './funnel-rules.js';
 import { renderSteps } from './funnel-steps.js';
+import { numbersOf, summary, viewOf, withNewsletter } from './funnel-view.js';
 import { snackbar } from './snackbar.js';
 
 const PATH = '/api/v1/admin/funnels';
@@ -24,6 +26,7 @@ export class Funnels {
         this.#canvas = new FunnelCanvas(this.#find('canvas'), { select: id => this.#select(id), connect: (from, to) => this.#connect(from, to), moved: () => this.#touch(), status: text => this.#status(text) });
         this.#inspector = new FunnelInspector(this.#find('inspector'), { change: (node, key, value) => this.#change(node, key, value), connect: (from, to) => this.#connect(from, to),
             disconnect: edge => this.#edit(() => { this.#funnel.edges = this.#funnel.edges.filter(other => other !== edge); }), remove: node => this.#remove(node), close: () => this.#select('') });
+        new FunnelFullscreen(this.#find('work'), this.#find('fullscreen'), this.#find('canvas'));
         this.#find('choice').addEventListener('change', event => this.#open(event.target.value));
         this.#find('trace').addEventListener('change', event => { this.#source = event.target.value; this.#draw(); });
         this.#find('period').addEventListener('change', event => { this.#days = Number(event.target.value); this.load(); });
@@ -38,7 +41,7 @@ export class Funnels {
         const run = ++this.#run;
         if (!this.dirty) this.#state('loading');
         let loaded;
-        try { loaded = (await this.#api.request(`${PATH}?days=${this.#days}`)).funnels; } catch (error) { return run === this.#run && !this.dirty && this.#fail(error); }
+        try { loaded = withNewsletter(await this.#api.request(`${PATH}?days=${this.#days}`)); } catch (error) { return run === this.#run && !this.dirty && this.#fail(error); }
         if (run !== this.#run) return;
         if (this.dirty) return this.#numbers(loaded);
         this.#funnels = loaded;
@@ -54,7 +57,10 @@ export class Funnels {
         this.saving = true;
         this.#busy(true);
         try {
-            const saved = (await this.#api.request(`${PATH}/${this.#funnel.id}?days=${this.#days}`, serialize(this.#funnel))).funnel;
+            const chosen = nodeOf(this.#funnel, this.#selected);
+            const answer = (await this.#api.request(`${PATH}/${this.#funnel.id}?days=${this.#days}`, serialize(this.#funnel))).funnel;
+            const saved = { ...answer, newsletter: this.#funnel.newsletter };
+            this.#selected = reselect(chosen, saved);
             this.#funnels = this.#funnels.map(funnel => (funnel.id === saved.id ? saved : funnel));
             this.dirty = false;
             this.#errors = {};
@@ -105,7 +111,7 @@ export class Funnels {
     }
 
     #numbers(loaded) {
-        for (const funnel of this.#funnels) Object.assign(funnel, pick(loaded.find(other => other.id === funnel.id)));
+        for (const funnel of this.#funnels) Object.assign(funnel, numbersOf(loaded.find(other => other.id === funnel.id)));
         this.#draw(true);
     }
 
@@ -118,14 +124,8 @@ export class Funnels {
         this.#draw(true);
     }
 
-    #view() {
-        const sum = totals(this.#funnel, this.#source);
-        const booked = Object.entries(this.#funnel.booked ?? {}).reduce((all, [source, count]) => all + (!this.#source || source === this.#source ? count : 0), 0);
-        return { totals: sum, booked, issues: issues(this.#funnel, this.#errors), bottleneck: bottleneck(this.#funnel, sum), selected: this.#selected, source: this.#source, days: this.#days, errors: this.#errors };
-    }
-
     #draw(panel = false) {
-        const view = this.#view();
+        const view = viewOf(this.#funnel, { source: this.#source, selected: this.#selected, days: this.#days, errors: this.#errors });
         const free = addable(this.#funnel);
         this.#canvas.render(this.#funnel, view);
         renderSteps(this.#find('steps'), this.#funnel, view);
@@ -144,11 +144,9 @@ export class Funnels {
 
     #status(text, failed = false) {
         this.#hint = failed ? '' : text;
-        const found = issues(this.#funnel, this.#errors);
-        const first = [...found.global, ...Object.values(found.byNode).flat()][0];
-        const state = found.total === 0 ? 'Der Funnel ist vollständig.' : `${found.total} ${found.total === 1 ? 'Hinweis' : 'Hinweise'}: ${first}`;
-        this.#find('status').textContent = text || state;
-        this.#find('status').toggleAttribute('data-warning', failed || (!text && found.total > 0));
+        const state = summary(this.#funnel, this.#errors);
+        this.#find('status').textContent = text || state.text;
+        this.#find('status').toggleAttribute('data-warning', failed || (!text && !state.complete));
     }
 
     #select(id) {
@@ -187,11 +185,7 @@ export class Funnels {
 
     #change(node, key, value) {
         delete this.#errors[`${node.id}.${key}`];
-        this.#edit(() => change(node, key, value), key === 'kind');
+        this.#edit(() => { change(node, key, value); if (node.type === 'reach') syncReach(this.#funnel); }, key === 'kind' || node.type === 'reach');
         if (this.#find('inspector-title')) this.#find('inspector-title').textContent = node.title;
     }
-}
-
-function pick(fresh) {
-    return fresh ? { stats: fresh.stats, booked: fresh.booked, test: fresh.test } : {};
 }

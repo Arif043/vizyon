@@ -1,0 +1,9 @@
+{
+  "title": "Datenschutz · Klarwerk",
+  "sections": {
+    "text": {
+      "heading": "Datenschutz",
+      "body": "Diese Beispiel-Website läuft nur lokal. E-Mails landen in Mailpit und verlassen den Rechner nicht.\n\nGespeichert werden bei einer Eintragung die E-Mail-Adresse, die Einwilligungen, die Herkunft (Quelle, Kampagne, Einstiegsseite) und die gesendeten Follow-up-E-Mails; Terminbuchungen werden über die E-Mail-Adresse abgeglichen."
+    }
+  }
+}

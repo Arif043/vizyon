@@ -26,6 +26,13 @@ final class Funnel
     #[ORM\Column(type: 'json')]
     private array $loose = [];
 
+    /** Tracked links for e-mails: {id, title, target}. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $links = null;
+    /** The automation of the newsletter service: {automation, mails: [id]}; null without that step. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $reach = null;
+
     /** A funnel belongs to exactly one download offer. */
     public function __construct(string $offerId)
     {
@@ -38,6 +45,16 @@ final class Funnel
         $this->layout = $layout; $this->sources = array_values($sources); $this->loose = $loose;
     }
 
+    /** Replaces the tracked links and the automation with validated values. */
+    public function track(array $links, ?array $reach): void
+    {
+        $this->links = array_values($links); $this->reach = $reach;
+    }
+
+    /** Returns the tracked links. @return list<array{id: string, title: string, target: string}> */
+    public function links(): array { return $this->links ?? []; }
+    /** Returns the automation and its assigned e-mails, or null without that step. */
+    public function reach(): ?array { return $this->reach; }
     /** Returns the id of the offer. */
     public function offerId(): string { return $this->offerId; }
     /** Returns the position per step id. */

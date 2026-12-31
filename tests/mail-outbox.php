@@ -62,6 +62,23 @@ $now = $now->modify('+20 minutes');
 $result = $outbox->deliverDue();
 authCheck($result['recovered'] === 1 && $result['sent'] === 1, 'E-mails of a stopped process must be recovered and sent.');
 
+$limited = new MailOutbox($manager, $transport, function () use (&$now): DateTimeImmutable { return $now; }, 2);
+$now = $now->modify('+2 hours'); $before = count($transport->sent);
+$first = $limited->queue($message('eins@example.org')); $manager->flush(); $limited->deliverNow($first);
+foreach (['zwei', 'drei', 'vier'] as $name) $limited->queue($message("$name@example.org"));
+$manager->flush();
+$result = $limited->deliverDue();
+authCheck(count($transport->sent) === $before + 2 && $result['sent'] === 1 && $result['limited'], 'With an hourly limit only that many e-mails leave within 60 minutes.');
+$late = $limited->queue($message('spaet@example.org')); $manager->flush(); $limited->deliverNow($late);
+authCheck(count($transport->sent) === $before + 2 && $limited->status()['counts']['pending'] === 3, 'An e-mail over the limit waits in the queue instead of failing.');
+$now = $now->modify('+61 minutes');
+$result = $limited->deliverDue();
+authCheck($result['sent'] === 2 && $result['limited'] && $limited->status()['counts']['pending'] === 1, 'After an hour the waiting e-mails go out, oldest first, again up to the limit.');
+$now = $now->modify('+61 minutes'); $limited->deliverDue();
+authCheck(!$outbox->deliverDue()['limited'], 'Without a limit nothing is held back.');
+try { new MailSettings('', 587, '', '', 'starttls', '', '', -1); authCheck(false, 'A negative limit must be rejected.'); } catch (InvalidArgumentException) {}
+authCheck(MailSettings::fromArray(['hourly_limit' => 400])->hourlyLimit === 400, 'The limit is read from the settings.');
+
 $directory = sys_get_temp_dir() . '/vizyon-mail-' . bin2hex(random_bytes(6));
 $command = new MailSendCommand($outbox, $directory);
 $output = fopen('php://memory', 'w+');
@@ -88,4 +105,4 @@ try {
     authCheck(!str_contains($error->getMessage(), 'top-secret'), 'Transport errors must not contain the password.');
 }
 
-echo "Mail outbox: validation, delivery after commit, retries, final failure, waiting without SMTP, claims, recovery and CLI lock passed.\n";
+echo "Mail outbox: validation, delivery after commit, retries, final failure, waiting without SMTP, claims, recovery, hourly limit and CLI lock passed.\n";

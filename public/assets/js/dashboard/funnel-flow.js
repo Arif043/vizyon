@@ -1,4 +1,5 @@
 /** Numbers of a funnel: how many people reached each step, and how many each connection lost. */
+import { EXTERNAL, externalTotals } from './funnel-external.js';
 import { nodeOf } from './funnel-rules.js';
 
 const BENCHMARKS = { 'optin>confirm': 20, 'confirm>thanks': 60, 'thanks>goal': 10 };
@@ -11,7 +12,7 @@ export function totals(funnel, source = '') {
         if (source && origin !== source) continue;
         for (const [id, count] of Object.entries(row)) sum[id] = (sum[id] ?? 0) + count;
     }
-    return sum;
+    return source ? sum : Object.assign(sum, externalTotals(funnel));
 }
 
 /** Volume, rate and loss of one connection; null for a connection that carries no people. */
@@ -19,12 +20,21 @@ export function edgeStat(funnel, sum, edge) {
     const from = nodeOf(funnel, edge.from);
     const to = nodeOf(funnel, edge.to);
     if (!from || !to || from.type === 'magnet') return null;
+    if (EXTERNAL.has(to.type)) return reportedStat(sum, from, to);
     const before = sum[from.id] ?? 0;
     if (from.type === 'source') return { count: before, rate: null, lost: 0, benchmark: null };
     const after = sum[to.id] ?? 0;
     const shared = funnel.edges.filter(other => other.to === to.id && nodeOf(funnel, other.from)?.type !== 'source').length > 1;
     const rate = before > 0 && !shared ? Math.round(after / before * 1000) / 10 : null;
     return { count: after, rate, lost: shared ? 0 : Math.max(0, before - after), benchmark: BENCHMARKS[`${from.type}>${to.type}`] ?? null, before };
+}
+
+/** Only e-mails of one automation compare with each other; period numbers and totals of the service never do. */
+function reportedStat(sum, from, to) {
+    if (to.type !== 'reachmail' || sum[from.id] === undefined || sum[to.id] === undefined) return null;
+    const [before, after] = [sum[from.id], sum[to.id]];
+    const rate = before > 0 && after <= before ? Math.round(after / before * 1000) / 10 : null;
+    return { count: after, rate, lost: 0, benchmark: null, before, external: true };
 }
 
 /** Key of the first connection below its benchmark, once enough people passed it. */

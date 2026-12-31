@@ -1,8 +1,12 @@
 /** Changes to a funnel in the browser: add, remove and connect steps, and the form the server reads. */
+import { syncReach, wire } from './funnel-external.js';
 import { MAX_MAILS, nodeOf } from './funnel-rules.js';
 
-const START = { source: { kind: 'link', target: '' }, mail: { day: 0, subject: '', body: '' }, goal: { url: '' } };
-const TITLES = { source: 'Neue Quelle', goal: 'Angebot' };
+const START = { source: { kind: 'link', target: '' }, mail: { day: 0, subject: '', body: '' }, goal: { url: '' }, link: { target: '', url: '' }, reach: { automation: '', mails: [] } };
+const PLACES = { source: () => [40], link: count => [1840 + 360 * count, 920], reach: () => [1480, 720] };
+/** The most tracked links of one funnel. */
+export const MAX_LINKS = 20;
+const TITLES = { source: 'Neue Quelle', goal: 'Angebot', link: 'Neuer Link', reach: 'Automation wählen' };
 const GAP = 160;
 
 /** Which kinds of steps the funnel can still take. */
@@ -11,17 +15,21 @@ export function addable(funnel) {
         source: true,
         mail: funnel.nodes.filter(node => node.type === 'mail').length < MAX_MAILS,
         goal: !funnel.nodes.some(node => node.type === 'goal'),
+        link: funnel.nodes.filter(node => node.type === 'link').length < MAX_LINKS,
+        reach: !funnel.nodes.some(node => node.type === 'reach'),
     };
 }
 
 /** Add a step below the others; a source is wired to the opt-in page at once. Returns the new step. */
 export function addNode(funnel, type, random = Math.random) {
     const lowest = Math.max(0, ...funnel.nodes.map(node => node.y));
-    const node = { id: freshId(funnel, type, random), type, title: TITLES[type] ?? '', x: type === 'source' ? 40 : 1480, y: lowest + GAP, settings: { ...START[type] }, fixed: false };
+    const [x = 1480, y = lowest + GAP] = PLACES[type]?.(funnel.nodes.filter(other => other.type === type).length) ?? [];
+    const node = { id: freshId(funnel, type, random), type, title: TITLES[type] ?? '', x, y, settings: { ...START[type] }, fixed: false };
     if (type === 'mail') node.settings.day = nextDay(funnel);
     funnel.nodes.push(retitle(node));
     const optin = funnel.nodes.find(other => other.type === 'optin');
     if (type === 'source' && optin) funnel.edges.push({ from: node.id, to: optin.id });
+    if (type === 'link' || type === 'reach') wire(funnel);
     return node;
 }
 
@@ -30,12 +38,13 @@ export function removeNode(funnel, node) {
     if (node.fixed) return false;
     funnel.nodes = funnel.nodes.filter(other => other !== node);
     funnel.edges = funnel.edges.filter(edge => edge.from !== node.id && edge.to !== node.id);
+    if (node.type === 'reach') syncReach(funnel);
     return true;
 }
 
 /** Whether the user may cut this connection; the wiring up to the thank-you page is fixed. */
 export function cuttable(funnel, edge) {
-    return ['thanks', 'mail'].includes(nodeOf(funnel, edge.from)?.type);
+    return ['thanks', 'mail'].includes(nodeOf(funnel, edge.from)?.type) && ['goal', 'mail'].includes(nodeOf(funnel, edge.to)?.type);
 }
 
 /** Change the name or one setting of a step. */
@@ -69,8 +78,10 @@ function nextDay(funnel) {
 }
 
 function freshId(funnel, type, random) {
-    if (type === 'goal') return 'goal';
-    if (type === 'source') return `s${Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0')}`;
+    if (type === 'goal' || type === 'reach') return type;
+    const hex = () => Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0');
+    if (type === 'source') return `s${hex()}`;
+    if (type === 'link') return `l${hex()}`;
     let index = 0;
     while (nodeOf(funnel, `m${index}`)) index += 1;
     return `m${index}`;

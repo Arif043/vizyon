@@ -47,5 +47,8 @@ return [
         'encryption' => getenv('MAIL_SMTP_ENCRYPTION') ?: 'starttls',
         'from' => getenv('MAIL_FROM') ?: '',
         'from_name' => getenv('MAIL_FROM_NAME') ?: '',
+        'hourly_limit' => (int) (getenv('MAIL_HOURLY_LIMIT') ?: 0),
+        'feedback_provider' => getenv('MAIL_FEEDBACK_PROVIDER') ?: 'mailjet',
+        'feedback_token' => getenv('MAIL_FEEDBACK_TOKEN') ?: '',
     ],
 ];

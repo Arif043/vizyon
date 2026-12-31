@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Vizyon\Api\Content;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Download\Service\{ReachFailed, ReachGateway};
+use Vizyon\Feature\Mail\Service\{NewsletterFailed, NewsletterGateway};
 use Vizyon\Feature\Mail\Model\MailMessage;
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport, MailTransportFailed};
 use Vizyon\Shared\Http\ApiException;
-use Vizyon\Testing\{FakeMailTask, FakeMailTransport, FakeReach, FixedClock, MemoryDatabase, MemorySession,
+use Vizyon\Testing\{FakeMailTask, FakeMailTransport, FakeNewsletter, FixedClock, MemoryDatabase, MemorySession,
     StubCmsReader, StubPreviewReader, StubPublishedAppointments, TemporaryDirectory, TestApp};
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -33,17 +33,23 @@ authCheck($mail->count() === 3 && !$mail->configured(), 'Delivery recovers; the 
 $mail->clear();
 authCheck($mail->count() === 0 && $external === [] && $mail->last() === null, 'clear() empties the list of the caller too.');
 
-$reach = new FakeReach();
+$reach = new FakeNewsletter();
 $reach->subscribe('a@example.test', 'Note'); $reach->subscribe('b@example.test', 'Note', ['Tag']);
 authCheck($reach->count() === 2 && $reach->added[0] === ['a@example.test', 'Note'] && $reach->last() === ['b@example.test', 'Note', ['Tag']], 'Contacts keep note and tags.');
 $reach->refuse('c@example.test');
-try { $reach->subscribe('c@example.test', 'Note'); authCheck(false, 'Refused.'); } catch (ReachFailed $error) { authCheck($error->contact, 'Only this contact is refused.'); }
+try { $reach->subscribe('c@example.test', 'Note'); authCheck(false, 'Refused.'); } catch (NewsletterFailed $error) { authCheck($error->contact, 'Only this contact is refused.'); }
 $reach->fail();
-try { $reach->subscribe('d@example.test', 'Note'); authCheck(false, 'Unavailable.'); } catch (ReachFailed $error) { authCheck(!$error->contact, 'The service is unavailable for all.'); }
+try { $reach->subscribe('d@example.test', 'Note'); authCheck(false, 'Unavailable.'); } catch (NewsletterFailed $error) { authCheck(!$error->contact, 'The service is unavailable for all.'); }
 $reach->recover(); $reach->subscribe('c@example.test', 'Note');
 authCheck($reach->emails() === ['a@example.test', 'b@example.test', 'c@example.test'], 'Recovery accepts again.');
-$off = new FakeReach(false, false); $reach->clear();
+$off = new FakeNewsletter(false, false); $reach->clear();
 authCheck(!$off->configured() && !$off->tagsAvailable() && $reach->configured() && $reach->count() === 0, 'Reach can be off and cleared.');
+
+$reports = new Vizyon\Testing\FakeNewsletterReports();
+$reports->automation('a', 'Name', 2); $reports->mail('m', 'Betreff', 5, 3);
+authCheck($reports->configured() && $reports->automations()[0]->numbers['started'] === 2 && $reports->mails()[0]->numbers['opened'] === 3, 'Reports return what was set.');
+$reports->fail();
+$fails(fn () => $reports->automations(), NewsletterFailed::class, 'Reports fail on demand.');
 
 $task = new FakeMailTask('Counted {runs}.');
 authCheck($task->run() === 'Counted 1.' && $task->run() === 'Counted 2.' && $task->runs === 2, 'Tasks count their runs.');
@@ -96,7 +102,7 @@ $test = TestApp::create();
 authCheck($status === 200 && $body['data']['csrfToken'] !== '' && $test->session->starts > 0, 'The app answers real requests with the fake session.');
 $test->signIn();
 authCheck($test->manager->getRepository(User::class)->count([]) === 1 && $test->session->rotations > 0, 'Signing in writes to the memory database.');
-authCheck($test->get(MailTransport::class) === $test->mail && $test->get(ReachGateway::class) === $test->reach, 'The container hands out the fakes.');
+authCheck($test->get(MailTransport::class) === $test->mail && $test->get(NewsletterGateway::class) === $test->newsletter, 'The container hands out the fakes.');
 $test->get(MailOutbox::class)->deliverNow($queued = $test->get(MailOutbox::class)->queue($message('app@example.test')));
 $test->manager->flush(); $test->get(MailOutbox::class)->deliverNow($queued);
 authCheck($test->mail->last()?->recipient === 'app@example.test', 'The outbox delivers into the fake.');

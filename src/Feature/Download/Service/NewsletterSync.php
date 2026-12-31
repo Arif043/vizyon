@@ -9,16 +9,16 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Download\Model\DownloadLead;
-use Vizyon\Feature\Mail\Service\MailTask;
+use Vizyon\Feature\Mail\Service\{MailTask, NewsletterFailed, NewsletterGateway};
 
-/** The Reach part of `vizyon mail:send`: transfers confirmed contacts with newsletter consent to Hostinger Reach. */
-final class ReachSync implements MailTask
+/** The newsletter part of `vizyon mail:send`: transfers confirmed contacts with newsletter consent to the newsletter service, when one is set up. */
+final class NewsletterSync implements MailTask
 {
     /** Contacts per run; the next run continues. */
     private const BATCH = 50;
 
     /** @param Closure(): DateTimeImmutable|null $clock */
-    public function __construct(private EntityManagerInterface $manager, private ReachGateway $reach, private ?Closure $clock = null) {}
+    public function __construct(private EntityManagerInterface $manager, private NewsletterGateway $reach, private ?Closure $clock = null) {}
 
     /** Transfers due contacts; stops at the first error that affects all of them and retries on the next run. */
     public function run(): string
@@ -29,7 +29,7 @@ final class ReachSync implements MailTask
             try {
                 $this->reach->subscribe($lead->email(), 'Download: ' . $lead->offerTitle(), $lead->offer()?->reachTags() ?? []);
                 $lead->reachSynced($this->now()); $added++;
-            } catch (ReachFailed $failure) {
+            } catch (NewsletterFailed $failure) {
                 if (!$failure->contact) { $paused = ' Paused: ' . $failure->getMessage(); break; }
                 $lead->reachRejected($failure->getMessage()); $rejected++;
             }

@@ -12,27 +12,28 @@ use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Vizyon\Core\ApplicationFactory;
 use Vizyon\Feature\Auth\Service\SessionStore;
-use Vizyon\Feature\Download\Service\ReachGateway;
+use Vizyon\Feature\Mail\Service\{NewsletterGateway, NewsletterReports};
 use Vizyon\Feature\Mail\Service\MailTransport;
 
 /**
- * The complete Slim application, isolated: database in memory, temporary storage and fakes for e-mail, Reach and
+ * The complete Slim application, isolated: database in memory, temporary storage and fakes for e-mail, the newsletter service and
  * sessions. It boots through ApplicationFactory, as bootstrap.php expects a vendor directory inside the package.
  */
 final class TestApp
 {
     private function __construct(public readonly App $app, public readonly EntityManagerInterface $manager,
         public readonly string $directory, private readonly bool $ownsDirectory, public readonly FakeMailTransport $mail,
-        public readonly FakeReach $reach, public readonly MemorySession $session) {}
+        public readonly FakeNewsletter $newsletter, public readonly MemorySession $session,
+        public readonly FakeNewsletterReports $reports) {}
 
     /**
      * @param string|null $directory Writable storage; a new temporary directory by default.
      * @param string|null $projectDirectory Website project with config/website.php and templates; its .env is loaded
-     *        into the process, but database, mail and Reach access are replaced.
+     *        into the process, but database, mail and newsletter access are replaced.
      * @param array<string, mixed> $settings Overrides of the isolated settings.
      */
     public static function create(?string $directory = null, ?string $projectDirectory = null, array $settings = [],
-        ?FakeMailTransport $mail = null, ?FakeReach $reach = null): self
+        ?FakeMailTransport $mail = null, ?FakeNewsletter $newsletter = null, ?FakeNewsletterReports $reports = null): self
     {
         $owns = $directory === null;
         $directory ??= TemporaryDirectory::create('vizyon-test-app-');
@@ -41,9 +42,9 @@ final class TestApp
         if (!$container instanceof Container) throw new RuntimeException('TestApp expects the League container of the core.');
         $settings += TestSettings::isolate($container->get('settings'), $directory);
         $test = new self($app, MemoryDatabase::create(), $directory, $owns, $mail ?? new FakeMailTransport(),
-            $reach ?? new FakeReach(), new MemorySession());
+            $newsletter ?? new FakeNewsletter(), new MemorySession(), $reports ?? new FakeNewsletterReports());
         $replacements = ['settings' => $settings, EntityManagerInterface::class => $test->manager,
-            MailTransport::class => $test->mail, ReachGateway::class => $test->reach, SessionStore::class => $test->session];
+            MailTransport::class => $test->mail, NewsletterGateway::class => $test->newsletter, NewsletterReports::class => $test->reports, SessionStore::class => $test->session];
         foreach ($replacements as $id => $concrete) $container->extend($id)->setConcrete($concrete);
         if ($settings['content_config'] === $directory . '/cms.json') $test->writeContent();
         return $test;

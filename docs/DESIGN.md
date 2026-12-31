@@ -680,8 +680,10 @@ Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 Statusmeldungen über `role="status"`, dringende Fehler über `role="alert"`
 ankündigen. Fokus bei Aktualisierungen erhalten.
 
+Im Funnel: Eine Adresse zum Kopieren steht als markierbarer Text über dem Textlabel „Adresse kopieren“ mit Statusmeldung; eine geordnete Mehrfachauswahl ist eine Liste aus Checkboxen (Zeilen mindestens 48px), angekreuzte zuerst und nummeriert. Schritte ohne Zahlen je Quelle zeigen „nicht je Quelle“ statt 0.
+
 „Funnels“ (Bereich `#downloads`) hat drei Tabs: „Funnels“, „Lead-Magnete“ und
-„Kontakte“. Der Tab „Funnels“ zeigt einen Funnel als Diagramm
+„Kontakte“. Der Tab „Funnels“ zeigt einen Funnel als Diagramm (ab 64rem; das Mausrad und Ziehen auf freier Fläche verschieben die Ansicht, Strg oder Cmd mit dem Mausrad zoomt; unten links stehen als Textlabels −, Zoom, +, „Einpassen“ und „Vollbild“; im Vollbild ist das Diagramm die ganze Seite, Auswahl, Status und Speichern schweben darüber, Escape beendet es)
 (`funnel-canvas.css`): Schritte sind Karten auf einer freien, gepunkteten
 Fläche; Quellen haben einen gestrichelten Rand, das Ziel einen grünen. Jede
 Karte nennt Typ, Namen und die Zahl der Menschen, die sie erreicht haben. Die

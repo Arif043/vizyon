@@ -1,14 +1,17 @@
 /** Funnel diagram: steps as movable cards on a free plane, connected by click on a card's port. */
 import { drawEdges, el, number } from './funnel-edges.js';
+import { EXTERNAL, details, missing } from './funnel-external.js';
 import { TYPES, canConnect, connects, nodeOf } from './funnel-rules.js';
+import { FunnelViewport } from './funnel-viewport.js';
 
 const MARGIN = 240;
 const NUDGE = 16;
 const SLACK = 4;
+const READABLE = 0.8;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export class FunnelCanvas {
-    #root; #plane; #nodes; #on; #funnel = null; #view = null; #drag = null; #from = ''; #moved = false;
+    #root; #plane; #nodes; #on; #funnel = null; #view = null; #drag = null; #from = ''; #moved = false; #viewport; #fitted = '';
 
     /** Bind the diagram; `on` receives select, connect, moved and status. */
     constructor(root, on) {
@@ -16,6 +19,9 @@ export class FunnelCanvas {
         this.#plane = root.querySelector('.funnel-plane');
         this.#nodes = root.querySelector('.funnel-nodes');
         this.#on = on;
+        this.#viewport = new FunnelViewport(root, this.#plane, root.querySelector('.funnel-controls'));
+        // Cards have no size while the tab is hidden; the connections are drawn again once it shows.
+        if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.#funnel && drawEdges(this.#plane, this.#funnel, this.#view)).observe(root);
         this.#nodes.addEventListener('pointerdown', event => this.#down(event));
         this.#nodes.addEventListener('pointermove', event => this.#move(event));
         this.#nodes.addEventListener('pointerup', () => this.#drop());
@@ -32,6 +38,8 @@ export class FunnelCanvas {
         this.#size();
         this.#mark();
         drawEdges(this.#plane, funnel, view);
+        // A funnel opens with all its steps in view; after that the view stays where the user put it.
+        if (this.#fitted !== funnel.id && this.#viewport.fit(READABLE)) this.#fitted = funnel.id;
     }
 
     /** Move keyboard focus to a step. */
@@ -45,7 +53,7 @@ export class FunnelCanvas {
         card.dataset.id = node.id;
         card.dataset.type = node.type;
         if (node.id === this.#view.selected) card.dataset.selected = '';
-        if (this.#view.source && node.type !== 'magnet' && count === 0) card.dataset.dim = '';
+        if (this.#view.source && node.type !== 'magnet' && !EXTERNAL.has(node.type) && count === 0) card.dataset.dim = '';
         this.#place(card, node);
         card.append(this.#main(node, count));
         if (connects(node)) card.append(this.#port(node));
@@ -57,6 +65,8 @@ export class FunnelCanvas {
         main.type = 'button';
         main.append(el('span', 'funnel-node-type', TYPES[node.type].label), el('strong', '', node.title));
         if (node.type !== 'magnet') main.append(this.#count(node, count));
+        const more = !this.#view.source && details(this.#funnel, node);
+        if (more) main.append(el('span', 'funnel-node-type', more));
         const issue = this.#view.issues.byNode[node.id]?.[0];
         if (issue) main.append(el('span', 'funnel-node-issue', issue));
         return main;
@@ -64,7 +74,9 @@ export class FunnelCanvas {
 
     #count(node, count) {
         const line = el('span', 'funnel-node-count');
-        line.append(el('b', '', number(count)), ` ${TYPES[node.type].count}`);
+        const gap = missing(this.#funnel, node, this.#view);
+        if (gap) line.append(gap);
+        else line.append(el('b', '', number(count)), ` ${TYPES[node.type].count}`);
         if (node.type === 'goal') line.append(` · ${number(this.#view.booked)} gebucht`);
         return line;
     }
@@ -119,7 +131,7 @@ export class FunnelCanvas {
         const dy = event.clientY - this.#drag.startY;
         if (!this.#moved && Math.hypot(dx, dy) < SLACK) return;
         this.#moved = true;
-        this.#shift(this.#drag.card, this.#drag.node, this.#drag.x + dx, this.#drag.y + dy);
+        this.#shift(this.#drag.card, this.#drag.node, this.#drag.x + dx / this.#viewport.scale, this.#drag.y + dy / this.#viewport.scale);
     }
 
     #drop() {

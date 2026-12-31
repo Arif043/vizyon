@@ -7,7 +7,7 @@ die Schritte und zählt sie je Quelle. Jede Datei, die es gegen eine
 E-Mail-Adresse gibt, ist genau ein Funnel. Grundlage ist
 [DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, das
 Diagramm in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
-`Version20261230090000`.
+`Version20261230090000` und `Version20261231100000`.
 
 | Schritt im Diagramm | Kennung | Gehört zu | Einstellungen |
 | --- | --- | --- | --- |
@@ -18,6 +18,9 @@ Diagramm in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 | Dankeseite mit Angebot | `thanks` | nächster Schritt | `heading`, `text`, `label` |
 | Ziel | `goal` | nächster Schritt | `url` |
 | Follow-up-E-Mail | `m0`, `m1`, … | Reihe | `day`, `subject`, `body` |
+| Reach-Automation | `reach` | Funnel | `automation`, `mails` |
+| E-Mail aus Reach | `r0`, `r1`, … | aus `mails` erzeugt | nur lesbar |
+| Link in E-Mail | `l` + 8 bis 16 Hex | Funnel | `title`, `target`; `url` nur lesbar |
 
 ## Diagramm
 
@@ -41,6 +44,49 @@ Vorgänger, und jede Quelle führt zur Eintragungsseite (`FunnelRules`).
   `s1a2b3c4d.target`; Fehler des Aufbaus unter `graph`.
 - **Den Pfad der Eintragungsseite** und die Einwilligungstexte ändert man an der
   Datei, nicht im Diagramm.
+
+## Reach verschickt die E-Mails
+
+Soll Hostinger Reach die Follow-ups verschicken, baust du die Automation in
+Reach und lässt die Reihe in Vizyon aus (sonst bekommt ein Kontakt beide; das
+Diagramm warnt). Zwei Teile zeigen im Funnel, wer klickt und wo abgesprungen
+wird.
+
+### Links messen (unabhängig vom Anbieter)
+
+1. „+ Link in E-Mail“, Namen und Ziel eintragen (Pfad wie `/termin` oder
+   `https://…`), speichern. Höchstens 20 je Funnel.
+2. Im Schritt „Adresse kopieren“ und diese Adresse
+   (`WEBSITE_ORIGIN/go/<Datei>/<Link>`) in der E-Mail in Reach verwenden.
+3. Der Schritt zeigt die Klicks im gewählten Zeitraum.
+
+`GET /go/{offer}/{link}` zählt und antwortet mit `302` auf das gespeicherte
+Ziel, nie auf etwas aus der Anfrage. Gezählt wird nur für veröffentlichte
+Dateien und bis zu 120 Aufrufen je Netzadresse und Stunde (gemeinsam mit den
+Formularaufrufen); gespeichert werden Tagessummen je Link, keine Adresse, kein
+Cookie, kein Kontakt. Virenscanner und Mail-Programme, die Links vorab öffnen,
+können die Zahlen erhöhen; ein Klick ist kein Mensch.
+
+### Zahlen aus Reach
+
+Voraussetzung: `REACH_API_TOKEN` und `REACH_PROFILE_UUID`. `vizyon mail:send`
+holt höchstens alle 15 Minuten die Automationen (bis 200), ihre E-Mails (bis
+200) und je E-Mail die Statistik und speichert den Stand
+(`cms_newsletter_reports`). Das Dashboard ruft Reach nie selbst auf. Schlägt
+der Abruf fehl, bleibt der alte Stand und die Ausgabe von `mail:send` nennt
+den Grund.
+
+„+ Reach-Automation“, die Automation wählen und ihre E-Mails in der richtigen
+Reihenfolge ankreuzen (höchstens 10). Reach nennt nicht, welche E-Mail zu
+welcher Automation gehört.
+
+- Automation: gestartet, in Arbeit, fertig, fehlgeschlagen.
+- E-Mail: gesendet, geöffnet, geklickt, abgemeldet, unzustellbar (je Kontakt
+  einmal).
+- Das sind Gesamtzahlen seit Beginn, unabhängig vom Zeitraum und nicht je
+  Quelle. Eine Quote gibt es deshalb nur zwischen den E-Mails der Automation
+  („haben auch diese E-Mail bekommen“; wer noch wartet, zählt nicht mit).
+- Geöffnet-Zahlen hängen davon ab, ob das Mail-Programm Bilder lädt.
 
 ## Quellen und Zahlen
 
@@ -73,6 +119,28 @@ ebenfalls. Quote, Absprung und Engpass rechnet das Dashboard aus diesen Zahlen.
 - **Follow-up nur mit Einwilligung:** Die Reihe geht nur an Kontakte, die das
   Newsletter-Häkchen gesetzt und ihre Adresse bestätigt haben. Der Text der
   Einwilligung sollte weitere E-Mails zum Thema der Datei nennen.
+- **Versandgrenze des Postfachs:** Die Reihe geht über das SMTP-Postfach der
+  Installation. Begrenzt der Anbieter die Menge pro Stunde (Hetzner Webhosting:
+  500), setzt `MAIL_HOURLY_LIMIT` in der `.env` eine Obergrenze etwas darunter.
+  Vizyon verschickt dann innerhalb von 60 Minuten nie mehr; der Rest wartet in
+  der Warteschlange und geht mit einem späteren Lauf von `mail:send` hinaus,
+  die älteste E-Mail zuerst. `mail:send` meldet, wenn die Grenze erreicht ist.
+  Leer oder `0`: keine Grenze. Rundmails an alle Kontakte verschickt Vizyon
+  nicht; dafür stehen die Newsletter-Kontakte zusätzlich in Hostinger Reach.
+- **Rückmeldungen des Versanddienstes:** Meldet der Dienst eine Adresse als
+  endgültig unzustellbar, endet die Reihe dieses Kontakts, und Vizyon schickt an
+  die Adresse gar keine E-Mail mehr (auch keine Bestätigung oder Terminmail).
+  Eine Spam-Beschwerde oder eine Abmeldung beim Dienst zählt wie die Abmeldung
+  über den Link in der E-Mail. Einrichtung: `MAIL_FEEDBACK_TOKEN` in der `.env`
+  auf ein Geheimnis aus 32 bis 128 Zeichen (Buchstaben, Ziffern, `-`, `_`)
+  setzen und beim Dienst als Webhook-Adresse
+  `https://<website>/api/v1/mail/feedback/<MAIL_FEEDBACK_TOKEN>` eintragen, bei
+  Mailjet für die Ereignisse bounce, blocked, spam und unsub. Ohne Token gibt
+  es die Adresse nicht. Vizyon speichert in der Liste nur den Hash der Adresse
+  (Tabelle `cms_mail_suppressions`, Migration `Version20261231090000`). Der
+  Dienst steht hinter der Schnittstelle `DeliveryFeedback` im Mail-Feature;
+  `MAIL_FEEDBACK_PROVIDER` wählt ihn (heute nur `mailjet`). Andere Features
+  reagieren über `DeliveryListener` mit dem Container-Tag `mail.feedback`.
 - **Reach oder Vizyon, nicht beides:** Sendet Hostinger Reach für eine Datei
   schon eine Automation, bleibt die Reihe in Vizyon aus. Sonst bekommt der
   Kontakt zwei Reihen. Eine Abmeldung in Vizyon stoppt die Reihe und die
@@ -169,7 +237,8 @@ Spalten.
 | `POST /api/v1/downloads/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
 | `GET /api/v1/downloads/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
 | `POST /api/v1/downloads/unsubscribe/{token}` | abmelden |
-| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `test`; `days` ist 7, 30, 90 oder 365 |
+| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `test`; dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`); `days` ist 7, 30, 90 oder 365 |
+| `GET /go/{offer}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
 | `POST /api/v1/admin/funnels/{id}?days=30` | Diagramm speichern: `version`, `nodes[]`, `edges[]`; Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
 | `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `subject`, `body`) und in `page` `headingB`, `introB`; fehlen `nextStep` oder `series`, bleiben die gespeicherten |
 

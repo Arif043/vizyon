@@ -75,6 +75,13 @@ final class OutboxMailRepository extends EntityRepository
             ->setParameter('cutoff', $createdBefore)->getQuery()->execute();
     }
 
+    /** Counts the e-mails sent since a moment, for the hourly limit. */
+    public function sentSince(DateTimeImmutable $since): int
+    {
+        return (int) $this->createQueryBuilder('m')->select('COUNT(m.id)')->where('m.status = :sent')->andWhere('m.sentAt > :since')
+            ->setParameter('sent', OutboxMail::SENT)->setParameter('since', $since)->getQuery()->getSingleScalarResult();
+    }
+
     /** Counts e-mails per state for status output. */
     public function countByStatus(): array
     {

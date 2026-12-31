@@ -2,6 +2,8 @@
 # Roles: web (prepares the project, then Apache), mail-cron, media-worker, or any other command.
 set -eu
 cd /app
+# The project Vizyon serves: the example website. Tests and Composer stay in /app.
+site=/app/docker/site
 
 wait_for_database() {
     attempts=0
@@ -25,21 +27,23 @@ case "${1:-web}" in
     web)
         wait_for_database
         install_dependencies
-        php bin/migrations.php migrate --no-interaction --allow-no-migration
+        (cd "$site" && php /app/bin/vizyon migrations migrate --no-interaction --allow-no-migration)
         exec apache2-foreground
         ;;
     mail-cron)
         wait_for_database
+        cd "$site"
         while true; do
-            php bin/vizyon mail:send || echo "mail:send failed, next run in 60 seconds." >&2
+            php /app/bin/vizyon mail:send || echo "mail:send failed, next run in 60 seconds." >&2
             sleep 60
         done
         ;;
     media-worker)
         wait_for_database
         # One process per pass, so a table prefix chosen at first registration is picked up.
+        cd "$site"
         while true; do
-            php -d memory_limit=256M bin/vizyon media:worker --once || sleep 10
+            php -d memory_limit=256M /app/bin/vizyon media:worker --once || sleep 10
             sleep 2
         done
         ;;

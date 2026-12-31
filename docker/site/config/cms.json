@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "revision": "docker-site-1",
+  "appointments": {
+    "enabled": true
+  },
+  "general": {
+    "contact": {
+      "type": "container",
+      "label": "Kontaktdaten",
+      "order": 0,
+      "elements": {
+        "email": {
+          "type": "text",
+          "label": "Kontakt-E-Mail",
+          "order": 0,
+          "validation": {
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      }
+    }
+  },
+  "content": {
+    "home": {
+      "label": "Startseite",
+      "order": 0,
+      "path": "/",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "seo": {
+        "type": "container",
+        "label": "Seitenspezifisches SEO",
+        "order": 1,
+        "elements": {
+          "description": {
+            "type": "text",
+            "label": "Meta-Beschreibung",
+            "order": 0,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "sections": {
+        "hero": {
+          "label": "Titelbereich",
+          "order": 0,
+          "elements": {
+            "headline": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "required": true,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "intro": {
+              "type": "text",
+              "label": "Einleitung",
+              "order": 1,
+              "multiline": true
+            },
+            "action": {
+              "type": "link",
+              "label": "Button",
+              "order": 2,
+              "validation": {
+                "schemes": [
+                  "https",
+                  "mailto"
+                ],
+                "allowRelative": true
+              }
+            }
+          }
+        },
+        "benefits": {
+          "label": "Vorteile",
+          "order": 1,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "items": {
+              "type": "container",
+              "label": "Vorteile",
+              "instanceLabel": "Vorteil",
+              "order": 1,
+              "repeatable": true,
+              "allowAdd": true,
+              "allowDelete": true,
+              "sortable": true,
+              "maxInstances": 6,
+              "elements": {
+                "title": {
+                  "type": "text",
+                  "label": "Titel",
+                  "order": 0,
+                  "required": true,
+                  "validation": {
+                    "maxLength": 120
+                  }
+                },
+                "text": {
+                  "type": "text",
+                  "label": "Text",
+                  "order": 1,
+                  "multiline": true
+                }
+              }
+            }
+          }
+        },
+        "offer": {
+          "label": "Lead-Magnet",
+          "order": 2,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "text": {
+              "type": "text",
+              "label": "Text",
+              "order": 1,
+              "multiline": true
+            },
+            "download": {
+              "type": "text",
+              "label": "Lead-Magnet",
+              "order": 2,
+              "validation": {
+                "format": "download"
+              }
+            }
+          }
+        }
+      }
+    },
+    "guide": {
+      "label": "Ratgeber",
+      "order": 1,
+      "path": "/ratgeber",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "seo": {
+        "type": "container",
+        "label": "Seitenspezifisches SEO",
+        "order": 1,
+        "elements": {
+          "description": {
+            "type": "text",
+            "label": "Meta-Beschreibung",
+            "order": 0,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "blog": {
+        "topic": "ratgeber",
+        "label": "Ratgeber",
+        "elements": {
+          "title": {
+            "type": "text",
+            "label": "Beitragstitel",
+            "order": 0,
+            "validation": {
+              "maxLength": 200
+            }
+          },
+          "excerpt": {
+            "type": "text",
+            "label": "Kurzbeschreibung",
+            "order": 1,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          },
+          "download": {
+            "type": "text",
+            "label": "Lead-Magnet zum Beitrag",
+            "order": 2,
+            "validation": {
+              "format": "download"
+            }
+          }
+        }
+      },
+      "sections": {
+        "intro": {
+          "label": "Einleitung",
+          "order": 0,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "text": {
+              "type": "text",
+              "label": "Text",
+              "order": 1,
+              "multiline": true
+            }
+          }
+        }
+      }
+    },
+    "booking": {
+      "label": "Termin",
+      "order": 2,
+      "path": "/termin",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "seo": {
+        "type": "container",
+        "label": "Seitenspezifisches SEO",
+        "order": 1,
+        "elements": {
+          "description": {
+            "type": "text",
+            "label": "Meta-Beschreibung",
+            "order": 0,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "sections": {
+        "intro": {
+          "label": "Einleitung",
+          "order": 0,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "text": {
+              "type": "text",
+              "label": "Text",
+              "order": 1,
+              "multiline": true
+            }
+          }
+        }
+      }
+    },
+    "imprint": {
+      "label": "Impressum",
+      "order": 3,
+      "path": "/impressum",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "seo": {
+        "type": "container",
+        "label": "Seitenspezifisches SEO",
+        "order": 1,
+        "elements": {
+          "description": {
+            "type": "text",
+            "label": "Meta-Beschreibung",
+            "order": 0,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "sections": {
+        "text": {
+          "label": "Impressum",
+          "order": 0,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "body": {
+              "type": "text",
+              "label": "Text",
+              "order": 1,
+              "multiline": true
+            }
+          }
+        }
+      }
+    },
+    "privacy": {
+      "label": "Datenschutz",
+      "order": 4,
+      "path": "/datenschutz",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "seo": {
+        "type": "container",
+        "label": "Seitenspezifisches SEO",
+        "order": 1,
+        "elements": {
+          "description": {
+            "type": "text",
+            "label": "Meta-Beschreibung",
+            "order": 0,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "sections": {
+        "text": {
+          "label": "Datenschutz",
+          "order": 0,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "body": {
+              "type": "text",
+              "label": "Text",
+              "order": 1,
+              "multiline": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@ use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Download\Model\DownloadOffer;
 use Vizyon\Feature\Download\Service\DownloadAccess;
 use Vizyon\Feature\Funnel\Model\Funnel;
+use Vizyon\Feature\Mail\Service\NewsletterReportBook;
 use Vizyon\Shared\Http\ApiException;
 
 /** Lists the funnels with their numbers and saves a changed diagram. A funnel exists for every offer that asks for an e-mail address. */
@@ -18,7 +19,7 @@ final class FunnelService
 
     /** Receives persistence, the access rules of downloads, the diagram, its writer and the numbers. */
     public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private FunnelGraph $graph,
-        private FunnelWriter $writer, private FunnelStats $stats) {}
+        private FunnelWriter $writer, private FunnelStats $stats, private NewsletterReportBook $reports) {}
 
     /** Returns every funnel with steps, connections and the numbers of the last `days` UTC days (7, 30, 90 or 365; 30 without a value). */
     public function overview(User $actor, array $query): array
@@ -26,7 +27,8 @@ final class FunnelService
         $this->access->require($actor);
         $days = $this->days($query); $loaded = $this->stats->load($days);
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['requiresEmail' => true], ['updatedAt' => 'DESC']);
-        return ['days' => $days, 'periods' => self::PERIODS, 'funnels' => array_map(fn (DownloadOffer $offer) => $this->funnel($offer, $loaded), $offers)];
+        return ['days' => $days, 'periods' => self::PERIODS, 'newsletter' => $this->reports->view(),
+            'funnels' => array_map(fn (DownloadOffer $offer) => $this->funnel($offer, $loaded), $offers)];
     }
 
     /** Saves the diagram of one funnel for its current version and returns the funnel as it is stored now. */
@@ -51,6 +53,7 @@ final class FunnelService
         $mails = count(array_filter($graph['edges'], static fn (array $edge) => str_starts_with($edge['to'], 'm')));
         return ['id' => $offer->id(), 'name' => $offer->title(), 'version' => $offer->version(), 'published' => $offer->published(), 'locale' => $offer->locale(), ...$graph,
             ...$this->stats->of($loaded, $offer->id(), array_column($stored?->sources() ?? [], 'id'), $mails),
+            'clicks' => $this->stats->clicks($loaded, $offer->id(), array_column($stored?->links() ?? [], 'id')),
             'test' => $offer->tested() ? $this->stats->test($offer->id(), (string) ($offer->view()['page']['testSince'] ?? '')) : null];
     }
 

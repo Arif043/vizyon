@@ -16,13 +16,13 @@ COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-vizyon.ini"
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
 # Port 8080 lets Apache run without root.
 RUN sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
-    && a2enmod rewrite
+    && a2enmod rewrite headers
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/vizyon-entrypoint
 
 # Empty named volumes take over this ownership.
-RUN mkdir -p /app/var /app/vendor && chown -R www-data:www-data /app
+RUN mkdir -p /app/var /app/vendor /app/docker/site/var && chown -R www-data:www-data /app
 
 ENV COMPOSER_HOME=/tmp/composer
 WORKDIR /app

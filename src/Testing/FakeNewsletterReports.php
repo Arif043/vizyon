@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Testing;
+
+use Vizyon\Feature\Mail\Model\NewsletterReport;
+use Vizyon\Feature\Mail\Service\{NewsletterFailed, NewsletterReports};
+
+/** Stands in for the reports of the newsletter service: returns what a test sets, or fails on demand. */
+final class FakeNewsletterReports implements NewsletterReports
+{
+    /** @var list<NewsletterReport> */
+    public array $automations = [];
+    /** @var list<NewsletterReport> */
+    public array $mails = [];
+    public ?NewsletterFailed $failure = null;
+    /** Number of fetches. */
+    public int $fetches = 0;
+
+    /** Starts configured; switch it off for an installation without Reach. */
+    public function __construct(public bool $configured = true) {}
+
+    /** See `$configured`. */
+    public function configured(): bool { return $this->configured; }
+
+    /** Returns `$automations` unless the service fails. */
+    public function automations(): array
+    {
+        $this->fetches++;
+        return $this->failure === null ? $this->automations : throw $this->failure;
+    }
+
+    /** Returns `$mails` unless the service fails. */
+    public function mails(): array
+    {
+        return $this->failure === null ? $this->mails : throw $this->failure;
+    }
+
+    /** Adds an automation with its contact counts. */
+    public function automation(string $id, string $name, int $started = 0, int $inProgress = 0, int $completed = 0, int $failed = 0): void
+    {
+        $this->automations[] = new NewsletterReport($id, $name, ['status' => 'active', 'started' => $started, 'inProgress' => $inProgress, 'completed' => $completed, 'failed' => $failed]);
+    }
+
+    /** Adds an automation e-mail with its statistics. */
+    public function mail(string $id, string $subject, int $sent = 0, int $opened = 0, int $clicked = 0, int $unsubscribed = 0, int $bounced = 0): void
+    {
+        $this->mails[] = new NewsletterReport($id, $subject, ['sent' => $sent, 'delivered' => $sent - $bounced, 'bounced' => $bounced,
+            'opened' => $opened, 'clicked' => $clicked, 'unsubscribed' => $unsubscribed], '2026-12-20T08:00:00Z');
+    }
+
+    /** Makes the service unavailable until `$failure` is set back to null. */
+    public function fail(string $message = 'Hostinger Reach ist nicht erreichbar.'): void
+    {
+        $this->failure = new NewsletterFailed($message);
+    }
+}

@@ -25,6 +25,8 @@
                 <button type="button" class="button button-secondary" data-add="source">+ Quelle</button>
                 <button type="button" class="button button-secondary" data-add="mail">+ E-Mail</button>
                 <button type="button" class="button button-secondary" data-add="goal">+ Ziel</button>
+                <button type="button" class="button button-secondary" data-add="link">+ Link in E-Mail</button>
+                <button type="button" class="button button-secondary" data-add="reach">+ Reach-Automation</button>
             </div>
         </div>
         <p id="funnel-trace-hint" class="general-hint">„Nachverfolgen“ zeigt den Weg der Besucher einer einzelnen Quelle. Die Linien sind so dick wie die Zahl der Menschen, die sie gehen. Gezählt wird ohne Cookies und ohne Besucherprofil.</p>
@@ -36,11 +38,18 @@
                     <div class="funnel-labels" aria-hidden="true"></div>
                     <div class="funnel-nodes"></div>
                 </div>
+                <div class="funnel-controls" role="group" aria-label="Ansicht des Diagramms">
+                    <button type="button" class="funnel-control" data-view="out" aria-label="Verkleinern">−</button>
+                    <span class="funnel-zoom" role="status" aria-label="Zoom">100 %</span>
+                    <button type="button" class="funnel-control" data-view="in" aria-label="Vergrößern">+</button>
+                    <button type="button" class="funnel-control" data-view="fit">Einpassen</button>
+                    <button type="button" id="funnel-fullscreen" class="funnel-control" aria-pressed="false">Vollbild</button>
+                </div>
             </div>
             <ol id="funnel-steps" class="funnel-steps" aria-label="Schritte des Funnels"></ol>
             <aside id="funnel-inspector" class="funnel-inspector" aria-labelledby="funnel-inspector-title" hidden></aside>
         </div>
-        <p class="general-hint funnel-canvas-help">Karten lassen sich ziehen oder mit Alt und den Pfeiltasten verschieben. Das Plus an der Dankeseite und an einer E-Mail verbindet sie mit dem nächsten Schritt.</p>
+        <p class="general-hint funnel-canvas-help">Das Mausrad und Ziehen auf freier Fläche verschieben die Ansicht, Strg oder Cmd mit dem Mausrad zoomt. Karten lassen sich ziehen oder mit Alt und den Pfeiltasten verschieben. Das Plus an der Dankeseite und an einer E-Mail verbindet sie mit dem nächsten Schritt.</p>
         <div class="campaign-actions">
             <button type="button" id="funnel-save" class="button button-primary">Funnel speichern</button>
             <p id="funnel-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen.</p>

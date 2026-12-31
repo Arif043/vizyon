@@ -32,14 +32,25 @@ $mail->configured = false;                    // Installation ohne SMTP
 $mail->to('anna@example.test'); $mail->last(); $mail->count(); $mail->clear();
 ```
 
-Hostinger Reach:
+Newsletter-Dienst (Schnittstelle `NewsletterGateway`, heute Hostinger Reach):
 
 ```php
-$reach = new FakeReach();                     // new FakeReach(false, false): ohne Token
+$reach = new FakeNewsletter();                // new FakeNewsletter(false, false): nicht eingerichtet
 $reach->refuse('falsch@example.test');        // nur diese Adresse ablehnen
 $reach->fail();                               // Dienst für alle ausgefallen, bis recover()
 $reach->added;                                // [E-Mail, Notiz, Tags?]
 ```
+
+Zahlen des Newsletter-Dienstes (Schnittstelle `NewsletterReports`, heute Hostinger Reach):
+
+```php
+$reports = new FakeNewsletterReports();       // new FakeNewsletterReports(false): nicht eingerichtet
+$reports->automation('a1', 'Willkommen', 12); // Id, Name, gestartet, in Arbeit, fertig, fehlgeschlagen
+$reports->mail('m1', 'Betreff', 10, 5, 2);    // Id, Betreff, gesendet, geöffnet, geklickt, abgemeldet, unzustellbar
+$reports->fail();                             // bis $reports->failure = null
+```
+
+`TestApp` setzt es ein und stellt es als `$test->reports` bereit.
 
 Aufgaben von `mail:send`:
 
@@ -94,7 +105,7 @@ try {
 }
 ```
 
-- `$test->mail`, `$test->reach`, `$test->session`, `$test->manager`, `$test->get(Klasse::class)`.
+- `$test->mail`, `$test->newsletter`, `$test->session`, `$test->manager`, `$test->get(Klasse::class)`.
 - `TestApp::create(projectDirectory: $website)` nutzt `config/website.php` und Templates eines
   Website-Projekts. Dessen `.env` wird in den Prozess geladen; Datenbank, Mail und Reach werden
   trotzdem ersetzt, Schreibpfade liegen im Testverzeichnis.

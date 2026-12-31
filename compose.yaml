@@ -8,6 +8,7 @@ x-vizyon: &vizyon
     - .:/app
     - vendor:/app/vendor
     - var:/app/var
+    - site-var:/app/docker/site/var
   # Every key from .env.example is set, so a .env in the project directory cannot leak into the containers.
   environment:
     DATABASE_WRITE_URL: mysql://vizyon:vizyon-dev-only@db:3306/vizyon?charset=utf8mb4
@@ -29,6 +30,9 @@ x-vizyon: &vizyon
     REACH_API_TOKEN: ""
     REACH_PROFILE_UUID: ""
     REACH_TAG_UUIDS: ""
+    # Test administrator that docker/site/seed.php creates; for this local setup only.
+    VIZYON_DEV_USERNAME: admin
+    VIZYON_DEV_PASSWORD: bbc8e0f47dde7ab55352e05f
 
 services:
   app:
@@ -94,4 +98,5 @@ services:
 volumes:
   vendor:
   var:
+  site-var:
   db:

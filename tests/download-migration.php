@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\{Version20261211090000, Version20261212090000, Version20261213090000, Version20261214090000, Version20261215090000, Version20261217090000, Version20261228090000, Version20261230090000};
+use App\Migrations\{Version20261211090000, Version20261212090000, Version20261213090000, Version20261214090000, Version20261215090000, Version20261217090000, Version20261228090000, Version20261230090000, Version20261231100000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\Tools\SchemaTool;
 use Psr\Log\NullLogger;
@@ -22,9 +22,10 @@ $button = new Version20261215090000($connection, new NullLogger()); $button->up(
 $page = new Version20261217090000($connection, new NullLogger()); $page->up($schema);
 $funnel = new Version20261228090000($connection, new NullLogger()); $funnel->up($schema);
 $diagram = new Version20261230090000($connection, new NullLogger()); $diagram->up($schema);
+$links = new Version20261231100000($connection, new NullLogger()); $links->up($schema);
 $leads = $schema->getTable('cms_download_leads');
 authCheck(count($leads->getForeignKeys()) === 1 && $leads->getIndex('cms_download_lead_token')->isUnique(), 'Contacts reference offers and tokens are unique.');
-$before = clone $schema; $migration->up($schema); $reach->up($schema); $tags->up($schema); $preview->up($schema); $button->up($schema); $page->up($schema); $funnel->up($schema); $diagram->up($schema);
+$before = clone $schema; $migration->up($schema); $reach->up($schema); $tags->up($schema); $preview->up($schema); $button->up($schema); $page->up($schema); $funnel->up($schema); $diagram->up($schema); $links->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The download migration must resume safely.');
 $manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => '']);
@@ -35,6 +36,7 @@ $offers = $schema->getTable('cms_download_offers');
 authCheck(count($offers->getForeignKeys()) === 1 && $offers->hasIndex('cms_download_offer_preview') && $offers->hasIndex('cms_download_offer_page'), 'Offers reference their preview image and find their page.');
 authCheck($schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->isUnique() && $leads->getIndex('cms_download_lead_unsubscribe')->isUnique() && $leads->hasIndex('cms_download_lead_series'), 'Funnel counters are unique per offer, day and variant; contacts find their series and unsubscribe link.');
 authCheck($schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->getColumns() === ['offerId', 'day', 'variant', 'origin'] && $schema->getTable('cms_funnels')->getPrimaryKey()->getColumns() === ['offerId'] && $leads->hasColumn('originKey'), 'Counters are unique per source too; every funnel keeps one diagram.');
+$links->down($schema); authCheck(!$schema->hasTable('cms_funnel_link_days') && !$schema->hasTable('cms_newsletter_reports') && !$schema->getTable('cms_funnels')->hasColumn('links'), 'Rollback must drop links, clicks and reports.');
 $diagram->down($schema); authCheck(!$schema->hasTable('cms_funnels') && !$schema->getTable('cms_download_leads')->hasColumn('originKey') && $schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->getColumns() === ['offerId', 'day', 'variant'], 'Rollback must drop the diagrams and the sources.');
 $funnel->down($schema); authCheck(!$schema->hasTable('cms_download_funnel_days') && !$schema->getTable('cms_download_leads')->hasColumn('seriesNextAt') && !$schema->getTable('cms_download_leads')->hasColumn('source') && !$schema->getTable('cms_download_offers')->hasColumn('nextStep') && !$schema->getTable('cms_download_offers')->hasColumn('series'), 'Rollback must drop the funnel.');
 $page->down($schema); authCheck(!$schema->getTable('cms_download_offers')->hasColumn('pagePath') && !$schema->getTable('cms_download_offers')->hasColumn('page') && !$schema->getTable('cms_download_offers')->hasIndex('cms_download_offer_page'), 'Rollback must drop the own page.');

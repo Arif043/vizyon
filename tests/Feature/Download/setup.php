@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\UploadedFile;
-use Vizyon\Testing\{FakeMailTransport, FakeReach, TestApp};
+use Vizyon\Testing\{FakeMailTransport, FakeNewsletter, FakeNewsletterReports, TestApp};
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 require dirname(__DIR__) . '/Auth/MemorySession.php';
@@ -17,7 +17,7 @@ function downloadApp(string $directory, array &$sent, bool $mail = true): App
     putenv('DATABASE_WRITE_URL=sqlite:///:memory:');
     // Built on TestApp with the repository as website project; Reach stays unconfigured unless a test replaces it.
     $test = TestApp::create($directory, dirname(__DIR__, 3), ['website_origin' => $mail ? 'https://shop.example' : ''],
-        new FakeMailTransport($sent), new FakeReach(false, false));
+        new FakeMailTransport($sent), new FakeNewsletter(false, false), new FakeNewsletterReports(false));
     return authIsolateRuntime($test->app);
 }
 

@@ -10,6 +10,7 @@ use Throwable;
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer, OfferInput, StoredFile};
 use Vizyon\Feature\Funnel\Model\Funnel;
+use Vizyon\Feature\Mail\Service\NewsletterGateway;
 use Vizyon\Feature\Media\Model\Media;
 use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService, MediaStorage};
 use Vizyon\Shared\Http\ApiException;
@@ -21,7 +22,7 @@ final class OfferService
      * Receives persistence, access rules, the private file storage, Reach for the tag state and the media services for previews.
      * Own pages need the website template (`$pages`); `$routeTaken(path, locale)` tells whether a page or post of the website owns a path.
      */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private DownloadFiles $files, private ReachGateway $reach,
+    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private DownloadFiles $files, private NewsletterGateway $reach,
         private MediaService $media, private MediaStorage $storage, private MediaCleanup $cleanup, private bool $pages = false, private ?\Closure $routeTaken = null) {}
 
     /** Lists all offers, newest change first, with languages and the e-mail state. */

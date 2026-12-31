@@ -19,7 +19,7 @@ Der Quellcode ist eingebunden, Änderungen wirken sofort. Nach Änderungen an
 
 | Dienst | Aufgabe |
 | --- | --- |
-| `app` | Apache mit PHP 8.4 (wie in Produktion, `.htaccess` gilt) |
+| `app` | Apache mit PHP 8.4 (wie in Produktion, `.htaccess` gilt); liefert die Beispiel-Website und Vizyon |
 | `db` | MariaDB |
 | `mailpit` | nimmt jede E-Mail an, stellt nichts zu |
 | `mail-cron` | `vizyon mail:send` jede Minute |
@@ -27,6 +27,7 @@ Der Quellcode ist eingebunden, Änderungen wirken sofort. Nach Änderungen an
 
 ## Adressen
 
+- Beispiel-Website: http://localhost:8180
 - CMS: http://localhost:8180/admin
 - Status: http://localhost:8180/health
 - Mailpit: http://localhost:8125 (SMTP 127.0.0.1:1125)
@@ -34,18 +35,53 @@ Der Quellcode ist eingebunden, Änderungen wirken sofort. Nach Änderungen an
 
 ## Erste Einrichtung
 
-`/admin` öffnen und den ersten Administrator registrieren. Danach Sprache, Zeitzone
-und Anzeigeformate festlegen. Ein [Tabellenpräfix](TABLE-PREFIX.md) ist nicht nötig.
+```sh
+docker compose exec app php docker/site/seed.php
+```
+
+Das Skript richtet die leere Installation ein: Testadministrator
+(`VIZYON_DEV_USERNAME` und `VIZYON_DEV_PASSWORD` in `compose.yaml`), Deutsch,
+die Texte der Beispiel-Website, die Terminart „Erstgespräch“, einen
+Ratgeber-Beitrag und zwei Lead-Magnete mit eigener Seite und Funnel. Auf einer
+schon eingerichteten Installation bricht es ab. Wer lieber von Hand beginnt,
+öffnet `/admin` und registriert den ersten Administrator selbst.
 
 Eine `.env` im Projekt wirkt in den Containern nicht: `compose.yaml` setzt alle
 Variablen selbst. Auch `var/` und `vendor/` sind eigene Volumes, getrennt von den
 Ordnern auf dem Rechner.
 
+## Beispiel-Website
+
+`docker/site/` ist ein kleines Website-Projekt („Klarwerk“), das Vizyon aus
+diesem Arbeitsverzeichnis einbindet. Es gehört nicht zum Release-Paket.
+
+| Datei | Inhalt |
+| --- | --- |
+| `config/cms.json`, `config/website.php` | Seiten und ihre Felder: Start, Ratgeber, Termin, Impressum, Datenschutz |
+| `templates/website/site.php`, `pages/` | Layout und Seiten |
+| `templates/website/download-page.php` | Eintragungsseite eines Lead-Magneten, ohne Menü |
+| `public/css/site.css` | Gestaltung auf den Tokens von `theme.css` |
+| `content/` | Starttexte für `vizyon content:import` |
+| `seed.php` | Einrichtung mit Lead-Magneten und Funnels |
+
+| Funnel | Eintragungsseite | Quellen | Danach |
+| --- | --- | --- | --- |
+| Checkliste Website-Start | `/checkliste` | LinkedIn (`?utm_source=linkedin`), Startseite, Ratgeber-Beitrag | Angebot Erstgespräch (`/termin`), E-Mails an Tag 0 und 2 |
+| Vorlage Angebots-E-Mail | `/vorlage` | Newsletter (`?utm_source=newsletter`) | Angebot Erstgespräch, E-Mail an Tag 1 |
+
+Ausprobieren: `/checkliste?utm_source=linkedin` öffnen, eintragen, den Link in
+Mailpit anklicken und die Datei laden. Die Zahlen stehen danach unter
+`/admin#downloads`. Befehle von Vizyon laufen im Website-Projekt:
+
+```sh
+docker compose exec -w /app/docker/site app php /app/bin/vizyon mail:send
+```
+
 ## E-Mails
 
 ```sh
-docker compose exec app php bin/vizyon mail:send            # sofort senden
-docker compose exec app php bin/vizyon mail:send --status
+docker compose exec -w /app/docker/site app php /app/bin/vizyon mail:send            # sofort senden
+docker compose exec -w /app/docker/site app php /app/bin/vizyon mail:send --status
 docker compose logs mail-cron
 ```
 
@@ -81,6 +117,12 @@ Tests ohne Server und ihre Fakes beschreibt [TESTING.md](TESTING.md).
 ```sh
 docker compose down        # Container entfernen, Daten bleiben
 docker compose down -v     # zusätzlich Datenbank, var/ und vendor/ unwiderruflich löschen
+```
+
+Danach neu starten und `seed.php` erneut ausführen. Nur die Daten, ohne `vendor/`:
+
+```sh
+docker compose down && docker volume rm vizyon-dev_db vizyon-dev_site-var
 ```
 
 ## Ports ändern

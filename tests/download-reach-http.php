@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Vizyon\Feature\Download\Service\{HostingerReach, ReachFailed};
+use Vizyon\Feature\Mail\Service\{HostingerReach, NewsletterFailed};
 
 /** HostingerReach against a local stand-in for the Reach API: tags are created once by name and sent as UUIDs with the contact. */
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -42,16 +42,16 @@ try {
     $all = $requests();
     authCheck(count($all) === 3 && $all[2][1]['tag_uuids'] === ['global-tag', 'uuid-thema-ki'], 'Known tags are not requested again, also in other spelling.');
     try { $reach->subscribe('refused@example.org', 'Download: Ratgeber'); throw new LogicException('Refused address must fail.'); }
-    catch (ReachFailed $failure) { authCheck($failure->contact && str_contains($failure->getMessage(), 'The email is invalid.'), 'A refused address fails for this contact only.'); }
+    catch (NewsletterFailed $failure) { authCheck($failure->contact && str_contains($failure->getMessage(), 'The email is invalid.'), 'A refused address fails for this contact only.'); }
     $plain = new HostingerReach('secret', '', [], $base);
     authCheck(!$plain->tagsAvailable(), 'Without a profile there are no tags per download.');
     $plain->subscribe('cleo@example.org', 'Download: Ratgeber');
     $last = $requests(); $last = end($last);
     authCheck($last[0] === '/contacts' && !isset($last[1]['tag_uuids']), 'Without tags the contact goes to the default profile as before.');
     try { $plain->subscribe('dora@example.org', 'Download: Ratgeber', ['Thema KI']); throw new LogicException('Tags without profile must fail.'); }
-    catch (ReachFailed $failure) { authCheck(!$failure->contact && str_contains($failure->getMessage(), 'REACH_PROFILE_UUID'), 'Tags without a profile pause the transfer with a clear reason.'); }
+    catch (NewsletterFailed $failure) { authCheck(!$failure->contact && str_contains($failure->getMessage(), 'REACH_PROFILE_UUID'), 'Tags without a profile pause the transfer with a clear reason.'); }
     try { (new HostingerReach('secret', 'p', [], 'http://127.0.0.1:1'))->subscribe('eve@example.org', 'x', ['A']); throw new LogicException('Unreachable must fail.'); }
-    catch (ReachFailed $failure) { authCheck(!$failure->contact && str_contains($failure->getMessage(), 'nicht erreichbar'), 'An unreachable Reach pauses the transfer.'); }
+    catch (NewsletterFailed $failure) { authCheck(!$failure->contact && str_contains($failure->getMessage(), 'nicht erreichbar'), 'An unreachable Reach pauses the transfer.'); }
     echo "Download Reach HTTP: tags by name, cache, refusals, default profile and pause reasons passed.\n";
 } finally {
     proc_terminate($server); proc_close($server);

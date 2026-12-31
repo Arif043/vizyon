@@ -7,6 +7,7 @@ namespace Vizyon\Feature\Download\Service;
 use Doctrine\ORM\{EntityManagerInterface, QueryBuilder};
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Download\Model\DownloadLead;
+use Vizyon\Feature\Mail\Service\NewsletterGateway;
 use Vizyon\Shared\Http\ApiException;
 
 /** Lists, deletes and exports the collected contacts. */
@@ -17,7 +18,7 @@ final class LeadService
     private const STATUSES = ['all', 'confirmed', 'pending', 'newsletter'];
 
     /** Receives persistence and access rules. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private ReachGateway $reach) {}
+    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private NewsletterGateway $reach) {}
 
     /** Returns one page of contacts, newest request first, with the total for the filter and whether Reach is connected. */
     public function listing(User $actor, array $query): array

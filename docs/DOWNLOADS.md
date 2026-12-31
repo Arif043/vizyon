@@ -196,6 +196,12 @@ Gleichzeitige Änderungen im Dashboard enden mit `409`.
 
 ## Hostinger Reach (Newsletter)
 
+Vizyon spricht den Newsletter-Dienst nur über die Schnittstelle
+`Vizyon\Feature\Mail\Service\NewsletterGateway` an; `HostingerReach` im Mail-Feature ist
+die einzige Klasse, die Hostinger kennt, und wird in `src/Feature/Mail/dependencies.php`
+eingesetzt. Kontakte stehen immer in Vizyons Datenbank. Ohne `REACH_API_TOKEN` bleiben sie
+nur dort; nichts wird übertragen.
+
 Vizyon verschickt nur die Mails mit dem Download-Link (und die Termin-Mails).
 Newsletter verschickt Hostinger Reach. Dafür überträgt `vendor/bin/vizyon mail:send`
 bei jedem Lauf bis zu 50 Kontakte nach Reach, die

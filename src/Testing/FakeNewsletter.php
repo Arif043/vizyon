@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Vizyon\Testing;
 
-use Vizyon\Feature\Download\Service\{ReachFailed, ReachGateway};
+use Vizyon\Feature\Mail\Service\{NewsletterFailed, NewsletterGateway};
 
-/** Stands in for Hostinger Reach: keeps the contacts and refuses or fails on demand. */
-final class FakeReach implements ReachGateway
+/** Stands in for the newsletter service: keeps the contacts and refuses or fails on demand. */
+final class FakeNewsletter implements NewsletterGateway
 {
     /** @var list<array{0: string, 1: string, 2?: list<string>}> E-mail, note and, if any, tags. */
     public array $added = [];
     /** @var list<string> Addresses Reach rejects individually. */
     public array $refused = [];
-    public ?ReachFailed $failure = null;
+    public ?NewsletterFailed $failure = null;
 
     /** Starts with a configured account including tags; switch both off for an installation without Reach. */
     public function __construct(public bool $configured = true, public bool $tagsAvailable = true) {}
@@ -34,7 +34,7 @@ final class FakeReach implements ReachGateway
     public function subscribe(string $email, string $note, array $tags = []): void
     {
         if ($this->failure !== null) throw $this->failure;
-        if (in_array($email, $this->refused, true)) throw new ReachFailed('Reach lehnt die Adresse ab: invalid', true);
+        if (in_array($email, $this->refused, true)) throw new NewsletterFailed('Reach lehnt die Adresse ab: invalid', true);
         $this->added[] = $tags === [] ? [$email, $note] : [$email, $note, $tags];
     }
 
@@ -47,7 +47,7 @@ final class FakeReach implements ReachGateway
     /** Makes the whole service unavailable until recover() is called. */
     public function fail(string $message = 'Hostinger Reach ist nicht erreichbar.'): void
     {
-        $this->failure = new ReachFailed($message);
+        $this->failure = new NewsletterFailed($message);
     }
 
     /** Ends a general failure and accepts every address again. */

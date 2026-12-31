@@ -1,0 +1,27 @@
+/* Example website of the Docker setup; plain, built on the tokens of Vizyon's theme.css. */
+.site { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; color: var(--color-text); }
+.site-skip { position: absolute; left: var(--space-4); top: -100%; padding: var(--space-2) var(--space-4); background: var(--color-primary); color: #fff; }
+.site-skip:focus { top: var(--space-2); }
+.site-header { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
+.site-brand { display: inline-flex; align-items: center; min-height: var(--touch-target); font-weight: var(--font-weight-bold); font-size: var(--font-size-lead); color: var(--color-text); text-decoration: none; }
+.site-header ul, .site-footer ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.site-header nav a, .site-footer a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: var(--space-2); color: var(--color-text); text-decoration: none; border-radius: var(--radius-card); }
+.site-header nav a:hover, .site-footer a:hover { text-decoration: underline; }
+.site-header nav a[aria-current="page"] { color: var(--color-primary); background: var(--color-primary-soft); }
+.site-main { flex: 1; display: grid; gap: var(--space-8); align-content: start; width: 100%; max-width: var(--column-max); margin: 0 auto; padding: var(--space-8) var(--space-4); box-sizing: border-box; }
+.site-main h1 { margin: 0; font-size: var(--font-size-h1); line-height: var(--line-height-heading); }
+.site-main h2, .site-main h3, .site-main p { margin: 0; }
+.site-main > section, .site-hero, .site-prose { display: grid; gap: var(--space-4); justify-items: start; }
+.site-lead { font-size: var(--font-size-lead); max-width: var(--text-max); }
+.site-eyebrow { color: var(--color-primary); font-weight: var(--font-weight-bold); }
+.site-muted { color: var(--color-text-muted); }
+.site-prose { max-width: var(--text-max); }
+.site-list { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); }
+.site-cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); width: 100%; margin: 0; padding: 0; list-style: none; }
+.site-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.site-card a { color: var(--color-primary); }
+.site-offer { padding: var(--space-6) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-primary-soft); }
+.site-offer > .download-offers { width: 100%; }
+.site-footer { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-small); color: var(--color-text-muted); }
+.site-footer p { margin: 0; }
+.site-landing .site-main { max-width: var(--text-max); }

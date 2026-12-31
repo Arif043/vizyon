@@ -1,4 +1,5 @@
 /** Connections of the funnel diagram: one curve per connection, as thick as the people it carries. */
+import { scale } from './funnel-external.js';
 import { edgeKey, edgeStat } from './funnel-flow.js';
 import { nodeOf } from './funnel-rules.js';
 
@@ -23,14 +24,13 @@ export function number(value) {
 export function drawEdges(plane, funnel, view) {
     const svg = plane.querySelector('.funnel-edges');
     const labels = plane.querySelector('.funnel-labels');
-    const most = Math.max(1, ...Object.values(view.totals));
     svg.replaceChildren();
     labels.replaceChildren();
     for (const edge of funnel.edges) {
         const points = anchors(plane, funnel, edge);
         if (!points) continue;
         const stat = edgeStat(funnel, view.totals, edge);
-        svg.append(curve(points, edge, stat, most, view));
+        svg.append(curve(points, edge, stat, scale(funnel, view.totals, nodeOf(funnel, edge.to).type), view));
         if (stat) labels.append(label(points, edge, stat, view));
     }
 }

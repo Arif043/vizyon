@@ -1,0 +1,29 @@
+{
+  "title": "Klarwerk · Websites, die Anfragen bringen",
+  "seo": {
+    "description": "Beispiel-Website für Vizyon: schlichte Seiten, zwei Lead-Magnete und ihre Funnels."
+  },
+  "sections": {
+    "hero": {
+      "headline": "Websites, die Anfragen bringen",
+      "intro": "Klarwerk ist die Beispiel-Website dieses Docker-Setups. Sie zeigt, wie eine schlichte Website mit Vizyon Besucher zu Kontakten und Kontakte zu Gesprächen macht."
+    },
+    "benefits": {
+      "heading": "So arbeitet die Seite",
+      "items": [
+        {
+          "title": "Ein Angebot je Seite",
+          "text": "Jede Eintragungsseite hat genau ein Ziel: die Checkliste oder die Vorlage."
+        },
+        {
+          "title": "Bestätigte Adressen",
+          "text": "Der Link kommt per E-Mail. Erst der Download bestätigt die Adresse."
+        },
+        {
+          "title": "Ein nächster Schritt",
+          "text": "Nach dem Download folgt das Angebot zum Erstgespräch."
+        }
+      ]
+    }
+  }
+}

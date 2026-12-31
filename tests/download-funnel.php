@@ -8,7 +8,7 @@ use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadFiles, FollowUpSeri
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\View\PhpRenderer;
 
-/** Funnels of download offers: next step, origins, split test, follow-up series with unsubscribe, booking goal and the report. */use Vizyon\Testing\FakeReach;
+/** Funnels of download offers: next step, origins, split test, follow-up series with unsubscribe, booking goal and the report. */use Vizyon\Testing\FakeNewsletter;
 
 require __DIR__ . '/Feature/Download/setup.php';
 
@@ -97,8 +97,8 @@ try {
     authCheck(authRequest($app, 'GET', '/api/v1/downloads/unsubscribe/' . str_repeat('x', 43))[0] === 404, 'Unknown unsubscribe links are rejected.');
     $manager->clear(); $contact = array_column($data(authRequest($app, 'GET', "$url/contacts"))['contacts'], null, 'email')['anna@example.org'];
     authCheck($contact['series']['sent'] === 2 && $contact['unsubscribedAt'] !== null && $contact['newsletter'] === false && $contact['nextStepAt'] !== null, 'The contact shows its series state; the consent is withdrawn.');
-    $reach = new FakeReach();
-    (new Vizyon\Feature\Download\Service\ReachSync($manager, $reach))->run(); authCheck($reach->added === [], 'Unsubscribed contacts no longer go to Reach.');
+    $reach = new FakeNewsletter();
+    (new Vizyon\Feature\Download\Service\NewsletterSync($manager, $reach))->run(); authCheck($reach->added === [], 'Unsubscribed contacts no longer go to Reach.');
 
     authCheck(array_column($data(authRequest($app, 'GET', "$url/contacts?status=newsletter"))['contacts'], 'email') === [], 'Unsubscribed contacts leave the newsletter filter and its export.');
     $again = $request('anna@example.org', true, 5); $manager->clear();

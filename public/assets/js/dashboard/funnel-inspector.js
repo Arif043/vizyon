@@ -1,6 +1,8 @@
 /** Side panel of the funnel diagram: numbers and settings of the selected step only. */
 import { cuttable } from './funnel-edit.js';
 import { el, number } from './funnel-edges.js';
+import { EXTERNAL } from './funnel-external.js';
+import { externalNumbers, externalSettings } from './funnel-external-panel.js';
 import { bySource, edgeStat } from './funnel-flow.js';
 import { TYPES, nodeOf, targets } from './funnel-rules.js';
 
@@ -14,6 +16,9 @@ const FIELDS = {
     thanks: () => [['heading', 'Überschrift'], ['text', 'Text', 'long'], ['label', 'Beschriftung des Buttons']],
     mail: () => [['day', 'Tage nach der Bestätigung', 'number'], ['subject', 'Betreff'], ['body', 'Text', 'long']],
     goal: () => [['title', 'Name des Angebots'], ['url', 'Adresse, z. B. /termin']],
+    link: () => [['title', 'Name des Links'], ['target', 'Ziel: Pfad wie /termin oder Adresse mit https://']],
+    reach: () => [],
+    reachmail: () => [],
 };
 const HINTS = {
     source: node => (node.fixed ? 'Zählt alle Besucher, die zu keiner anderen Quelle passen.' : 'Besucher zählen zu dieser Quelle, wenn ihr Link oder ihre Einstiegsseite passt.'),
@@ -23,6 +28,9 @@ const HINTS = {
     thanks: () => 'Erscheint direkt nach dem Download. Das Angebot braucht ein verbundenes Ziel.',
     mail: () => '{title} im Text wird durch den Namen der Datei ersetzt. Nur Kontakte mit Newsletter-Einwilligung bekommen die E-Mail.',
     goal: () => 'Wohin der Button der Dankeseite führt. Gezählt wird, wer klickt und wer danach einen Termin bucht.',
+    link: () => 'Vizyon zählt jeden Klick und leitet zum Ziel weiter. Gespeichert werden nur Zahlen.',
+    reach: () => 'Die Automation baust du in Reach. Reach nennt nicht, welche E-Mail zu welcher Automation gehört: Ordne sie hier zu.',
+    reachmail: () => 'Die Zuordnung änderst du im Schritt „Reach-Automation“.',
 };
 
 export class FunnelInspector {
@@ -38,10 +46,13 @@ export class FunnelInspector {
     render(funnel, node, view) {
         this.#root.hidden = !node;
         if (!node) return this.#root.replaceChildren();
-        const parts = [this.#head(node), ...this.#issues(node, view), this.#numbers(funnel, node, view), this.#form(node, view), this.#links(funnel, node)];
+        const active = this.#root.contains?.(document.activeElement) ? document.activeElement.id : '';
+        const numbers = EXTERNAL.has(node.type) ? externalNumbers(funnel, node, view) : this.#numbers(funnel, node, view);
+        const parts = [this.#head(node), ...this.#issues(node, view), numbers, this.#form(funnel, node, view), this.#links(funnel, node)];
         if (!node.fixed) parts.push(this.#button('Schritt entfernen', 'button button-secondary funnel-inspector-remove', () => this.#on.remove(node)));
         this.#root.replaceChildren(...parts);
-        this.#root.querySelector('h2').focus({ preventScroll: true });
+        const again = active && this.#root.querySelector(`#${CSS.escape(active)}`);
+        (again || this.#root.querySelector('h2')).focus({ preventScroll: true });
     }
 
     #head(node) {
@@ -71,7 +82,7 @@ export class FunnelInspector {
     }
 
     #onward(funnel, node, view) {
-        return funnel.edges.filter(edge => edge.from === node.id).map(edge => {
+        return funnel.edges.filter(edge => edge.from === node.id && edgeStat(funnel, view.totals, edge)).map(edge => {
             const stat = edgeStat(funnel, view.totals, edge);
             const to = nodeOf(funnel, edge.to).title;
             if (stat.rate === null) return el('p', '', `Weiter zu „${to}“: ${number(stat.count)}`);
@@ -95,12 +106,13 @@ export class FunnelInspector {
         return [table];
     }
 
-    #form(node, view) {
+    #form(funnel, node, view) {
         const form = el('form', 'funnel-inspector-part');
         form.noValidate = true;
         form.addEventListener('submit', event => event.preventDefault());
         form.append(el('h3', '', 'Einstellungen'), el('p', 'general-hint', HINTS[node.type](node)));
         for (const [key, label, kind] of FIELDS[node.type](node)) form.append(this.#field(node, key, label, kind, view.errors[`${node.id}.${key}`]));
+        form.append(...externalSettings(funnel, node, this.#on.change));
         return form;
     }
 

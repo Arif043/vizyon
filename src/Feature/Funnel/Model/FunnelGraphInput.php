@@ -6,13 +6,14 @@ namespace Vizyon\Feature\Funnel\Model;
 
 /**
  * Reads the diagram the dashboard sends: steps with id, title, position and settings, and connections. The id
- * decides the type: "other", "magnet", "optin", "confirm", "thanks" and "goal" are fixed, "s" with eight hex
- * digits is a source and "m" with a number an e-mail. Settings are checked later, per step.
+ * decides the type: "other", "magnet", "optin", "confirm", "thanks" and "goal" are fixed, "reach" too; "s" with eight hex digits is a source,
+ * "m" with a number an e-mail, "l" with hex digits a tracked link and "r" with a digit an e-mail of the automation. Settings are checked later, per step.
  */
 final class FunnelGraphInput
 {
-    private const FIXED = ['other' => 'source', 'magnet' => 'magnet', 'optin' => 'optin', 'confirm' => 'confirm', 'thanks' => 'thanks', 'goal' => 'goal'];
-    private const STEPS = 40;
+    private const FIXED = ['other' => 'source', 'magnet' => 'magnet', 'optin' => 'optin', 'confirm' => 'confirm', 'thanks' => 'thanks', 'goal' => 'goal', 'reach' => 'reach'];
+    private const NUMBERED = ['source' => '/\As[a-f0-9]{8}\z/', 'mail' => '/\Am\d{1,3}\z/', 'link' => '/\Al[a-f0-9]{8,16}\z/', 'reachmail' => '/\Ar\d\z/'];
+    private const STEPS = 64;
     private const PLANE = 20000;
     public const TITLE = 80;
 
@@ -29,7 +30,9 @@ final class FunnelGraphInput
     public static function type(mixed $id): ?string
     {
         if (!is_string($id)) return null;
-        return self::FIXED[$id] ?? (preg_match('/\As[a-f0-9]{8}\z/', $id) ? 'source' : (preg_match('/\Am\d{1,3}\z/', $id) ? 'mail' : null));
+        if (isset(self::FIXED[$id])) return self::FIXED[$id];
+        foreach (self::NUMBERED as $type => $pattern) if (preg_match($pattern, $id)) return $type;
+        return null;
     }
 
     /** One line of plain text without control characters, cut to a length. */

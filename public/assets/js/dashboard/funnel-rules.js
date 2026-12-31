@@ -1,4 +1,6 @@
 /** Step types of a funnel, which steps may follow each other, and what a funnel still lacks. */
+import { report } from './funnel-external.js';
+
 export const TYPES = {
     source: { label: 'Quelle', count: 'Besucher' },
     magnet: { label: 'Lead-Magnet', count: '' },
@@ -7,12 +9,15 @@ export const TYPES = {
     thanks: { label: 'Dankeseite mit Angebot', count: 'bestätigt' },
     mail: { label: 'Follow-up-E-Mail', count: 'erhalten' },
     goal: { label: 'Ziel', count: 'weitergeklickt' },
+    reach: { label: 'Reach-Automation', count: 'gestartet' },
+    reachmail: { label: 'E-Mail aus Reach', count: 'gesendet' },
+    link: { label: 'Link in E-Mail', count: 'Klicks' },
 };
 
 /** The most follow-up e-mails one funnel may hold. */
 export const MAX_MAILS = 10;
 
-const ALLOWED = { source: ['optin'], magnet: ['optin'], optin: ['confirm'], confirm: ['thanks'], thanks: ['goal', 'mail'], mail: ['mail'], goal: [] };
+const ALLOWED = { source: ['optin'], magnet: ['optin'], optin: ['confirm'], confirm: ['thanks'], thanks: ['goal', 'mail'], mail: ['mail'], goal: [], reach: [], reachmail: [], link: [] };
 const OPEN = new Set(['thanks', 'mail']);
 
 /** Step of a funnel by its id. */
@@ -54,7 +59,18 @@ const loose = (funnel, node, text) => (funnel.edges.some(edge => edge.to === nod
 const blank = (node, key, text) => (String(node.settings?.[key] ?? '').trim() === '' ? [text] : []);
 const rejected = (errors, node) => Object.entries(errors).filter(([key]) => key.startsWith(`${node.id}.`)).map(([, text]) => text);
 
+const gone = (funnel, node, text) => (funnel.newsletter?.fetchedAt && !report(funnel, node) ? [text] : []);
+
+function automation(funnel, node) {
+    const chosen = node.settings?.automation ? gone(funnel, node, 'Die Automation steht nicht mehr im letzten Abruf.') : ['Noch keine Automation gewählt.'];
+    const both = leads(funnel, 'thanks', 'mail') ? ['Vizyon sendet hier auch Follow-up-E-Mails: Kontakte bekämen beide Reihen.'] : [];
+    return [...chosen, ...both];
+}
+
 const CHECKS = {
+    link: (funnel, node) => blank(node, 'target', 'Ziel fehlt.'),
+    reach: automation,
+    reachmail: (funnel, node) => gone(funnel, node, 'Nicht mehr im letzten Abruf.'),
     source: (funnel, node) => (node.settings?.kind === 'other' ? [] : blank(node, 'target', 'Ohne Angabe lässt sich diese Quelle nicht zählen.')),
     magnet: () => [],
     optin: () => [],

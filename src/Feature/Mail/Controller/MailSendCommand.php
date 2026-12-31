@@ -27,6 +27,7 @@ final class MailSendCommand
             $result = $this->outbox->deliverDue();
             if (!$this->outbox->status()['configured']) fwrite($output, "Warning: MAIL_SMTP_HOST is not set; e-mails stay queued.\n");
             fwrite($output, sprintf("Sent %d, retry later %d, failed %d, recovered %d.\n", $result['sent'], $result['retry'], $result['failed'], $result['recovered']));
+            if ($result['limited']) fwrite($output, "MAIL_HOURLY_LIMIT is reached; further e-mails wait for the next hour.\n");
             return $this->runTasks($output);
         } finally {
             flock($lock, LOCK_UN);

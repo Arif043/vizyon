@@ -16,14 +16,19 @@ final class FunnelGraph
 {
     private const PLACES = ['magnet' => [400, 40], 'optin' => [400, 230], 'confirm' => [760, 230], 'thanks' => [1120, 230], 'goal' => [1480, 100]];
 
+    /** Receives the builder of the link and automation steps. */
+    public function __construct(private FunnelExtraSteps $extra) {}
+
     /** Returns the steps and connections of an offer; without a stored funnel everything gets its standard place. */
     public function view(DownloadOffer $offer, ?Funnel $funnel): array
     {
         $view = $offer->view(); $layout = $funnel?->layout() ?? []; $sent = SeriesInput::active($view['series'])['mails'] ?? [];
         $loose = $funnel?->loose() ?? ['mails' => $sent === [] ? $view['series']['mails'] : [], 'goal' => false, 'goalTitle' => ''];
         $nodes = [...$this->sources($funnel?->sources() ?? []), ...$this->fixed($view), ...$this->goal($view['nextStep'], $loose), ...$this->mails($sent, $loose['mails'])];
+        [$extraNodes, $extraEdges] = $this->extra->of($offer->id(), $funnel);
+        $nodes = [...$nodes, ...$extraNodes];
         foreach ($nodes as &$node) [$node['x'], $node['y']] = [(int) ($layout[$node['id']]['x'] ?? $node['x']), (int) ($layout[$node['id']]['y'] ?? $node['y'])];
-        return ['nodes' => $nodes, 'edges' => $this->edges($nodes, $view['nextStep']['enabled'], count($sent))];
+        return ['nodes' => $nodes, 'edges' => [...$this->edges($nodes, $view['nextStep']['enabled'], count($sent)), ...$extraEdges]];
     }
 
     private function sources(array $stored): array

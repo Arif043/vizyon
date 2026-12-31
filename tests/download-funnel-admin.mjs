@@ -82,7 +82,7 @@ test('every step and connection has its numbers, per source and in total', () =>
 
 test('steps are added, changed, removed and sent as the server reads them', () => {
     const data = funnel();
-    assert.deepEqual(addable(data), { source: true, mail: true, goal: false });
+    assert.deepEqual(addable(data), { source: true, mail: true, goal: false, link: true, reach: true });
     const source = addNode(data, 'source', () => 0.5); assert.equal(source.id, 's7fffffff'); assert.ok(data.edges.some(edge => edge.from === source.id && edge.to === 'optin'), 'A source is wired at once.');
     change(nodeOf(data, 'm0'), 'day', ''); assert.equal(nodeOf(data, 'm0').settings.day, null, 'An emptied day is no day 0.');
     change(nodeOf(data, 'm0'), 'subject', 'Neu'); change(nodeOf(data, 'm0'), 'day', '3'); assert.equal(nodeOf(data, 'm0').title, 'Tag 3: Neu');
