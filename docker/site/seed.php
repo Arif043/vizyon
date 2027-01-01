@@ -110,7 +110,10 @@ try {
         'page' => ['enabled' => true, 'path' => '/checkliste', 'eyebrow' => 'Kostenlose Checkliste', 'heading' => 'Zehn Punkte vor dem Website-Start',
             'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.',
             'contents' => "Ziel und Angebot der Website\nDie fünf Seiten, die jede Website braucht\nWas vor dem Start rechtlich stehen muss",
-            'facts' => 'PDF, eine Seite', 'title' => 'Checkliste Website-Start · Klarwerk', 'description' => 'Zehn Punkte vor dem Website-Start, kostenlos als PDF.']],
+            'facts' => 'PDF, eine Seite', 'title' => 'Checkliste Website-Start · Klarwerk', 'description' => 'Zehn Punkte vor dem Website-Start, kostenlos als PDF.'],
+        // Two hooks: the first carries the texts of the page, the second has its own address.
+        'hooks' => [['name' => 'Zehn Punkte', 'heading' => 'Zehn Punkte vor dem Website-Start', 'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.'],
+            ['name' => 'Keine Anfragen', 'heading' => 'Deine Website ist online, aber niemand meldet sich?', 'intro' => 'Prüfe mit zehn Punkten, woran es liegt.']]],
         $pdf('checkliste-website-start.pdf', 'Checkliste Website-Start', ['1. Ziel der Website in einem Satz', '2. Ein Angebot je Seite',
             '3. Startseite, Angebot, Ueber uns, Kontakt, Impressum', '4. Texte in der Sprache der Kunden', '5. Ein klarer naechster Schritt je Seite',
             '6. Ladezeit unter zwei Sekunden', '7. Lesbar auf dem Handy', '8. Impressum und Datenschutz', '9. Eine Messung der Anfragen', '10. Ein Termin fuer die erste Ueberarbeitung']));

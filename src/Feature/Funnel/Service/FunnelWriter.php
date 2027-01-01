@@ -37,7 +37,7 @@ final class FunnelWriter
         $funnel->store($this->layout($nodes, $chain) + $tracked['layout'], $sources, ['mails' => $drafts, 'goal' => isset($nodes['goal']), 'goalTitle' => $nodes['goal']['title'] ?? '']);
     }
 
-    /** Page, next step and series as the offer stores them. */
+    /** Hooks, next step and series as the offer stores them. */
     private function offer(DownloadOffer $offer, array $nodes, array $chain, bool $linked, array &$errors): array
     {
         $view = $offer->view(); $sent = [];
@@ -47,7 +47,7 @@ final class FunnelWriter
         }
         // A client that does not draw the step keeps what is stored.
         return ['welcome' => isset($nodes['welcome']) ? FunnelSettings::welcome($nodes['welcome']['settings'], $errors) : null,
-            'page' => FunnelSettings::page($view['page'], $nodes['optin']['settings'], $errors),
+            ...FunnelSettings::hooks($nodes['optin']['settings'], $errors),
             'nextStep' => FunnelSettings::nextStep($nodes['thanks']['settings'], $nodes['goal']['settings'] ?? null, $linked, $errors),
             'series' => FunnelSettings::series($sent, ($view['series']['stopOnBooking'] ?? true) !== false, $errors)];
     }

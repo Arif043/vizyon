@@ -6,12 +6,12 @@ import { node } from './view.js';
  */
 
 /** Where the visitor came from: campaign parameters of this page, else the referring website, and the page itself. */
-export function origin(variant = '', place = globalThis.location, referrer = globalThis.document?.referrer || '') {
+export function origin(hook = '', place = globalThis.location, referrer = globalThis.document?.referrer || '') {
     const query = new URLSearchParams(place?.search || ''); let source = (query.get('utm_source') || '').trim().toLowerCase();
     if (!source && referrer) {
         try { const host = new URL(referrer).hostname.replace(/^www\./, ''); if (host && host !== (place?.hostname || '').replace(/^www\./, '')) source = host; } catch { /* no usable referrer */ }
     }
-    return { source: source.slice(0, 60), campaign: (query.get('utm_campaign') || '').trim().slice(0, 80), entryPath: (place?.pathname || '').slice(0, 200), variant: variant === 'a' || variant === 'b' ? variant : '' };
+    return { source: source.slice(0, 60), campaign: (query.get('utm_campaign') || '').trim().slice(0, 80), entryPath: (place?.pathname || '').slice(0, 200), hook: /^[a-f0-9]{8}$/.test(hook) ? hook : '' };
 }
 
 /** Sends a count to the API without waiting; a lost signal never disturbs the visitor. */

@@ -16,8 +16,8 @@ final class FunnelGraph
 {
     private const PLACES = ['magnet' => [400, 40], 'optin' => [400, 230], 'welcome' => [760, 420], 'confirm' => [760, 230], 'thanks' => [1120, 230], 'goal' => [1480, 100]];
 
-    /** Receives the builder of the link and automation steps. */
-    public function __construct(private FunnelExtraSteps $extra) {}
+    /** Receives the builder of the link and automation steps and of the hook addresses. */
+    public function __construct(private FunnelExtraSteps $extra, private HookAddresses $addresses) {}
 
     /** Returns the steps and connections of an offer; without a stored funnel everything gets its standard place. */
     public function view(DownloadOffer $offer, ?Funnel $funnel): array
@@ -44,7 +44,7 @@ final class FunnelGraph
     {
         $page = $view['page']; $step = $view['nextStep']; $path = $page['enabled'] ? $page['path'] : '';
         $file = $view['file']['name'] ?? null;
-        $settings = [...($file === null ? [] : ['magnet' => ['file' => $file]]), 'optin' => ['path' => $path, 'heading' => $page['heading'], 'intro' => $page['intro'], 'headingB' => $page['headingB'], 'introB' => $page['introB']],
+        $settings = [...($file === null ? [] : ['magnet' => ['file' => $file]]), 'optin' => ['path' => $path, 'hooks' => $this->addresses->hooks($view, $path), 'hookRandom' => $view['hookRandom']],
             'welcome' => $view['welcome'], 'confirm' => [], 'thanks' => ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']]];
         $titles = ['magnet' => $file, 'optin' => rtrim("Eintragungsseite {$path}"), 'welcome' => 'Sofort sichtbares Angebot', 'confirm' => 'Adresse bestätigen',
             'thanks' => $file === null ? 'Anmeldung und Angebot' : 'Download und Angebot'];

@@ -19,15 +19,15 @@ final class FunnelEvents
         $offer = $this->public->offer($id);
         if ($offer->welcome() === null || !$this->limiter->view($address)) return;
         $origin = LeadOrigin::read($input);
-        $this->counter->count($offer->id(), $offer->tested() ? $origin['variant'] : '', 'welcomeClicks', null, $this->sources->match($offer->id(), $origin));
+        $this->counter->count($offer->id(), $offer->hookId($origin['hook']), 'welcomeClicks', null, $this->sources->match($offer->id(), $origin));
     }
 
-    /** Counts one view for the source the visitor came through; `variant` counts only while the page runs a split test. Stores no visitor data. */
+    /** Counts one view for the source the visitor came through; Without a hook link the view counts for the standard hook. Stores no visitor data. */
     public function view(string $id, mixed $input, string $address): void
     {
         $offer = $this->public->offer($id);
         if (!$this->limiter->view($address)) return;
         $origin = LeadOrigin::read($input);
-        $this->counter->count($offer->id(), $offer->tested() ? $origin['variant'] : '', 'views', null, $this->sources->match($offer->id(), $origin));
+        $this->counter->count($offer->id(), $offer->hookId($origin['hook']), 'views', null, $this->sources->match($offer->id(), $origin));
     }
 }

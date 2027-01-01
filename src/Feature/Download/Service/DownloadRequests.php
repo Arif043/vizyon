@@ -37,7 +37,7 @@ final class DownloadRequests
         if ($values['requestId'] !== null && $this->leads()->findOneBy(['requestId' => $values['requestId']]) !== null) return $sent;
         $this->limiter->recipient($values['email']);
         [$mail, $new, $lead] = $this->manager->wrapInTransaction(fn () => $this->record($offer, $values));
-        if ($new) $this->counter->count($offer->id(), $lead->variant(), 'requests', null, $lead->originKey());
+        if ($new) $this->counter->count($offer->id(), $lead->hook(), 'requests', null, $lead->originKey());
         $this->outbox->deliverNow($mail);
         return $sent;
     }
@@ -55,7 +55,7 @@ final class DownloadRequests
         $lead = $this->lead($token); $offer = $lead->offer(); $first = $lead->confirmedAt() === null;
         $lead->redeem($this->now()); if ($first || !$offer->newsletterOnly()) $offer->countDownload();
         $this->series->start($lead, $offer, $this->now()); $this->manager->flush();
-        if ($first) $this->counter->count($offer->id(), $lead->variant(), 'confirmations', null, $lead->originKey());
+        if ($first) $this->counter->count($offer->id(), $lead->hook(), 'confirmations', null, $lead->originKey());
         return $offer->newsletterOnly() ? null : $this->public->file($offer->file());
     }
     /** Counts the first click on the offer's next step (thank-you page) for the funnel. */
@@ -63,16 +63,16 @@ final class DownloadRequests
     {
         $lead = $this->lead($token); $offer = $lead->offer();
         if ($offer->nextStep() === null || !$lead->takeNextStep($this->now())) return ['counted' => false];
-        $this->manager->flush(); $this->counter->count($offer->id(), $lead->variant(), 'nextSteps', null, $lead->originKey());
+        $this->manager->flush(); $this->counter->count($offer->id(), $lead->hook(), 'nextSteps', null, $lead->originKey());
         return ['counted' => true];
     }
 
-    /** Returns the queued e-mail, whether the contact is new and the contact with its variant and funnel source. */
+    /** Returns the queued e-mail, whether the contact is new and the contact with its hook and funnel source. */
     private function record(DownloadOffer $offer, array $values): array
     {
         $known = $this->leads()->findOneBy(['offer' => $offer, 'email' => $values['email']]);
         $lead = $known ?? new DownloadLead($offer, $values['email']);
-        $lead->origin([...$values['origin'], 'variant' => $offer->tested() ? $values['origin']['variant'] : '', 'key' => $this->sources->match($offer->id(), $values['origin'])]);
+        $lead->origin([...$values['origin'], 'hook' => $offer->hookId($values['origin']['hook']), 'key' => $this->sources->match($offer->id(), $values['origin'])]);
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $lead->request($offer->consent(), $values['newsletter'], hash('sha256', $token), $values['requestId'], $this->now());
         $this->manager->persist($lead);

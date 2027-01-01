@@ -33,7 +33,7 @@ try {
     $draft = $data(downloadUpload($app, $downloads, [...$offer, 'title' => 'Leitfaden', 'nextStep' => [...$step, 'enabled' => false, 'url' => ''], 'series' => ['enabled' => false, 'mails' => [$mails[0]]]], $csrf, ['leitfaden.pdf', downloadPdf()]))['offers'];
     $id = array_column($draft, 'id', 'title')['Checkliste']; $draft = array_column($draft, 'id', 'title')['Leitfaden'];
     $all = array_column($funnels(), null, 'id'); $funnel = $all[$id];
-    authCheck(count($all) === 2 && $funnel['name'] === 'Checkliste' && $funnel['published'] && $funnel['locale'] === 'de-DE' && $funnel['test'] === null && $funnel['stats'] === [] && $funnel['booked'] === [], 'Every offer behind an e-mail address is a funnel; free files are none.');
+    authCheck(count($all) === 2 && $funnel['name'] === 'Checkliste' && $funnel['published'] && $funnel['locale'] === 'de-DE' && $funnel['hookStats'] === [] && $funnel['stats'] === [] && $funnel['booked'] === [], 'Every offer behind an e-mail address is a funnel; free files are none.');
     authCheck($ids($funnel) === ['other', 'magnet', 'optin', 'welcome', 'confirm', 'thanks', 'goal', 'm0', 'm1', 'm2']
         && $pairs($funnel) === ['other>optin', 'magnet>optin', 'optin>welcome', 'optin>confirm', 'confirm>thanks', 'thanks>goal', 'thanks>m0', 'm0>m1', 'm1>m2'], 'The diagram follows the offer: ' . json_encode($pairs($funnel)));
     authCheck($node($funnel, 'magnet') === ['id' => 'magnet', 'type' => 'magnet', 'title' => 'liste.pdf', 'x' => 400, 'y' => 40, 'settings' => ['file' => 'liste.pdf'], 'fixed' => true]
@@ -46,7 +46,8 @@ try {
     $nodes = array_column($funnel['nodes'], null, 'id');
     $nodes[$linked] = ['id' => $linked, 'type' => 'source', 'title' => 'LinkedIn', 'x' => 40, 'y' => 230, 'settings' => ['kind' => 'link', 'target' => 'LinkedIn']];
     $nodes[$post] = ['id' => $post, 'type' => 'source', 'title' => '', 'x' => 40, 'y' => 400, 'settings' => ['kind' => 'page', 'target' => '/de/blog/automatisieren/']];
-    $nodes['optin']['settings'] = [...$nodes['optin']['settings'], 'heading' => 'Automatisieren?', 'headingB' => 'Was frisst deine Woche?'];
+    $standard = $nodes['optin']['settings']['hooks'][0];
+    $nodes['optin']['settings']['hooks'] = [[...$standard, 'heading' => 'Automatisieren?'], ['name' => 'Woche', 'heading' => 'Was frisst deine Woche?', 'intro' => '']];
     $nodes['thanks']['x'] = 1200.4; $nodes['goal']['title'] = 'Erstgespräch'; $nodes['goal']['settings']['url'] = 'https://termin.example/buchen';
     $nodes['m7'] = ['id' => 'm7', 'type' => 'mail', 'title' => 'x', 'x' => 9, 'y' => 9, 'settings' => ['day' => '', 'subject' => '', 'body' => '']];
     $fixed = [['other', 'optin'], [$linked, 'optin'], [$post, 'optin'], ['magnet', 'optin'], ['optin', 'confirm'], ['confirm', 'thanks']];
@@ -73,7 +74,7 @@ try {
     $nodes['m2']['settings']['day'] = '0'; $nodes['m0']['settings']['day'] = 3;
     $saved = $data($save($nodes, $reordered))['funnel']; $view = array_column($stored(), null, 'id')[$id];
     authCheck(array_column($view['series']['mails'], 'subject') === ['Sollen wir sprechen?', 'Deine Checkliste'] && array_column($view['series']['mails'], 'day') === [0, 3] && $view['series']['enabled'] && $view['series']['stopOnBooking'] === false, 'The connected e-mails are the series, in the order of the diagram; its other settings stay.');
-    authCheck($view['nextStep'] === [...$step, 'url' => 'https://termin.example/buchen'] && $view['page']['heading'] === 'Automatisieren?' && $view['page']['headingB'] === 'Was frisst deine Woche?' && $view['page']['enabled'] === false && $saved['version'] === $view['version'], 'Texts go into the offer; the page itself stays as it was.');
+    authCheck($view['nextStep'] === [...$step, 'url' => 'https://termin.example/buchen'] && $view['page']['heading'] === 'Automatisieren?' && $view['hooks'][0]['id'] === $standard['id'] && $view['hooks'][1]['heading'] === 'Was frisst deine Woche?' && $view['hookRandom'] === false && $view['page']['enabled'] === false && $saved['version'] === $view['version'], 'Texts go into the offer; the page itself stays as it was.');
     authCheck($ids($saved) === ['other', $linked, $post, 'magnet', 'optin', 'welcome', 'confirm', 'thanks', 'goal', 'm0', 'm1', 'm2', 'm3'] && $pairs($saved) === ['other>optin', "$linked>optin", "$post>optin", 'magnet>optin', 'optin>welcome', 'optin>confirm', 'confirm>thanks', 'thanks>goal', 'thanks>m0', 'm0>m1'], 'Sent e-mails are renumbered in their order, unconnected ones follow: ' . json_encode($pairs($saved)));
     authCheck($node($saved, 'm0')['title'] === 'Tag 0: Sollen wir sprechen?' && $node($saved, 'm0')['x'] === 2200 && $node($saved, 'm2')['settings'] === $mails[1] && $node($saved, 'm3')['title'] === 'Neue E-Mail' && $node($saved, 'm3')['x'] === 9
         && $node($saved, 'thanks')['x'] === 1200 && $node($saved, 'goal')['title'] === 'Erstgespräch' && $node($saved, $linked) === ['id' => $linked, 'type' => 'source', 'title' => 'LinkedIn', 'x' => 40, 'y' => 230, 'settings' => ['kind' => 'link', 'target' => 'linkedin'], 'fixed' => false]
@@ -81,7 +82,7 @@ try {
     authCheck(array_column($funnels(), null, 'id')[$id] == $saved, 'The list shows what the save returned.');
 
     $view = static fn (array $origin) => downloadRaw($app, 'POST', "/api/v1/downloads/$id/views", json_encode($origin));
-    foreach ([['source' => 'linkedin', 'entryPath' => '/de/blog/automatisieren'], ['source' => 'LinkedIn'], ['entryPath' => '/de/blog/automatisieren/'], ['source' => 'google', 'entryPath' => '/de'], [], ['variant' => 'b']] as $origin) authCheck($view($origin)[0] === 204, 'Views are counted quietly.');
+    foreach ([['source' => 'linkedin', 'entryPath' => '/de/blog/automatisieren'], ['source' => 'LinkedIn'], ['entryPath' => '/de/blog/automatisieren/'], ['source' => 'google', 'entryPath' => '/de'], [], ['hook' => 'nonsense']] as $origin) authCheck($view($origin)[0] === 204, 'Views are counted quietly.');
     $request = static function (string $email, int $round, array $origin) use ($app, $id, &$sent): string {
         authRequest($app, 'POST', "/api/v1/downloads/$id/requests", ['email' => $email, 'consent' => true, 'newsletter' => true, 'requestId' => str_repeat(dechex($round), 32), 'website' => '', 'origin' => $origin]);
         preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); return "/api/v1/downloads/links/{$match[1]}";

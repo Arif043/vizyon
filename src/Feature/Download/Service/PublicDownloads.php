@@ -13,9 +13,9 @@ use Vizyon\Shared\Http\ApiException;
 final class PublicDownloads
 {
     /**
-     * Receives persistence and the file storage. `$pick` chooses the variant ("a" or "b") a visitor of a split test
-     * sees; without it every request draws at random, so no cookie and no visitor identity is needed.
-     * @param \Closure(): string|null $pick
+     * Receives persistence and the file storage. `$pick` chooses the hook a visitor without a hook link sees when
+     * the funnel spreads them; without it every request draws at random, so no cookie and no visitor identity is needed.
+     * @param \Closure(list<string>): string|null $pick
      */
     public function __construct(private EntityManagerInterface $manager, private DownloadFiles $files, private ?\Closure $pick = null) {}
 
@@ -30,13 +30,13 @@ final class PublicDownloads
     }
 
     /** The own page of a published offer at a prefix-free path, or null; unknown paths stay 404 before installation and migration. */
-    public function page(string $locale, string $path): ?array
+    public function page(string $locale, string $path, string $hook = ''): ?array
     {
         if ($path === '') return null;
         try { $offer = $this->manager->getRepository(DownloadOffer::class)->findOneBy(['locale' => $locale, 'pagePath' => $path, 'published' => true]); }
         catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return null; }
         if ($offer === null) return null;
-        return $offer->pageView($offer->tested() ? ($this->pick !== null ? ($this->pick)() : ['a', 'b'][random_int(0, 1)]) : 'a');
+        return $offer->pageView($hook === '' && $offer->hookRandom() ? $this->draw(array_column($offer->hooks(), 'id')) : $hook);
     }
 
     /** The own pages of the published offers of one language, newest first; none while the database cannot answer. @return list<array> */
@@ -45,6 +45,12 @@ final class PublicDownloads
         try { $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['locale' => $locale, 'published' => true], ['createdAt' => 'DESC']); }
         catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return []; }
         return array_values(array_map(static fn (DownloadOffer $offer) => $offer->pageView(), array_filter($offers, static fn (DownloadOffer $offer) => $offer->pagePath() !== '')));
+    }
+
+    /** @param list<string> $ids */
+    private function draw(array $ids): string
+    {
+        return $this->pick !== null ? ($this->pick)($ids) : $ids[random_int(0, count($ids) - 1)];
     }
 
     /** Returns a published offer or 404. */

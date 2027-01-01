@@ -44,7 +44,7 @@ export class FunnelDetail {
         this.#route = route;
         this.#funnel = funnel;
         if (!this.dirty || !this.draft) this.draft = structuredClone(funnel);
-        else Object.assign(this.draft, { stats: funnel.stats, booked: funnel.booked, clicks: funnel.clicks, test: funnel.test, newsletter: funnel.newsletter });
+        else Object.assign(this.draft, { stats: funnel.stats, booked: funnel.booked, clicks: funnel.clicks, hookStats: funnel.hookStats, newsletter: funnel.newsletter });
         this.#header();
         this.draw();
     }

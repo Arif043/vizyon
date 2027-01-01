@@ -2,6 +2,7 @@
 import { el, link, number } from './funnel-dom.js';
 import { automationOf } from './funnel-external.js';
 import { bookings, bottleneck, totals, transition } from './funnel-flow.js';
+import { hooksOf } from './funnel-hooks.js';
 import { handedOver, mails, nodeOf, ofType, offersGoal, serviceName } from './funnel-model.js';
 
 const REASONS = {
@@ -15,7 +16,7 @@ const BEFORE = { signup: 'optin>confirm', thanks: 'confirm>thanks', goal: 'thank
 export function chainSteps(funnel, source = '') {
     const sum = totals(funnel, source);
     const weak = bottleneck(sum, offersGoal(funnel));
-    return [sources(funnel, sum, source), form(sum), signup(funnel, sum), thanks(sum), goal(funnel, sum, source), follow(funnel, sum, source)]
+    return [sources(funnel, sum, source), form(funnel, sum), signup(funnel, sum), thanks(sum), goal(funnel, sum, source), follow(funnel, sum, source)]
         .map(step => {
             const pair = BEFORE[step.key];
             const linked = pair && (step.key !== 'goal' || offersGoal(funnel));
@@ -34,7 +35,10 @@ function sources(funnel, sum, source) {
     return step('sources', 'Quellen', `${number(sum.optin ?? 0)} Besucher`, rows);
 }
 
-const form = sum => step('form', 'Formular', `${number(sum.optin ?? 0)} Aufrufe`);
+function form(funnel, sum) {
+    const hooks = hooksOf(funnel).length;
+    return step('form', 'Formular', `${number(sum.optin ?? 0)} Aufrufe`, hooks > 1 ? [`${hooks} Aufhänger`] : []);
+}
 
 function signup(funnel, sum) {
     const welcome = nodeOf(funnel, 'welcome')?.settings ?? {};

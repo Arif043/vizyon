@@ -28,21 +28,21 @@ const gated = { id: 'a'.repeat(32), title: 'Checkliste', description: '', requir
 const free = { ...gated, id: 'b'.repeat(32), requiresEmail: false, nextStep: step };
 
 test('the origin comes from campaign parameters, else from the referring website, never from the own site', () => {
-    assert.deepEqual(origin('b'), { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', variant: 'b' });
+    assert.deepEqual(origin('bbbbbbb2'), { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', hook: 'bbbbbbb2' });
     assert.equal(origin('', { search: '?utm_source=Newsletter', pathname: '/', hostname: 'example.org' }, 'https://google.com/').source, 'newsletter');
-    assert.deepEqual(origin('x', { search: '', pathname: '/de', hostname: 'example.org' }, 'https://www.example.org/de/blog'), { source: '', campaign: '', entryPath: '/de', variant: '' });
+    assert.deepEqual(origin('<x>', { search: '', pathname: '/de', hostname: 'example.org' }, 'https://www.example.org/de/blog'), { source: '', campaign: '', entryPath: '/de', hook: '' });
     assert.equal(origin('', { search: '', pathname: '/' }, 'kein-link').source, '');
 });
 
-test('a form on screen is counted once with the variant of the page, and the request carries the origin', async () => {
-    const signals = []; const sent = []; const widget = root({ variant: 'b' });
+test('a form on screen is counted once with the hook of the page, and the request carries the origin', async () => {
+    const signals = []; const sent = []; const widget = root({ hook: 'bbbbbbb2' });
     const api = { basePath: '/cms', request: async (path, payload) => { if (!payload) return { offers: [gated, free] }; sent.push(payload); return { sent: true }; } };
     await new PublicDownloads(widget.node, api, (url, body) => signals.push([url, body])).load();
-    assert.deepEqual(signals, [[`/cms/api/v1/downloads/${gated.id}/views`, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', variant: 'b' }]], 'Only forms are counted, free files are not; the view carries the origin, so every source of the funnel is counted on its own.');
+    assert.deepEqual(signals, [[`/cms/api/v1/downloads/${gated.id}/views`, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', hook: 'bbbbbbb2' }]], 'Only forms are counted, free files are not; the view carries the origin, so every source of the funnel is counted on its own.');
     const form = find(widget.get('list').children[0], node => node.tagName === 'FORM');
     find(form, node => node.id === `download-${gated.id}-email`).value = 'anna@example.org'; find(form, node => node.id === `download-${gated.id}-consent`).checked = true;
     await form.events.submit({ preventDefault() {} });
-    assert.deepEqual(sent[0].origin, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', variant: 'b' });
+    assert.deepEqual(sent[0].origin, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', hook: 'bbbbbbb2' });
 });
 
 test('a free file shows its next step once the link was used', async () => {

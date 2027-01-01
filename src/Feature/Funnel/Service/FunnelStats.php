@@ -8,7 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\{DownloadFunnelDay, DownloadLead, FunnelMath};
+use Vizyon\Feature\Download\Model\{DownloadFunnelDay, DownloadLead};
 use Vizyon\Feature\Funnel\Model\FunnelLinkDay;
 
 /**
@@ -19,6 +19,8 @@ use Vizyon\Feature\Funnel\Model\FunnelLinkDay;
 final class FunnelStats
 {
     private const STEPS = ['optin' => 'views', 'welcome' => 'welcomeClicks', 'confirm' => 'requests', 'thanks' => 'confirmations', 'goal' => 'nextSteps'];
+
+    private const HOOK_STEPS = ['views', 'requests', 'confirmations', 'nextSteps'];
 
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private ?Closure $clock = null) {}
@@ -55,16 +57,19 @@ final class FunnelStats
         return $clicks;
     }
 
-    /** The split test of an offer since its start day, whatever the period: both variants with their own numbers. */
-    public function test(string $offerId, string $since): array
+    /**
+     * Numbers per source and hook ({source: {hook: {views, requests, confirmations, nextSteps}}}). Rows of a hook
+     * that no longer exists count for the standard hook, the first of `$hookIds`.
+     */
+    public function hooks(array $loaded, string $offerId, array $sourceIds, array $hookIds): array
     {
-        $rows = $this->days($since)[$offerId] ?? [];
-        $side = static function (string $variant) use ($rows): array {
-            $totals = array_fill_keys(DownloadFunnelDay::STEPS, 0);
-            foreach ($rows as $row) if ($row['variant'] === $variant) foreach (DownloadFunnelDay::STEPS as $step) $totals[$step] += (int) $row[$step];
-            return $totals;
-        };
-        return ['since' => $since, ...FunnelMath::test($side('a'), $side('b'))];
+        $stats = [];
+        foreach ($loaded['days'][$offerId] ?? [] as $row) {
+            $source = in_array($row['origin'], $sourceIds, true) ? $row['origin'] : 'other';
+            $hook = in_array($row['hook'], $hookIds, true) ? $row['hook'] : $hookIds[0];
+            foreach (self::HOOK_STEPS as $column) $stats[$source][$hook][$column] = ($stats[$source][$hook][$column] ?? 0) + (int) $row[$column];
+        }
+        return $stats;
     }
 
     /** @return array<string, list<array>> counter rows since a day, by offer. */

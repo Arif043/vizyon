@@ -31,7 +31,7 @@ final class FunnelGoals implements MailTask
         foreach ($this->reached() as $lead) {
             $offer = $lead->offer(); $at = $this->bookedAt($lead);
             $lead->booked($at, $offer?->series()['stopOnBooking'] ?? true);
-            if ($offer !== null) $this->counter->count($offer->id(), $lead->variant(), 'bookings', $at, $lead->originKey());
+            if ($offer !== null) $this->counter->count($offer->id(), $lead->hook(), 'bookings', $at, $lead->originKey());
             $count++;
         }
         $this->manager->flush();

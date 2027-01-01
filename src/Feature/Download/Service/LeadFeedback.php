@@ -22,7 +22,7 @@ final class LeadFeedback implements DeliveryListener
         foreach ($this->manager->getRepository(DownloadLead::class)->findBy(['email' => $event->email]) as $lead) {
             if ($event->kind === DeliveryEvent::BOUNCED) { $lead->endSeries(); continue; }
             $first = $lead->unsubscribe($now);
-            if ($first && $lead->offer() !== null) $this->counter->count($lead->offer()->id(), $lead->variant(), 'unsubscribes', null, $lead->originKey());
+            if ($first && $lead->offer() !== null) $this->counter->count($lead->offer()->id(), $lead->hook(), 'unsubscribes', null, $lead->originKey());
         }
     }
 }

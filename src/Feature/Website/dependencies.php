@@ -16,7 +16,7 @@ return static function (Container $container): void {
     $container->addShared(WebsiteBlogRouter::class, fn () => new WebsiteBlogRouter($container->get(ContentCatalog::class),
         fn (string $key, string $locale, string $slug) => $container->get(CmsReader::class)->post($key, $locale, $slug)));
     $container->addShared(WebsiteDownloadRouter::class, fn () => new WebsiteDownloadRouter($container->get('download.pages'),
-        fn (string $locale, string $path) => $container->get(PublicDownloads::class)->page($locale, $path),
+        fn (string $locale, string $path, string $hook) => $container->get(PublicDownloads::class)->page($locale, $path, $hook),
         fn (string $locale) => $container->get(PublicDownloads::class)->pages($locale)));
     $container->addShared('website.pages', function () use ($container): array {
         $file = $container->get('settings')['website_config'];

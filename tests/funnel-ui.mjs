@@ -25,7 +25,7 @@ const byText = (tree, value) => all(tree).find(item => item.textContent === valu
 const node = (id, type, settings = {}, title = id) => ({ id, type, title, x: 0, y: 0, settings });
 const service = { name: 'Hostinger Reach', configured: true, tags: true };
 const funnel = (followUp = {}, newsletter = {}) => ({ id: 'a'.repeat(32), name: 'Checkliste', version: 1, published: false, newsletterOnly: false,
-    nodes: [node('other', 'source', { kind: 'other' }, 'Direkt'), node('optin', 'optin'), node('welcome', 'welcome', {}), node('confirm', 'confirm'), node('thanks', 'thanks', { heading: 'H', label: 'L' }),
+    nodes: [node('other', 'source', { kind: 'other' }, 'Direkt'), node('optin', 'optin', { hooks: [{ id: 'aaaaaaa1', name: 'Standard', heading: '', intro: '', url: '' }] }), node('welcome', 'welcome', {}), node('confirm', 'confirm'), node('thanks', 'thanks', { heading: 'H', label: 'L' }),
         node('m0', 'mail', { day: 0, subject: 'Eins', body: 'a' }), node('m1', 'mail', { day: 2, subject: 'Zwei', body: 'b' })],
     edges: [['other', 'optin'], ['optin', 'confirm'], ['confirm', 'thanks'], ['thanks', 'm0'], ['m0', 'm1']].map(([from, to]) => ({ from, to })),
     stats: { other: { other: 100, optin: 100, confirm: 8, thanks: 6, m0: 6, m1: 5 } }, booked: {}, clicks: {},
@@ -106,20 +106,20 @@ test('a panel saves the draft, keeps it on field errors and drops it on discard'
     let fail = true; const sent = []; const stored = [];
     const owner = { days: 30, period() {}, stored: item => stored.push(item), api: { request: async (path, payload) => {
         sent.push([path, payload]);
-        if (fail) throw Object.assign(new Error('Bitte prüfen.'), { status: 422, fields: { 'optin.heading': 'Zu lang.' } });
+        if (fail) throw Object.assign(new Error('Bitte prüfen.'), { status: 422, fields: { 'optin.hooks.0.heading': 'Zu lang.' } });
         return { funnel: { ...funnel(), version: 2 } };
     } } };
     const view = new FunnelDetail(root, owner);
     view.show({ id: funnel().id, section: '', step: 'form' }, funnel());
     const box = nodes['#funnel-panel'];
-    const input = byId(box, 'funnel-field-optin-heading'); input.value = 'Neu'; input.events.input();
+    const input = byId(box, 'funnel-field-hook-aaaaaaa1-heading'); input.value = 'Neu'; input.events.input();
     assert.equal(view.dirty, true);
     await byText(box, 'Speichern').events.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(sent[0][0], `/api/v1/admin/funnels/${funnel().id}?days=30`);
-    assert.equal(byId(box, 'funnel-field-optin-heading').attributes['aria-invalid'], 'true');
-    assert.equal(byId(box, 'funnel-field-optin-heading').value, 'Neu'); assert.equal(view.dirty, true);
+    assert.equal(byId(box, 'funnel-field-hook-aaaaaaa1-heading').attributes['aria-invalid'], 'true');
+    assert.equal(byId(box, 'funnel-field-hook-aaaaaaa1-heading').value, 'Neu'); assert.equal(view.dirty, true);
     fail = false; byText(box, 'Speichern').events.click(); await new Promise(resolve => setImmediate(resolve));
     assert.equal(view.dirty, false); assert.equal(stored[0].version, 2); assert.match(text(box), /Gespeichert/);
-    byId(box, 'funnel-field-optin-heading').events.input(); view.discard(); assert.equal(view.dirty, false);
+    byId(box, 'funnel-field-hook-aaaaaaa1-heading').events.input(); view.discard(); assert.equal(view.dirty, false);
 });

@@ -4,24 +4,21 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
-use Vizyon\Feature\Download\Model\{LeadOrigin, NextStepInput, OfferPageInput, SeriesInput, WelcomeInput};
+use Vizyon\Feature\Download\Model\{Hooks, LeadOrigin, NextStepInput, SeriesInput, WelcomeInput};
 
 /**
  * Turns the settings of the steps into the validated parts of a download offer and names every problem by its
- * step: "optin.heading", "goal.url", "m1.subject", "s1a2b3c4d.target".
+ * step: "optin.hooks.0.heading", "goal.url", "m1.subject", "s1a2b3c4d.target".
  */
 final class FunnelSettings
 {
-    private const PAGE = ['heading', 'intro', 'headingB', 'introB'];
-
-    /** The own page with the texts of the opt-in step; path and the other texts of the page stay as stored. */
-    public static function page(array $stored, array $settings, array &$errors): array
+    /** The hooks and their distribution from the opt-in step; what a client does not send stays as stored (null). */
+    public static function hooks(array $settings, array &$errors): array
     {
-        $found = []; $input = $stored;
-        foreach (self::PAGE as $key) $input[$key] = $settings[$key] ?? '';
-        $page = OfferPageInput::read($input, $found);
-        foreach (self::PAGE as $key) if (isset($found["page.$key"])) $errors["optin.$key"] = $found["page.$key"];
-        return [...$stored, ...array_intersect_key($page, array_flip(self::PAGE))];
+        $random = $settings['hookRandom'] ?? null;
+        if ($random !== null && !is_bool($random)) $errors['optin.hookRandom'] = 'Bitte Ja oder Nein wählen.';
+        return ['hooks' => array_key_exists('hooks', $settings) ? Hooks::read($settings['hooks'], 'optin.hooks', $errors) : null,
+            'hookRandom' => is_bool($random) ? $random : null];
     }
 
     /** The next step from the thank-you page and the goal; `linked` switches it on. */

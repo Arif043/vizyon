@@ -1,5 +1,6 @@
 /** What a funnel still lacks, each problem with the panel that solves it; also the warnings about the newsletter service. */
 import { automationOf } from './funnel-external.js';
+import { hooksOf } from './funnel-hooks.js';
 import { handedOver, mails, nodeOf, ofType, offersGoal, serviceName } from './funnel-model.js';
 
 /** The panel that holds a server error "<step>.<field>", or "" for an error of the whole funnel. */
@@ -39,7 +40,7 @@ export const tagNames = text => [...new Map(text.split(',').map(name => name.tri
 export function issues(funnel, errors = {}) {
     const server = Object.entries(errors).filter(([key]) => !key.startsWith('followUp.')).map(([key, text]) => ({ step: panelOf(key), text }));
     const shipping = followUpIssues(funnel, errors).map(text => ({ step: 'shipping', text }));
-    return [...server, ...sources(funnel), ...goal(funnel), ...followUp(funnel), ...shipping];
+    return [...server, ...sources(funnel), ...hooks(funnel), ...goal(funnel), ...followUp(funnel), ...shipping];
 }
 
 const blank = value => String(value ?? '').trim() === '';
@@ -48,6 +49,11 @@ const found = (step, text) => [{ step, text }];
 function sources(funnel) {
     return ofType(funnel, 'source').filter(node => node.id !== 'other' && blank(node.settings?.target))
         .flatMap(node => found('sources', `Quelle „${node.title}“ lässt sich ohne Angabe nicht zählen.`));
+}
+
+function hooks(funnel) {
+    return hooksOf(funnel).slice(1).filter(hook => blank(hook.heading) && blank(hook.intro))
+        .flatMap(hook => found('form', `Aufhänger „${hook.name}“ hat keine eigenen Texte und zeigt die des ersten.`));
 }
 
 function goal(funnel) {

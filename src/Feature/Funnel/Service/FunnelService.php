@@ -48,7 +48,7 @@ final class FunnelService
         return ['days' => $days, 'funnel' => $this->funnel($offer, $this->stats->load($days))];
     }
 
-    /** One funnel: the offer's state, the diagram, numbers per source and the running split test. */
+    /** One funnel: the offer's state, the diagram and numbers per source and hook. */
     private function funnel(DownloadOffer $offer, array $loaded): array
     {
         $stored = $this->manager->find(Funnel::class, $offer->id()); $graph = $this->graph->view($offer, $stored);
@@ -56,7 +56,7 @@ final class FunnelService
         return ['id' => $offer->id(), 'name' => $offer->title(), 'version' => $offer->version(), 'published' => $offer->published(), 'locale' => $offer->locale(), 'newsletterOnly' => $offer->newsletterOnly(), 'followUp' => $this->handover->settings($offer), ...$graph,
             ...$this->stats->of($loaded, $offer->id(), array_column($stored?->sources() ?? [], 'id'), $mails),
             'clicks' => $this->stats->clicks($loaded, $offer->id(), array_column($stored?->links() ?? [], 'id')),
-            'test' => $offer->tested() ? $this->stats->test($offer->id(), (string) ($offer->view()['page']['testSince'] ?? '')) : null];
+            'hookStats' => $this->stats->hooks($loaded, $offer->id(), array_column($stored?->sources() ?? [], 'id'), array_column($offer->hooks(), 'id'))];
     }
 
     private function days(array $query): int

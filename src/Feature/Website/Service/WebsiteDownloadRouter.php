@@ -18,7 +18,7 @@ final class WebsiteDownloadRouter
     public const TEMPLATE = 'website/download-page';
 
     /**
-     * @param Closure(string, string): ?array $readPage published page view by locale and prefix-free path
+     * @param Closure(string, string, string): ?array $readPage published page view by locale, prefix-free path and hook id
      * @param Closure(string): list<array> $readPages published page views of one locale, for the sitemap
      */
     public function __construct(private bool $enabled, private Closure $readPage, private Closure $readPages) {}
@@ -27,13 +27,13 @@ final class WebsiteDownloadRouter
     public function enabled(): bool { return $this->enabled; }
 
     /** A match like a page's, with the offer under `downloadPage`; a trailing slash redirects to the canonical path. */
-    public function resolve(WebsiteRouter $router, string $path): ?array
+    public function resolve(WebsiteRouter $router, string $path, string $hook = ''): ?array
     {
         if (!$this->enabled) return null;
         $split = $router->split($path);
         $rest = $split === null ? '' : rtrim($split['path'], '/');
         if ($rest === '') return null;
-        $offer = ($this->readPage)($split['locale'], $rest);
+        $offer = ($this->readPage)($split['locale'], $rest, $hook);
         if ($offer === null) return null;
         $canonical = $router->localized($offer['page']['path'], $split['locale']);
         return ['pageKey' => self::PAGE_KEY, 'locale' => $split['locale'], 'downloadPage' => $offer,

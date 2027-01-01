@@ -60,6 +60,10 @@ a.funnel-row:hover { background: var(--color-hover); }
 .funnel-item > .funnel-details { justify-self: stretch; }
 .funnel-item .funnel-details[open] { display: grid; gap: var(--space-3); }
 .funnel-item-head, .funnel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.funnel-hook-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-2); justify-self: stretch; margin: var(--space-0); font-variant-numeric: tabular-nums; }
+.funnel-hook-numbers dt { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.funnel-hook-numbers dd { margin: var(--space-0); font-weight: var(--font-weight-bold); }
+.funnel-item > .funnel-link-url { margin: var(--space-0); overflow-wrap: anywhere; }
 .funnel-issue { padding: var(--space-3); color: var(--color-warning); background: var(--color-warning-surface); border-radius: var(--radius-control); }
 .funnel-link-url { font-size: var(--font-size-small); user-select: all; }
 .funnel-choices { display: grid; min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }

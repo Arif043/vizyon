@@ -34,12 +34,20 @@ final class WebsiteService
         }
     }
 
-    /** Returns null for infrastructure and unknown/unsafe paths, never a CMS fallback. */
-    public function resolve(string $path): ?array
+    /** Returns null for infrastructure and unknown/unsafe paths, never a CMS fallback. `h` of the query names the hook of a download page. */
+    public function resolve(string $path, array $query = []): ?array
     {
         if ($this->pages === [] || WebsitePath::reserved($path)) return null;
         $this->router = ($this->createRouter)($this->pages);
-        try { return $this->router->resolve($path) ?? $this->blogs?->resolve($this->router, $path) ?? $this->downloads?->resolve($this->router, $path); }
+        try { return $this->router->resolve($path) ?? $this->blogs?->resolve($this->router, $path) ?? $this->downloads?->resolve($this->router, $path, is_string($query['h'] ?? null) ? $query['h'] : ''); }
+        catch (InvalidArgumentException) { return null; }
+    }
+
+    /** A prefix-free path with the language prefix of the website, or null without a website or for an unsafe path. */
+    public function localized(string $path, string $locale): ?string
+    {
+        if ($this->pages === []) return null;
+        try { return ($this->createRouter)($this->pages)->localized($path, $locale); }
         catch (InvalidArgumentException) { return null; }
     }
 

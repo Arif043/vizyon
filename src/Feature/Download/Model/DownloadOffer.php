@@ -17,6 +17,7 @@ use Vizyon\Feature\Media\Model\Media;
 #[ORM\Index(name: 'cms_download_offer_page', columns: ['locale', 'pagePath'])]
 final class DownloadOffer
 {
+    use DownloadOfferHooks;
     use DownloadOfferViews;
 
     #[ORM\Id, ORM\Column(length: 32)]
@@ -114,7 +115,8 @@ final class DownloadOffer
     public function funnel(array $values): void
     {
         foreach (['nextStep', 'series', 'welcome'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
-        if (($values['page'] ?? null) !== null) { $this->page = OfferPageInput::stamp($values['page'], $this->page); $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; }
+        if (($values['page'] ?? null) !== null) { $this->page = $values['page']; $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; }
+        $this->applyHooks($values);
         if (($values['followUp'] ?? null) !== null) $this->followUp($values['followUp']);
         $this->updatedAt = self::now();
     }
@@ -156,8 +158,6 @@ final class DownloadOffer
     public function series(): ?array { return $this->newsletterFollowUp ? null : SeriesInput::active($this->series); }
     /** True when the newsletter service sends the follow-up e-mails. */
     public function newsletterFollowUp(): bool { return $this->newsletterFollowUp; }
-    /** True when the own page shows half of its visitors a second heading or introduction. */
-    public function tested(): bool { return $this->pagePath !== '' && OfferPageInput::tested($this->page); }
     /** Returns the stable identifier. */
     public function id(): string { return $this->id; }
     /** Returns the title shown to visitors. */

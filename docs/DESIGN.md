@@ -708,6 +708,12 @@ Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
   der Adresse, Zurück und Neuladen funktionieren.
 - **Einstellungen:** drei Abschnitte als Unterseiten: „Angebot“, „Formular und
   Seite“, „Versand“. Tags stehen nur unter „Versand“.
+- **Aufhänger** (Seitenfeld „Formular“): Vergleichsliste in Reihenfolge, je
+  Eintrag Name, Badge „Standard“ bzw. „Beste Eintragungsrate“ (sonst „noch zu wenig
+  Daten“), vier Zahlen mit Beschriftung im Raster (`funnel-hook-numbers`), Adresse
+  mit „Adresse kopieren“, „Bearbeiten“ mit Feldern und den Buttons „Nach oben“,
+  „Nach unten“, „Entfernen“. Darunter „Aufhänger hinzufügen“ (höchstens 10) und die
+  Verteilung als Checkbox.
 - Reihenfolge der E-Mails ändert man mit „Nach oben“ und „Nach unten“, ohne
   Ziehen.
 

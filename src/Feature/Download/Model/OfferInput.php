@@ -46,6 +46,9 @@ final class OfferInput
         $values['nextStep'] = array_key_exists('nextStep', $input) ? NextStepInput::read($input['nextStep'], $errors) : null; // Older clients do not send it.
         $values['series'] = array_key_exists('series', $input) ? SeriesInput::read($input['series'], $errors) : null;
         $values['welcome'] = array_key_exists('welcome', $input) ? WelcomeInput::read($input['welcome'], $errors) : null;
+        $values['hooks'] = array_key_exists('hooks', $input) ? Hooks::read($input['hooks'], 'hooks', $errors) : null;
+        $values['hookRandom'] = array_key_exists('hookRandom', $input) ? $input['hookRandom'] === true : null;
+        if (array_key_exists('hookRandom', $input) && !is_bool($input['hookRandom'])) $errors['hookRandom'] = 'Bitte Ja oder Nein wählen.';
         self::exchange($values, $errors);
         self::series($values, $errors);
         if ($errors) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', $errors);

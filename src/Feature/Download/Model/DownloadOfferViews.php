@@ -14,6 +14,7 @@ trait DownloadOfferViews
     {
         return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(), 'previewAlt' => $this->previewAlt,
             'welcome' => $this->welcome ?? WelcomeInput::empty(), 'page' => [...OfferPageInput::empty(), ...($this->page ?? [])], 'nextStep' => $this->nextStep ?? NextStepInput::empty(), 'series' => $this->series ?? SeriesInput::empty(),
+            'hooks' => $this->hooks(), 'hookRandom' => $this->hookRandom,
             'version' => $this->version, 'createdAt' => Utc::of($this->createdAt)->format(DATE_ATOM), 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
     }
 
@@ -26,12 +27,12 @@ trait DownloadOfferViews
             'file' => $this->newsletterOnly ? null : ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
     }
 
-    /** The own page for the website template in variant "a" or "b"; empty texts fall back to title and description. */
-    public function pageView(string $variant = 'a'): array
+    /** The own page for the website template with the texts of one hook (unknown ids: the standard hook). */
+    public function pageView(string $hookId = ''): array
     {
-        $variant = $variant === 'b' && $this->tested() ? 'b' : 'a';
-        return [...$this->publicView(), 'variant' => $this->tested() ? $variant : null, 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM),
-            'page' => OfferPageInput::view($this->page, $this->pagePath, $this->title, $this->description, $variant)];
+        $hook = $this->hook($hookId);
+        return [...$this->publicView(), 'hook' => $hook['id'], 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM),
+            'page' => OfferPageInput::view($this->page, $this->pagePath, $this->title, $this->description, $hook)];
     }
 
     /** Path, size and alternative text of a ready preview; the path gets the website's base path in front. */

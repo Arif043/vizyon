@@ -9,13 +9,14 @@ Newsletter-Anmeldung ohne Datei ([unten](#newsletter-anmeldung-ohne-datei)). Gru
 [DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, die
 Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 `Version20261230090000`, `Version20261231100000`, `Version20261231110000` und
-`Version20261231120000`.
+`Version20261231120000`, `Version20270101090000` und
+`Version20270101100000` (Aufhänger).
 
 | Schritt (Kennung in der API) | Kennung | Gehört zu | Einstellungen |
 | --- | --- | --- | --- |
 | Quelle | `other`, `s` + 8 Hex | Funnel | Art (`page`, `link`), Ziel, Titel |
 | Lead-Magnet | `magnet` | Datei | nur lesbar |
-| Eintragungsseite | `optin` | eigene Seite der Datei | `heading`, `intro`, `headingB`, `introB`; `path` nur lesbar |
+| Eintragungsseite | `optin` | eigene Seite der Datei | `hooks[]` (`id`, `name`, `heading`, `intro`), `hookRandom`; `path` und je Hook `url` nur lesbar |
 | Nach dem Eintragen | `welcome` | Datei | `heading`, `text`, `label`, `url` |
 | Bestätigungs-E-Mail | `confirm` | E-Mail-Texte | keine |
 | Dankeseite mit Angebot | `thanks` | nächster Schritt | `heading`, `text`, `label` |
@@ -30,7 +31,7 @@ Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 | Karte | Enthält | Bearbeitet |
 | --- | --- | --- |
 | Quellen | Besucher je Quelle | Quellen anlegen, ändern, entfernen; „Nachverfolgen“ |
-| Formular | Aufrufe | Überschrift, Einleitung, Variante B; Adresse nur lesbar |
+| Formular | Aufrufe, Anzahl der [Aufhänger](#aufhänger), wenn mehr als einer | Aufhänger; Pfad nur lesbar |
 | Nach dem Eintragen | Eingetragene, Klicks auf das Angebot | `welcome` |
 | Dankeseite | Bestätigte | `thanks` |
 | Ziel: Name | Weitergeklickt, gebucht | `goal` |
@@ -222,7 +223,7 @@ des Formulars und bei der Anfrage; ein Kontakt behält seine erste Quelle
 die Quelle selbst und `optin` (Aufrufe des Formulars), `confirm` (eingetragen),
 `welcome` (Klicks nach dem Eintragen), `thanks` (bestätigt), `goal` (weitergeklickt), `m0` … (Kontakte, die diese
 E-Mail bekommen haben). `booked` nennt die gebuchten Termine je Quelle. Zahlen
-einer gelöschten Quelle zählen als `other`; Zahlen von vor dieser Version
+einer gelöschten Quelle zählen als `other`; Zahlen von vor der Zählung je Quelle
 ebenfalls. Quote, Absprung und Engpass rechnet das Dashboard aus diesen Zahlen.
 
 ## Entscheidungen
@@ -306,22 +307,44 @@ Schlüssel `var/secrets/appointment-cancel-key`, den auch die Absagelinks der
 Termine nutzen. Gespeichert wird nur sein Hash. Geht der Schlüssel verloren,
 enden die alten Abmeldelinks.
 
-## Split-Test
+## Aufhänger
 
-„Überschrift B“ und „Einleitung B“ im Schritt „Formular“.
-Solange eines der Felder gefüllt ist, zeigt die Seite der Datei bei
-jedem Aufruf zufällig Variante A oder B. `$downloadPage['variant']` nennt sie
-(`a`, `b` oder `null` ohne Test); das Core-Partial gibt sie als `data-variant`
-an den Baustein weiter, damit Aufruf und Eintragung für dieselbe Variante
-zählen. Vorlagen brauchen dafür nichts zu ändern.
+Der Aufhänger ist die Botschaft, mit der du auf das Angebot aufmerksam machst
+(Anzeige, Beitrag, Betreff, Überschrift). Ein Angebot testet man mit mehreren, und
+die Seite muss halten, was der Aufhänger versprochen hat. Quelle (woher) und
+Aufhänger (welche Botschaft) sind unabhängig voneinander.
 
-- Gezählt wird nur auf der eigenen Seite. Der Baustein auf anderen Seiten
-  zählt in keiner Variante.
-- Ändert sich ein Text von B, beginnt der Test am selben Tag neu
-  (`page.testSince`). Er zählt seit diesem Tag, unabhängig vom gewählten Zeitraum.
-- Ein Ergebnis gibt es ab 100 Besuchern je Variante. „Liegt klar vorn“ heißt:
-  Der Unterschied ist bei 95 % Sicherheit kein Zufall.
-- Seiten mit Split-Test dürfen nicht als Ganzes im Cache liegen.
+- Je Funnel 1 bis 10 Aufhänger in fester Reihenfolge: feste Kennung (8 Hex),
+  interner Name, `heading`, `intro`. Der erste ist der **Standard**. Bei späteren
+  gilt für leere Felder der Text des ersten, sonst Titel und Beschreibung.
+- **Eigene Adresse je Aufhänger:** Pfad der Seite mit `?h=<Kennung>`, kombinierbar
+  mit Kampagnen: `…/checkliste?h=1a2b3c4d&utm_source=linkedin`. „Adresse
+  kopieren“ braucht eine eigene Seite und `WEBSITE_ORIGIN`. Unbekannte Kennungen
+  zeigen ohne Fehler den Standard. Die Seite rendert die Texte auf dem Server.
+- **Ohne Aufhänger-Link** sieht man den Standard. Mit „Besucher ohne
+  Aufhänger-Link zufällig auf alle Aufhänger verteilen“ (`hookRandom`) wird bei
+  jedem Seitenaufruf neu gezogen, ohne Cookie; wer neu lädt, kann also einen
+  anderen sehen. Solche Seiten dürfen nicht als Ganzes im Cache liegen. Das gilt
+  auch für Seiten, die nur auf `?h=` reagieren: der Cache muss die Query beachten.
+- `$downloadPage['hook']` nennt den gezeigten Aufhänger; das Core-Partial gibt ihn
+  als `data-hook` an den Baustein, damit Aufruf und Eintragung zusammenpassen.
+  **Formulare an anderer Stelle** (Beitrag, Popup, Startseite) senden keinen und
+  zählen für den Standard, auch wenn die Adresse dort `?h=` trägt: diese Seiten
+  zeigen die Texte des Aufhängers nicht.
+- **Zahlen:** je Aufhänger Aufrufe, Eingetragen (mit Quote), Bestätigt und Ziel als
+  Tagessummen, ohne Cookie und Besucherkennung. Ein Kontakt behält den Aufhänger
+  seiner ersten Anfrage. Die beste Eintragungsrate wird erst markiert, wenn
+  mindestens zwei Aufhänger je 30 Aufrufe haben; darunter steht „noch zu wenig
+  Daten“. Das ist kein Signifikanztest. „Nachverfolgen“ filtert auch diese Zahlen.
+- **Entfernen:** Die bisherigen Zahlen zählen beim Auswerten für den jeweils ersten
+  Aufhänger; entfernt man den ersten, erbt der nächste. Seine Adresse zeigt den
+  Standard. Umsortieren ändert nur, wer Standard ist; die Zahlen wandern mit.
+- **Übernahme:** `headingB`/`introB` werden zum zweiten Aufhänger „Variante B“ mit
+  eingeschalteter Verteilung. Zähler und Kontakte der Variante B gehen an ihn,
+  alle anderen an den Standard. Nicht trennbar sind frühere Texte von B (alle
+  B-Zahlen zählen, auch die von vor der letzten Textänderung) und Aufrufe von
+  Formularen außerhalb der eigenen Seite (Standard). Der Vergleich seit Teststart
+  mit Signifikanz entfällt; Zahlen folgen dem gewählten Zeitraum.
 
 ## Herkunft
 
@@ -349,20 +372,21 @@ Spalten.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `variant`); `204`; 120 je Netzadresse und Stunde |
-| `POST /api/v1/downloads/{id}/requests` | zusätzlich `origin` optional: `source`, `campaign`, `entryPath`, `variant` |
+| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`); `204`; 120 je Netzadresse und Stunde |
+| `POST /api/v1/downloads/{id}/requests` | zusätzlich `origin` optional: `source`, `campaign`, `entryPath`, `hook` (Kennung eines Aufhängers) |
 | `POST /api/v1/downloads/{id}/welcome` | Klick auf das Angebot nach dem Eintragen zählen; Herkunft wie bei `views`; `204` |
 | `GET /api/v1/downloads/links/{token}` | zusätzlich `nextStep` (`heading`, `text`, `label`, `url`) oder `null` |
 | `POST /api/v1/downloads/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
 | `GET /api/v1/downloads/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
 | `POST /api/v1/downloads/unsubscribe/{token}` | abmelden |
-| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `test`; dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365 |
+| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365 |
 | `GET /go/{offer}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
 | `POST /api/v1/admin/funnels/{id}?days=30` | Funnel speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
-| `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `subject`, `body`) und in `page` `headingB`, `introB`; fehlen `nextStep` oder `series`, bleiben die gespeicherten |
+| `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `subject`, `body`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. Ohne `hooks` gehen `page.heading` und `page.intro` an den ersten Aufhänger |
 
 Fehler der Felder kommen als `nextStep.<feld>`, `series.enabled`, `series.mails`
-und `series.mails.<nr>.<feld>`.
+und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
+(im Funnel `optin.hooks…`).
 
 ## Daten
 
@@ -370,10 +394,11 @@ und `series.mails.<nr>.<feld>`.
   `newsletterFollowUp`, `reachTags`.
 - `cms_newsletter_reports`: Stand des letzten Abrufs (`automation`, `mail`, `tag`).
 - `cms_funnels`: je Datei `layout` (ungenutzt), `sources`, `loose`, `links`, `reach` (JSON).
-- `cms_download_leads`: `source`, `campaign`, `entryPath`, `variant`, `originKey`,
+- `cms_download_leads`: `source`, `campaign`, `entryPath`, `hook`, `originKey`,
   `nextStepAt`, `bookedAt`, `seriesStep`, `seriesNextAt`, `unsubscribedAt`, `consentRenewed`,
   `unsubscribeSeed`, `unsubscribeHash`.
-- `cms_download_funnel_days`: je Datei, Tag, Variante und Quelle (`origin`) die Summen `views`,
+- `cms_download_offers` außerdem `hooks` (JSON) und `hookRandom`.
+- `cms_download_funnel_days`: je Datei, Tag, Aufhänger (`hook`) und Quelle (`origin`) die Summen `views`,
   `requests`, `confirmations`, `nextSteps`, `bookings`, `mails`, `unsubscribes`, `welcomeClicks`.
   Die Zeilen enthalten keine Angaben zu Personen und bleiben nach dem Löschen
   eines Kontakts bestehen.
@@ -391,10 +416,14 @@ Rechtsberatung.
 ## Tests
 
 - `composer test:downloads` enthält `tests/download-funnel.php`: nächster
-  Schritt, Herkunft, Aufrufzähler, Split-Test, Reihe mit Abmeldung und Ende
+  Schritt, Herkunft, Aufrufzähler, Aufhänger, Reihe mit Abmeldung und Ende
   nach Buchung, Ziel Termin, Zahlen je Schritt und ihre Rechnung; `tests/funnel-graph.php`
   (auch `composer test:funnels`): Schritte aus der Datei, Regeln, Speichern,
   unverbundene Schritte, Zahlen je Quelle, Löschen.
+- `tests/funnel-hooks.php` (in `test:downloads` und `test:funnels`): Adresse je
+  Aufhänger, Rückfall, Verteilung, Zahlen je Aufhänger und Quelle, Obergrenze,
+  Entfernen; `tests/hook-migration.php` (in `test:download-migration`): Übernahme
+  der Variante B; `tests/funnel-hooks-ui.mjs`: Seitenfeld.
 - `tests/newsletter-funnel.php` (in `test:downloads` und `test:funnels`) und
   `tests/newsletter-funnel-ui.mjs`: Anmeldung ohne Datei und Angebot nach dem
   Eintragen.

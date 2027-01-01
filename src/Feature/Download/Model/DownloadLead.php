@@ -65,9 +65,9 @@ final class DownloadLead
     private string $campaign = '';
     #[ORM\Column(length: 200, options: ['default' => ''])]
     private string $entryPath = '';
-    /** Variant of a split test the contact saw: "a", "b" or "" without a test. */
-    #[ORM\Column(length: 1, options: ['default' => ''])]
-    private string $variant = '';
+    /** Id of the first hook the contact came through. */
+    #[ORM\Column(length: 8, options: ['default' => ''])]
+    private string $hook = '';
     #[ORM\Column(length: 32, options: ['default' => ''])]
     private string $originKey = '';
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
@@ -112,11 +112,11 @@ final class DownloadLead
         if ($this->consentRenewed) { $this->unsubscribedAt = null; $this->consentRenewed = false; }
     }
 
-    /** Keeps the first known origin (LeadOrigin) and funnel source (`key`); later requests of the same address do not overwrite them. */
+    /** Keeps the first known origin (LeadOrigin) and funnel source (`key`) and hook; later requests of the same address do not overwrite them. */
     public function origin(array $origin): void
     {
         if ($this->source === '' && $this->campaign === '' && $this->entryPath === '') [$this->source, $this->campaign, $this->entryPath] = [$origin['source'], $origin['campaign'], $origin['entryPath']];
-        $this->variant = $this->variant ?: $origin['variant']; $this->originKey = $this->originKey ?: ($origin['key'] ?? '');
+        $this->hook = $this->hook ?: $origin['hook']; $this->originKey = $this->originKey ?: ($origin['key'] ?? '');
     }
     /** Notes the first click on the next step; false when it was counted before. */
     public function takeNextStep(DateTimeImmutable $now): bool
@@ -166,8 +166,8 @@ final class DownloadLead
     public function locale(): string { return $this->locale; }
     /** Returns the moment of the confirmation, or null. */
     public function confirmedAt(): ?DateTimeImmutable { return $this->confirmedAt === null ? null : Utc::of($this->confirmedAt); }
-    /** Returns the variant of the split test, or ''. */
-    public function variant(): string { return $this->variant; }
+    /** Returns the id of the contact's first hook. */
+    public function hook(): string { return $this->hook; }
     /** Returns the id of the funnel source the contact came through, or ''. */
     public function originKey(): string { return $this->originKey; }
     /** Returns the number of series e-mails sent and the seed of the unsubscribe token. */
@@ -185,7 +185,7 @@ final class DownloadLead
             'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'requestedAt' => $date($this->requestedAt),
             'confirmedAt' => $date($this->confirmedAt), 'lastDownloadAt' => $date($this->lastDownloadAt), 'downloads' => $this->downloads,
             'reach' => $this->reachState(), 'reachError' => $this->reachError, 'reachSyncedAt' => $date($this->reachSyncedAt),
-            'source' => $this->source, 'campaign' => $this->campaign, 'entryPath' => $this->entryPath, 'variant' => $this->variant,
+            'source' => $this->source, 'campaign' => $this->campaign, 'entryPath' => $this->entryPath, 'hook' => $this->hook,
             'nextStepAt' => $date($this->nextStepAt), 'bookedAt' => $date($this->bookedAt), 'unsubscribedAt' => $date($this->unsubscribedAt),
             'series' => ['sent' => $this->seriesStep, 'nextAt' => $date($this->seriesNextAt)]];
     }

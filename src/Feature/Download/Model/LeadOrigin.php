@@ -11,13 +11,13 @@ namespace Vizyon\Feature\Download\Model;
  */
 final class LeadOrigin
 {
-    /** Returns source, campaign, entryPath and variant ("a", "b" or ""). */
+    /** Returns source, campaign, entryPath and hook (the id of a hook link, or ""). */
     public static function read(mixed $input): array
     {
         $input = is_array($input) ? $input : [];
-        $variant = $input['variant'] ?? '';
+        $hook = $input['hook'] ?? '';
         return ['source' => self::label($input['source'] ?? '', 60), 'campaign' => self::label($input['campaign'] ?? '', 80),
-            'entryPath' => self::path($input['entryPath'] ?? ''), 'variant' => in_array($variant, ['a', 'b'], true) ? $variant : ''];
+            'entryPath' => self::path($input['entryPath'] ?? ''), 'hook' => Hooks::isId($hook) ? $hook : ''];
     }
 
     /** A short lowercase name such as "newsletter", "google" or "linkedin.com". */

@@ -21,7 +21,7 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
   einen anderen Dienst. Eine feste Reihe von Follow-up-E-Mails je Datei kann
   Vizyon selbst senden ([FUNNELS.md](FUNNELS.md)).
 - **Funnel:** Jede Datei gegen E-Mail-Adresse ist ein Funnel als feste Kette:
-  Quellen, nächster Schritt, Follow-up-E-Mails, Split-Test und Zahlen je Schritt
+  Quellen, Aufhänger, nächster Schritt, Follow-up-E-Mails und Zahlen je Schritt
   stehen in [FUNNELS.md](FUNNELS.md).
 - **Nachweis:** Zu jedem Kontakt werden Hinweistext, Newsletter-Text, Zeitpunkt
   der Anforderung und der Bestätigung gespeichert (Art. 7 Abs. 1 DSGVO).
@@ -132,7 +132,9 @@ sie (Abschnitt „Eigene Seite“ im Formular). Migration `Version20261217090000
   (`heading`, 160, mehrzeilig; leer: Titel der Datei), Einleitung (`intro`, 1000; leer:
   Beschreibung), „Das steckt drin“ (`contents`, ein Punkt pro Zeile, höchstens 12),
   Hinweis (`facts`, 200), Seitentitel (`title`, 120; leer: Titel der Datei) und
-  Seitenbeschreibung (`description`, 300) für Suchmaschinen.
+  Seitenbeschreibung (`description`, 300) für Suchmaschinen. Überschrift und
+  Einleitung sind die des ersten [Aufhängers](FUNNELS.md#aufhänger); weitere haben
+  eine eigene Adresse mit `?h=<Kennung>`.
 - **Sitemap:** veröffentlichte Download-Seiten stehen in `sitemap.xml`.
 
 ### Vorlage der Website
@@ -145,7 +147,7 @@ Abschnitt darauf hin. Die Vorlage bekommt die üblichen Website-Variablen (`$loc
 `$downloadPage`: die öffentliche Sicht der Datei (`id`, `title`, `description`,
 `preview` …) plus `page` mit `path`, `title`, `description`, `eyebrow`, `heading`,
 `intro`, `contents` (Liste) und `facts`, Leerstellen schon mit Titel und Beschreibung
-gefüllt. Das Formular bindet sie wie sonst ein:
+gefüllt, dazu `hook` (Kennung des gezeigten Aufhängers). Das Formular bindet sie wie sonst ein:
 
 ```php
 <?php $downloadOffer = $downloadPage['id']; require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/downloads.php'; ?>
@@ -192,7 +194,7 @@ Layoutsprünge und `loading="lazy"`.
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status, `pages.available` (Session) |
 | `GET /api/v1/admin/downloads/choices` | Titel, Sprache und Status aller Dateien für Download-Felder (Session, `managePosts` oder `manageWebsite`) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags (das Dashboard sendet es nicht mehr); `page` optional (`enabled`, `path` und die Texte, siehe „Eigene Seite“), fehlt es, bleibt die gespeicherte Seite |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags (das Dashboard sendet es nicht mehr); `page` optional (`enabled`, `path` und die Texte, siehe „Eigene Seite“), fehlt es, bleibt die gespeicherte Seite; `hooks` und `hookRandom` optional ([FUNNELS.md](FUNNELS.md#aufhänger)) |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`); optional `offer` (ID eines Angebots, 32 Hex-Zeichen) begrenzt Liste und Export darauf, sonst `422 invalid_offer` |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |

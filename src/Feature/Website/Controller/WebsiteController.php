@@ -19,7 +19,7 @@ final class WebsiteController
     public function index(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $path = substr($request->getUri()->getPath(), strlen($this->settings['base_path']));
-        $match = $this->website->resolve($path);
+        $match = $this->website->resolve($path, $request->getQueryParams());
         if ($match === null) throw new HttpNotFoundException($request);
         if ($match['redirectStatus'] !== null) {
             $query = $request->getUri()->getQuery();

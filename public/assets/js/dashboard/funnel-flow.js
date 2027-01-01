@@ -1,7 +1,8 @@
 /** Numbers of a funnel: how many people reached each step, and how many each transition lost. */
 
 const BENCHMARKS = { 'optin>confirm': 20, 'confirm>thanks': 60, 'thanks>goal': 10 };
-const SAMPLE = 30;
+/** People a step or hook needs before its rate is judged. */
+export const SAMPLE = 30;
 
 /** People per step, for all sources or for one of them. */
 export function totals(funnel, source = '') {

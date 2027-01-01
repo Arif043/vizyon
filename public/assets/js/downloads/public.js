@@ -6,11 +6,11 @@ import { origin, sendSignal, whenSeen, nextStepBlock } from './funnel.js';
 /**
  * Lists the published offers of the page language; free files link directly, others show the request form.
  * With `data-kind="newsletter"` it shows newsletter sign-ups; otherwise they appear only when `data-offer` names one.
- * A form that comes on screen is counted once (anonymously); `data-variant` names the split-test variant of the page.
+ * A form that comes on screen is counted once (anonymously); `data-hook` names the hook the page shows.
  */
 export class PublicDownloads {
     constructor(root, api = new AuthApi(root.dataset.basePath || ''), signal = sendSignal) {
-        this.root = root; this.api = api; this.signal = signal; this.locale = root.dataset.locale || 'de-DE'; this.variant = root.dataset.variant || '';
+        this.root = root; this.api = api; this.signal = signal; this.locale = root.dataset.locale || 'de-DE'; this.hook = root.dataset.hook || '';
         this.get('retry').addEventListener('click', () => this.load());
     }
     get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
@@ -45,9 +45,9 @@ export class PublicDownloads {
             item.append(link); if (offer.nextStep) this.after(item, link, offer.nextStep);
             return item;
         }
-        const clicked = () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/welcome`, origin(this.variant));
-        const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.variant), clicked);
-        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, origin(this.variant)));
+        const clicked = () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/welcome`, origin(this.hook));
+        const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.hook), clicked);
+        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, origin(this.hook)));
         return item;
     }
     /** Free files have no e-mail link page: their next step appears under the link once it was used. */

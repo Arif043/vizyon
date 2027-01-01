@@ -30,7 +30,7 @@ final class Unsubscribes
         $lead = $this->lead($token);
         $now = $this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $first = $lead->unsubscribe($now); $this->manager->flush();
-        if ($first && $lead->offer() !== null) $this->counter->count($lead->offer()->id(), $lead->variant(), 'unsubscribes', null, $lead->originKey());
+        if ($first && $lead->offer() !== null) $this->counter->count($lead->offer()->id(), $lead->hook(), 'unsubscribes', null, $lead->originKey());
         return ['unsubscribed' => true];
     }
 

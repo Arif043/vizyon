@@ -8,19 +8,19 @@ use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadFiles, FollowUpSeri
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\View\PhpRenderer;
 
-/** Funnels of download offers: next step, origins, split test, follow-up series with unsubscribe, booking goal and the report. */use Vizyon\Testing\FakeNewsletter;
+/** Funnels of download offers: next step, origins, hooks, follow-up series with unsubscribe, booking goal and the report. */use Vizyon\Testing\FakeNewsletter;
 
 require __DIR__ . '/Feature/Download/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-download-funnel-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", '<?php echo "home";');
-file_put_contents("$directory/templates/website/download-page.php", '<?php echo "<h1>", $escape($downloadPage["page"]["heading"]), "</h1><p>", $escape($downloadPage["page"]["intro"]), "</p><i>", $escape((string) $downloadPage["variant"]), "</i>";');
+file_put_contents("$directory/templates/website/download-page.php", '<?php echo "<h1>", $escape($downloadPage["page"]["heading"]), "</h1><p>", $escape($downloadPage["page"]["intro"]), "</p><i>", $escape($downloadPage["hook"]), "</i>";');
 $sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer(); $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
 $container->extend('download.pages')->setConcrete(true);
 $container->extend(PhpRenderer::class)->setConcrete(new PhpRenderer(dirname(__DIR__) . '/templates', "$directory/templates"));
-$pick = 'a';
+[$one, $two] = ['aaaaaaa1', 'bbbbbbb2']; $pick = $one;
 $container->extend(PublicDownloads::class)->setConcrete(new PublicDownloads($manager, $container->get(DownloadFiles::class), function () use (&$pick) { return $pick; }));
 $clock = new DateTimeImmutable('now', new DateTimeZone('UTC')); $time = function () use (&$clock) { return $clock; };
 $counter = $container->get(FunnelCounter::class);
@@ -36,9 +36,10 @@ $step = ['enabled' => true, 'heading' => 'Sollen wir uns deinen Ablauf ansehen?'
 $mails = [['day' => 0, 'subject' => 'Deine Checkliste: {title}', 'body' => "Hi,\n\nso nutzt du „{title}“ am besten.\nMehr: https://shop.example/blog?a=1&b=2. Oder „https://shop.example/a“."],
     ['day' => 2, 'subject' => 'Der häufigste Fehler', 'body' => 'Ein Konflikt, den du kennst.'], ['day' => 5, 'subject' => 'Sollen wir sprechen?', 'body' => 'Buche ein Erstgespräch.']];
 $page = ['enabled' => true, 'path' => '/checkliste', 'eyebrow' => '', 'heading' => 'Automatisieren: ja oder nein?', 'intro' => 'Die Checkliste.', 'contents' => '', 'facts' => '',
-    'title' => '', 'description' => '', 'headingB' => 'Welche Aufgabe frisst deine Woche?', 'introB' => ''];
+    'title' => '', 'description' => ''];
+$hooks = [['id' => $one, 'name' => 'Standard', 'heading' => $page['heading'], 'intro' => $page['intro']], ['id' => $two, 'name' => 'Woche', 'heading' => 'Welche Aufgabe frisst deine Woche?', 'intro' => '']];
 $offer = ['version' => 0, 'title' => 'Checkliste', 'description' => 'Eine Seite.', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
-    'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte weitere E-Mails zur Checkliste.', 'page' => $page,
+    'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte weitere E-Mails zur Checkliste.', 'page' => $page, 'hooks' => $hooks, 'hookRandom' => true,
     'nextStep' => $step, 'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => $mails]];
 $funnel = static fn (int $days = 30): array => $data(authRequest($app, 'GET', "/api/v1/admin/funnels?days=$days"));
 
@@ -52,28 +53,28 @@ try {
     $fails(downloadUpload($app, $url, [...$offer, 'series' => ['enabled' => true, 'mails' => [$mails[1], $mails[0]]]], $csrf, ['a.pdf', downloadPdf()]), 422, 'Series days ascend.', 'series.mails.1.day');
     $fails(downloadUpload($app, $url, [...$offer, 'series' => ['enabled' => true, 'mails' => [[...$mails[0], 'body' => 'Hallo {name}']]]], $csrf, ['a.pdf', downloadPdf()]), 422, 'Unknown placeholders are refused.', 'series.mails.0.body');
     $saved = $data(downloadUpload($app, $url, $offer, $csrf, ['liste.pdf', downloadPdf()]))['offers'][0]; $id = $saved['id'];
-    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['page']['headingB'] === $page['headingB'] && $saved['page']['testSince'] === gmdate('Y-m-d'), 'Next step, series and the second heading are saved; the split test starts today.');
+    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] === $hooks && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
     $public = json_decode(downloadRaw($app, 'GET', '/api/v1/downloads?locale=de-DE')[2], true)['data']['offers'][0];
     authCheck($public['nextStep'] === null && !isset($public['series']), 'Gated offers show the next step only behind the e-mail link; the series never leaves the server.');
 
-    authCheck(str_contains($get('/de/checkliste'), '<h1>Automatisieren: ja oder nein?</h1><p>Die Checkliste.</p><i>a</i>'), 'Variant A shows the first heading.');
-    $pick = 'b';
-    authCheck(str_contains($get('/de/checkliste'), '<h1>Welche Aufgabe frisst deine Woche?</h1><p>Die Checkliste.</p><i>b</i>'), 'Variant B swaps the heading and keeps texts it does not replace.');
+    authCheck(str_contains($get('/de/checkliste'), '<h1>Automatisieren: ja oder nein?</h1><p>Die Checkliste.</p><i>' . $one), 'A drawn standard hook shows the first heading.');
+    $pick = $two;
+    authCheck(str_contains($get('/de/checkliste'), '<h1>Welche Aufgabe frisst deine Woche?</h1><p>Die Checkliste.</p><i>' . $two), 'A drawn second hook swaps the heading and keeps texts it does not replace.');
 
     $views = "/api/v1/downloads/$id/views";
-    foreach (['a', 'a', 'a', 'b', 'b', 'x'] as $variant) authCheck(downloadRaw($app, 'POST', $views, json_encode(['variant' => $variant]))[0] === 204, 'Form views are counted quietly.');
+    foreach ([$one, $one, $one, $two, $two, 'x'] as $hook) authCheck(downloadRaw($app, 'POST', $views, json_encode(['hook' => $hook]))[0] === 204, 'Form views are counted quietly.');
     authCheck(authRequest($app, 'POST', '/api/v1/downloads/' . str_repeat('0', 32) . '/views', [])[0] === 404, 'Unknown offers count nothing.');
     $request = static function (string $email, bool $newsletter, int $round, array $origin = []) use ($app, $id, &$sent): string {
         authRequest($app, 'POST', "/api/v1/downloads/$id/requests", ['email' => $email, 'consent' => true, 'newsletter' => $newsletter,
             'requestId' => str_repeat(dechex($round), 32), 'website' => '', 'origin' => $origin]);
         preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); return "/api/v1/downloads/links/{$match[1]}";
     };
-    $anna = $request('anna@example.org', true, 1, ['source' => 'LinkedIn', 'campaign' => 'checkliste-q1', 'entryPath' => '/de/blog/automatisieren', 'variant' => 'b']);
-    $ben = $request('ben@example.org', false, 2, ['source' => '<script>', 'campaign' => str_repeat('x', 90), 'entryPath' => 'https://evil.example/', 'variant' => 'a']);
-    $cleo = $request('cleo@example.org', true, 3, ['source' => 'linkedin', 'entryPath' => '/de/checkliste', 'variant' => 'a']);
-    $request('anna@example.org', true, 4, ['source' => 'google', 'variant' => 'a']); $anna = "/api/v1/downloads/links/" . (preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $m) ? $m[1] : '');
+    $anna = $request('anna@example.org', true, 1, ['source' => 'LinkedIn', 'campaign' => 'checkliste-q1', 'entryPath' => '/de/blog/automatisieren', 'hook' => $two]);
+    $ben = $request('ben@example.org', false, 2, ['source' => '<script>', 'campaign' => str_repeat('x', 90), 'entryPath' => 'https://evil.example/', 'hook' => $one]);
+    $cleo = $request('cleo@example.org', true, 3, ['source' => 'linkedin', 'entryPath' => '/de/checkliste', 'hook' => $one]);
+    $request('anna@example.org', true, 4, ['source' => 'google', 'hook' => $one]); $anna = "/api/v1/downloads/links/" . (preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $m) ? $m[1] : '');
     $contacts = array_column($data(authRequest($app, 'GET', "$url/contacts"))['contacts'], null, 'email');
-    authCheck($contacts['anna@example.org']['source'] === 'linkedin' && $contacts['anna@example.org']['campaign'] === 'checkliste-q1' && $contacts['anna@example.org']['entryPath'] === '/de/blog/automatisieren' && $contacts['anna@example.org']['variant'] === 'b', 'The first origin and variant of a contact stay.');
+    authCheck($contacts['anna@example.org']['source'] === 'linkedin' && $contacts['anna@example.org']['campaign'] === 'checkliste-q1' && $contacts['anna@example.org']['entryPath'] === '/de/blog/automatisieren' && $contacts['anna@example.org']['hook'] === $two, 'The first origin and hook of a contact stay.');
     authCheck($contacts['ben@example.org']['source'] === '' && $contacts['ben@example.org']['campaign'] === '' && $contacts['ben@example.org']['entryPath'] === '', 'Odd origins become empty instead of blocking the request.');
 
     $view = $data(authRequest($app, 'GET', $anna)); authCheck($view['nextStep'] === ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label'], 'url' => '/termin'], 'The link page learns the next step.');
@@ -128,16 +129,14 @@ try {
 
     $report = $funnel(); $row = $report['funnels'][0];
     authCheck($report['days'] === 30 && $row['id'] === $id && $row['stats'] === ['other' => ['other' => 6, 'optin' => 6, 'welcome' => 0, 'confirm' => 4, 'thanks' => 4, 'goal' => 1, 'm0' => 3, 'm1' => 1]] && $row['booked'] === ['other' => 1], 'Without own sources every step counts under "other", once per contact: ' . json_encode([$row['stats'], $row['booked']]));
-    authCheck($row['test']['since'] === gmdate('Y-m-d') && $row['test']['a']['views'] === 3 && $row['test']['a']['requests'] === 2 && $row['test']['b']['views'] === 2 && $row['test']['b']['requests'] === 1
-        && $row['test']['leader'] === 'a' && $row['test']['enough'] === false && $row['test']['significant'] === false, 'The split test compares both variants and waits for enough views: ' . json_encode($row['test']));
+    authCheck($row['hookStats'] === ['other' => [$one => ['views' => 4, 'requests' => 3, 'confirmations' => 3, 'nextSteps' => 0], $two => ['views' => 2, 'requests' => 1, 'confirmations' => 1, 'nextSteps' => 1]]],
+        'Every step counts for the hook of the contact; views with unknown hooks count for the standard one: ' . json_encode($row['hookStats']));
     $fails(authRequest($app, 'GET', '/api/v1/admin/funnels?days=13'), 422, 'Only the offered periods are reported.');
 
     $math = Vizyon\Feature\Download\Model\FunnelMath::class;
     $weak = ['views' => 400, 'requests' => 40, 'confirmations' => 30, 'nextSteps' => 1, 'bookings' => 0, 'mails' => 0, 'unsubscribes' => 0];
     authCheck($math::bottleneck($weak, true) === 'optin' && $math::bottleneck([...$weak, 'requests' => 100, 'confirmations' => 40], true) === 'confirmation'
         && $math::bottleneck([...$weak, 'requests' => 100, 'confirmations' => 80], true) === 'nextStep' && $math::bottleneck([...$weak, 'requests' => 100, 'confirmations' => 80], false) === null, 'The weakest step is the first one under its benchmark.');
-    $test = $math::test(['views' => 400, 'requests' => 60], ['views' => 400, 'requests' => 100]);
-    authCheck($test['leader'] === 'b' && $test['enough'] && $test['significant'] && !$math::test(['views' => 400, 'requests' => 60], ['views' => 400, 'requests' => 64])['significant'], 'A clear gap with enough views is significant, a small one is not.');
 
     $changed = $data(authRequest($app, 'POST', "$url/$id", [...$offer, 'version' => $data(authRequest($app, 'GET', $url))['offers'][0]['version'], 'published' => false], $csrf))['offers'][0];
     $dan = null; authCheck(authRequest($app, 'POST', $views, [])[0] === 404, 'Unpublished offers count no views.');
@@ -152,4 +151,4 @@ try {
     foreach (['files', 'download-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }
-echo "Download funnel: next step, origins, split test, follow-up series, unsubscribe, booking goal, numbers per step and their arithmetic passed.\n";
+echo "Download funnel: next step, origins, hooks, follow-up series, unsubscribe, booking goal, numbers per step and their arithmetic passed.\n";
