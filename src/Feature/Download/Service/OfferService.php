@@ -40,17 +40,17 @@ final class OfferService
     {
         if (!$actor->can('managePosts') && !$actor->can('manageWebsite')) throw new ApiException(403, 'downloads_forbidden', 'Dein Zugang darf keine Downloads auswählen.');
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy([], ['title' => 'ASC']);
-        return ['offers' => array_map(static fn (DownloadOffer $offer) => ['id' => $offer->id(), 'title' => $offer->title(), 'locale' => $offer->locale(), 'published' => $offer->published()], $offers)];
+        return ['offers' => array_map(static fn (DownloadOffer $offer) => ['id' => $offer->id(), 'title' => $offer->title(), 'locale' => $offer->locale(), 'published' => $offer->published(), 'newsletterOnly' => $offer->newsletterOnly()], $offers)];
     }
 
     /** Creates an offer (a file is required) or updates one; a new file or preview replaces the old one. */
     public function save(User $actor, ?string $id, mixed $input, ?UploadedFileInterface $upload, ?UploadedFileInterface $previewUpload = null): array
     {
         $this->access->require($actor);
-        $values = OfferInput::read($input, $this->access->context()['locales']);
         $offer = $id === null ? null : $this->find($id, OfferInput::version($input));
+        $values = OfferInput::read($input, $this->access->context()['locales'], $offer?->newsletterOnly());
         $this->checkPage($offer, $values);
-        if ($offer === null && $upload === null) throw new ApiException(422, 'invalid_download', 'Bitte eine Datei auswählen.', ['file' => 'Bitte eine Datei auswählen.']);
+        $this->checkFile($offer, $values['newsletterOnly'], $upload !== null);
         $preview = $previewUpload === null ? null : $this->preview($previewUpload);
         try {
             $file = $upload === null ? null : $this->files->store($upload);
@@ -70,12 +70,23 @@ final class OfferService
         return $this->overview($actor);
     }
 
+    /** A new file offer needs a file; a newsletter sign-up takes none. */
+    private function checkFile(?DownloadOffer $offer, bool $newsletterOnly, bool $uploaded): void
+    {
+        $message = match (true) {
+            $newsletterOnly && $uploaded => 'Eine Newsletter-Anmeldung hat keine Datei.',
+            !$newsletterOnly && $offer === null && !$uploaded => 'Bitte eine Datei auswählen.',
+            default => null,
+        };
+        if ($message !== null) throw new ApiException(422, 'invalid_download', $message, ['file' => $message]);
+    }
+
     /** Deletes an offer, its file, its preview and its funnel diagram; contacts stay with the offer's title. */
     public function delete(User $actor, string $id, mixed $input): array
     {
         $this->access->require($actor);
         $offer = $this->find($id, OfferInput::version($input));
-        $storageName = $offer->file()->storageName; $preview = $offer->preview();
+        $storageName = $offer->newsletterOnly() ? null : $offer->file()->storageName; $preview = $offer->preview();
         $this->manager->wrapInTransaction(function () use ($offer, $preview): void {
             foreach ($this->manager->getRepository(DownloadLead::class)->findBy(['offer' => $offer]) as $lead) $lead->forgetOffer();
             $funnel = $this->manager->find(Funnel::class, $offer->id());
@@ -83,7 +94,7 @@ final class OfferService
             $this->manager->remove($offer); $this->manager->flush();
             if ($preview !== null) { $this->cleanup->schedule($preview); $this->manager->flush(); }
         });
-        $this->files->delete($storageName);
+        if ($storageName !== null) $this->files->delete($storageName);
         $this->purge($preview);
         return $this->overview($actor);
     }

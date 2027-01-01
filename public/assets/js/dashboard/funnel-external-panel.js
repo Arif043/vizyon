@@ -1,11 +1,9 @@
 /** Side panel parts of tracked links and of the automation of the newsletter service. */
 import { el, number } from './funnel-edges.js';
-import { details, missing, report } from './funnel-external.js';
+import { MAX_REACH_MAILS, details, missing, report, triggerText, waitText } from './funnel-external.js';
 import { edgeStat } from './funnel-flow.js';
+import { serviceName } from './funnel-followup.js';
 import { TYPES, nodeOf } from './funnel-rules.js';
-
-/** The most e-mails one automation step takes. */
-export const MAX_REACH_MAILS = 10;
 
 /** Numbers of a link or automation step, with their time frame. */
 export function externalNumbers(funnel, node, view) {
@@ -35,14 +33,14 @@ function reported(funnel, node, view) {
     return parts;
 }
 
-/** Settings of a link (its address for the e-mail) or of the automation step (automation and e-mails). */
+/** Settings of a link (its address for the e-mail) or of the automation step (the automation, its trigger and e-mails). */
 export function externalSettings(funnel, node, change) {
     if (node.type === 'link') return address(node);
     if (node.type !== 'reach') return [];
     const data = funnel.newsletter;
     if (!data?.configured) return [el('p', 'funnel-inspector-issue', 'Reach ist nicht eingerichtet: REACH_API_TOKEN und REACH_PROFILE_UUID in der .env setzen.')];
     if (!data.fetchedAt) return [el('p', 'general-hint', 'Noch nichts abgerufen. „vizyon mail:send“ (der Cron) holt die Automationen aus Reach.')];
-    return [automation(node, data, change), mails(node, data, change)];
+    return [automation(node, data, change), ...flow(funnel, node)];
 }
 
 function address(node) {
@@ -75,23 +73,26 @@ function automation(node, data, change) {
     return wrap;
 }
 
-/** Assigned e-mails first and numbered in their order; ticking appends, unticking removes. */
-function mails(node, data, change) {
-    const chosen = node.settings.mails ?? [];
-    const set = el('fieldset', 'funnel-choices');
-    set.append(el('legend', '', 'E-Mails dieser Automation, in ihrer Reihenfolge'));
-    const rest = data.mails.map(item => item.id).filter(id => !chosen.includes(id));
-    for (const id of [...chosen, ...rest]) {
-        const found = data.mails.find(item => item.id === id);
-        const box = Object.assign(el('input'), { type: 'checkbox', id: `funnel-mail-${id}`, checked: chosen.includes(id) });
-        box.disabled = !box.checked && chosen.length >= MAX_REACH_MAILS;
-        box.addEventListener('change', () => change(node, 'mails', box.checked ? [...chosen, id] : chosen.filter(other => other !== id)));
-        const sent = found?.sentAt ? ` (${new Date(found.sentAt).toLocaleDateString('de-DE')})` : '';
-        const place = box.checked ? `${chosen.indexOf(id) + 1}. ` : '';
-        const label = el('label', 'funnel-choice');
-        label.append(box, el('span', '', `${place}${found ? `${found.subject}${sent}` : 'Nicht mehr im letzten Abruf'}`));
-        set.append(label);
+/** Trigger and e-mails of the chosen automation, as the last fetch reported them. */
+function flow(funnel, node) {
+    const found = report(funnel, node);
+    if (!found) return [];
+    if (!found.emails) return [el('p', 'funnel-inspector-issue', `Die E-Mails dieser Automation sind noch nicht abgerufen. „vizyon mail:send“ (der Cron) holt sie aus ${serviceName(funnel)}; lade danach die Seite neu.`)];
+    const parts = triggerText(found) ? [el('p', '', `${triggerText(found)}.`)] : [];
+    if (!found.emails.length) return [...parts, el('p', 'general-hint', 'Diese Automation verschickt keine E-Mails.')];
+    return [...parts, el('h4', '', 'E-Mails in ihrer Reihenfolge'), mailList(funnel, found.emails), ...capped(found.emails.length)];
+}
+
+function mailList(funnel, emails) {
+    const list = el('ol');
+    for (const { id, wait } of emails.slice(0, MAX_REACH_MAILS)) {
+        const subject = funnel.newsletter.mails.find(item => item.id === id)?.subject ?? 'E-Mail nicht im letzten Abruf';
+        const when = waitText(wait);
+        list.append(el('li', '', when ? `${subject} (${when})` : subject));
     }
-    if (!data.mails.length) set.append(el('p', 'general-hint', 'Reach meldet noch keine E-Mails von Automationen.'));
-    return set;
+    return list;
+}
+
+function capped(total) {
+    return total > MAX_REACH_MAILS ? [el('p', 'funnel-inspector-issue', `Diese Automation hat ${total} E-Mails. Angezeigt werden nur die ersten ${MAX_REACH_MAILS}.`)] : [];
 }

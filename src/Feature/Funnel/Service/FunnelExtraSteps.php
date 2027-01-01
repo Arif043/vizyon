@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Service;
 
-use Vizyon\Feature\Funnel\Model\Funnel;
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelExtraInput};
 use Vizyon\Feature\Mail\Service\NewsletterReportBook;
 
 /**
  * The steps for what happens outside Vizyon: the automation of the newsletter service behind the thank-you page,
- * its e-mails in the assigned order, and the tracked links, which follow the automation or else the thank-you page.
+ * its e-mails in the order the service sends them, and the tracked links, which follow the automation or else the thank-you page.
  */
 final class FunnelExtraSteps
 {
@@ -38,11 +38,13 @@ final class FunnelExtraSteps
     private function automation(?array $reach): array
     {
         if ($reach === null) return [[], []];
-        $names = array_column($this->reports->automations(), 'name', 'id'); $subjects = array_column($this->reports->mails(), 'subject', 'id');
-        $title = $names[$reach['automation']] ?? 'Automation wählen';
-        $nodes = [$this->node('reach', 'reach', $title, 1480, 720, $reach)]; $edges = [['from' => 'thanks', 'to' => 'reach']];
-        foreach ($reach['mails'] as $index => $mail) {
-            $nodes[] = $this->node("r{$index}", 'reachmail', $subjects[$mail] ?? 'E-Mail nicht im letzten Abruf', 1840 + 360 * $index, 720, ['mail' => $mail], true);
+        $chosen = (string) ($reach['automation'] ?? '');
+        $found = array_column($this->reports->automations(), null, 'id')[$chosen] ?? [];
+        $nodes = [$this->node('reach', 'reach', $found['name'] ?? 'Automation wählen', 1480, 720, ['automation' => $chosen])];
+        $edges = [['from' => 'thanks', 'to' => 'reach']];
+        $subjects = array_column($this->reports->mails(), 'subject', 'id');
+        foreach (array_slice($found['emails'] ?? [], 0, FunnelExtraInput::MAILS) as $index => $mail) {
+            $nodes[] = $this->node("r{$index}", 'reachmail', $subjects[$mail['id']] ?? 'E-Mail nicht im letzten Abruf', 1840 + 360 * $index, 720, ['mail' => $mail['id'], 'wait' => $mail['wait']], true);
             $edges[] = ['from' => $index === 0 ? 'reach' : 'r' . ($index - 1), 'to' => "r{$index}"];
         }
         return [$nodes, $edges];

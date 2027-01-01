@@ -3,6 +3,7 @@
 #download-consent-fields[hidden] { display: none; }
 #download-form textarea, #download-locale { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
 #download-form textarea { min-height: calc(2 * var(--touch-target)); resize: vertical; }
+#download-form[data-kind="newsletter"] [data-file-only], #download-form:not([data-kind="newsletter"]) [data-newsletter-only] { display: none; }
 .download-contacts-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-4); }
 .download-contacts-toolbar .campaign-field { min-width: min(100%, 16rem); }
 .download-contacts-toolbar select { min-height: var(--touch-target); }

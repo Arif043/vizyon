@@ -6,8 +6,9 @@
         <button type="button" id="funnel-retry" class="button button-secondary">Erneut versuchen</button>
     </div>
     <div id="funnel-empty" class="cms-notice" hidden>
-        <p>Noch kein Funnel. Ein Funnel entsteht für jeden Lead-Magneten, den du gegen eine E-Mail-Adresse anbietest.</p>
+        <p>Noch kein Funnel. Ein Funnel entsteht für jeden Lead-Magneten, den du gegen eine E-Mail-Adresse anbietest, und für jede Newsletter-Anmeldung.</p>
         <a class="button button-primary" href="#downloads/new" data-download-link>Lead-Magnet anbieten</a>
+        <a class="button button-secondary" href="#downloads/newsletter" data-download-link>Newsletter-Anmeldung anlegen</a>
     </div>
     <div id="funnel-work" class="funnel-work" hidden>
         <div class="funnels-toolbar">
@@ -30,6 +31,7 @@
             </div>
         </div>
         <p id="funnel-trace-hint" class="general-hint">„Nachverfolgen“ zeigt den Weg der Besucher einer einzelnen Quelle. Die Linien sind so dick wie die Zahl der Menschen, die sie gehen. Gezählt wird ohne Cookies und ohne Besucherprofil.</p>
+        <section id="funnel-followup" class="funnel-followup" aria-label="Versand der Follow-ups und Tags" hidden></section>
         <p id="funnel-status" class="funnel-status" role="status" tabindex="-1"></p>
         <div class="funnel-stage">
             <div id="funnel-canvas" class="funnel-canvas" role="group" aria-label="Diagramm des Funnels">

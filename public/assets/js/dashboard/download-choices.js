@@ -11,7 +11,7 @@ export async function downloadChoices(basePath = '') {
 
 /** Names an offer in the list: title, language and whether it is still a draft. */
 export function choiceLabel(offer) {
-    return `${offer.title} · ${languageNames.of(offer.locale)}${offer.published ? '' : ' · Entwurf, auf der Website nicht sichtbar'}`;
+    return `${offer.title} · ${languageNames.of(offer.locale)}${offer.newsletterOnly ? ' · Newsletter-Anmeldung' : ''}${offer.published ? '' : ' · Entwurf, auf der Website nicht sichtbar'}`;
 }
 
 /** Fills a select with "no download", every offer and a saved ID that no longer exists; the saved value stays selected. */

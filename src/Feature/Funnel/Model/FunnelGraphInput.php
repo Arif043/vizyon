@@ -6,12 +6,12 @@ namespace Vizyon\Feature\Funnel\Model;
 
 /**
  * Reads the diagram the dashboard sends: steps with id, title, position and settings, and connections. The id
- * decides the type: "other", "magnet", "optin", "confirm", "thanks" and "goal" are fixed, "reach" too; "s" with eight hex digits is a source,
+ * decides the type: "other", "magnet", "optin", "welcome", "confirm", "thanks" and "goal" are fixed, "reach" too; "s" with eight hex digits is a source,
  * "m" with a number an e-mail, "l" with hex digits a tracked link and "r" with a digit an e-mail of the automation. Settings are checked later, per step.
  */
 final class FunnelGraphInput
 {
-    private const FIXED = ['other' => 'source', 'magnet' => 'magnet', 'optin' => 'optin', 'confirm' => 'confirm', 'thanks' => 'thanks', 'goal' => 'goal', 'reach' => 'reach'];
+    private const FIXED = ['other' => 'source', 'magnet' => 'magnet', 'optin' => 'optin', 'welcome' => 'welcome', 'confirm' => 'confirm', 'thanks' => 'thanks', 'goal' => 'goal', 'reach' => 'reach'];
     private const NUMBERED = ['source' => '/\As[a-f0-9]{8}\z/', 'mail' => '/\Am\d{1,3}\z/', 'link' => '/\Al[a-f0-9]{8,16}\z/', 'reachmail' => '/\Ar\d\z/'];
     private const STEPS = 64;
     private const PLANE = 20000;

@@ -16,7 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 final class DownloadFunnelDay
 {
     /** The countable steps; each is a column. */
-    public const STEPS = ['views', 'requests', 'confirmations', 'nextSteps', 'bookings', 'mails', 'unsubscribes'];
+    public const STEPS = ['views', 'requests', 'confirmations', 'nextSteps', 'bookings', 'mails', 'unsubscribes', 'welcomeClicks'];
 
     #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
     private ?int $id = null;
@@ -44,4 +44,7 @@ final class DownloadFunnelDay
     private int $mails = 0;
     #[ORM\Column(type: 'integer', options: ['default' => 0])]
     private int $unsubscribes = 0;
+    /** Clicks on the offer shown right after signing up. */
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $welcomeClicks = 0;
 }

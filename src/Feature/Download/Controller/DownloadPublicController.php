@@ -41,7 +41,8 @@ final class DownloadPublicController
     /** Confirms the address and sends the file. */
     public function redeem(Request $request, Response $response, array $args): Response
     {
-        return $this->file($response, $this->requests->redeem($args['token']));
+        $file = $this->requests->redeem($args['token']);
+        return $file === null ? $this->respond($response, ['confirmed' => true]) : $this->file($response, $file);
     }
 
     /** Sends a freely downloadable file. */

@@ -47,6 +47,7 @@ Zahlen des Newsletter-Dienstes (Schnittstelle `NewsletterReports`, heute Hosting
 $reports = new FakeNewsletterReports();       // new FakeNewsletterReports(false): nicht eingerichtet
 $reports->automation('a1', 'Willkommen', 12); // Id, Name, gestartet, in Arbeit, fertig, fehlgeschlagen
 $reports->mail('m1', 'Betreff', 10, 5, 2);    // Id, Betreff, gesendet, geöffnet, geklickt, abgemeldet, unzustellbar
+$reports->steps('a1', 'new_contact', ['m1' => 1440]); // Auslöser; E-Mail => Wartezeit in Minuten davor
 $reports->fail();                             // bis $reports->failure = null
 ```
 

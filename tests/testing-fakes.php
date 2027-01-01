@@ -43,11 +43,14 @@ try { $reach->subscribe('d@example.test', 'Note'); authCheck(false, 'Unavailable
 $reach->recover(); $reach->subscribe('c@example.test', 'Note');
 authCheck($reach->emails() === ['a@example.test', 'b@example.test', 'c@example.test'], 'Recovery accepts again.');
 $off = new FakeNewsletter(false, false); $reach->clear();
-authCheck(!$off->configured() && !$off->tagsAvailable() && $reach->configured() && $reach->count() === 0, 'Reach can be off and cleared.');
+authCheck(!$off->configured() && !$off->tagsAvailable() && $reach->configured() && $reach->count() === 0 && $reach->name() === 'Hostinger Reach', 'Reach can be off and cleared.');
 
 $reports = new Vizyon\Testing\FakeNewsletterReports();
 $reports->automation('a', 'Name', 2); $reports->mail('m', 'Betreff', 5, 3);
 authCheck($reports->configured() && $reports->automations()[0]->numbers['started'] === 2 && $reports->mails()[0]->numbers['opened'] === 3, 'Reports return what was set.');
+authCheck($reports->flow('a')->mails === [], 'Without set steps an automation has no e-mails.');
+$reports->steps('a', 'segment', ['m' => 60]);
+authCheck($reports->flow('a')->trigger === 'segment' && $reports->flow('a')->mails === [['id' => 'm', 'wait' => 60]], 'Steps return what was set.');
 $reports->fail();
 $fails(fn () => $reports->automations(), NewsletterFailed::class, 'Reports fail on demand.');
 

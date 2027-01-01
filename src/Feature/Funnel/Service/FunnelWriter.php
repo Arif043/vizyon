@@ -10,20 +10,24 @@ use Vizyon\Shared\Http\ApiException;
 
 /**
  * Applies a diagram to its download offer: the texts of the steps, the next step when the thank-you page leads to
- * the goal, and the e-mail series in the order of the connected e-mails. Positions, sources and unconnected steps
+ * the goal, and the e-mail series in the order of the connected e-mails, and who sends the follow-ups. Positions, sources and unconnected steps
  * go to the stored funnel, like tracked links and the automation. Nothing is changed unless the whole diagram is sound.
  */
 final class FunnelWriter
 {
+    /** Receives the rules for who sends the follow-ups. */
+    public function __construct(private FunnelHandover $handover) {}
+
     /** Validates the diagram and writes it into the offer and the funnel; problems come back per step. */
     public function apply(DownloadOffer $offer, Funnel $funnel, mixed $input): void
     {
         $errors = []; [$graph, $extra] = FunnelExtraInput::split(FunnelGraphInput::read($input, $errors));
-        if ($errors === [] && ($broken = FunnelRules::broken($graph['nodes'], $graph['edges'])) !== null) $errors['graph'] = $broken;
+        if ($errors === [] && ($broken = FunnelRules::broken($graph['nodes'], $graph['edges'], !$offer->newsletterOnly())) !== null) $errors['graph'] = $broken;
         if ($errors !== []) throw $this->invalid($errors);
         [$nodes, $edges] = [$graph['nodes'], $graph['edges']];
         $chain = FunnelRules::chain($nodes, $edges); $mails = array_filter($nodes, static fn (array $node) => $node['type'] === 'mail');
         $values = $this->offer($offer, $nodes, $chain, FunnelRules::offers($nodes, $edges), $errors);
+        $values['followUp'] = $this->handover->read($offer, $input, $errors);
         $sources = $this->sources($nodes, $errors);
         $tracked = FunnelExtraInput::read($extra, $funnel->links(), $errors);
         if ($errors !== []) throw $this->invalid($errors);
@@ -39,9 +43,11 @@ final class FunnelWriter
         $view = $offer->view(); $sent = [];
         foreach ($chain as $id) $sent[$id] = $nodes[$id]['settings'];
         if ($sent !== [] && $offer->consent()['newsletterText'] === '') {
-            $errors['graph'] = 'Follow-up-E-Mails gehen nur an Kontakte, die weiteren E-Mails zugestimmt haben. Bitte beim Lead-Magnet die Newsletter-Einwilligung eintragen.';
+            $errors['graph'] = 'Follow-up-E-Mails gehen nur an Kontakte, die weiteren E-Mails zugestimmt haben. Bitte beim Angebot unter „Lead-Magnete“ die Newsletter-Einwilligung eintragen.';
         }
-        return ['page' => FunnelSettings::page($view['page'], $nodes['optin']['settings'], $errors),
+        // A client that does not draw the step keeps what is stored.
+        return ['welcome' => isset($nodes['welcome']) ? FunnelSettings::welcome($nodes['welcome']['settings'], $errors) : null,
+            'page' => FunnelSettings::page($view['page'], $nodes['optin']['settings'], $errors),
             'nextStep' => FunnelSettings::nextStep($nodes['thanks']['settings'], $nodes['goal']['settings'] ?? null, $linked, $errors),
             'series' => FunnelSettings::series($sent, ($view['series']['stopOnBooking'] ?? true) !== false, $errors)];
     }

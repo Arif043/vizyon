@@ -13,6 +13,9 @@ final class HostingerReach implements NewsletterGateway
     /** @param list<string> $tags UUIDs of existing Reach tags attached to every contact; $base is replaceable for tests. */
     public function __construct(private string $token, private string $profile = '', private array $tags = [], private string $base = ReachHttp::BASE) {}
 
+    /** Returns "Hostinger Reach". */
+    public function name(): string { return 'Hostinger Reach'; }
+
     /** True when REACH_API_TOKEN is set. */
     public function configured(): bool { return $this->token !== ''; }
 

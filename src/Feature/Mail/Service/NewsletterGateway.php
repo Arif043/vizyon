@@ -10,6 +10,9 @@ namespace Vizyon\Feature\Mail\Service;
  */
 interface NewsletterGateway
 {
+    /** The provider's name as the dashboard shows it. */
+    public function name(): string;
+
     /** True when the service is set up; otherwise nothing is transferred. */
     public function configured(): bool;
 

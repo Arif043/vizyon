@@ -12,18 +12,21 @@ use Vizyon\Feature\Download\Model\SeriesInput;
  */
 final class FunnelRules
 {
-    public const TYPES = ['source', 'magnet', 'optin', 'confirm', 'thanks', 'mail', 'goal'];
+    public const TYPES = ['source', 'magnet', 'optin', 'welcome', 'confirm', 'thanks', 'mail', 'goal'];
     /** Most sources beside "other", and most e-mails. */
     public const SOURCES = 12;
     public const MAILS = SeriesInput::MAILS;
-    private const ALLOWED = ['source' => ['optin'], 'magnet' => ['optin'], 'optin' => ['confirm'], 'confirm' => ['thanks'], 'thanks' => ['goal', 'mail'], 'mail' => ['mail'], 'goal' => []];
+    private const ALLOWED = ['source' => ['optin'], 'magnet' => ['optin'], 'optin' => ['confirm', 'welcome'], 'welcome' => [], 'confirm' => ['thanks'], 'thanks' => ['goal', 'mail'], 'mail' => ['mail'], 'goal' => []];
     private const ONCE = ['magnet' => 'den Lead-Magnet', 'optin' => 'die Eintragungsseite', 'confirm' => 'die Bestätigungs-E-Mail', 'thanks' => 'die Dankeseite'];
     private const LIMITS = ['goal' => [1, 'Ein Funnel hat höchstens ein Ziel.'], 'mail' => [self::MAILS, 'Höchstens ' . self::MAILS . ' E-Mails.'], 'source' => [self::SOURCES + 1, 'Höchstens ' . self::SOURCES . ' Quellen.']];
 
-    /** Returns the first broken rule as a sentence for the operator, or null for a sound graph. */
-    public static function broken(array $nodes, array $edges): ?string
+    /**
+     * Returns the first broken rule as a sentence for the operator, or null for a sound graph. A funnel with a file
+     * has the lead magnet, a newsletter sign-up has none; the step right after signing up is optional.
+     */
+    public static function broken(array $nodes, array $edges, bool $file = true): ?string
     {
-        return self::steps($nodes) ?? self::connections($nodes, $edges) ?? self::sources($nodes, $edges) ?? (self::circular($nodes, $edges) ? 'Die E-Mails dürfen keinen Kreis bilden.' : null);
+        return self::steps($nodes, $file) ?? self::connections($nodes, $edges) ?? self::sources($nodes, $edges) ?? (self::circular($nodes, $edges) ? 'Die E-Mails dürfen keinen Kreis bilden.' : null);
     }
 
     /** The e-mails that are sent, in order: the chain that starts at the thank-you page. @return list<string> */
@@ -42,10 +45,11 @@ final class FunnelRules
         return false;
     }
 
-    private static function steps(array $nodes): ?string
+    private static function steps(array $nodes, bool $file): ?string
     {
         $counts = array_count_values(array_column($nodes, 'type'));
-        foreach (self::ONCE as $type => $name) if (($counts[$type] ?? 0) !== 1 || !isset($nodes[$type])) return "Ein Funnel braucht genau einmal {$name}.";
+        if (!$file && isset($counts['magnet'])) return 'Eine Newsletter-Anmeldung hat keinen Lead-Magnet.';
+        foreach (array_diff_key(self::ONCE, $file ? [] : ['magnet' => true]) as $type => $name) if (($counts[$type] ?? 0) !== 1 || !isset($nodes[$type])) return "Ein Funnel braucht genau einmal {$name}.";
         if (($nodes['other']['type'] ?? '') !== 'source') return 'Die Quelle „Direkt und andere Wege“ gehört zu jedem Funnel.';
         foreach (self::LIMITS as $type => [$most, $message]) if (($counts[$type] ?? 0) > $most) return $message;
         return isset($nodes['goal']) && $nodes['goal']['type'] !== 'goal' ? 'Das Ziel hat eine falsche Kennung.' : null;

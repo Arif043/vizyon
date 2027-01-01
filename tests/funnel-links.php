@@ -49,18 +49,15 @@ try {
         return authRequest($app, 'POST', "$url/$id", ['version' => $current['version'], 'nodes' => [...$nodes, ...$extra], 'edges' => $edges], $csrf);
     };
     $link = static fn (string $node, string $target, string $title = '') => ['id' => $node, 'type' => 'link', 'title' => $title, 'x' => 5, 'y' => 6, 'settings' => ['target' => $target]];
-    $reach = static fn (string $automation, array $mails) => ['id' => 'reach', 'type' => 'reach', 'title' => '', 'x' => 1, 'y' => 2, 'settings' => ['automation' => $automation, 'mails' => $mails]];
+    $reach = static fn (string $automation, array $more = []) => ['id' => 'reach', 'type' => 'reach', 'title' => '', 'x' => 1, 'y' => 2, 'settings' => ['automation' => $automation, ...$more]];
 
     [$status, $body] = $save([$link('laaaaaaaa', 'javascript:alert(1)')]);
     authCheck($status === 422 && isset($body['error']['fields']['laaaaaaaa.target']), 'A script is no target.');
     authCheck($save([$link('laaaaaaaa', '')])[0] === 422, 'A link needs a target.');
     [$status, $body] = $save(array_map(static fn (int $n) => $link(sprintf('l%08x', $n), '/termin'), range(1, 21)));
     authCheck($status === 422 && str_contains($body['error']['message'], '20'), 'At most twenty links.');
-    [$status, $body] = $save([$reach('not ok!', [])]);
+    [$status, $body] = $save([$reach('not ok!')]);
     authCheck($status === 422 && isset($body['error']['fields']['reach.automation']), 'An automation id is a plain id.');
-    foreach ([['a', 'a'], array_map(static fn (int $n) => "m$n", range(1, 11)), [str_repeat('x', 65)], [5]] as $bad) {
-        authCheck(isset($save([$reach('', $bad)])[1]['error']['fields']['reach.mails']), 'Refused e-mails: ' . json_encode($bad));
-    }
     authCheck($manager->find(Funnel::class, $id) === null, 'A refused diagram stores nothing.');
 
     [$status, $body] = $save([$link('laaaaaaaa', '/termin', 'Termin'), $link('lbbbbbbbb', 'https://example.org/x?a=1&b=2')]);
@@ -90,19 +87,29 @@ try {
     authCheck($go("$id/$first")[0] === 302 && $funnel()['clicks']["l$first"] === $count, 'A hidden offer redirects without counting.');
 
     $reports = $app->getContainer()->get(Vizyon\Feature\Mail\Service\NewsletterReports::class);
-    authCheck($overview()['newsletter'] === ['configured' => false, 'fetchedAt' => null, 'automations' => [], 'mails' => []], 'Without Reach the overview says so.');
-    [$status, $body] = $save([$link("l$first", '/termin'), $reach('auto-1', ['mail-2', 'mail-1'])]);
+    authCheck(array_diff_key($overview()['newsletter'], ['service' => true]) === ['configured' => false, 'fetchedAt' => null, 'automations' => [], 'mails' => [], 'tags' => []], 'Without Reach the overview says so.');
+    [$status, $body] = $save([$link("l$first", '/termin'), $reach('auto-1', ['mails' => ['old-1', 'old-2']])]);
     $saved = $body['data']['funnel']; $pairs = array_map(static fn (array $edge) => "{$edge['from']}>{$edge['to']}", $saved['edges']);
-    authCheck($status === 200 && array_slice($pairs, -4) === ['thanks>reach', 'reach>r0', 'r0>r1', "reach>l$first"], 'The automation follows the thank-you page: ' . json_encode($pairs));
+    authCheck($status === 200 && array_slice($pairs, -2) === ['thanks>reach', "reach>l$first"], 'The automation follows the thank-you page: ' . json_encode($pairs));
     $nodes = array_column($saved['nodes'], null, 'id');
-    authCheck($nodes['reach']['settings'] === ['automation' => 'auto-1', 'mails' => ['mail-2', 'mail-1']] && $nodes['r0']['settings'] === ['mail' => 'mail-2'] && $nodes['r0']['fixed'] && $nodes['reach']['x'] === 1, 'Assigned e-mails become steps; ids not fetched yet are kept.');
+    authCheck($nodes['reach']['settings'] === ['automation' => 'auto-1'] && $nodes['reach']['x'] === 1 && !isset($nodes['r0']), 'A list of e-mails from an older client is ignored.');
+    $manager->getConnection()->executeStatement('UPDATE cms_funnels SET reach = ?', [json_encode(['automation' => 'auto-1', 'mails' => ['old-1']])]); $manager->clear();
+    authCheck(array_column($funnel()['nodes'], 'settings', 'id')['reach'] === ['automation' => 'auto-1'] && !in_array('r0', array_column($funnel()['nodes'], 'id'), true), 'A stored manual list is ignored.');
+
     $reports->configured = true; $reports->automation('auto-1', 'Willkommen', 9); $reports->mail('mail-2', 'Zweite zuerst', 8);
+    $waits = ['mail-2' => 0, 'mail-1' => 1440];
+    for ($n = 3; $n <= 12; $n++) $waits["mail-$n"] = 60;
+    $reports->steps('auto-1', 'segment', $waits);
     $app->getContainer()->get(Vizyon\Feature\Mail\Service\NewsletterReportSync::class)->run();
-    $titles = array_column($funnel()['nodes'], 'title', 'id');
-    authCheck($titles['reach'] === 'Willkommen' && $titles['r0'] === 'Zweite zuerst' && $titles['r1'] === 'E-Mail nicht im letzten Abruf', 'Titles come from the snapshot.');
-    authCheck($overview()['newsletter']['automations'][0]['started'] === 9 && $overview()['newsletter']['mails'][0]['sent'] === 8, 'The overview carries choices and numbers.');
+    $current = $funnel(); $nodes = array_column($current['nodes'], null, 'id'); $pairs = array_map(static fn (array $edge) => "{$edge['from']}>{$edge['to']}", $current['edges']);
+    authCheck($nodes['reach']['title'] === 'Willkommen' && $nodes['r0']['title'] === 'Zweite zuerst' && $nodes['r1']['title'] === 'E-Mail nicht im letzten Abruf', 'Titles come from the snapshot.');
+    authCheck($nodes['r1']['settings'] === ['mail' => 'mail-1', 'wait' => 1440] && $nodes['r1']['fixed'] && isset($nodes['r9']) && !isset($nodes['r10']), 'The e-mails of the automation become steps, at most ten.');
+    authCheck(in_array('reach>r0', $pairs, true) && in_array('r0>r1', $pairs, true), 'E-mails are chained in order.');
+    authCheck($save([$link("l$first", '/termin'), $reach('auto-1')])[0] === 200 && isset(array_column($funnel()['nodes'], null, 'id')['r9']), 'Saving keeps the automatic e-mails.');
+    $overviewData = $overview()['newsletter'];
+    authCheck($overviewData['automations'][0]['started'] === 9 && count($overviewData['automations'][0]['emails']) === 12 && $overviewData['mails'][0]['sent'] === 8, 'The overview carries choices and numbers.');
     authCheck(!in_array('reach', array_column($save([])[1]['data']['funnel']['nodes'], 'id'), true), 'Removed steps are gone.');
 } finally {
     exec('rm -rf ' . escapeshellarg($directory));
 }
-echo "Funnel links: migration, target rules, saving, redirect, counting, budget and automation steps passed.\n";
+echo "Funnel links: migration, target rules, saving, redirect, counting, budget and automatic automation steps passed.\n";

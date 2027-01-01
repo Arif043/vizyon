@@ -5,6 +5,7 @@ import { origin, sendSignal, whenSeen, nextStepBlock } from './funnel.js';
 
 /**
  * Lists the published offers of the page language; free files link directly, others show the request form.
+ * With `data-kind="newsletter"` it shows newsletter sign-ups; otherwise they appear only when `data-offer` names one.
  * A form that comes on screen is counted once (anonymously); `data-variant` names the split-test variant of the page.
  */
 export class PublicDownloads {
@@ -26,7 +27,8 @@ export class PublicDownloads {
         }
     }
     render(offers) {
-        const shown = this.root.dataset.offer ? offers.filter(offer => offer.id === this.root.dataset.offer) : offers;
+        const { offer: chosen, kind } = this.root.dataset; const signUps = kind === 'newsletter';
+        const shown = offers.filter(offer => (chosen ? offer.id === chosen : !!offer.newsletterOnly === signUps));
         this.get('empty').hidden = shown.length > 0; this.get('list').hidden = shown.length === 0;
         this.get('list').replaceChildren(...shown.map(offer => this.item(offer)));
     }
@@ -35,7 +37,7 @@ export class PublicDownloads {
         if (image) item.append(image);
         item.append(node('h3', offer.title));
         if (offer.description) item.append(node('p', offer.description, 'download-offer-description'));
-        item.append(node('p', fileFacts(offer.file, this.locale), 'download-offer-hint'));
+        if (!offer.newsletterOnly) item.append(node('p', fileFacts(offer.file, this.locale), 'download-offer-hint'));
         if (!offer.requiresEmail) {
             const link = node('a', 'Herunterladen', 'button button-primary download-offer-direct');
             link.href = `${this.api.basePath}/api/v1/downloads/${offer.id}/file`; link.setAttribute('download', offer.file.name);
@@ -43,7 +45,8 @@ export class PublicDownloads {
             item.append(link); if (offer.nextStep) this.after(item, link, offer.nextStep);
             return item;
         }
-        const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.variant));
+        const clicked = () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/welcome`, origin(this.variant));
+        const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.variant), clicked);
         item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, origin(this.variant)));
         return item;
     }

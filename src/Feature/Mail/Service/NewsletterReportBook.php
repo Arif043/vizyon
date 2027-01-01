@@ -14,12 +14,12 @@ final class NewsletterReportBook
     /** Receives the entity manager and the service, only to tell whether it is set up. */
     public function __construct(private EntityManagerInterface $manager, private NewsletterReports $reports) {}
 
-    /** @return array{configured: bool, fetchedAt: ?string, automations: list<array>, mails: list<array>} */
+    /** @return array{configured: bool, fetchedAt: ?string, automations: list<array>, mails: list<array>, tags: list<string>} */
     public function view(): array
     {
         $fetched = $this->manager->find(NewsletterSnapshot::class, ['kind' => NewsletterSnapshot::FETCH, 'externalId' => 'last']);
         return ['configured' => $this->reports->configured(), 'fetchedAt' => $fetched?->fetchedAt()->format(DateTimeInterface::ATOM),
-            'automations' => $this->automations(), 'mails' => $this->mails()];
+            'automations' => $this->automations(), 'mails' => $this->mails(), 'tags' => array_column($this->rows(NewsletterSnapshot::TAG), 'name')];
     }
 
     /** Returns the automations of the last fetch. @return list<array> */

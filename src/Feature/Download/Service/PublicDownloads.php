@@ -51,7 +51,9 @@ final class PublicDownloads
     public function offer(string $id): DownloadOffer
     {
         $offer = $this->manager->find(DownloadOffer::class, $id);
-        if ($offer === null || !$offer->published()) throw new ApiException(404, 'download_not_found', 'Dieser Download ist nicht mehr verfügbar.');
+        if ($offer === null || !$offer->published()) {
+            throw new ApiException(404, 'download_not_found', $offer?->newsletterOnly() ? 'Diese Anmeldung ist nicht mehr verfügbar.' : 'Dieser Download ist nicht mehr verfügbar.');
+        }
         return $offer;
     }
 

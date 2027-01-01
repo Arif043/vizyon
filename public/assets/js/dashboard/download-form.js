@@ -12,6 +12,7 @@ const tagSetup = { false: ' Wirkt erst, wenn Hostinger Reach mit API-Token und P
 export function tagNames(text) { return text.split(',').map(name => name.trim()).filter(Boolean); }
 const defaultConsent = 'Wir verwenden deine E-Mail-Adresse nur, um dir den Download-Link zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Mehr dazu in unserer Datenschutzerklärung.';
 // In a newsletter exchange the address also goes to the newsletter, so "only for the link" would be wrong.
+const signUpConsent = 'Wir verwenden deine E-Mail-Adresse, um dir unseren Newsletter zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Vom Newsletter kannst du dich jederzeit abmelden. Mehr dazu in unserer Datenschutzerklärung.';
 const exchangeConsent = 'Wir verwenden deine E-Mail-Adresse, um dir den Download-Link und unseren Newsletter zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Vom Newsletter kannst du dich jederzeit abmelden. Mehr dazu in unserer Datenschutzerklärung.';
 
 /** Formats bytes as "1,2 MB". */
@@ -35,18 +36,22 @@ export class OfferEditor {
     changed() { this.dirty = true; this.get('dirty').hidden = false; }
     render(data, id) {
         const offers = data.offers; this.get('split').dataset.view = id ? 'detail' : 'overview';
-        this.get('count').textContent = `${offers.length} ${offers.length === 1 ? 'Lead-Magnet' : 'Lead-Magnete'}`;
+        const signUps = offers.filter(item => item.newsletterOnly).length; const files = offers.length - signUps;
+        this.get('count').textContent = `${files} ${files === 1 ? 'Lead-Magnet' : 'Lead-Magnete'}${signUps ? ` · ${signUps} ${signUps === 1 ? 'Newsletter-Anmeldung' : 'Newsletter-Anmeldungen'}` : ''}`;
         this.get('empty').hidden = offers.length > 0;
         this.get('list').replaceChildren(...offers.map(offer => this.link(offer, id)));
-        const offer = id === 'new' ? null : offers.find(item => item.id === id);
-        this.get('form').hidden = !id || (id !== 'new' && !offer);
+        const create = id === 'new' || id === 'newsletter'; const offer = create ? null : offers.find(item => item.id === id);
+        this.signUp = offer ? offer.newsletterOnly === true : id === 'newsletter'; this.get('form').dataset.kind = this.signUp ? 'newsletter' : 'file';
+        this.get('form').hidden = !id || (!create && !offer);
         if (this.get('form').hidden) { this.dirty = false; return; }
-        if (!(this.dirty && this.current?.id === offer?.id)) this.fill(data, offer);
+        if (!(this.dirty && this.current?.id === offer?.id && this.filled === this.signUp)) this.fill(data, offer);
     }
     link(offer, active) {
         const anchor = elementNode('a', offer.title); anchor.href = `#downloads/${offer.id}`; anchor.dataset.downloadLink = '';
         const meta = elementNode('span', '', 'campaign-meta');
-        meta.append(this.chip(offer), elementNode('span', `${offer.newsletterExchange ? 'Gegen Newsletter' : offer.requiresEmail ? 'Gegen E-Mail' : 'Frei'} · ${offer.downloads} ${offer.downloads === 1 ? 'Download' : 'Downloads'} · ${languageNames.of(offer.locale)}`));
+        const access = offer.newsletterExchange ? 'Gegen Newsletter' : offer.requiresEmail ? 'Gegen E-Mail' : 'Frei';
+        const [one, many] = offer.newsletterOnly ? ['Anmeldung', 'Anmeldungen'] : ['Download', 'Downloads'];
+        meta.append(this.chip(offer), elementNode('span', `${offer.newsletterOnly ? 'Newsletter-Anmeldung' : access} · ${offer.downloads} ${offer.downloads === 1 ? one : many} · ${languageNames.of(offer.locale)}`));
         anchor.append(meta); if (offer.id === active) anchor.setAttribute('aria-current', 'page');
         const item = elementNode('li'); item.append(anchor); return item;
     }
@@ -55,11 +60,11 @@ export class OfferEditor {
         chip.dataset.status = offer.published ? 'active' : 'draft'; return chip;
     }
     fill(data, offer) {
-        this.current = offer; this.dirty = false; this.get('dirty').hidden = true; this.errors();
-        this.get('title').textContent = offer ? offer.title : 'Neuer Lead-Magnet';
+        this.current = offer; this.filled = this.signUp; this.dirty = false; this.get('dirty').hidden = true; this.errors();
+        this.get('title').textContent = offer ? offer.title : this.signUp ? 'Neue Newsletter-Anmeldung' : 'Neuer Lead-Magnet';
         const state = this.get('state'); state.hidden = !offer;
         if (offer) { state.textContent = offer.published ? 'Veröffentlicht' : 'Entwurf'; state.dataset.status = offer.published ? 'active' : 'draft'; }
-        this.get('current').textContent = offer ? `Aktuelle Datei: ${offer.file.name} (${fileSize(offer.file.size)}). Eine neue Datei ersetzt sie.` : 'Noch keine Datei ausgewählt.';
+        this.get('current').textContent = offer?.file ? `Aktuelle Datei: ${offer.file.name} (${fileSize(offer.file.size)}). Eine neue Datei ersetzt sie.` : 'Noch keine Datei ausgewählt.';
         this.get('file').value = ''; this.selected();
         this.get('preview').value = ''; this.removePreview = false; this.get('previewAlt').value = offer?.previewAlt ?? ''; this.previewState();
         this.get('file').setAttribute('accept', data.extensions.map(extension => `.${extension}`).join(','));
@@ -68,23 +73,27 @@ export class OfferEditor {
         this.get('locale').value = offer?.locale ?? data.defaultLocale ?? data.locales[0] ?? '';
         this.get('heading').value = offer?.title ?? ''; this.get('description').value = offer?.description ?? '';
         this.get('signUpByButton').checked = offer?.signUpByButton === true;
-        this.get(offer?.newsletterExchange ? 'access-newsletter' : offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
-        this.get('consentText').value = offer ? offer.consentText : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
+        this.get(this.signUp || offer?.newsletterExchange ? 'access-newsletter' : offer && !offer.requiresEmail ? 'access-free' : 'access-email').checked = true;
+        this.get('consentText').value = offer ? offer.consentText : this.signUp ? signUpConsent : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
         this.get('reachTags').value = (offer?.reachTags ?? []).join(', ');
         this.get('reachTags-help').textContent = tagHelp + tagSetup[data.reach?.tags === true];
         this.get('published').checked = offer?.published ?? false; this.get('delete').hidden = !offer;
-        this.get('embed').textContent = offer ? `Erscheint im Download-Baustein der Website für ${languageNames.of(offer.locale)}. Nur diese Datei zeigen: $downloadOffer = '${offer.id}'.${this.page.hint(offer)}` : '';
+        this.get('delete').textContent = this.signUp ? 'Anmeldung löschen' : 'Datei löschen';
+        const embed = this.signUp ? `Erscheint im Newsletter-Baustein der Website für ${languageNames.of(offer?.locale ?? 'de-DE')}. Nur diese Anmeldung zeigen: $downloadOffer = '${offer?.id}'.` : `Erscheint im Download-Baustein der Website für ${languageNames.of(offer?.locale ?? 'de-DE')}. Nur diese Datei zeigen: $downloadOffer = '${offer?.id}'.`;
+        this.get('embed').textContent = offer ? embed + this.page.hint(offer) : '';
         this.page.fill(data, offer);
         this.access();
     }
     access() {
-        const exchange = this.get('access-newsletter').checked; this.get('consent-fields').hidden = this.get('access-free').checked;
+        const exchange = this.signUp || this.get('access-newsletter').checked; this.get('consent-fields').hidden = !this.signUp && this.get('access-free').checked;
         this.get('button-choice').hidden = !exchange; const button = exchange && this.get('signUpByButton').checked;
         const consent = this.get('consentText'); // Swaps only an untouched default text, never one the user wrote.
-        if (consent.value === (exchange ? defaultConsent : exchangeConsent)) consent.value = exchange ? exchangeConsent : defaultConsent;
+        if (!this.signUp && consent.value === (exchange ? defaultConsent : exchangeConsent)) consent.value = exchange ? exchangeConsent : defaultConsent;
         this.get('newsletterText-label').textContent = exchange ? 'Newsletter-Anmeldung · Pflichtfeld' : 'Newsletter-Einwilligung (optional)';
         this.get('newsletterText-help').textContent = button
             ? 'Steht klein unter dem Button, wer absendet, meldet sich an. Nenne Newsletter, Inhalte und Abmeldung, z. B. „Du bekommst zusätzlich meinen Newsletter. Abmeldung jederzeit möglich.“'
+            : this.signUp
+            ? 'Das einzige Häkchen im Formular, Besucher müssen es setzen. Nenne den Newsletter, seine Inhalte und die Abmeldung.'
             : exchange
             ? 'Das einzige Häkchen im Formular, Besucher müssen es setzen. Nenne Newsletter, Inhalte, Abmeldung und die Datei als Dankeschön.'
             : 'Erscheint als eigenes, freiwilliges Häkchen. Leer lassen, wenn du keinen Newsletter anbietest. Gültig erst nach Bestätigung der Adresse.';
@@ -108,12 +117,13 @@ export class OfferEditor {
     }
     payload() {
         const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
-            locale: this.get('locale').value, requiresEmail: !this.get('access-free').checked, newsletterExchange: this.get('access-newsletter').checked,
-            signUpByButton: this.get('access-newsletter').checked && this.get('signUpByButton').checked,
+            locale: this.get('locale').value, newsletterOnly: this.signUp, requiresEmail: this.signUp || !this.get('access-free').checked,
+            newsletterExchange: this.signUp || this.get('access-newsletter').checked,
+            signUpByButton: (this.signUp || this.get('access-newsletter').checked) && this.get('signUpByButton').checked,
             published: this.get('published').checked,
             consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value, reachTags: tagNames(this.get('reachTags').value),
             previewAlt: this.get('previewAlt').value, removePreview: this.removePreview === true, page: this.page.payload(), ...this.funnelParts() };
-        const file = this.get('file').files?.[0]; const preview = this.get('preview').files?.[0];
+        const file = this.signUp ? null : this.get('file').files?.[0]; const preview = this.get('preview').files?.[0];
         if (!file && !preview) return values;
         const form = new FormData(); form.append('payload', JSON.stringify(values));
         if (file) form.append('file', file);
@@ -135,18 +145,19 @@ export class OfferEditor {
     }
     save() {
         if (this.owner.saving) return;
-        if (!this.current && !this.get('file').files?.[0]) { this.errors({ file: 'Bitte eine Datei auswählen.' }); this.get('file').focus(); return; }
+        if (!this.signUp && !this.current && !this.get('file').files?.[0]) { this.errors({ file: 'Bitte eine Datei auswählen.' }); this.get('file').focus(); return; }
         const known = this.owner.data.offers.map(offer => offer.id); const editing = this.current;
-        return this.owner.write(editing ? `/${editing.id}` : '', this.payload(), 'Datei gespeichert.', {
+        return this.owner.write(editing ? `/${editing.id}` : '', this.payload(), this.signUp ? 'Newsletter-Anmeldung gespeichert.' : 'Datei gespeichert.', {
             retry: () => this.save(), fields: messages => this.errors(messages),
             next: data => `#downloads/${editing?.id ?? data.offers.find(offer => !known.includes(offer.id))?.id ?? ''}`,
         });
     }
     async remove() {
         const offer = this.current;
-        if (!offer || this.owner.saving || !await dialogs.confirm(`„${offer.title}“ löschen? Die Datei verschwindet von der Website, alte E-Mail-Links funktionieren nicht mehr. Kontakte bleiben erhalten.`)) return;
+        const gone = this.signUp ? 'Die Anmeldung' : 'Die Datei';
+        if (!offer || this.owner.saving || !await dialogs.confirm(`„${offer.title}“ löschen? ${gone} verschwindet von der Website, alte E-Mail-Links funktionieren nicht mehr. Kontakte bleiben erhalten.`)) return;
         this.dirty = false;
-        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, 'Datei gelöscht.', { retry: () => this.remove(), next: () => '#downloads/files' });
+        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, this.signUp ? 'Newsletter-Anmeldung gelöscht.' : 'Datei gelöscht.', { retry: () => this.remove(), next: () => '#downloads/files' });
     }
     busy(flag) { this.get('save').disabled = this.get('delete').disabled = flag; }
 }

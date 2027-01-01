@@ -140,8 +140,8 @@ final class DownloadLead
     }
     /** Notes one sent e-mail of the series and when the next is due (null: the series is over). */
     public function seriesSent(?DateTimeImmutable $next): void { $this->seriesStep++; $this->seriesNextAt = $next; }
-    /** Ends the series without sending, for example when the offer lost its series. */
-    public function endSeries(): void { $this->seriesNextAt = null; }
+    /** Ends the series without sending; `$handedOver` (empty seed) also keeps a later click from starting it: the newsletter service sends instead. */
+    public function endSeries(bool $handedOver = false): void { $this->seriesNextAt = null; if ($handedOver) $this->unsubscribeSeed ??= ''; }
     /** Withdraws the consent to further e-mails; false when it was withdrawn before. */
     public function unsubscribe(DateTimeImmutable $now): bool
     {

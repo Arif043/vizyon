@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\{Version20261211090000, Version20261212090000, Version20261213090000, Version20261214090000, Version20261215090000, Version20261217090000, Version20261228090000, Version20261230090000, Version20261231100000};
+use App\Migrations\{Version20261211090000, Version20261212090000, Version20261213090000, Version20261214090000, Version20261215090000, Version20261217090000, Version20261228090000, Version20261230090000, Version20261231100000, Version20261231110000, Version20261231120000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\Tools\SchemaTool;
 use Psr\Log\NullLogger;
@@ -23,9 +23,11 @@ $page = new Version20261217090000($connection, new NullLogger()); $page->up($sch
 $funnel = new Version20261228090000($connection, new NullLogger()); $funnel->up($schema);
 $diagram = new Version20261230090000($connection, new NullLogger()); $diagram->up($schema);
 $links = new Version20261231100000($connection, new NullLogger()); $links->up($schema);
+$signUp = new Version20261231110000($connection, new NullLogger()); $signUp->up($schema);
+$sender = new Version20261231120000($connection, new NullLogger()); $sender->up($schema);
 $leads = $schema->getTable('cms_download_leads');
 authCheck(count($leads->getForeignKeys()) === 1 && $leads->getIndex('cms_download_lead_token')->isUnique(), 'Contacts reference offers and tokens are unique.');
-$before = clone $schema; $migration->up($schema); $reach->up($schema); $tags->up($schema); $preview->up($schema); $button->up($schema); $page->up($schema); $funnel->up($schema); $diagram->up($schema); $links->up($schema);
+$before = clone $schema; $migration->up($schema); $reach->up($schema); $tags->up($schema); $preview->up($schema); $button->up($schema); $page->up($schema); $funnel->up($schema); $diagram->up($schema); $links->up($schema); $signUp->up($schema); $sender->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The download migration must resume safely.');
 $manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => '']);
@@ -36,6 +38,8 @@ $offers = $schema->getTable('cms_download_offers');
 authCheck(count($offers->getForeignKeys()) === 1 && $offers->hasIndex('cms_download_offer_preview') && $offers->hasIndex('cms_download_offer_page'), 'Offers reference their preview image and find their page.');
 authCheck($schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->isUnique() && $leads->getIndex('cms_download_lead_unsubscribe')->isUnique() && $leads->hasIndex('cms_download_lead_series'), 'Funnel counters are unique per offer, day and variant; contacts find their series and unsubscribe link.');
 authCheck($schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->getColumns() === ['offerId', 'day', 'variant', 'origin'] && $schema->getTable('cms_funnels')->getPrimaryKey()->getColumns() === ['offerId'] && $leads->hasColumn('originKey'), 'Counters are unique per source too; every funnel keeps one diagram.');
+$sender->down($schema); authCheck(!$schema->getTable('cms_download_offers')->hasColumn('newsletterFollowUp'), 'Rollback must drop the sender of the follow-ups.');
+$signUp->down($schema); authCheck(!$schema->getTable('cms_download_offers')->hasColumn('newsletterOnly') && !$schema->getTable('cms_download_offers')->hasColumn('welcome') && !$schema->getTable('cms_download_funnel_days')->hasColumn('welcomeClicks'), 'Rollback must drop the sign-up columns.');
 $links->down($schema); authCheck(!$schema->hasTable('cms_funnel_link_days') && !$schema->hasTable('cms_newsletter_reports') && !$schema->getTable('cms_funnels')->hasColumn('links'), 'Rollback must drop links, clicks and reports.');
 $diagram->down($schema); authCheck(!$schema->hasTable('cms_funnels') && !$schema->getTable('cms_download_leads')->hasColumn('originKey') && $schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->getColumns() === ['offerId', 'day', 'variant'], 'Rollback must drop the diagrams and the sources.');
 $funnel->down($schema); authCheck(!$schema->hasTable('cms_download_funnel_days') && !$schema->getTable('cms_download_leads')->hasColumn('seriesNextAt') && !$schema->getTable('cms_download_leads')->hasColumn('source') && !$schema->getTable('cms_download_offers')->hasColumn('nextStep') && !$schema->getTable('cms_download_offers')->hasColumn('series'), 'Rollback must drop the funnel.');
@@ -45,4 +49,4 @@ $preview->down($schema); authCheck(!$schema->getTable('cms_download_offers')->ha
 $tags->down($schema); authCheck(!$schema->getTable('cms_download_offers')->hasColumn('reachTags'), 'Rollback must drop the Reach tags.');
 $reach->down($schema); authCheck(!$schema->getTable('cms_download_leads')->hasColumn('reachSyncedAt') && !$schema->getTable('cms_download_offers')->hasColumn('newsletterExchange'), 'Rollback must drop the exchange and Reach columns.');
 $migration->down($schema); authCheck(!$schema->hasTable('cms_download_leads') && !$schema->hasTable('cms_download_offers'), 'Rollback must drop both tables.');
-echo "Download migration: relations, exchange, Reach, tag, preview, sign-up-by-button, page, funnel and diagram columns, restart safety, mapping match and rollback passed.\n";
+echo "Download migration: relations, exchange, Reach, tag, preview, sign-up-by-button, page, funnel, diagram and sign-up columns, restart safety, mapping match and rollback passed.\n";

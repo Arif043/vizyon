@@ -1,7 +1,7 @@
 /** Funnel diagram: steps as movable cards on a free plane, connected by click on a card's port. */
 import { drawEdges, el, number } from './funnel-edges.js';
 import { EXTERNAL, details, missing } from './funnel-external.js';
-import { TYPES, canConnect, connects, nodeOf } from './funnel-rules.js';
+import { TYPES, canConnect, connects, draft, nodeOf, typeLabel } from './funnel-rules.js';
 import { FunnelViewport } from './funnel-viewport.js';
 
 const MARGIN = 240;
@@ -52,6 +52,7 @@ export class FunnelCanvas {
         const count = this.#view.totals[node.id] ?? 0;
         card.dataset.id = node.id;
         card.dataset.type = node.type;
+        if (draft(this.#funnel, node)) card.dataset.draft = '';
         if (node.id === this.#view.selected) card.dataset.selected = '';
         if (this.#view.source && node.type !== 'magnet' && !EXTERNAL.has(node.type) && count === 0) card.dataset.dim = '';
         this.#place(card, node);
@@ -63,7 +64,7 @@ export class FunnelCanvas {
     #main(node, count) {
         const main = el('button', 'funnel-node-main');
         main.type = 'button';
-        main.append(el('span', 'funnel-node-type', TYPES[node.type].label), el('strong', '', node.title));
+        main.append(el('span', 'funnel-node-type', typeLabel(this.#funnel, node)), el('strong', '', node.title));
         if (node.type !== 'magnet') main.append(this.#count(node, count));
         const more = !this.#view.source && details(this.#funnel, node);
         if (more) main.append(el('span', 'funnel-node-type', more));

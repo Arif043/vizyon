@@ -26,7 +26,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
         <p data-download="summary"></p>
         <button data-download="confirm" class="button button-primary" type="button">E-Mails abbestellen</button>
     </div>
-    <p data-download="done" class="download-offer-success" tabindex="-1" hidden>Du bist abgemeldet und bekommst keine weiteren E-Mails zu diesem Download.</p>
+    <p data-download="done" class="download-offer-success" tabindex="-1" hidden>Du bist abgemeldet und bekommst keine weiteren E-Mails dieser Reihe.</p>
     <noscript><p>Zum Abbestellen bitte JavaScript aktivieren.</p></noscript>
 </main>
 </body>

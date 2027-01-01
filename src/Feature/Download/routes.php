@@ -33,6 +33,7 @@ return static function (App $app): void {
         $routes->get("/{$id}/file", [Visitor::class, 'free']);
         // Funnel: form views, the step after the download and the unsubscribe link of follow-up e-mails.
         $routes->post("/{$id}/views", [Funnel::class, 'viewed']);
+        $routes->post("/{$id}/welcome", [Funnel::class, 'welcomed']);
         $routes->post("{$token}/next", [Funnel::class, 'nextStep']);
         $routes->get('/unsubscribe/{token:[A-Za-z0-9_-]{43}}', [Funnel::class, 'subscription']);
         $routes->post('/unsubscribe/{token:[A-Za-z0-9_-]{43}}', [Funnel::class, 'unsubscribe']);

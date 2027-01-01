@@ -8,7 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\DownloadLead;
+use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer};
 use Vizyon\Feature\Mail\Model\MailMessage;
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTask};
 
@@ -37,6 +37,13 @@ final class FollowUpSeries implements MailTask
         }
         $this->manager->flush(); $this->outbox->deliverNow(...$queued);
         return sprintf('Follow-up: %d e-mails queued, %d series ended.', count($queued), $ended);
+    }
+
+    /** Ends every scheduled e-mail of an offer, for good: switching the sender back does not resume them. */
+    public function stop(DownloadOffer $offer): void
+    {
+        $this->manager->createQueryBuilder()->update(DownloadLead::class, 'l')->set('l.seriesNextAt', 'NULL')
+            ->where('l.offer = :offer')->andWhere('l.seriesNextAt IS NOT NULL')->setParameter('offer', $offer->id())->getQuery()->execute();
     }
 
     /** Returns the contact's next e-mail and moves it on, or null when its series is over. */

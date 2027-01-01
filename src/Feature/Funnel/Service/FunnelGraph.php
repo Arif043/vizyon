@@ -8,13 +8,13 @@ use Vizyon\Feature\Download\Model\{DownloadOffer, SeriesInput};
 use Vizyon\Feature\Funnel\Model\Funnel;
 
 /**
- * Draws a download offer as a funnel: sources, lead magnet, opt-in page, confirmation e-mail, thank-you page,
+ * Draws a download offer as a funnel: sources, lead magnet (only with a file), opt-in page, the page right after signing up, confirmation e-mail, thank-you page,
  * goal and follow-up e-mails, with the connections that are live. The offer holds the texts, the stored funnel
  * the positions, the sources and what is not connected.
  */
 final class FunnelGraph
 {
-    private const PLACES = ['magnet' => [400, 40], 'optin' => [400, 230], 'confirm' => [760, 230], 'thanks' => [1120, 230], 'goal' => [1480, 100]];
+    private const PLACES = ['magnet' => [400, 40], 'optin' => [400, 230], 'welcome' => [760, 420], 'confirm' => [760, 230], 'thanks' => [1120, 230], 'goal' => [1480, 100]];
 
     /** Receives the builder of the link and automation steps. */
     public function __construct(private FunnelExtraSteps $extra) {}
@@ -43,9 +43,11 @@ final class FunnelGraph
     private function fixed(array $view): array
     {
         $page = $view['page']; $step = $view['nextStep']; $path = $page['enabled'] ? $page['path'] : '';
-        $settings = ['magnet' => ['file' => $view['file']['name']], 'optin' => ['path' => $path, 'heading' => $page['heading'], 'intro' => $page['intro'], 'headingB' => $page['headingB'], 'introB' => $page['introB']],
-            'confirm' => [], 'thanks' => ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']]];
-        $titles = ['magnet' => $view['file']['name'], 'optin' => rtrim("Eintragungsseite {$path}"), 'confirm' => 'Adresse bestätigen', 'thanks' => 'Download und Angebot'];
+        $file = $view['file']['name'] ?? null;
+        $settings = [...($file === null ? [] : ['magnet' => ['file' => $file]]), 'optin' => ['path' => $path, 'heading' => $page['heading'], 'intro' => $page['intro'], 'headingB' => $page['headingB'], 'introB' => $page['introB']],
+            'welcome' => $view['welcome'], 'confirm' => [], 'thanks' => ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']]];
+        $titles = ['magnet' => $file, 'optin' => rtrim("Eintragungsseite {$path}"), 'welcome' => 'Sofort sichtbares Angebot', 'confirm' => 'Adresse bestätigen',
+            'thanks' => $file === null ? 'Anmeldung und Angebot' : 'Download und Angebot'];
         return array_map(fn (string $id) => $this->node($id, $id, $titles[$id], self::PLACES[$id][0], self::PLACES[$id][1], $settings[$id], true), array_keys($settings));
     }
 
@@ -70,7 +72,7 @@ final class FunnelGraph
     {
         $edges = [];
         foreach ($nodes as $node) if (in_array($node['type'], ['source', 'magnet'], true)) $edges[] = ['from' => $node['id'], 'to' => 'optin'];
-        array_push($edges, ['from' => 'optin', 'to' => 'confirm'], ['from' => 'confirm', 'to' => 'thanks']);
+        array_push($edges, ['from' => 'optin', 'to' => 'welcome'], ['from' => 'optin', 'to' => 'confirm'], ['from' => 'confirm', 'to' => 'thanks']);
         if ($offers) $edges[] = ['from' => 'thanks', 'to' => 'goal'];
         for ($index = 0; $index < $sent; $index++) $edges[] = ['from' => $index === 0 ? 'thanks' : 'm' . ($index - 1), 'to' => "m{$index}"];
         return $edges;

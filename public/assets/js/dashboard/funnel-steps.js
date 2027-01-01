@@ -2,7 +2,7 @@
 import { el, number } from './funnel-edges.js';
 import { details, missing, scale } from './funnel-external.js';
 import { edgeKey, edgeStat, order } from './funnel-flow.js';
-import { TYPES, nodeOf } from './funnel-rules.js';
+import { TYPES, nodeOf, typeLabel } from './funnel-rules.js';
 
 /** Fill the list: every step with its number and a bar, the loss between two steps above it. */
 export function renderSteps(list, funnel, view) {
@@ -19,7 +19,7 @@ function item(funnel, node, view) {
 }
 
 function drop(stat, weak) {
-    const text = stat.external ? `${number(stat.rate)} % haben auch diese E-Mail bekommen`
+    const text = stat.branch ? `${number(stat.rate)} % der Eingetragenen klicken das Angebot` : stat.external ? `${number(stat.rate)} % haben auch diese E-Mail bekommen`
         : `${number(stat.rate)} % gehen weiter, ${number(stat.lost)} springen ab${weak ? ' (Engpass)' : ''}`;
     return el('p', weak ? 'funnel-step-drop funnel-step-bottleneck' : 'funnel-step-drop', text);
 }
@@ -30,7 +30,7 @@ function button(funnel, node, view) {
     step.type = 'button';
     step.dataset.id = node.id;
     if (node.id === view.selected) step.setAttribute('aria-current', 'true');
-    step.append(el('span', 'funnel-node-type', TYPES[node.type].label), el('strong', '', node.title));
+    step.append(el('span', 'funnel-node-type', typeLabel(funnel, node)), el('strong', '', node.title));
     const gap = missing(funnel, node, view);
     if (gap) step.append(el('span', 'funnel-node-count', gap));
     else if (node.type !== 'magnet') step.append(el('span', 'funnel-node-count', `${number(count)} ${TYPES[node.type].count}`), bar(count / scale(funnel, view.totals, node.type)));

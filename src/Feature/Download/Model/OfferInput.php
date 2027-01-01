@@ -15,10 +15,12 @@ final class OfferInput
     public const TAG_LENGTH = 50;
 
     /** Returns clean values or throws 422 with one message per field. */
-    public static function read(mixed $input, array $locales): array
+    public static function read(mixed $input, array $locales, ?bool $kind = null): array
     {
         if (!is_array($input)) throw new ApiException(422, 'invalid_download', 'Die Angaben konnten nicht gelesen werden.');
         $values = []; $errors = [];
+        $input = self::kind($input, $kind, $errors);
+        $values['newsletterOnly'] = $input['newsletterOnly'];
         foreach (self::LIMITS as $field => [$minimum, $maximum]) {
             $values[$field] = self::text($input[$field] ?? '', $field !== 'title', $minimum, $maximum, $errors, $field);
         }
@@ -37,16 +39,29 @@ final class OfferInput
             if (!is_bool($input['signUpByButton'])) $errors['signUpByButton'] = 'Bitte Ja oder Nein wählen.';
             $values['signUpByButton'] = $input['signUpByButton'] === true;
         }
-        $values['reachTags'] = array_key_exists('reachTags', $input) ? self::tags($input['reachTags'], $errors) : null; // Older clients do not send it.
+        $values['reachTags'] = array_key_exists('reachTags', $input) ? self::tags($input['reachTags'], $errors, 'reachTags') : null; // Older clients do not send it.
         $values['previewAlt'] = array_key_exists('previewAlt', $input) ? self::text($input['previewAlt'], false, 0, 200, $errors, 'previewAlt') : null;
         $values['removePreview'] = ($input['removePreview'] ?? false) === true;
         $values['page'] = array_key_exists('page', $input) ? OfferPageInput::read($input['page'], $errors) : null; // Older clients do not send it.
         $values['nextStep'] = array_key_exists('nextStep', $input) ? NextStepInput::read($input['nextStep'], $errors) : null; // Older clients do not send it.
         $values['series'] = array_key_exists('series', $input) ? SeriesInput::read($input['series'], $errors) : null;
+        $values['welcome'] = array_key_exists('welcome', $input) ? WelcomeInput::read($input['welcome'], $errors) : null;
         self::exchange($values, $errors);
         self::series($values, $errors);
         if ($errors) throw new ApiException(422, 'invalid_download', 'Bitte die markierten Felder prüfen.', $errors);
         return $values;
+    }
+
+    /**
+     * The kind is chosen when the offer is created (`$stored` is null then) and never changes. A sign-up without a
+     * file always asks for the address and the newsletter consent.
+     */
+    private static function kind(array $input, ?bool $stored, array &$errors): array
+    {
+        $wanted = array_key_exists('newsletterOnly', $input) ? $input['newsletterOnly'] === true : ($stored ?? false);
+        if ($stored !== null && $wanted !== $stored) $errors['newsletterOnly'] = 'Die Art lässt sich nachträglich nicht ändern.';
+        $input['newsletterOnly'] = $stored ?? $wanted;
+        return $input['newsletterOnly'] ? [...$input, 'requiresEmail' => true, 'newsletterExchange' => true] : $input;
     }
 
     /** A newsletter exchange needs the e-mail form and the sign-up text visitors agree to. */
@@ -58,7 +73,7 @@ final class OfferInput
         }
         if (!$values['requiresEmail']) $errors['requiresEmail'] = 'Ein Newsletter-Tausch braucht das E-Mail-Formular.';
         if ($values['newsletterText'] === '' && !isset($errors['newsletterText'])) {
-            $errors['newsletterText'] = 'Bitte den Anmeldetext eintragen, z. B. „Ja, ich melde mich zum Newsletter an und erhalte den Ratgeber als Dankeschön.“';
+            $errors['newsletterText'] = 'Bitte den Anmeldetext eintragen, z. B. „Ja, ich melde mich zum Newsletter an“' . ($values['newsletterOnly'] ? '.' : ' und erhalte den Ratgeber als Dankeschön.');
         }
     }
 
@@ -72,19 +87,19 @@ final class OfferInput
     }
 
     /** Returns trimmed, distinct tag names (case-insensitive) or notes an error. @return list<string> */
-    private static function tags(mixed $value, array &$errors): array
+    public static function tags(mixed $value, array &$errors, string $field): array
     {
         $message = 'Höchstens ' . self::TAGS . ' Tags mit je höchstens ' . self::TAG_LENGTH . ' Zeichen, durch Komma getrennt.';
-        if (!is_array($value) || !array_is_list($value)) { $errors['reachTags'] = $message; return []; }
+        if (!is_array($value) || !array_is_list($value)) { $errors[$field] = $message; return []; }
         $tags = [];
         foreach ($value as $name) {
-            if (!is_string($name) || !mb_check_encoding($name, 'UTF-8') || preg_match('/[\x00-\x1F\x7F,]/', $name)) { $errors['reachTags'] = $message; return []; }
+            if (!is_string($name) || !mb_check_encoding($name, 'UTF-8') || preg_match('/[\x00-\x1F\x7F,]/', $name)) { $errors[$field] = $message; return []; }
             $name = trim($name);
             if ($name !== '') $tags[mb_strtolower($name)] ??= $name;
         }
         $tags = array_values($tags);
-        foreach ($tags as $name) if (mb_strlen($name) > self::TAG_LENGTH) $errors['reachTags'] = $message;
-        if (count($tags) > self::TAGS) $errors['reachTags'] = $message;
+        foreach ($tags as $name) if (mb_strlen($name) > self::TAG_LENGTH) $errors[$field] = $message;
+        if (count($tags) > self::TAGS) $errors[$field] = $message;
         return $tags;
     }
 

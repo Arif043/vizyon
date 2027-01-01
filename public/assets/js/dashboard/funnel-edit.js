@@ -2,7 +2,7 @@
 import { syncReach, wire } from './funnel-external.js';
 import { MAX_MAILS, nodeOf } from './funnel-rules.js';
 
-const START = { source: { kind: 'link', target: '' }, mail: { day: 0, subject: '', body: '' }, goal: { url: '' }, link: { target: '', url: '' }, reach: { automation: '', mails: [] } };
+const START = { source: { kind: 'link', target: '' }, mail: { day: 0, subject: '', body: '' }, goal: { url: '' }, link: { target: '', url: '' }, reach: { automation: '' } };
 const PLACES = { source: () => [40], link: count => [1840 + 360 * count, 920], reach: () => [1480, 720] };
 /** The most tracked links of one funnel. */
 export const MAX_LINKS = 20;
@@ -60,6 +60,7 @@ export function serialize(funnel) {
         version: funnel.version,
         nodes: funnel.nodes.map(({ id, type, title, x, y, settings }) => ({ id, type, title, x, y, settings: settings ?? {} })),
         edges: funnel.edges.map(({ from, to }) => ({ from, to })),
+        ...(funnel.followUp ? { followUp: { sender: funnel.followUp.sender, tags: funnel.followUp.tags } } : {}),
     };
 }
 

@@ -23,6 +23,13 @@ final class FunnelPublicController
         return $response->withStatus(204);
     }
 
+    /** Counts a click on the offer shown right after signing up; answers 204 without a body. */
+    public function welcomed(Request $request, Response $response, array $args): Response
+    {
+        $this->events->welcome($args['id'], $request->getParsedBody(), $this->addresses->resolve($request));
+        return $response->withStatus(204);
+    }
+
     /** Counts the first click on the next step behind an e-mail link. */
     public function nextStep(Request $request, Response $response, array $args): Response
     {

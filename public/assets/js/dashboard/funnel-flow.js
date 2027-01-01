@@ -21,12 +21,20 @@ export function edgeStat(funnel, sum, edge) {
     const to = nodeOf(funnel, edge.to);
     if (!from || !to || from.type === 'magnet') return null;
     if (EXTERNAL.has(to.type)) return reportedStat(sum, from, to);
+    if (to.type === 'welcome') return branchStat(sum, to);
     const before = sum[from.id] ?? 0;
     if (from.type === 'source') return { count: before, rate: null, lost: 0, benchmark: null };
     const after = sum[to.id] ?? 0;
     const shared = funnel.edges.filter(other => other.to === to.id && nodeOf(funnel, other.from)?.type !== 'source').length > 1;
     const rate = before > 0 && !shared ? Math.round(after / before * 1000) / 10 : null;
     return { count: after, rate, lost: shared ? 0 : Math.max(0, before - after), benchmark: BENCHMARKS[`${from.type}>${to.type}`] ?? null, before };
+}
+
+/** A side step: clicks on the offer shown after signing up, as a share of those who signed up; nobody is lost there. */
+function branchStat(sum, to) {
+    const [before, count] = [sum.confirm ?? 0, sum[to.id] ?? 0];
+    const rate = before > 0 ? Math.round(Math.min(count, before) / before * 1000) / 10 : null;
+    return { count, rate, lost: 0, benchmark: null, before, branch: true };
 }
 
 /** Only e-mails of one automation compare with each other; period numbers and totals of the service never do. */

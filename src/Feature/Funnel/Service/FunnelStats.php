@@ -18,7 +18,7 @@ use Vizyon\Feature\Funnel\Model\FunnelLinkDay;
  */
 final class FunnelStats
 {
-    private const STEPS = ['optin' => 'views', 'confirm' => 'requests', 'thanks' => 'confirmations', 'goal' => 'nextSteps'];
+    private const STEPS = ['optin' => 'views', 'welcome' => 'welcomeClicks', 'confirm' => 'requests', 'thanks' => 'confirmations', 'goal' => 'nextSteps'];
 
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private ?Closure $clock = null) {}

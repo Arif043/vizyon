@@ -4,7 +4,7 @@ import { sendSignal, nextStepBlock } from './funnel.js';
 
 /**
  * The page behind the e-mail link: shows the offer and downloads it on an explicit click, which confirms the address.
- * After the download it offers the next step of the offer, if it has one; the first click on it is counted.
+ * A newsletter sign-up has no file: the click only confirms. After the download or confirmation it offers the next step of the offer, if it has one; the first click on it is counted.
  */
 export class DownloadConfirm {
     constructor(root, token, api = new AuthApi(root.dataset.basePath || ''), save = saveFile, signal = sendSignal) {
@@ -17,22 +17,33 @@ export class DownloadConfirm {
     async load() {
         if (!/^[A-Za-z0-9_-]{43}$/.test(this.token)) return this.error({ status: 404, message: 'Der Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.' });
         this.retry = () => this.load();
-        await this.run('Download wird geladen …', async () => {
+        await this.run('Wird geladen …', async () => {
             const offer = await this.api.request(this.path());
-            this.get('title').textContent = offer.title; this.get('facts').textContent = fileFacts(offer.file);
+            this.wording(offer.newsletterOnly === true);
+            this.get('title').textContent = offer.title; this.get('facts').textContent = offer.file ? fileFacts(offer.file) : '';
             this.file = offer.file; this.step = offer.nextStep || null; this.get('next').hidden = true; this.get('details').hidden = false;
         });
     }
+    /** Heading, explanation and button of a sign-up speak of no file. */
+    wording(signUp) {
+        this.signUp = signUp;
+        // Websites with their own copy of the template may lack these two elements.
+        const fill = (name, text) => { const element = this.get(name); if (element) element.textContent = text; };
+        fill('heading', signUp ? 'Deine Newsletter-Anmeldung' : 'Dein Download');
+        fill('explain', signUp ? 'Mit dem Klick bestätigst du deine E-Mail-Adresse und deine Anmeldung.' : 'Mit dem Download bestätigst du deine E-Mail-Adresse.');
+        this.get('download').textContent = signUp ? 'Anmeldung bestätigen' : 'Datei herunterladen';
+        this.get('done').textContent = signUp ? 'Danke, deine E-Mail-Adresse ist bestätigt. Du bist angemeldet.' : 'Danke, deine E-Mail-Adresse ist bestätigt. Der Download hat begonnen.';
+    }
     async download() {
         this.retry = () => this.download();
-        await this.run('Datei wird geladen …', async () => {
+        await this.run(this.signUp ? 'Anmeldung wird bestätigt …' : 'Datei wird geladen …', async () => {
             const response = await fetch(this.api.basePath + this.path(), { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: '{}' });
             if (!response.ok) {
                 const body = await response.json().catch(() => ({}));
-                throw { status: response.status, message: body.error?.message || 'Die Datei konnte nicht geladen werden. Bitte erneut versuchen.' };
+                throw { status: response.status, message: body.error?.message || this.signUp ? 'Die Anmeldung konnte nicht bestätigt werden. Bitte erneut versuchen.' : 'Die Datei konnte nicht geladen werden. Bitte erneut versuchen.' };
             }
-            this.save(await response.blob(), this.file?.name || 'download');
-            this.get('download').textContent = 'Erneut herunterladen';
+            if (!this.signUp) this.save(await response.blob(), this.file?.name || 'download');
+            this.get('download').textContent = 'Erneut herunterladen'; this.get('download').hidden = this.signUp;
             this.get('done').hidden = false; this.get('done').focus(); this.next();
         });
     }
@@ -50,7 +61,7 @@ export class DownloadConfirm {
     }
     reset() {
         this.file = this.step = null; this.get('details').hidden = this.get('done').hidden = this.get('error').hidden = this.get('next').hidden = true;
-        this.get('download').textContent = 'Datei herunterladen';
+        this.get('download').textContent = 'Datei herunterladen'; this.get('download').hidden = false;
     }
     error(error) {
         this.get('loading').hidden = true; this.get('error-message').textContent = error.message;

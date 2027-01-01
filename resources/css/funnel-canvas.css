@@ -24,9 +24,10 @@
 .funnel-inspector-head { display: flex; align-items: start; justify-content: space-between; gap: var(--space-3); }
 .funnel-inspector-head .button { flex-shrink: 0; white-space: nowrap; }
 .funnel-inspector-head > div { min-width: 0; }
-.funnel-inspector h2, .funnel-inspector h3, .funnel-inspector p { margin: var(--space-0); overflow-wrap: anywhere; }
+.funnel-inspector h2, .funnel-inspector h3, .funnel-inspector h4, .funnel-inspector ol, .funnel-inspector p { margin: var(--space-0); overflow-wrap: anywhere; }
 .funnel-inspector h2 { font-size: var(--font-size-h3); }
-.funnel-inspector h3 { font-size: var(--font-size-body); }
+.funnel-inspector h3, .funnel-inspector h4 { font-size: var(--font-size-body); }
+.funnel-inspector ol { display: grid; gap: var(--space-2); padding-inline-start: var(--space-6); }
 .funnel-inspector-part { display: grid; gap: var(--space-3); min-width: 0; padding-block-start: var(--space-4); border-top: var(--border-width) solid var(--color-border); }
 .funnel-inspector-part textarea { width: 100%; min-width: 0; padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); resize: vertical; }
 .funnel-inspector-issue { padding: var(--space-3); color: var(--color-warning); background: var(--color-warning-surface); border-radius: var(--radius-control); }
@@ -43,6 +44,10 @@
 .funnel-choices { display: grid; min-width: 0; margin: var(--space-0); padding: var(--space-0); border: none; }
 .funnel-choice { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target); overflow-wrap: anywhere; }
 .funnel-choice input { flex-shrink: 0; width: var(--space-6); height: var(--space-6); }
+.funnel-followup { display: grid; gap: var(--space-4); padding: var(--space-4); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.funnel-followup[hidden] { display: none; }
+.funnel-tag-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.funnel-work[data-fullscreen] > .funnel-followup { display: none; }
 
 @media (min-width: 64rem) {
     .funnel-steps { display: none; }
@@ -82,6 +87,7 @@
     .funnel-node { position: absolute; left: var(--x); top: var(--y); width: var(--funnel-node-width); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
     .funnel-node:active { cursor: grabbing; }
     .funnel-node[data-type="source"] { border-style: dashed; }
+    .funnel-node[data-draft] { border-style: dashed; background: var(--color-surface-muted); }
     .funnel-node[data-type="goal"] { border-color: var(--color-success); border-width: calc(2 * var(--border-width)); }
     .funnel-node[data-selected] { border-color: var(--color-primary); box-shadow: 0 0 0 var(--focus-width) var(--color-primary-soft), var(--shadow-card); }
     .funnel-node[data-dim] { opacity: 0.45; }

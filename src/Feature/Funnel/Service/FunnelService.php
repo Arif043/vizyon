@@ -17,9 +17,9 @@ final class FunnelService
 {
     private const PERIODS = [7, 30, 90, 365];
 
-    /** Receives persistence, the access rules of downloads, the diagram, its writer and the numbers. */
+    /** Receives persistence, the access rules of downloads, the diagram, its writer, the numbers and the sender rules. */
     public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private FunnelGraph $graph,
-        private FunnelWriter $writer, private FunnelStats $stats, private NewsletterReportBook $reports) {}
+        private FunnelWriter $writer, private FunnelStats $stats, private NewsletterReportBook $reports, private FunnelHandover $handover) {}
 
     /** Returns every funnel with steps, connections and the numbers of the last `days` UTC days (7, 30, 90 or 365; 30 without a value). */
     public function overview(User $actor, array $query): array
@@ -27,7 +27,7 @@ final class FunnelService
         $this->access->require($actor);
         $days = $this->days($query); $loaded = $this->stats->load($days);
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['requiresEmail' => true], ['updatedAt' => 'DESC']);
-        return ['days' => $days, 'periods' => self::PERIODS, 'newsletter' => $this->reports->view(),
+        return ['days' => $days, 'periods' => self::PERIODS, 'newsletter' => [...$this->reports->view(), 'service' => $this->handover->service()],
             'funnels' => array_map(fn (DownloadOffer $offer) => $this->funnel($offer, $loaded), $offers)];
     }
 
@@ -42,7 +42,9 @@ final class FunnelService
         }
         $funnel = $this->manager->find(Funnel::class, $offer->id()) ?? new Funnel($offer->id());
         $this->writer->apply($offer, $funnel, $input); // Throws before anything changes, so a refused diagram leaves offer and funnel alone.
-        $this->manager->wrapInTransaction(function () use ($funnel): void { $this->manager->persist($funnel); $this->manager->flush(); });
+        $this->manager->wrapInTransaction(function () use ($offer, $funnel): void {
+            $this->manager->persist($funnel); $this->manager->flush(); $this->handover->settle($offer);
+        });
         return ['days' => $days, 'funnel' => $this->funnel($offer, $this->stats->load($days))];
     }
 
@@ -51,7 +53,7 @@ final class FunnelService
     {
         $stored = $this->manager->find(Funnel::class, $offer->id()); $graph = $this->graph->view($offer, $stored);
         $mails = count(array_filter($graph['edges'], static fn (array $edge) => str_starts_with($edge['to'], 'm')));
-        return ['id' => $offer->id(), 'name' => $offer->title(), 'version' => $offer->version(), 'published' => $offer->published(), 'locale' => $offer->locale(), ...$graph,
+        return ['id' => $offer->id(), 'name' => $offer->title(), 'version' => $offer->version(), 'published' => $offer->published(), 'locale' => $offer->locale(), 'newsletterOnly' => $offer->newsletterOnly(), 'followUp' => $this->handover->settings($offer), ...$graph,
             ...$this->stats->of($loaded, $offer->id(), array_column($stored?->sources() ?? [], 'id'), $mails),
             'clicks' => $this->stats->clicks($loaded, $offer->id(), array_column($stored?->links() ?? [], 'id')),
             'test' => $offer->tested() ? $this->stats->test($offer->id(), (string) ($offer->view()['page']['testSince'] ?? '')) : null];

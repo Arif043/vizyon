@@ -1,3 +1,4 @@
+import { nextStepBlock } from './funnel.js';
 import { node, requestId } from './view.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -6,11 +7,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * The request form of one offer: address, privacy notice, optional newsletter; the file arrives through an e-mail link.
  * For a newsletter exchange the sign-up is the one required checkbox and the privacy notice is plain text. With
  * `signUpByButton` the form is only the address and the button; sign-up text and privacy notice stand small under it.
- * `origin` returns where the visitor came from (funnel.js); it travels with the request.
+ * `origin` returns where the visitor came from (funnel.js); it travels with the request. A newsletter sign-up without
+ * a file (`newsletterOnly`) speaks of no download. After sending, the offer of the funnel appears under the notice;
+ * `clicked` counts the first click on it.
  */
 export class OfferForm {
-    constructor(offer, api, privacyUrl = '', origin = () => ({})) {
-        this.offer = offer; this.api = api; this.origin = origin; this.prefix = `download-${offer.id}`; this.requestId = null; this.sending = false;
+    constructor(offer, api, privacyUrl = '', origin = () => ({}), clicked = () => {}) {
+        this.offer = offer; this.api = api; this.origin = origin; this.clicked = clicked; this.signUp = offer.newsletterOnly === true; this.prefix = `download-${offer.id}`; this.requestId = null; this.sending = false;
         this.root = node('div', '', 'download-offer-request');
         this.form = document.createElement('form'); this.form.noValidate = true;
         this.form.addEventListener('submit', event => { event.preventDefault(); this.submit(); });
@@ -67,11 +70,16 @@ export class OfferForm {
     }
     actions() {
         const actions = node('div', '', 'download-offer-actions');
-        this.button = node('button', this.byButton ? 'Kostenlos anfordern' : this.offer.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern', 'button button-primary'); this.button.type = 'submit';
+        this.button = node('button', this.buttonText(), 'button button-primary'); this.button.type = 'submit';
         this.status = node('p', '', 'download-offer-hint'); this.status.setAttribute('role', 'status');
         actions.append(this.button, this.status);
-        if (!this.byButton) actions.append(node('p', 'Du bekommst eine E-Mail mit einem Link. Erst damit startet der Download.', 'download-offer-hint'));
+        const notice = this.signUp ? 'Erst damit ist deine Anmeldung bestätigt.' : 'Erst damit startet der Download.';
+        if (!this.byButton) actions.append(node('p', `Du bekommst eine E-Mail mit einem Link. ${notice}`, 'download-offer-hint'));
         return actions;
+    }
+    buttonText() {
+        if (this.signUp) return this.byButton ? 'Kostenlos anmelden' : 'Zum Newsletter anmelden';
+        return this.byButton ? 'Kostenlos anfordern' : this.offer.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern';
     }
     failure() {
         this.problem = node('div', '', 'download-offers-error'); this.problem.setAttribute('role', 'alert'); this.problem.tabIndex = -1; this.problem.hidden = true;
@@ -82,13 +90,14 @@ export class OfferForm {
         this.done = node('div', '', 'download-offer-success'); this.done.hidden = true; this.done.tabIndex = -1;
         this.doneText = node('p'); const again = node('button', 'Andere Adresse verwenden', 'button button-secondary'); again.type = 'button';
         again.addEventListener('click', () => { this.done.hidden = true; this.form.hidden = false; this.email.focus(); });
-        this.done.append(node('h4', 'Fast geschafft: Bitte bestätige deine E-Mail-Adresse'), this.doneText, again); return this.done;
+        this.welcome = node('div'); this.welcome.hidden = true;
+        this.done.append(node('h4', 'Fast geschafft: Bitte bestätige deine E-Mail-Adresse'), this.doneText, this.welcome, again); return this.done;
     }
     validate() {
         const value = this.email.value.trim(); const fields = {};
         if (!EMAIL.test(value)) fields.email = 'Bitte eine gültige E-Mail-Adresse eingeben.';
         if (this.consent && !this.consent.checked) fields.consent = 'Bitte den Hinweis zur Datenverarbeitung bestätigen.';
-        if (this.offer.newsletterExchange && !this.byButton && !this.newsletter.checked) fields.newsletter = 'Bitte die Newsletter-Anmeldung bestätigen. Die Datei ist das Dankeschön dafür.';
+        if (this.offer.newsletterExchange && !this.byButton && !this.newsletter.checked) fields.newsletter = this.signUp ? 'Bitte die Newsletter-Anmeldung bestätigen.' : 'Bitte die Newsletter-Anmeldung bestätigen. Die Datei ist das Dankeschön dafür.';
         this.show(fields); return Object.keys(fields).length === 0;
     }
     show(fields) {
@@ -108,11 +117,17 @@ export class OfferForm {
         this.busy(true); this.requestId ??= requestId();
         const payload = { email: this.email.value.trim(), consent: true, newsletter: this.byButton || !!this.newsletter?.checked, requestId: this.requestId, website: this.trap.value, origin: this.origin() };
         try {
-            await this.api.request(`/api/v1/downloads/${this.offer.id}/requests`, payload);
-            this.requestId = null; this.form.hidden = true; this.done.hidden = false; this.done.focus();
-            this.doneText.textContent = `Wir haben einen Link an ${payload.email} geschickt. Öffne die E-Mail und tippe auf den Link, dann startet der Download. Keine E-Mail da? Bitte auch im Spam-Ordner nachsehen.`;
+            const answer = await this.api.request(`/api/v1/downloads/${this.offer.id}/requests`, payload);
+            this.requestId = null; this.thank(answer?.welcome); this.form.hidden = true; this.done.hidden = false; this.done.focus();
+            this.doneText.textContent = `Wir haben einen Link an ${payload.email} geschickt. Öffne die E-Mail und tippe auf den Link, dann ${this.signUp ? 'bist du angemeldet' : 'startet der Download'}. Keine E-Mail da? Bitte auch im Spam-Ordner nachsehen.`;
         } catch (error) { this.fail(error); }
         finally { this.busy(false); }
+    }
+    /** Shows the funnel's offer under the notice; only the first click of this form is counted. */
+    thank(welcome) {
+        this.welcome.hidden = !welcome; let counted = false;
+        const click = () => { if (!counted) this.clicked(); counted = true; };
+        this.welcome.replaceChildren(...(welcome ? [nextStepBlock(welcome, click, 'h4', this.api.basePath)] : []));
     }
     fail(error) {
         if (error.status === 422 && Object.keys(error.fields || {}).length) { this.show(error.fields); return; }

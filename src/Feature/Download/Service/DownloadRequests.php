@@ -29,32 +29,34 @@ final class DownloadRequests
     {
         $offer = $this->public->offer($id);
         if (!$offer->requiresEmail()) throw new ApiException(422, 'download_free', 'Diese Datei kann direkt heruntergeladen werden.');
-        $values = RequestInput::read($input, $offer->consent()['newsletterText'] !== '', $offer->newsletterExchange());
-        if ($values['bot']) return ['sent' => true];
+        $values = RequestInput::read($input, $offer->consent()['newsletterText'] !== '', $offer->newsletterExchange(), $offer->newsletterOnly());
+        $sent = ['sent' => true, ...($offer->welcome() === null ? [] : ['welcome' => $offer->welcome()])];
+        if ($values['bot']) return $sent;
         if (!$this->access->mailReady()) throw new ApiException(503, 'download_mail_unavailable', 'Der Versand per E-Mail ist gerade nicht möglich. Bitte später erneut versuchen.');
         $this->limiter->address($address);
-        if ($values['requestId'] !== null && $this->leads()->findOneBy(['requestId' => $values['requestId']]) !== null) return ['sent' => true];
+        if ($values['requestId'] !== null && $this->leads()->findOneBy(['requestId' => $values['requestId']]) !== null) return $sent;
         $this->limiter->recipient($values['email']);
         [$mail, $new, $lead] = $this->manager->wrapInTransaction(fn () => $this->record($offer, $values));
         if ($new) $this->counter->count($offer->id(), $lead->variant(), 'requests', null, $lead->originKey());
         $this->outbox->deliverNow($mail);
-        return ['sent' => true];
+        return $sent;
     }
 
     /** Shows what a link leads to without confirming anything. */
     public function view(string $token): array
     {
         $lead = $this->lead($token); $offer = $lead->offer();
-        return ['title' => $offer->title(), 'file' => $offer->publicView()['file'], 'expiresAt' => $lead->expiresAt()->format(DATE_ATOM), 'nextStep' => $offer->nextStep()];
+        return ['title' => $offer->title(), 'newsletterOnly' => $offer->newsletterOnly(), 'file' => $offer->publicView()['file'], 'expiresAt' => $lead->expiresAt()->format(DATE_ATOM), 'nextStep' => $offer->nextStep()];
     }
 
-    /** Confirms the address on the first use and returns the file. */
-    public function redeem(string $token): array
+    /** Confirms the address on the first use and returns the file, or null for a sign-up without one. */
+    public function redeem(string $token): ?array
     {
         $lead = $this->lead($token); $offer = $lead->offer(); $first = $lead->confirmedAt() === null;
-        $lead->redeem($this->now()); $offer->countDownload(); $this->series->start($lead, $offer, $this->now()); $this->manager->flush();
+        $lead->redeem($this->now()); if ($first || !$offer->newsletterOnly()) $offer->countDownload();
+        $this->series->start($lead, $offer, $this->now()); $this->manager->flush();
         if ($first) $this->counter->count($offer->id(), $lead->variant(), 'confirmations', null, $lead->originKey());
-        return $this->public->file($offer->file());
+        return $offer->newsletterOnly() ? null : $this->public->file($offer->file());
     }
     /** Counts the first click on the offer's next step (thank-you page) for the funnel. */
     public function nextStep(string $token): array
@@ -74,7 +76,7 @@ final class DownloadRequests
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $lead->request($offer->consent(), $values['newsletter'], hash('sha256', $token), $values['requestId'], $this->now());
         $this->manager->persist($lead);
-        $mail = $this->outbox->queue($this->mails->confirmation($lead, $offer->title(), $token));
+        $mail = $this->outbox->queue($this->mails->confirmation($lead, $offer->title(), $token, $offer->newsletterOnly()));
         $this->manager->flush();
         return [$mail, $known === null, $lead];
     }
@@ -83,7 +85,7 @@ final class DownloadRequests
     {
         $lead = preg_match('/\A[A-Za-z0-9_-]{43}\z/', $token) ? $this->leads()->findOneBy(['tokenHash' => hash('sha256', $token)]) : null;
         if ($lead === null || !$lead->usable($this->now())) {
-            throw new ApiException(404, 'download_link_invalid', 'Dieser Link ist abgelaufen oder ungültig. Bitte die Datei auf der Website erneut anfordern.');
+            throw new ApiException(404, 'download_link_invalid', 'Dieser Link ist abgelaufen oder ungültig. Bitte auf der Website erneut anfordern.');
         }
         return $lead;
     }

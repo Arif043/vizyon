@@ -29,12 +29,33 @@ final class NewsletterReportSync implements MailTask
         $last = $rows[NewsletterSnapshot::FETCH . ':last'] ?? null;
         if ($last !== null && $now->getTimestamp() - $last->fetchedAt()->getTimestamp() < self::FRESH) return 'Reach reports: up to date.';
         try {
-            $automations = $this->reports->automations(); $mails = $this->reports->mails();
+            $automations = $this->automations(); $mails = $this->reports->mails();
         } catch (NewsletterFailed $failure) {
             return 'Reach reports: Paused: ' . $failure->getMessage();
         }
-        $this->replace($rows, [NewsletterSnapshot::AUTOMATION => $automations, NewsletterSnapshot::MAIL => $mails, NewsletterSnapshot::FETCH => [new NewsletterReport('last', '', [])]], $now);
-        return sprintf('Reach reports: %d automations, %d e-mails fetched.', count($automations), count($mails));
+        $fresh = [NewsletterSnapshot::AUTOMATION => $automations, NewsletterSnapshot::MAIL => $mails, NewsletterSnapshot::FETCH => [new NewsletterReport('last', '', [])]];
+        $note = $this->tags($rows, $fresh);
+        $this->replace($rows, $fresh, $now);
+        return sprintf('Reach reports: %d automations, %d e-mails fetched.%s', count($automations), count($mails), $note);
+    }
+
+    /** The automations, each with its trigger and e-mails among its numbers. @return list<NewsletterReport> */
+    private function automations(): array
+    {
+        return array_map(fn (NewsletterReport $found) => new NewsletterReport($found->id, $found->name,
+            [...$found->numbers, ...$this->reports->flow($found->id)->numbers()], $found->sentAt), $this->reports->automations());
+    }
+
+    /** Adds the tags to the fresh state; when only they fail, the stored ones stay and the reason is returned. */
+    private function tags(array &$rows, array &$fresh): string
+    {
+        try {
+            $fresh[NewsletterSnapshot::TAG] = $this->reports->tags();
+            return '';
+        } catch (NewsletterFailed $failure) {
+            $rows = array_filter($rows, static fn (NewsletterSnapshot $row) => $row->kind() !== NewsletterSnapshot::TAG);
+            return ' Tags not fetched: ' . $failure->getMessage();
+        }
     }
 
     /** Updates known rows, adds new ones and removes what the service no longer reports, in one transaction. */

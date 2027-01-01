@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Download\Model;
+
+use Vizyon\Feature\Appointment\Model\Utc;
+
+/** How a download offer is shown to the dashboard, to visitors and to the website template. */
+trait DownloadOfferViews
+{
+    /** Management view including counters and version. */
+    public function view(): array
+    {
+        return [...$this->publicView(), 'published' => $this->published, 'locale' => $this->locale, 'downloads' => $this->downloads, 'reachTags' => $this->reachTags(), 'previewAlt' => $this->previewAlt,
+            'welcome' => $this->welcome ?? WelcomeInput::empty(), 'page' => [...OfferPageInput::empty(), ...($this->page ?? [])], 'nextStep' => $this->nextStep ?? NextStepInput::empty(), 'series' => $this->series ?? SeriesInput::empty(),
+            'version' => $this->version, 'createdAt' => Utc::of($this->createdAt)->format(DATE_ATOM), 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM)];
+    }
+
+    /** Visitor view: texts, file name and size, never the storage name or counters. */
+    public function publicView(): array
+    {
+        return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail, 'newsletterOnly' => $this->newsletterOnly,
+            'newsletterExchange' => $this->newsletterExchange, 'signUpByButton' => $this->signUpByButton(), 'preview' => $this->previewView(),
+            'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'nextStep' => $this->requiresEmail ? null : $this->nextStep(),
+            'file' => $this->newsletterOnly ? null : ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
+    }
+
+    /** The own page for the website template in variant "a" or "b"; empty texts fall back to title and description. */
+    public function pageView(string $variant = 'a'): array
+    {
+        $variant = $variant === 'b' && $this->tested() ? 'b' : 'a';
+        return [...$this->publicView(), 'variant' => $this->tested() ? $variant : null, 'updatedAt' => Utc::of($this->updatedAt)->format(DATE_ATOM),
+            'page' => OfferPageInput::view($this->page, $this->pagePath, $this->title, $this->description, $variant)];
+    }
+
+    /** Path, size and alternative text of a ready preview; the path gets the website's base path in front. */
+    private function previewView(): ?array
+    {
+        if ($this->preview === null || !$this->preview->ready()) return null;
+        return ['path' => '/media/' . $this->preview->id() . '/file', 'width' => $this->previewWidth, 'height' => $this->previewHeight, 'alt' => $this->previewAlt];
+    }
+}

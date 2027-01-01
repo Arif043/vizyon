@@ -21,13 +21,13 @@ final class DownloadMails
     }
 
     /** Builds the e-mail from the editable texts of the offer's language; the link expiry is shown in the website's time zone. */
-    public function confirmation(DownloadLead $lead, string $title, string $token): MailMessage
+    public function confirmation(DownloadLead $lead, string $title, string $token, bool $newsletterOnly = false): MailMessage
     {
-        $text = $this->texts->texts($lead->locale())['download.confirm'];
+        $text = $this->texts->texts($lead->locale())[$newsletterOnly ? 'newsletter.confirm' : 'download.confirm'];
         $german = str_starts_with(strtolower($lead->locale()), 'de');
         $until = $lead->expiresAt()->setTimezone($this->texts->zone())->format($german ? 'd.m.Y, H:i' : 'Y-m-d H:i') . ($german ? ' Uhr' : '');
         $values = ['{title}' => $title, '{until}' => $until];
-        $newsletter = $lead->view()['newsletterRequested'] ? [$text['newsletter']] : [];
+        $newsletter = !$newsletterOnly && $lead->view()['newsletterRequested'] ? [$text['newsletter']] : [];
         $parts = [strtr($text['body'], $values), $this->link($token), ...$newsletter, strtr($text['closing'], $values)];
         $subject = str_replace(["\r", "\n"], ' ', strtr($text['subject'], $values));
         return new MailMessage('download.confirm', $lead->email(), '', mb_substr($subject, 0, 255), implode("\n\n", $parts) . "\n", $this->html($parts));

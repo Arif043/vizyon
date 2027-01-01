@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
-use Vizyon\Feature\Download\Model\{LeadOrigin, NextStepInput, OfferPageInput, SeriesInput};
+use Vizyon\Feature\Download\Model\{LeadOrigin, NextStepInput, OfferPageInput, SeriesInput, WelcomeInput};
 
 /**
  * Turns the settings of the steps into the validated parts of a download offer and names every problem by its
@@ -31,6 +31,12 @@ final class FunnelSettings
         $step = NextStepInput::read(['enabled' => $linked, 'heading' => $thanks['heading'] ?? '', 'text' => $thanks['text'] ?? '', 'label' => $thanks['label'] ?? '', 'url' => $goal['url'] ?? ''], $found);
         foreach ($found as $key => $message) $errors[($key === 'nextStep.url' ? 'goal.' : 'thanks.') . substr($key, 9)] = $message;
         return $step;
+    }
+
+    /** The offer right after signing up; its errors are already keyed by the step ("welcome.url"). */
+    public static function welcome(array $settings, array &$errors): array
+    {
+        return WelcomeInput::read($settings, $errors);
     }
 
     /** The series from the connected e-mails in their order; `$mails` maps step ids to settings. */

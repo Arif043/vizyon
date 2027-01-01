@@ -6,11 +6,11 @@ namespace Vizyon\Feature\Funnel\Model;
 
 /**
  * The steps of a diagram that do not change the download offer: tracked links in e-mails, the automation of the
- * newsletter service and its e-mails. Their connections are drawn by Vizyon, so they are not read back.
+ * newsletter service and its e-mails, which come from the service and are not read. Their connections are drawn by Vizyon, so they are not read back.
  */
 final class FunnelExtraInput
 {
-    /** Most tracked links of one funnel, and most e-mails of an automation. */
+    /** Most tracked links of one funnel, and most e-mails of an automation shown. */
     public const LINKS = 20;
     public const MAILS = 10;
     private const TYPES = ['link', 'reach', 'reachmail'];
@@ -27,7 +27,7 @@ final class FunnelExtraInput
     /**
      * Returns links, the automation (null without its step) and the positions under the ids after saving. A link
      * the funnel does not know yet gets its id here.
-     * @return array{links: list<array{id: string, title: string, target: string}>, reach: ?array, layout: array}
+     * @return array{links: list<array{id: string, title: string, target: string}>, reach: ?array{automation: string}, layout: array}
      */
     public static function read(array $nodes, array $stored, array &$errors): array
     {
@@ -57,13 +57,9 @@ final class FunnelExtraInput
     /** External ids are opaque; whether the service still knows them is shown in the diagram, not checked here. */
     private static function reach(array $settings, array &$errors): array
     {
-        $automation = $settings['automation'] ?? ''; $mails = $settings['mails'] ?? [];
-        $valid = static fn (mixed $id): bool => is_string($id) && preg_match(self::EXTERNAL, $id) === 1;
-        if ($automation !== '' && !$valid($automation)) $errors['reach.automation'] = 'Bitte eine Automation aus der Liste wählen.';
-        if (!is_array($mails) || !array_is_list($mails) || count($mails) > self::MAILS || array_filter($mails, $valid) !== $mails || array_unique($mails) !== $mails) {
-            $errors['reach.mails'] = 'Bitte höchstens ' . self::MAILS . ' verschiedene E-Mails aus der Liste wählen.';
-            $mails = [];
-        }
-        return ['automation' => $valid($automation) ? $automation : '', 'mails' => $mails];
+        $automation = $settings['automation'] ?? '';
+        $valid = is_string($automation) && preg_match(self::EXTERNAL, $automation) === 1;
+        if ($automation !== '' && !$valid) $errors['reach.automation'] = 'Bitte eine Automation aus der Liste wählen.';
+        return ['automation' => $valid ? $automation : ''];
     }
 }

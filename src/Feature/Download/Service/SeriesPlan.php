@@ -14,9 +14,10 @@ final class SeriesPlan
     /** Receives the installation's private key, shared with the appointment cancel links. */
     public function __construct(private CancelKey $key) {}
 
-    /** Starts the offer's series now for a confirmed contact with consent to further e-mails; true when it started. */
+    /** Starts the offer's series now for a confirmed contact with consent to further e-mails; true when it started. When the newsletter service sends, the contact is marked as left to it. */
     public function start(DownloadLead $lead, DownloadOffer $offer, DateTimeImmutable $now): bool
     {
+        if ($offer->newsletterFollowUp() && $lead->awaitsSeries()) $lead->endSeries(true);
         $series = $offer->series();
         if ($series === null || !$lead->awaitsSeries()) return false;
         [, $hash, $seed] = UnsubscribeToken::create($this->key->read());

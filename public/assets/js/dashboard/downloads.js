@@ -5,11 +5,11 @@ import { OfferEditor } from './download-form.js';
 import { ContactList } from './download-contacts.js';
 import { Funnels } from './funnels.js';
 
-/** Parses #downloads (the funnels), #downloads/files, #downloads/new, #downloads/<id> and #downloads/contacts. */
+/** Parses #downloads (the funnels), #downloads/files, #downloads/new, #downloads/newsletter, #downloads/<id> and #downloads/contacts. */
 export function downloadRoute(hash) {
     if (hash === '#downloads/contacts') return { tab: 'contacts', id: '' };
     if (hash === '#downloads/files') return { tab: 'offers', id: '' };
-    const match = /^#downloads\/(new|[a-f0-9]{32})$/.exec(hash);
+    const match = /^#downloads\/(new|newsletter|[a-f0-9]{32})$/.exec(hash);
     return match ? { tab: 'offers', id: match[1] } : { tab: 'funnels', id: '' };
 }
 

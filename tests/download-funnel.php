@@ -127,7 +127,7 @@ try {
     authCheck(count($sent) === $count + 1 && end($sent)->recipient === 'dora@example.org', 'A contact confirmed long ago gets the series one e-mail at a time, not all at once.');
 
     $report = $funnel(); $row = $report['funnels'][0];
-    authCheck($report['days'] === 30 && $row['id'] === $id && $row['stats'] === ['other' => ['other' => 6, 'optin' => 6, 'confirm' => 4, 'thanks' => 4, 'goal' => 1, 'm0' => 3, 'm1' => 1]] && $row['booked'] === ['other' => 1], 'Without own sources every step counts under "other", once per contact: ' . json_encode([$row['stats'], $row['booked']]));
+    authCheck($report['days'] === 30 && $row['id'] === $id && $row['stats'] === ['other' => ['other' => 6, 'optin' => 6, 'welcome' => 0, 'confirm' => 4, 'thanks' => 4, 'goal' => 1, 'm0' => 3, 'm1' => 1]] && $row['booked'] === ['other' => 1], 'Without own sources every step counts under "other", once per contact: ' . json_encode([$row['stats'], $row['booked']]));
     authCheck($row['test']['since'] === gmdate('Y-m-d') && $row['test']['a']['views'] === 3 && $row['test']['a']['requests'] === 2 && $row['test']['b']['views'] === 2 && $row['test']['b']['requests'] === 1
         && $row['test']['leader'] === 'a' && $row['test']['enough'] === false && $row['test']['significant'] === false, 'The split test compares both variants and waits for enough views: ' . json_encode($row['test']));
     $fails(authRequest($app, 'GET', '/api/v1/admin/funnels?days=13'), 422, 'Only the offered periods are reported.');

@@ -18,6 +18,9 @@ final class FakeNewsletter implements NewsletterGateway
     /** Starts with a configured account including tags; switch both off for an installation without Reach. */
     public function __construct(public bool $configured = true, public bool $tagsAvailable = true) {}
 
+    /** The name the dashboard shows. */
+    public function name(): string { return 'Hostinger Reach'; }
+
     /** See `$configured`. */
     public function configured(): bool
     {

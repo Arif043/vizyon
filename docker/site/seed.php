@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Sets up the empty Vizyon of the Docker setup with the example website: test administrator, German, the starting
-// texts from content/, an appointment type, two lead magnets with their own pages and their funnels, and one post.
+// texts from content/, an appointment type, two lead magnets and one newsletter sign-up with their own pages and funnels, and one post.
 //   docker compose exec app php docker/site/seed.php
 // Refuses to run without VIZYON_DEV_USERNAME (compose.yaml) and on an installation that is set up already.
 
@@ -61,13 +61,14 @@ $offer = static function (array $values, string $file) use ($request): string {
     throw new RuntimeException('The saved lead magnet is missing: ' . substr(json_encode($saved), 0, 300));
 };
 
-/** Rebuilds a funnel's diagram: sources, the offer on the thank-you page, the goal and the follow-up e-mails. */
-$funnel = static function (string $id, array $sources, array $thanks, array $mails) use ($request): void {
+/** Rebuilds a funnel's diagram: sources, the offers after signing up and confirming, the goal and the follow-up e-mails. */
+$funnel = static function (string $id, array $sources, array $thanks, array $mails, array $welcome = []) use ($request): void {
     $current = null;
     foreach ($request('GET', '/api/v1/admin/funnels?days=30')['funnels'] as $row) if ($row['id'] === $id) $current = $row;
     if ($current === null) throw new RuntimeException('The funnel of the lead magnet is missing.');
     $nodes = []; $edges = $current['edges'];
     foreach ($current['nodes'] as $node) {
+        if ($node['type'] === 'welcome') $node['settings'] = [...$node['settings'], ...$welcome];
         if ($node['type'] === 'thanks') $node['settings'] = [...$node['settings'], ...$thanks];
         if (!in_array($node['type'], ['goal', 'mail'], true)) $nodes[] = array_diff_key($node, ['fixed' => true]);
     }
@@ -130,6 +131,8 @@ try {
         ['heading' => 'Mehr Angebote, die angenommen werden?', 'text' => 'Im Erstgespräch sehen wir uns an, wie deine Website dir die Vorarbeit abnimmt.', 'label' => 'Erstgespräch buchen'],
         [[1, 'So setzt du die Vorlage ein', "Hallo,\n\nschick die E-Mail aus „{title}“ sieben Tage nach deinem Angebot, nicht früher.\n\nViele Grüße\nKlarwerk"]]);
     echo "Funnels eingerichtet: Quellen, Angebot auf der Dankeseite, Ziel /termin und Follow-up-E-Mails.\n";
+
+    (require __DIR__ . '/seed-newsletter.php')($request, $funnel);
 
     $post = $request('POST', '/api/v1/posts?pageKey=guide&locale=de-DE', ['body' => "Viele Websites gehen online und bringen keine Anfragen. Meist liegt es an drei Dingen.\n\n"
         . "Erstens fehlt ein klares Angebot. Zweitens gibt es mehrere Ziele je Seite. Drittens fehlt der nächste Schritt.\n\nDie Checkliste unten hilft, alle drei zu vermeiden.",

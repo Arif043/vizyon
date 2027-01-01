@@ -28,6 +28,10 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
 - **Integration:** Core-Partial plus öffentliche API, wie bei den Kommentaren.
 - **Kontakte:** Liste mit Filter und CSV-Export, einzelne Kontakte löschbar.
 
+Neben Dateien gibt es die reine Newsletter-Anmeldung ohne Datei
+(`newsletterOnly`, Migration `Version20261231110000`), siehe
+[FUNNELS.md](FUNNELS.md#newsletter-anmeldung-ohne-datei).
+
 ## Newsletter-Tausch
 
 Bei „Gegen Newsletter-Anmeldung“ ist die Datei das Dankeschön für die
@@ -89,6 +93,7 @@ Das Partial `templates/website/downloads.php` mit `css/downloads.css` und dem
 Modul `js/downloads/public.js` einbinden. Es erwartet `$basePath`, `$locale`
 und `$escape`. Optional:
 
+- `$downloadsKind = 'newsletter'`: zeigt Newsletter-Anmeldungen statt Downloads.
 - `$downloadOffer`: ID einer Datei; dann zeigt der Baustein nur diese.
   Das Dashboard nennt die ID unter dem Formular.
 - `$downloadsHeading`: Überschrift (Standard „Downloads“).
@@ -176,9 +181,9 @@ Layoutsprünge und `loading="lazy"`.
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/v1/downloads?locale=de-DE` | Veröffentlichte Dateien einer Sprache |
-| `POST /api/v1/downloads/{id}/requests` | Link anfordern: `email`, `consent: true` (nicht beim Newsletter-Tausch), `newsletter` (Pflicht beim Newsletter-Tausch), `requestId` (32 hex), `website` (Honeypot); `202` |
-| `GET /api/v1/downloads/links/{token}` | Angaben zur Datei hinter einem Link |
-| `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse |
+| `POST /api/v1/downloads/{id}/requests` | Link anfordern: `email`, `consent: true` (nicht beim Newsletter-Tausch), `newsletter` (Pflicht beim Newsletter-Tausch), `requestId` (32 hex), `website` (Honeypot); `202` mit `sent` und, wenn eingerichtet, `welcome` |
+| `GET /api/v1/downloads/links/{token}` | Angaben zum Angebot hinter einem Link; `newsletterOnly`, dann `file: null` |
+| `POST /api/v1/downloads/links/{token}` | Datei laden, bestätigt die Adresse; bei `newsletterOnly` JSON `{"data":{"confirmed":true}}` |
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status, `pages.available` (Session) |
 | `GET /api/v1/admin/downloads/choices` | Titel, Sprache und Status aller Dateien für Download-Felder (Session, `managePosts` oder `manageWebsite`) |
@@ -193,6 +198,11 @@ auch ein [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTP
 Öffentliche Antworten tragen `Cache-Control: no-store` und
 `Referrer-Policy: no-referrer`. Dateien kommen als Anhang mit `nosniff`.
 Gleichzeitige Änderungen im Dashboard enden mit `409`.
+
+Angebote tragen `newsletterOnly`; dann ist `file` `null` (auch in
+`$downloadPage`). Vorlagen und Clients, die `file` lesen, prüfen das. Beim
+Speichern ist `newsletterOnly` optional und nur beim Anlegen wählbar; `welcome`
+(`heading`, `text`, `label`, `url`) fehlt: die gespeicherte Angabe bleibt.
 
 ## Hostinger Reach (Newsletter)
 
@@ -229,6 +239,12 @@ Jede Datei kann bis zu 5 Tag-Namen haben (je höchstens 50 Zeichen, im Dashboard
 durch Komma getrennt), z. B. „Thema KI-Automatisierung“. Newsletter-Kontakte
 dieser Datei bekommen sie in Reach zusätzlich zu `REACH_TAG_UUIDS`. So startet
 in Reach eine Automation über das Segment des Tags, etwa eine Themen-Reihe.
+
+- Dieselben Tags stellt man auch im Funnel-Diagramm ein, mit Auswahl der schon
+  vorhandenen. Dort wird außerdem festgelegt, ob Vizyon oder der Dienst die
+  Follow-ups verschickt: [FUNNELS.md](FUNNELS.md#wer-die-follow-ups-verschickt).
+- Kontakte, die schon übertragen sind, bekommen geänderte Tags nicht
+  nachträglich.
 
 - Vizyon sucht die Tags beim Übertragen per Name
   (`POST /api/reach/v1/profiles/{profil}/tags`) und legt fehlende an; Groß- und

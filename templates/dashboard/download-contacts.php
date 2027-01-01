@@ -12,10 +12,10 @@
         <a id="download-export" class="button button-secondary" href="#" download>Als CSV exportieren</a>
     </div>
     <p id="download-contact-count" class="general-hint" role="status"></p>
-    <p id="download-contact-empty" class="cms-notice" hidden>Noch keine Kontakte für diesen Filter. Sie entstehen, sobald Besucher eine Datei gegen ihre E-Mail-Adresse anfordern.</p>
+    <p id="download-contact-empty" class="cms-notice" hidden>Noch keine Kontakte für diesen Filter. Sie entstehen, sobald Besucher ihre E-Mail-Adresse auf der Website eintragen.</p>
     <div id="download-contact-table" class="download-contacts-scroll" hidden>
         <table class="statistics-table">
-            <thead><tr><th scope="col">E-Mail</th><th scope="col">Datei</th><th scope="col">Status</th><th scope="col">Newsletter</th><th scope="col">Angefordert</th><th scope="col">Herkunft</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr></thead>
+            <thead><tr><th scope="col">E-Mail</th><th scope="col">Angebot</th><th scope="col">Status</th><th scope="col">Newsletter</th><th scope="col">Angefordert</th><th scope="col">Herkunft</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr></thead>
             <tbody id="download-contact-rows"></tbody>
         </table>
     </div>

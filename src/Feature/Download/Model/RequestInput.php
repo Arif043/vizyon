@@ -11,14 +11,14 @@ use Vizyon\Shared\Http\ApiException;
 final class RequestInput
 {
     /** Returns email, newsletter, requestId, origin (LeadOrigin) and bot (true when the hidden field was filled). */
-    public static function read(mixed $input, bool $newsletterOffered, bool $exchange = false): array
+    public static function read(mixed $input, bool $newsletterOffered, bool $exchange = false, bool $signUp = false): array
     {
         if (!is_array($input)) throw new ApiException(422, 'invalid_download_request', 'Die Angaben konnten nicht gelesen werden.');
         $email = is_string($input['email'] ?? null) ? strtolower(trim($input['email'])) : '';
         $errors = [];
         if (!MailMessage::isAddress($email)) $errors['email'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
         $newsletter = ($input['newsletter'] ?? false) === true && $newsletterOffered;
-        if ($exchange && !$newsletter) $errors['newsletter'] = 'Bitte die Newsletter-Anmeldung bestätigen. Der Download ist das Dankeschön dafür.';
+        if ($exchange && !$newsletter) $errors['newsletter'] = 'Bitte die Newsletter-Anmeldung bestätigen.' . ($signUp ? '' : ' Der Download ist das Dankeschön dafür.');
         if (!$exchange && ($input['consent'] ?? null) !== true) $errors['consent'] = 'Bitte den Hinweis zur Datenverarbeitung bestätigen.';
         $requestId = $input['requestId'] ?? null;
         if ($requestId !== null && (!is_string($requestId) || !preg_match('/\A[a-f0-9]{32}\z/', $requestId))) $errors['requestId'] = 'Ungültige Anfragekennung.';

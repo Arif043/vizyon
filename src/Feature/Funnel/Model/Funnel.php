@@ -29,7 +29,7 @@ final class Funnel
     /** Tracked links for e-mails: {id, title, target}. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $links = null;
-    /** The automation of the newsletter service: {automation, mails: [id]}; null without that step. */
+    /** The automation of the newsletter service: {automation}; null without that step. Older rows may carry `mails`. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $reach = null;
 
@@ -53,7 +53,7 @@ final class Funnel
 
     /** Returns the tracked links. @return list<array{id: string, title: string, target: string}> */
     public function links(): array { return $this->links ?? []; }
-    /** Returns the automation and its assigned e-mails, or null without that step. */
+    /** Returns the chosen automation, or null without that step. */
     public function reach(): ?array { return $this->reach; }
     /** Returns the id of the offer. */
     public function offerId(): string { return $this->offerId; }

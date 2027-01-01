@@ -3,6 +3,7 @@ import { FunnelCanvas } from './funnel-canvas.js';
 import { FunnelFullscreen } from './funnel-fullscreen.js';
 import { addNode, addable, change, removeNode, serialize } from './funnel-edit.js';
 import { reselect, syncReach } from './funnel-external.js';
+import { FollowUpPanel } from './funnel-followup.js';
 import { FunnelInspector } from './funnel-inspector.js';
 import { nodeOf } from './funnel-rules.js';
 import { renderSteps } from './funnel-steps.js';
@@ -12,7 +13,7 @@ import { snackbar } from './snackbar.js';
 const PATH = '/api/v1/admin/funnels';
 
 export class Funnels {
-    #root; #api; #canvas; #inspector; #funnels = []; #funnel = null; #source = ''; #selected = ''; #hint = ''; #errors = {}; #days = 30; #run = 0;
+    #root; #api; #canvas; #inspector; #followUp; #funnels = []; #funnel = null; #source = ''; #selected = ''; #hint = ''; #errors = {}; #days = 30; #run = 0;
 
     /** Whether the diagram holds unsaved changes. */
     dirty = false;
@@ -26,6 +27,7 @@ export class Funnels {
         this.#canvas = new FunnelCanvas(this.#find('canvas'), { select: id => this.#select(id), connect: (from, to) => this.#connect(from, to), moved: () => this.#touch(), status: text => this.#status(text) });
         this.#inspector = new FunnelInspector(this.#find('inspector'), { change: (node, key, value) => this.#change(node, key, value), connect: (from, to) => this.#connect(from, to),
             disconnect: edge => this.#edit(() => { this.#funnel.edges = this.#funnel.edges.filter(other => other !== edge); }), remove: node => this.#remove(node), close: () => this.#select('') });
+        this.#followUp = new FollowUpPanel(this.#find('followup'), (key, value) => this.#handOver(key, value));
         new FunnelFullscreen(this.#find('work'), this.#find('fullscreen'), this.#find('canvas'));
         this.#find('choice').addEventListener('change', event => this.#open(event.target.value));
         this.#find('trace').addEventListener('change', event => { this.#source = event.target.value; this.#draw(); });
@@ -129,6 +131,7 @@ export class Funnels {
         const free = addable(this.#funnel);
         this.#canvas.render(this.#funnel, view);
         renderSteps(this.#find('steps'), this.#funnel, view);
+        this.#followUp.render(this.#funnel, this.#errors);
         for (const button of this.#find('add').querySelectorAll('[data-add]')) button.disabled = !free[button.dataset.add];
         this.#trace();
         this.#find('dirty').hidden = !this.dirty;
@@ -181,6 +184,11 @@ export class Funnels {
     #add(type) {
         if (!type || !addable(this.#funnel)[type]) return;
         this.#edit(() => { this.#selected = addNode(this.#funnel, type).id; });
+    }
+
+    #handOver(key, value) {
+        delete this.#errors[`followUp.${key}`];
+        this.#edit(() => { this.#funnel.followUp = { ...this.#funnel.followUp, [key]: value }; });
     }
 
     #change(node, key, value) {

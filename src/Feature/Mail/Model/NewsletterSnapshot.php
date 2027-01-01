@@ -9,7 +9,7 @@ use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * The last fetched state of the newsletter service: one row per automation and e-mail, plus one row of the kind
+ * The last fetched state of the newsletter service: one row per automation, e-mail and tag, plus one row of the kind
  * "fetch" that notes when the last successful fetch happened, also when the service had nothing to report.
  */
 #[ORM\Entity]
@@ -19,6 +19,7 @@ final class NewsletterSnapshot
     public const AUTOMATION = 'automation';
     public const MAIL = 'mail';
     public const FETCH = 'fetch';
+    public const TAG = 'tag';
 
     #[ORM\Id, ORM\Column(length: 10)]
     private string $kind;
