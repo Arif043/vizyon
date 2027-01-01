@@ -1,13 +1,13 @@
-/** One funnel: header, hints, the chain, the panel of the selected step and the "Versand" settings, on a draft that each panel saves. */
+/** One funnel: header, stations, the groups of steps, the panel of the selected step and the "Versand" settings, on a draft that each panel saves. */
 import { FunnelSave } from './funnel-save.js';
 import { FunnelMoney } from './funnel-money-save.js';
-import { reason, verdictBadge } from './funnel-money.js';
 import { resultPanel } from './funnel-panel-result.js';
-import { el, link } from './funnel-dom.js';
-import { renderChain } from './funnel-chain.js';
-import { issues } from './funnel-issues.js';
+import { el } from './funnel-dom.js';
+import { renderCosts, renderNext, renderStations } from './funnel-overview.js';
+import { renderGroups } from './funnel-groups.js';
+import { addHook } from './funnel-hooks.js';
 import { nodeOf } from './funnel-model.js';
-import { hooksPart } from './funnel-panel-hooks.js';
+import { hooksPart, unfold } from './funnel-panel-hooks.js';
 import { followUpPanel } from './funnel-panel-followup.js';
 import { formPanel, goalPanel, signupPanel, thanksPanel } from './funnel-panel-pages.js';
 import { sourcesPanel } from './funnel-panel-sources.js';
@@ -27,7 +27,7 @@ const FRESH = ['stats', 'booked', 'clicks', 'hookStats', 'newsletter', 'emails',
 const SETTINGS = { shipping: ['Versand', shippingPanel], ladder: ['Wertleiter', ladderPanel] };
 
 export class FunnelDetail {
-    #root; #owner; #funnel = null; #route = {}; #source = ''; #errors = {};
+    #root; #owner; #funnel = null; #route = {}; #source = ''; #errors = {}; #hook = '';
     #saving = new FunnelSave(this);
     #money = new FunnelMoney(this);
 
@@ -47,7 +47,7 @@ export class FunnelDetail {
     get saving() { return this.#saving.busy; }
     get owner() { return this.#owner; }
     get route() { return this.#route; }
-    /** Unsaved changes of the chain or of the costs. */
+    /** Unsaved changes of the funnel or of the costs. */
     get unsaved() { return this.dirty || this.#money.changed; }
 
     /** Element `#funnel-<name>` of the view. */
@@ -89,7 +89,7 @@ export class FunnelDetail {
         this.draw();
     }
 
-    /** Takes the stored costs and their numbers; unsaved changes of the chain stay. */
+    /** Takes the stored costs and their numbers; unsaved changes of the funnel stay. */
     spent(id, economics) {
         if (this.#funnel?.id !== id) return;
         this.#funnel.economics = this.draft.economics = economics;
@@ -103,7 +103,7 @@ export class FunnelDetail {
         this.draw();
     }
 
-    /** Follows one source through the chain, or all of them with "". */
+    /** Follows one source through the page, or all of them with "". */
     trace(id) {
         this.#source = id;
         this.draw();
@@ -130,29 +130,35 @@ export class FunnelDetail {
         this.#overview();
         const [title, build] = (this.draft.sale && SALE_PANELS[this.#route.step]) || PANELS[this.#route.step] || [];
         this.get('panel').hidden = !build;
-        this.get('placeholder').hidden = Boolean(build);
+        this.get('side').hidden = !build;
+        this.get('layout').toggleAttribute('data-open', Boolean(build));
         if (build) this.#panel(this.get('panel'), title, build);
         else this.get('panel').replaceChildren();
     }
 
     #overview() {
         if (this.#route.section !== '' || !this.draft) return;
-        renderChain(this.get('chain'), this.draft, { source: this.#source, selected: this.#route.step });
-        this.#hints();
-        this.#result();
+        renderStations(this.get('stations'), this.draft, this.#source);
+        renderNext(this.get('next'), this.draft, { source: this.#source, errors: this.#errors });
+        renderCosts(this.get('costs'), this.draft);
+        renderGroups(this.get('groups'), this.draft, { source: this.#source, selected: this.#route.step, hook: this.#hook,
+            choose: id => this.#choose(id), add: () => this.#addHook() });
         const traced = nodeOf(this.draft, this.#source);
         this.get('traced').hidden = !traced;
         this.get('traced-name').textContent = traced ? `Alle Zahlen nur für die Quelle „${traced.title}“.` : '';
     }
 
-    /** The verdict above the chain, linking to the numbers behind it. */
-    #result() {
-        const { economics } = this.draft;
-        const line = this.get('verdict');
-        line.hidden = !economics;
-        if (!economics) return;
-        line.setAttribute('href', `#funnels/${this.draft.id}/result`);
-        line.replaceChildren(el('strong', '', 'Ergebnis'), verdictBadge(economics.summary.verdict), el('span', '', reason(economics.summary, economics)));
+    /** Opens the editor of the chosen hook; the draw covers a click while its panel is already open. */
+    #choose(id) {
+        this.#hook = id;
+        unfold(id);
+        if (this.#route.step === 'hooks') this.draw();
+    }
+
+    /** Opens the hooks panel first, as unsaved changes elsewhere are asked about, then adds a hook. */
+    async #addHook() {
+        if (this.#route.step !== 'hooks') await this.#owner.open(`#funnels/${this.draft.id}/hooks`);
+        if (this.#route.step === 'hooks') this.edit(() => { this.#hook = addHook(this.draft)?.id ?? this.#hook; }, true);
     }
 
     #header() {
@@ -166,22 +172,6 @@ export class FunnelDetail {
         const tab = this.get(`tab-${name}`);
         tab.setAttribute('href', `#funnels/${this.#route.id}/settings/${name}`);
         if (this.#route.section === name) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
-    }
-
-    #hints() {
-        const found = issues(this.draft, this.#errors);
-        const line = this.get('hints');
-        line.toggleAttribute('data-warning', found.length > 0);
-        if (!found.length) return line.replaceChildren(el('span', '', 'Der Funnel ist vollständig.'));
-        const target = item => (['shipping', 'ladder'].includes(item.step) ? `settings/${item.step}` : item.step);
-        const entry = item => (item.step ? link(item.text, `#funnels/${this.draft.id}/${target(item)}`, 'funnel-hint') : el('span', 'funnel-hint', item.text));
-        const parts = [el('strong', '', `${found.length} ${found.length === 1 ? 'Hinweis' : 'Hinweise'}:`), entry(found[0])];
-        if (found.length > 1) {
-            const more = el('details', 'funnel-details');
-            more.append(el('summary', '', `${found.length - 1} weitere`), ...found.slice(1).map(entry));
-            parts.push(more);
-        }
-        line.replaceChildren(...parts);
     }
 
     #panel(root, title, build) {

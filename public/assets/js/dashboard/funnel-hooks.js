@@ -65,6 +65,29 @@ export function hookNumbers(funnel, source = '') {
     return rows;
 }
 
+/** Per hook its sources with visitors, most first, and the sign-ups; for all sources or one. */
+export function hookSources(funnel, source = '') {
+    return hooksOf(funnel).map((hook, index) => {
+        const sources = Object.entries(funnel.hookStats ?? {}).filter(([origin]) => !source || origin === source)
+            .map(([origin, perHook]) => ({ id: origin, name: sourceName(funnel, origin), ...sumOfHook(funnel, perHook, hook.id, index) }))
+            .filter(item => item.views > 0 || item.requests > 0).sort((a, b) => b.views - a.views);
+        return { hook, sources, requests: sources.reduce((all, item) => all + item.requests, 0) };
+    });
+}
+
+/** Views and sign-ups of one hook; numbers of removed hooks count for the first. */
+function sumOfHook(funnel, perHook, id, index) {
+    const known = new Set(hooksOf(funnel).map(hook => hook.id));
+    const own = Object.entries(perHook).filter(([key]) => key === id || (index === 0 && !known.has(key)));
+    const sum = name => own.reduce((all, [, counts]) => all + (counts[name] ?? 0), 0);
+    return { views: sum('views'), requests: sum('requests') };
+}
+
+function sourceName(funnel, origin) {
+    const way = funnel.transitions?.in?.find(item => item.id === origin);
+    return nodeOf(funnel, origin)?.title ?? (way ? `aus „${way.name}“` : 'Direkt');
+}
+
 /** True once enough people saw a hook to judge its sign-up rate. */
 export const enough = row => row.views >= SAMPLE;
 

@@ -13,7 +13,7 @@ const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, moveHook, removeHook
 const { hooksPart } = await import('../public/assets/js/dashboard/funnel-panel-hooks.js');
 const { offerChoices } = await import('../public/assets/js/dashboard/download-choices.js');
 const { forward } = await import('../public/assets/js/downloads/funnel-page.js');
-const { chainSteps } = await import('../public/assets/js/dashboard/funnel-chain.js');
+const { hookRows } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { issues } = await import('../public/assets/js/dashboard/funnel-issues.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 
@@ -78,9 +78,11 @@ test('the panel edits, reorders by buttons, copies addresses and switches the di
     assert.equal(hooksOf(data).length, 1);
 });
 
-test('the chain names every hook with its temperature, and a hook without texts is a hint', () => {
+test('every hook row names temperature and sources, and a hook without texts is a hint', () => {
     const data = funnel(); Object.assign(hooksOf(data)[1], { temperature: 'cold', bridge: 'artikel' });
-    assert.deepEqual(chainSteps(data)[1].lines, ['Standard: Temperatur offen', 'Postfach: Kalt · über Brückenseite']);
+    const rows = hookRows(data);
+    assert.deepEqual(rows.map(row => row.detail), ['Temperatur offen', 'Kalt · über Brückenseite']);
+    assert.deepEqual(rows.map(row => [row.note, row.extra]), [['Direkt 100 · Direkt 5', '11 eingetragen'], ['Direkt 40 · Direkt 10', '20 eingetragen']]);
     hooksOf(data)[1].heading = '';
     const hint = issues(data).find(item => /„Postfach“ hat keine eigenen Texte/.test(item.text));
     assert.equal(hint.step, 'hooks');

@@ -4,7 +4,8 @@ import { element, find, root } from './Feature/Download/dom.mjs';
 
 globalThis.document.activeElement = null;
 const { ApplicationForm } = await import('../public/assets/js/applications/public.js');
-const { chainSteps } = await import('../public/assets/js/dashboard/funnel-chain.js');
+const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
+const { stations } = await import('../public/assets/js/dashboard/funnel-stations.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 const { APPLICATION_PANELS } = await import('../public/assets/js/dashboard/funnel-panel-application.js');
 const { load } = await import('../public/assets/js/dashboard/funnel-panel-applications.js');
@@ -41,11 +42,12 @@ test('a funnel without an application shows the empty state', async () => {
 const funnel = () => ({ id, name: 'Projekt', version: 1, nodes: [{ id: 'optin', type: 'optin', title: '', settings: { hooks: [{ id: 'aaaaaaa1', name: 'Standard' }] } }], edges: [], stats: { other: { applied: 2, qualified: 1, apply: 10 } }, booked: { other: 1 }, clicks: {},
     application: { questions: [{ id: 'aaaa0001', label: 'Budget', kind: 'number', required: true, options: [], fit: [], min: 2000, max: null }], won: { other: 1 }, services: [], appointments: true, unfitBooks: false, service: 0, pages: {} } });
 
-test('the chain of an application funnel has application, preparation and conversation instead of the goal', () => {
-    const steps = chainSteps(funnel());
-    assert.deepEqual(steps.map(step => step.key), ['sources', 'hooks', 'form', 'signup', 'thanks', 'apply', 'prepare', 'call', 'followup', 'after']);
-    assert.equal(steps[5].figure, '2 beworben'); assert.match(steps[5].lines.join(' '), /1 geeignet/);
-    assert.match(steps[7].lines.join(' '), /1 gewonnen/);
+test('an application funnel counts applications up to the won ones and has its own rows', () => {
+    const list = stations(funnel());
+    assert.deepEqual(list.map(item => item.key), ['visitors', 'confirm', 'thanks', 'applied', 'qualified', 'booked', 'won']);
+    assert.deepEqual(list.slice(3).map(item => item.count), [2, 1, 1, 1]);
+    const rows = groups(funnel()).flatMap(group => group.rows.map(row => row.key));
+    assert.deepEqual(rows, ['hooks', 'form', 'signup', 'thanks', 'apply', 'prepare', 'call', 'followup', 'after']);
     assert.equal(downloadRoute(`#funnels/${id}/apply`).step, 'apply');
 });
 

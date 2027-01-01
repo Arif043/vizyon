@@ -694,21 +694,24 @@ Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
   Unter 48rem stehen die Zahlen mit Beschriftung im Raster unter dem Namen.
 - **Neuer Funnel:** zuerst die Art („Mit Datei (Lead-Magnet)“ oder „Nur
   Newsletter-Anmeldung“), dann nur die nötigen Felder, dann der Funnel.
-- **Funnel:** Kopf mit Zurück-Link, Name, Zeitraum, „N Kontakte“ und Zahnrad
-  „Einstellungen“. Darunter eine Zeile mit den Hinweisen („Der Funnel ist
-  vollständig.“ oder Anzahl und Links zu den Schritten) und die feste Kette von
-  oben nach unten: Quellen, Formular, Nach dem Eintragen, Dankeseite, Ziel,
-  Follow-up. Zwischen den Karten steht die Quote. Der Engpass hat einen
-  kräftigen roten Rand und den Grund als Text, nie nur Farbe. Follow-up ist eine
-  Karte mit Badge des Absenders.
-- **Seitenfeld:** zeigt und bearbeitet den gewählten Schritt; ab 64rem rechts
-  und mitlaufend, darunter unter der Kette. Jedes Feld hat „Speichern“,
+- **Funnel** (`funnel-detail.css`): Kopf mit Zurück-Link, Name, Zeitraum,
+  „N Kontakte“ und Zahnrad „Einstellungen“. Darunter die Karte „Trichter“:
+  je Station Name, Balken (`progress`, `aria-hidden`), Zahl und Quote mit
+  Richtwert; Warn- oder Erfolgsfarbe, dazu „darunter“ bzw. „erreicht“ für
+  Screenreader. Dann der „Nächste Schritt“ (Warnfläche, Erfolgsfläche oder
+  ruhig) und die Kostenzeile. Darunter drei Gruppen-Karten; jede Zeile (Symbol,
+  Name, kurze Angabe) ist ein Link ab 48px Höhe, der gewählte trägt
+  `aria-current`. Große Zahlen stehen nur im Trichter. Unter 40rem stehen Balken
+  und Angaben unter dem Namen.
+- **Seitenfeld:** erscheint nur mit gewähltem Schritt; ohne ihn nutzt der Inhalt
+  eine Lesebreite von höchstens 52rem. Ab 64rem steht es rechts und läuft mit,
+  darunter folgt es auf die Gruppen. Jedes Feld hat „Speichern“,
   „Ungespeicherte Änderungen.“ und eine Erfolgs- oder Fehlermeldung; wer das Feld
   verlässt, wird gefragt. Gewählter Schritt und Einstellungsabschnitt stehen in
   der Adresse, Zurück und Neuladen funktionieren.
 - **Einstellungen:** drei Abschnitte als Unterseiten: „Angebot“, „Formular und
   Seite“, „Versand“. Tags stehen nur unter „Versand“.
-- **Aufhänger** (Seitenfeld „Formular“): Vergleichsliste in Reihenfolge, je
+- **Aufhänger** (Seitenfeld „Aufhänger“): Vergleichsliste in Reihenfolge, je
   Eintrag Name, Badge „Standard“ bzw. „Beste Eintragungsrate“ (sonst „noch zu wenig
   Daten“), vier Zahlen mit Beschriftung im Raster (`funnel-hook-numbers`), Adresse
   mit „Adresse kopieren“, „Bearbeiten“ mit Feldern und den Buttons „Nach oben“,
@@ -717,10 +720,11 @@ Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
 - Reihenfolge der E-Mails ändert man mit „Nach oben“ und „Nach unten“, ohne
   Ziehen.
 
-Ergebnis: eine Zeile über der Kette (`funnel-verdict`) mit Urteil als Marke und
-einem Satz zur Begründung, verlinkt auf das Seitenfeld „Ergebnis“ (Kennzahlen im
-Raster, Vergleich je Quelle und Aufhänger, Formular mit eigenem Speichern-Button).
-Das Urteil steht immer als Wort da, nie nur als Farbe.
+Ergebnis: die Kostenzeile im Trichter (`funnel-costs`) mit Betrag, Urteil als
+Marke, Satz zur Begründung und Link „Kosten erfassen“ bzw. „Ergebnis ansehen“ zum
+Seitenfeld „Ergebnis“ (Kennzahlen im Raster, Vergleich je Quelle und Aufhänger,
+Formular mit eigenem Speichern-Button). Das Urteil steht immer als Wort da, nie
+nur als Farbe.
 
 ## Barrierefreiheit und Bewegung
 

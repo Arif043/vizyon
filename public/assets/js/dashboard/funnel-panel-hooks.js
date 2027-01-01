@@ -7,6 +7,9 @@ import { nodeOf } from './funnel-model.js';
 /** Hooks whose editor is open, so it stays open when the panel is drawn again. */
 const unfolded = new Set();
 
+/** Opens the editor of one hook the next time the panel is drawn. */
+export const unfold = id => unfolded.add(id);
+
 /** The parts of the panel. */
 export function hooksPart(ctx) {
     const rows = hookNumbers(ctx.funnel, ctx.source);

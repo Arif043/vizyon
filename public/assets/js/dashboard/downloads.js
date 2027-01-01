@@ -31,9 +31,13 @@ export class Downloads {
     async navigate(event) {
         const link = event.target.closest?.('a[data-download-link]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault(); if (!await this.allowLeave()) return;
-        history.pushState(null, '', link.getAttribute('href'));
-        if (this.data) this.show(location.hash, true); else this.load(location.hash);
+        event.preventDefault(); await this.open(link.getAttribute('href'));
+    }
+    /** Goes to another route of the area, as a click on one of its links does. */
+    async open(hash) {
+        if (!await this.allowLeave()) return;
+        history.pushState(null, '', hash);
+        return this.data ? this.show(location.hash, true) : this.load(location.hash);
     }
     /** Loads the offers anew and shows the route of `hash`. */
     async load(hash = location.hash) {

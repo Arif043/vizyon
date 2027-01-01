@@ -11,7 +11,9 @@ function element(tag = 'div') {
 }
 globalThis.document = { createElement: element };
 
-const { chainSteps, renderChain } = await import('../public/assets/js/dashboard/funnel-chain.js');
+const { renderStations } = await import('../public/assets/js/dashboard/funnel-overview.js');
+const { renderGroups } = await import('../public/assets/js/dashboard/funnel-groups.js');
+const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { renderList, listNumbers } = await import('../public/assets/js/dashboard/funnel-list.js');
 const { shippingPanel } = await import('../public/assets/js/dashboard/funnel-shipping.js');
 const { followUpPanel } = await import('../public/assets/js/dashboard/funnel-panel-followup.js');
@@ -34,26 +36,37 @@ const funnel = (followUp = {}, newsletter = {}) => ({ id: 'a'.repeat(32), name: 
 const context = data => { const ctx = { funnel: data, errors: {}, source: '', edits: 0, edit: change => { ctx.edits++; change(); }, trace: id => { ctx.traced = id; } }; return ctx; };
 const panel = (build, ctx) => { const root = element(); root.append(...build(ctx)); return root; };
 
-test('the chain has its eight steps in order, rates between them and the weakest step marked with a reason', () => {
-    const steps = chainSteps(funnel());
-    assert.deepEqual(steps.map(step => step.key), ['sources', 'hooks', 'form', 'signup', 'thanks', 'goal', 'followup', 'after']);
-    assert.equal(steps[2].weak, 'Engpass: Nur 8 % tragen sich ein (Richtwert 20 %).');
-    assert.equal(steps[3].between.rate, 8); assert.equal(steps[3].weakBefore, true);
-    assert.match(steps[3].lines[0], /Noch kein Angebot nach dem Eintragen/);
-    assert.equal(steps[5].figure, '–'); assert.match(steps[5].lines[0], /Noch kein Ziel/);
-    assert.equal(steps[6].badge, 'Vizyon'); assert.equal(steps[6].figure, '2 E-Mails');
-    const list = element(); renderChain(list, funnel(), { selected: 'form' });
-    const card = all(list).find(item => item.attributes['aria-current']);
-    assert.equal(card.attributes.href, `#funnels/${'a'.repeat(32)}/form`);
-    assert.match(text(list), /8 % gehen weiter, 92 springen ab/);
+test('the stations are a list with text, decorative bars and the judgement in words', () => {
+    const list = element(); renderStations(list, funnel());
+    assert.equal(list.children.length, 4);
+    assert.match(text(list), /Besucher\s+100\s+Eingetragen\s+8\s+8 % · Richtwert 20 %.*darunter.*Bestätigt\s+6\s+75 %/s);
+    const bars = all(list).filter(item => item.tagName === 'PROGRESS');
+    assert.ok(bars.every(item => item.attributes['aria-hidden'] === 'true'));
+    assert.deepEqual(bars.map(item => item.attributes.value), ['100', '8', '6', '0']);
 });
 
-test('a traced source limits every number and links are not split by source', () => {
-    const data = funnel(); data.nodes.push(node('s1', 'source', { kind: 'link', target: 'x' }, 'LinkedIn'), node('l1', 'link', { target: '/a' }));
-    data.stats.s1 = { s1: 7, optin: 7, confirm: 3 }; data.clicks = { l1: 4 };
-    assert.equal(chainSteps(data, 's1')[0].figure, '7 Besucher');
-    assert.match(chainSteps(data, 's1')[6].lines.at(-1), /nicht je Quelle/);
-    assert.match(chainSteps(data)[6].lines.at(-1), /Links in E-Mail: 1 · 4 Klicks/);
+test('three groups link every step to its panel and mark the open one', () => {
+    const data = funnel(); const found = groups(data);
+    assert.deepEqual(found.map(group => group.title), ['1 · Besucher holen', '2 · Eintragen', '3 · Danach']);
+    assert.deepEqual(found.flatMap(group => group.rows.map(row => row.key)), ['hooks', 'form', 'signup', 'thanks', 'goal', 'followup', 'after']);
+    assert.equal(found[2].rows[1].note, '2 E-Mails · 5 haben alle erhalten');
+    assert.equal(found[2].rows[0].note, 'noch kein Ziel');
+    const root = element(); const added = [];
+    renderGroups(root, data, { source: '', selected: 'form', hook: '', choose() {}, add: () => added.push(1) });
+    const open = all(root).filter(item => item.attributes['aria-current']);
+    assert.deepEqual(open.map(item => item.attributes.href), [`#funnels/${data.id}/form`]);
+    assert.ok(all(root).some(item => item.attributes.href === `#funnels/${data.id}/sources`));
+    byText(root, 'Aufhänger hinzufügen').events.click(); assert.equal(added.length, 1);
+});
+
+test('a traced source limits every number', () => {
+    const data = funnel(); data.nodes.push(node('s1', 'source', { kind: 'link', target: 'x' }, 'LinkedIn'));
+    data.stats.s1 = { s1: 7, optin: 7, confirm: 3 };
+    data.hookStats = { other: { aaaaaaa1: { views: 100, requests: 8 } }, s1: { aaaaaaa1: { views: 7, requests: 3 } } };
+    assert.equal(groups(data)[0].rows[0].note, 'Direkt 100 · LinkedIn 7');
+    assert.equal(groups(data)[0].rows[0].extra, '11 eingetragen');
+    assert.equal(groups(data, 's1')[0].rows[0].note, 'LinkedIn 7');
+    const list = element(); renderStations(list, data, 's1'); assert.match(text(list), /Besucher\s+7\s/);
     const ctx = context(data); byText(panel(sourcesPanel, ctx), 'Nachverfolgen').events.click(); assert.equal(ctx.traced, 'other');
 });
 

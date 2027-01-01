@@ -2,8 +2,8 @@
 
 Ein Funnel führt Besucher Schritt für Schritt von einer Quelle zum Erstgespräch:
 Quelle, Eintragungsseite mit Lead-Magnet, Bestätigungs-E-Mail, Dankeseite mit
-Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als feste Kette, führt durch
-die Schritte und zählt sie je Quelle. Jede Datei, die es gegen eine
+Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als Trichter mit den Schritten
+in festen Gruppen und zählt sie je Quelle. Jede Datei, die es gegen eine
 E-Mail-Adresse gibt, ist genau ein Funnel, ebenso jede reine
 Newsletter-Anmeldung ohne Datei ([unten](#newsletter-anmeldung-ohne-datei)). Grundlage ist
 [DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, die
@@ -28,20 +28,43 @@ Der Bereich liegt unter `/admin#funnels`; alte Adressen mit `#downloads…` leit
 | E-Mail aus Reach | `r0`, `r1`, … | aus den Schritten der Automation | nur lesbar (`mail`, `wait`) |
 | Link in E-Mail | `l` + 8 bis 16 Hex | Funnel | `title`, `target`; `url` nur lesbar |
 
-## Kette im Dashboard
+## Die Funnel-Seite im Dashboard
 
-| Karte | Enthält | Bearbeitet |
-| --- | --- | --- |
-| Quellen | Besucher je Quelle | Quellen anlegen, ändern, entfernen; „Nachverfolgen“ |
-| Formular | Aufrufe, Anzahl der [Aufhänger](#aufhänger), wenn mehr als einer | Aufhänger; Pfad nur lesbar |
-| Nach dem Eintragen | Eingetragene, Klicks auf das Angebot | `welcome` |
-| Dankeseite | Bestätigte | `thanks` |
-| Ziel: Name | Weitergeklickt, gebucht | `goal` |
-| Follow-up | Absender, E-Mails, Links | E-Mails (Vizyon) oder Automation (Dienst), Links |
-| Danach | Anschluss nach der letzten E-Mail | `after` |
+Von oben nach unten: Kopf (Name, Zeitraum, Kontakte, Einstellungen), die Karte
+„Trichter“ und drei Gruppen mit den Schritten.
+
+**Trichter.** Jede Station zählt Menschen, mit Balken (Anteil an den Besuchern),
+Zahl, Quote zur Station davor und Richtwert, wo es einen gibt. Unter dem
+Richtwert steht die Quote in Warnfarbe, sonst in Erfolgsfarbe; unter 30 Personen
+in der Station davor wird sie nicht bewertet (`funnel-stations.js`).
+
+| Art | Stationen (Richtwert) |
+| --- | --- |
+| Datei, Newsletter | Besucher, Eingetragen (20 %), Bestätigt (60 %), Ziel (10 % Klicks; ein Terminziel zählt Buchungen und nennt die Klicks darunter) |
+| Bewerbung | Besucher, Eingetragen, Bestätigt, Beworben, Geeignet, Gebucht, Gewonnen |
+| Verkauf | Besucher, Bestellmaske geöffnet, Bezahlt (10–15 %, dazu 1–5 % der Besucher), Zusatzangebot (20 %), Upsell und Downsell (3–15 %), die letzten drei als Anteil der Käufer |
+
+Ein Terminziel ist ein Ziel mit Buchungen oder mit „termin“ in der Adresse, außer
+unter „Ergebnis“ zählt der Klick.
+
+**Nächster Schritt.** Ein Hinweis unter dem Trichter, in dieser Reihenfolge
+(`funnel-next.js`): was dem Funnel fehlt (weitere Hinweise aufklappbar), sonst die
+Station mit dem größten Rückstand im Verhältnis zu ihrem Richtwert mit einem
+Knopf zum Schritt, sonst „Noch zu wenig Besucher für ein Urteil“, sonst „Alle
+Schritte liegen im Richtwert.“ Darunter Kosten im Zeitraum, Urteil und der Link
+zum Ergebnis.
+
+**Gruppen.** Jede Zeile öffnet das Seitenfeld ihres Schritts
+(`#funnels/<id>/<schritt>`).
+
+| Gruppe | Zeilen |
+| --- | --- |
+| 1 · Besucher holen | je Aufhänger: Überschrift, Temperatur, Brückenseite, Quellen mit Besuchern, Eingetragene; „Aufhänger hinzufügen“, „Quellen und Links“ |
+| 2 · Eintragen | Formular-Seite, Angebot direkt danach, Bestätigungs-Mail und Dankeseite; Bewerbung: Fallstudie, Nach dem Eintragen, Dankeseite, Bewerbung, Vorbereitung; Verkauf: Verkaufsseite, Bestellung, Upsell, Downsell, Dankeseite |
+| 3 · Danach | Ziel (Bewerbung: Gespräche, Verkauf: Bestellungen), Follow-up, Danach |
 
 Die API liefert weiterhin Schritte und Verbindungen; das Dashboard baut daraus
-die Kette. Positionen (`x`, `y`) werden gespeichert und zurückgesendet, aber
+die Seite. Positionen (`x`, `y`) werden gespeichert und zurückgesendet, aber
 nicht mehr benutzt.
 
 - **Die Datei bleibt die Wahrheit.** Speichern schreibt in die Datei: Texte der
@@ -254,7 +277,7 @@ die Quelle selbst und `optin` (Aufrufe des Formulars), `confirm` (eingetragen),
 `welcome` (Klicks nach dem Eintragen), `thanks` (bestätigt), `goal` (weitergeklickt), `m0` … (Kontakte, die diese
 E-Mail bekommen haben). `booked` nennt die gebuchten Termine je Quelle. Zahlen
 einer gelöschten Quelle zählen als `other`; Zahlen von vor der Zählung je Quelle
-ebenfalls. Quote, Absprung und Engpass rechnet das Dashboard aus diesen Zahlen.
+ebenfalls. Quoten und den nächsten Schritt rechnet das Dashboard aus diesen Zahlen.
 
 ## Entscheidungen
 
@@ -264,10 +287,10 @@ ebenfalls. Quote, Absprung und Engpass rechnet das Dashboard aus diesen Zahlen.
 - **Kein Besucherprofil:** Kein Cookie, kein Speicher im Browser, keine Kennung.
   Aufrufe des Formulars sind Tagessummen je Datei. Alles Weitere hängt am
   Kontakt, der seine Adresse selbst angegeben hat.
-- **Ein Engpass:** Die Auswertung nennt die erste Stufe unter ihrem Richtwert,
+- **Ein nächster Schritt:** Die Seite nennt nur die wichtigste offene Sache,
   nicht alle Schwächen zugleich. Richtwerte: Eintragung ab 20 %, Bestätigung ab
-  60 %, nächster Schritt ab 10 % (`FunnelMath::BENCHMARKS`). Unter 30 Personen in
-  einer Stufe gibt es keine Aussage.
+  60 %, Klick zum Ziel ab 10 %. Unter 30 Personen in der Station davor gibt es
+  kein Urteil.
 - **Follow-up nur mit Einwilligung:** Die Reihe geht nur an Kontakte, die das
   Newsletter-Häkchen gesetzt und ihre Adresse bestätigt haben. Der Text der
   Einwilligung sollte weitere E-Mails zum Thema der Datei nennen.
@@ -357,8 +380,8 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
   `hot` (kennt dich schon, etwa die eigene Liste), `warm` (folgt jemandem, der
   dich empfiehlt, oder kennt das Thema), `cold` (kennt dich noch nicht; beim
   Problem beginnen), leer heißt offen. Vizyon verschickt oder postet den Text nicht.
-- **Im Dashboard** ist „Aufhänger“ ein eigener Schritt der Kette vor „Formular“:
-  je Aufhänger eine Zeile mit Temperatur und Zahlen, „Bearbeiten“ klappt auf.
+- **Im Dashboard** steht je Aufhänger eine Zeile unter „Besucher holen“ mit seinen
+  Quellen; im Seitenfeld stehen Temperatur und Zahlen, „Bearbeiten“ klappt auf.
 - **Ohne Aufhänger-Link** sieht man den Standard. Mit „Besucher ohne
   Aufhänger-Link zufällig auf alle Aufhänger verteilen“ (`hookRandom`) wird bei
   jedem Seitenaufruf neu gezogen, ohne Cookie; wer neu lädt, kann also einen
@@ -480,14 +503,14 @@ und `after` (`kind`, `funnel`, `tag`); Fehler unter `ladder.*`, `after.*`,
 
 ## Kosten und Umsatz
 
-Ob sich ein Funnel trägt, zeigt die Zeile „Ergebnis“ über der Kette
+Ob sich ein Funnel trägt, zeigt die Kostenzeile im Trichter
 (`#funnels/<id>/result`) und in der Liste die Spalten „Kosten“ und „Urteil“.
 
 - **Erfassen:** Kosten je Eintrag mit Betrag, Von, Bis, optional Quelle,
   Aufhänger und Notiz (höchstens 200 je Funnel). Dazu der durchschnittliche
   Auftragswert, die Abschlussquote (Gespräch zu Auftrag, in Prozent) und welches
   Ziel zählt: gebuchter Termin (Standard) oder Klick zum Ziel. Gespeichert wird
-  getrennt von der Kette; Beträge in EUR.
+  getrennt vom Funnel; Beträge in EUR.
 - **Zeitraum:** Von jedem Eintrag zählt der Anteil seiner Tage, der im gewählten
   Zeitraum liegt. Tage sind UTC-Tage, beide Enden zählen mit.
 - **Zahlen:** Kosten je Kontakt (eingetragen), je bestätigtem Kontakt, je
@@ -600,8 +623,9 @@ Rechtsberatung.
   Tag-Abruf.
 - `composer test:download-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
 - `npm test`: `tests/download-funnel-ui.mjs` (Baustein, Link- und Abmeldeseite),
-  `tests/funnel-model.mjs` (Kette, Zahlen, Hinweise, Speicherform) und
-  `tests/funnel-ui.mjs` (Liste, Kette, Seitenfeld, „Versand“, Speichern).
+  `tests/funnel-model.mjs` (Zahlen, Hinweise, Speicherform),
+  `tests/funnel-next-ui.mjs` (Stationen, Richtwerte, nächster Schritt) und
+  `tests/funnel-ui.mjs` (Liste, Trichter, Gruppen, Seitenfeld, „Versand“, Speichern).
 
 ## Verkaufs-Funnel
 

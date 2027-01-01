@@ -20,7 +20,7 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
   Einwilligung gehen an Hostinger Reach (siehe unten) oder per CSV-Export an
   einen anderen Dienst. Eine feste Reihe von Follow-up-E-Mails je Datei kann
   Vizyon selbst senden ([FUNNELS.md](FUNNELS.md)).
-- **Funnel:** Jede Datei gegen E-Mail-Adresse ist ein Funnel als feste Kette:
+- **Funnel:** Jede Datei gegen E-Mail-Adresse ist ein Funnel:
   Quellen, Aufhänger, nächster Schritt, Follow-up-E-Mails und Zahlen je Schritt
   stehen in [FUNNELS.md](FUNNELS.md).
 - **Nachweis:** Zu jedem Kontakt werden Hinweistext, Newsletter-Text, Zeitpunkt

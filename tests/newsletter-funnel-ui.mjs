@@ -12,7 +12,7 @@ globalThis.location = { hash: '' };
 
 const { PublicDownloads } = await import('../public/assets/js/downloads/public.js');
 const { DownloadConfirm } = await import('../public/assets/js/downloads/confirm.js');
-const { chainSteps } = await import('../public/assets/js/dashboard/funnel-chain.js');
+const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { downloadRoute } = await import('../public/assets/js/dashboard/downloads.js');
 
 function root(data = {}) {
@@ -58,8 +58,8 @@ test('the link page of a sign-up confirms without saving a file', async () => {
     assert.equal(saved.length, 0); assert.equal(page.get('done').hidden, false); assert.equal(page.get('download').hidden, true);
 });
 
-test('the chain shows clicks after signing up as a share of those who signed up', () => {
+test('the signup row counts the clicks on the offer after signing up', () => {
     const funnel = { nodes: [{ id: 'welcome', type: 'welcome', settings: { url: '/a' } }], edges: [], stats: { other: { optin: 100, confirm: 20, welcome: 5 } } };
-    assert.equal(chainSteps(funnel)[3].lines[0], '5 Klicks auf das Angebot (25 %)');
+    assert.equal(groups(funnel)[1].rows[1].note, '5 Klicks aufs Angebot');
     assert.deepEqual(downloadRoute('#funnels/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { bottleneck, totals, transition } = await import('../public/assets/js/dashboard/funnel-flow.js');
+const { totals, transition } = await import('../public/assets/js/dashboard/funnel-flow.js');
 const model = await import('../public/assets/js/dashboard/funnel-model.js');
 const { everyContact, followUpIssues, issues, panelOf, tagNames } = await import('../public/assets/js/dashboard/funnel-issues.js');
 const { waitText, triggerText } = await import('../public/assets/js/dashboard/funnel-external.js');
@@ -14,14 +14,11 @@ const funnel = () => ({ id: 'a'.repeat(32), version: 3, followUp: { sender: 'viz
     edges: [['other', 'optin'], ['optin', 'welcome'], ['optin', 'confirm'], ['confirm', 'thanks'], ['thanks', 'goal'], ['thanks', 'm0'], ['m0', 'm1']].map(([from, to]) => ({ from, to })),
     stats: { other: { other: 100, optin: 100, confirm: 8, thanks: 6, goal: 1 }, s1: { s1: 100, optin: 100, confirm: 12, thanks: 9 } } });
 
-test('numbers per source and in total, with the weakest transition', () => {
+test('numbers per source and in total, with rate and loss of a transition', () => {
     const data = funnel(); const all = totals(data);
     assert.equal(all.optin, 200); assert.equal(totals(data, 's1').confirm, 12);
-    assert.deepEqual(transition(all, 'optin', 'confirm'), { before: 200, count: 20, rate: 10, lost: 180, benchmark: 20 });
+    assert.deepEqual(transition(all, 'optin', 'confirm'), { before: 200, count: 20, rate: 10, lost: 180 });
     assert.equal(transition({}, 'optin', 'confirm').rate, null);
-    assert.equal(bottleneck(all, true), 'optin>confirm');
-    assert.equal(bottleneck({ optin: 20, confirm: 1 }, true), '', 'Too few people for a verdict.');
-    assert.equal(bottleneck({ optin: 100, confirm: 50, thanks: 40, goal: 1 }, false), '', 'Without a goal nothing is judged behind the thank-you page.');
 });
 
 test('e-mails are the chain behind the thank-you page; drafts stay unconnected', () => {

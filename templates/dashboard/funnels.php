@@ -18,13 +18,18 @@ $gearIcon = '<svg class="cms-icon" viewBox="0 0 24 24" fill="none" stroke="curre
         </div>
     </header>
     <div id="funnel-overview">
-        <a id="funnel-verdict" class="funnel-verdict" href="#funnels" data-download-link hidden></a>
-        <div id="funnel-hints" class="funnel-hints" role="status"></div>
         <p id="funnel-traced" class="funnel-traced" role="status" hidden><span id="funnel-traced-name"></span> <button type="button" id="funnel-untrace" class="button button-secondary">Alle Quellen anzeigen</button></p>
-        <div class="funnel-layout">
-            <ol id="funnel-chain" class="funnel-chain" aria-label="Schritte des Funnels"></ol>
-            <div class="funnel-side">
-                <p id="funnel-placeholder" class="general-hint">Wähle einen Schritt, um seine Zahlen und Einstellungen zu sehen.</p>
+        <div id="funnel-layout" class="funnel-layout">
+            <div class="funnel-main">
+                <section class="funnel-funnel" aria-labelledby="funnel-stations-title">
+                    <h3 id="funnel-stations-title">Trichter</h3>
+                    <ol id="funnel-stations" class="funnel-stations"></ol>
+                    <div id="funnel-next" class="funnel-next" role="status"></div>
+                    <div id="funnel-costs" class="funnel-costs" hidden></div>
+                </section>
+                <div id="funnel-groups" class="funnel-groups"></div>
+            </div>
+            <div id="funnel-side" class="funnel-side" hidden>
                 <section id="funnel-panel" class="funnel-panel" aria-labelledby="funnel-panel-title" hidden></section>
             </div>
         </div>
