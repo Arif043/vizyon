@@ -1,6 +1,7 @@
 /** What a funnel still lacks, each problem with the panel that solves it; also the warnings about the newsletter service. */
 import { automationOf } from './funnel-external.js';
 import { hooksOf } from './funnel-hooks.js';
+import { hasContent, missingFields } from './funnel-template.js';
 import { handedOver, mails, nodeOf, ofType, offersGoal, serviceName } from './funnel-model.js';
 
 /** The panel that holds a server error "<step>.<field>", or "" for an error of the whole funnel. */
@@ -57,8 +58,9 @@ function sources(funnel) {
 }
 
 function hooks(funnel) {
-    return hooksOf(funnel).slice(1).filter(hook => blank(hook.heading) && blank(hook.intro))
+    const own = hooksOf(funnel).slice(1).filter(hook => !hasContent(funnel, hook))
         .flatMap(hook => found('hooks', `Aufhänger „${hook.name}“ hat keine eigenen Texte und zeigt die des ersten.`));
+    return [...missingFields(funnel).map(text => ({ step: 'hooks', text })), ...own];
 }
 
 function sale({ sale: settings }) {

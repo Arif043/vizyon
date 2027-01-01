@@ -1,5 +1,5 @@
 /* One funnel: the card "Trichter" with its stations, next step and costs, and the three groups of steps. */
-.funnel-main { display: grid; gap: var(--space-4); min-width: 0; width: 100%; max-width: 52rem; }
+.funnel-main { container-type: inline-size; display: grid; gap: var(--space-4); min-width: 0; width: 100%; max-width: 52rem; }
 .funnel-funnel, .funnel-group { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
 .funnel-funnel h3, .funnel-group h3 { margin: var(--space-0); font-size: var(--font-size-lead); }
 .funnel-groups { display: grid; gap: var(--space-4); min-width: 0; }
@@ -35,7 +35,7 @@
 .funnel-step-note { grid-column: 2; display: grid; min-width: 0; }
 .funnel-group-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 
-@media (min-width: 40rem) {
+@container (min-width: 36rem) {
     .funnel-station { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(4rem, auto) minmax(0, 13rem); grid-template-areas: "name bar count rates"; }
     .funnel-step { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
     .funnel-step-note { grid-column: auto; justify-items: end; text-align: end; }

@@ -1,5 +1,6 @@
 /** Panels of the visitor pages: sign-up form, page after signing up, thank-you page and goal. */
 import { el, field } from './funnel-dom.js';
+import { templateOf } from './funnel-template.js';
 import { nodeOf, setGoal, syncGoal } from './funnel-model.js';
 import { funnelName, targetFields, targetId, wayLines } from './funnel-targets.js';
 
@@ -21,7 +22,7 @@ export function pagePart(ctx, id) {
     const choices = ctx.funnel.pageChoices ?? [];
     const select = field(`funnel-field-${id}-page`, 'Seite wählen', {
         kind: 'select', value: node.settings?.page ?? '', error: ctx.errors[`${id}.page`],
-        choices: [['', 'Eingebaute Seite'], ...choices.map(page => [page.key, `${page.label} (${page.path})`])],
+        choices: [['', 'Eingebaute Seite'], ...choices.map(page => [page.key, `${page.funnel && id === 'optin' ? `Vorlage: ${page.funnel.label}` : page.label} (${page.path})`])],
         hint: 'Eine Seite aus „Inhalt“. Das Website-Template muss den Funnel-Baustein einbinden.',
         change: value => ctx.edit(() => { node.settings = { ...node.settings, page: value }; }, true),
     });
@@ -38,7 +39,9 @@ export function formPanel(ctx) {
     const address = path ? `Eigene Seite: ${path}` : 'Noch keine eigene Seite. Die Texte gelten nur für sie; Pfad anlegen unter Einstellungen, „Formular und Seite“.';
     const own = nodeOf(ctx.funnel, 'optin').settings.page ? [] : [el('p', 'general-hint', address)];
     return [...pagePart(ctx, 'optin'), ...own,
-        el('p', 'general-hint', 'Überschrift und Einleitung der Seite kommen vom Aufhänger, über den die Besucher da sind (Schritt „Aufhänger“).')];
+        el('p', 'general-hint', templateOf(ctx.funnel)
+            ? `Die Vorlage „${templateOf(ctx.funnel).label}“ bestimmt, welche Inhalte jeder Aufhänger füllt (Schritt „Aufhänger“).`
+            : 'Überschrift und Einleitung der Seite kommen vom Aufhänger, über den die Besucher da sind (Schritt „Aufhänger“).')];
 }
 
 /** The offer shown right after the form was sent. */

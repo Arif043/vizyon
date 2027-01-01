@@ -6,12 +6,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Container\Container;
 use Vizyon\Api\CmsReader;
 use Vizyon\Feature\Auth\Service\AuthService;
-use Vizyon\Feature\Content\Service\ContentCatalog;
+use Vizyon\Feature\Content\Service\{ContentCatalog, SectionMedia};
+use Vizyon\Feature\Media\Service\MediaCleanup;
 use Vizyon\Feature\Download\Service\{DownloadAccess, DownloadRateLimiter, FollowUpSeries, FunnelCounter, SeriesPlan};
 use Vizyon\Feature\Mail\Service\{NewsletterGateway, NewsletterReportBook, Suppressions};
 use Vizyon\Feature\Website\Service\WebsiteService;
 use Vizyon\Feature\Funnel\Controller\{FunnelAdminController, FunnelLinkController};
-use Vizyon\Feature\Funnel\Service\{FunnelAfter, FunnelBridges, FunnelEconomics, FunnelExtraSteps, FunnelGraph, FunnelHandover, FunnelLinkClicks, FunnelLinkCounter, FunnelPages, FunnelPlans, FunnelService, FunnelSources, FunnelStats, FunnelTransitions, FunnelWriter, HookAddresses};
+use Vizyon\Feature\Funnel\Service\{FunnelAfter, FunnelBridges, FunnelContents, FunnelEconomics, FunnelExtraSteps, FunnelGraph, FunnelHandover, FunnelLinkClicks, FunnelLinkCounter, FunnelPages, FunnelPlans, FunnelService, FunnelSources, FunnelStats, FunnelTransitions, FunnelWriter, HookAddresses};
 use Vizyon\Shared\Http\{ClientAddress, JsonResponder};
 
 return static function (Container $container): void {
@@ -31,6 +32,7 @@ return static function (Container $container): void {
     $container->addShared(FunnelLinkController::class)->addArguments([FunnelLinkClicks::class, ClientAddress::class]);
     $container->addShared(FunnelHandover::class)->addArguments([NewsletterGateway::class, FollowUpSeries::class]);
     $container->addShared(FunnelWriter::class)->addArguments([FunnelHandover::class, EntityManagerInterface::class, FunnelPages::class, FunnelBridges::class, FunnelPlans::class, \Vizyon\Feature\Sale\Service\Catalog::class]);
+    $container->addShared(FunnelContents::class)->addArguments([EntityManagerInterface::class, ContentCatalog::class, SectionMedia::class, MediaCleanup::class]);
     $container->addShared(FunnelPlans::class)->addArguments([EntityManagerInterface::class, FunnelPages::class]);
     $container->addShared(FunnelTransitions::class)->addArguments([EntityManagerInterface::class]);
     $container->addShared(FunnelAfter::class, fn () => new FunnelAfter($container->get(EntityManagerInterface::class), $container->get(SeriesPlan::class),
@@ -39,6 +41,6 @@ return static function (Container $container): void {
     $container->addShared(FunnelStats::class)->addArguments([EntityManagerInterface::class]);
     // Funnel types with real orders add a RevenueSource with the tag "funnel.revenue"; otherwise revenue is estimated.
     $container->addShared(FunnelEconomics::class, fn () => new FunnelEconomics($container->has('funnel.revenue') ? $container->get('funnel.revenue') : []));
-    $container->addShared(FunnelService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, FunnelGraph::class, FunnelWriter::class, FunnelStats::class, NewsletterReportBook::class, FunnelHandover::class, FunnelPages::class, FunnelBridges::class, FunnelEconomics::class, FunnelPlans::class, FunnelTransitions::class, \Vizyon\Feature\Application\Service\ApplicationStats::class, \Vizyon\Feature\Sale\Service\SaleNumbers::class]);
+    $container->addShared(FunnelService::class)->addArguments([EntityManagerInterface::class, DownloadAccess::class, FunnelGraph::class, FunnelWriter::class, FunnelStats::class, NewsletterReportBook::class, FunnelHandover::class, FunnelPages::class, FunnelBridges::class, FunnelEconomics::class, FunnelPlans::class, FunnelTransitions::class, \Vizyon\Feature\Application\Service\ApplicationStats::class, \Vizyon\Feature\Sale\Service\SaleNumbers::class, FunnelContents::class]);
     $container->addShared(FunnelAdminController::class)->addArguments([AuthService::class, FunnelService::class, JsonResponder::class]);
 };

@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Blog\Controller;
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Blog\Service\{BlogService, PostScope};
-use Vizyon\Shared\Http\{ApiException, JsonResponder};
+use Vizyon\Shared\Http\{ApiException, JsonResponder, MultipartPayload};
 
 /** Maps authenticated HTTP requests to blog use cases without persistence logic. */
 final class BlogController
@@ -44,7 +44,7 @@ final class BlogController
         $id = $args['id'] ?? null;
         $scope = $this->target($request, $id);
         return $this->json->respond($response, ['data' => $this->blog->save($actor, $scope['pageKey'],
-            $scope['locale'], $id, $this->body($request), false, $request->getUploadedFiles())], $id === null ? 201 : 200);
+            $scope['locale'], $id, MultipartPayload::body($request, 'invalid_blog', 'Beitragsdaten'), false, $request->getUploadedFiles())], $id === null ? 201 : 200);
     }
     /** Supports the CMS's existing POST-based delete convention. */
     public function delete(Request $request, Response $response, array $args): Response
@@ -52,15 +52,7 @@ final class BlogController
         $actor = $this->auth->requireUser();
         $scope = $this->target($request, $args['id']);
         return $this->json->respond($response, ['data' => $this->blog->save($actor, $scope['pageKey'],
-            $scope['locale'], $args['id'], $this->body($request), true, $request->getUploadedFiles())]);
-    }
-    private function body(Request $request): mixed
-    {
-        $body = $request->getParsedBody();
-        if (!is_array($body) || !isset($body['payload'])) return $body;
-        if (count($body) !== 1 || !is_string($body['payload']) || strlen($body['payload']) > 8388608) throw new ApiException(422, 'invalid_blog', 'Ungültige Beitragsdaten; maximal 8 MiB erlaubt.');
-        try { return json_decode($body['payload'], true, 64, JSON_THROW_ON_ERROR); }
-        catch (\JsonException) { throw new ApiException(422, 'invalid_blog', 'Die Beitragsdaten konnten nicht gelesen werden.'); }
+            $scope['locale'], $args['id'], MultipartPayload::body($request, 'invalid_blog', 'Beitragsdaten'), true, $request->getUploadedFiles())]);
     }
     /** Changes publication visibility without accepting unsaved editor data or uploads. */
     public function publication(Request $request, Response $response, array $args): Response
@@ -69,7 +61,7 @@ final class BlogController
         $actor = $this->auth->requireUser();
         $scope = $this->target($request, $args['id']);
         return $this->json->respond($response, ['data' => $this->blog->publication($actor, $scope['pageKey'],
-            $scope['locale'], $args['id'], $this->body($request), $args['action'] === 'publish')]);
+            $scope['locale'], $args['id'], MultipartPayload::body($request, 'invalid_blog', 'Beitragsdaten'), $args['action'] === 'publish')]);
     }
     private function target(Request $request, ?string $id): array
     {

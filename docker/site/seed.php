@@ -160,6 +160,8 @@ try {
     (require __DIR__ . '/seed-costs.php')($request, $checklist);
     (require __DIR__ . '/seed-chain.php')($request, $checklist, $template);
 
+    (require __DIR__ . '/seed-landing.php')($request, $offer, $pdf);
+
     $home = $request('GET', '/api/v1/admin/content/home?locale=de-DE');
     $request('POST', '/api/v1/admin/content/home/sections/offer?locale=de-DE', ['version' => $home['values']['version'], 'schemaHash' => $home['schemaHash'],
         'elements' => ['heading' => 'Checkliste zum Website-Start', 'text' => 'Zehn Punkte, die vor dem Start einer Website stehen sollten. Kostenlos, als PDF.', 'download' => "$checklist:$hookId"]]);

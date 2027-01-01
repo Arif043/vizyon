@@ -7,8 +7,10 @@ namespace Vizyon\Feature\Funnel\Service;
 use Closure;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\EntityManagerInterface;
+use Vizyon\Feature\Content\Model\SectionDefaults;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Feature\Download\Model\{DownloadOffer, Hooks};
+use Vizyon\Feature\Funnel\Model\{FunnelTemplate, HookContent};
 use Vizyon\Feature\Website\Service\WebsiteService;
 
 /**
@@ -43,13 +45,13 @@ final class FunnelPages
         return $this->path($offer->stepPage($step), $offer->locale());
     }
 
-    /** @return list<array{key: string, label: string, path: string}> content pages the website can show in a language. */
+    /** @return list<array{key: string, label: string, path: string, funnel: ?array}> content pages the website can show in a language; funnel templates carry their elements. */
     public function choices(string $locale): array
     {
         $choices = [];
         foreach ($this->catalog->read()['pages'] as $key => $page) {
             $path = $this->path($key, $locale);
-            if ($path !== '') $choices[] = ['key' => $key, 'label' => $page['label'], 'path' => $path];
+            if ($path !== '') $choices[] = ['key' => $key, 'label' => $page['label'], 'path' => $path, 'funnel' => FunnelTemplate::forPage($page)];
         }
         return $choices;
     }
@@ -116,7 +118,20 @@ final class FunnelPages
         $hook = $offer->hook($hookId);
         return ['offer' => $offer->id(), 'step' => $step, 'title' => $offer->title(), 'newsletterOnly' => $offer->newsletterOnly(), 'application' => $offer->isApplication(), 'sale' => $offer->isSale(),
             'hook' => $hook['id'], 'heading' => $hook['heading'], 'intro' => $hook['intro'], 'welcome' => $this->welcome($offer),
+            ...($step === 'optin' ? $this->content($offer, $hook) : []),
             ...($step === 'prepare' ? ['prepare' => $offer->application(), 'booking' => $this->bookable !== null && ($this->bookable)()] : [])];
+    }
+
+    /** The contents of the hook for the sign-up page; without a `funnel` block they are heading and introduction. */
+    private function content(DownloadOffer $offer, array $hook): array
+    {
+        $pageKey = $offer->stepPage('optin');
+        $template = FunnelTemplate::forPage($this->catalog->read()['pages'][$pageKey] ?? []);
+        if ($template === null) return ['templated' => false, 'values' => ['heading' => $hook['heading'] ?: null, 'intro' => $hook['intro'] ?: null]];
+        $values = HookContent::values($hook, $offer->hooks()[0], $pageKey, $template);
+        $used = SectionDefaults::mediaIds($values); $media = [];
+        foreach ($used === [] ? [] : $offer->hookMedia() as $item) if (isset($used[$item->id()]) && $item->ready()) $media[] = $item->toArray();
+        return ['templated' => true, 'values' => $values, 'media' => $media];
     }
 
     /** @return list<DownloadOffer> */

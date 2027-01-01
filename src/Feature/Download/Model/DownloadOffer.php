@@ -100,7 +100,7 @@ final class DownloadOffer
     /** A new offer needs validated values from OfferInput and a validated file; a newsletter sign-up has none. */
     public function __construct(?StoredFile $file, array $values)
     {
-        $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now();
+        $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now(); $this->hookMedia = new \Doctrine\Common\Collections\ArrayCollection();
         $this->newsletterOnly = $values['newsletterOnly'];
         $this->application = ($values['isApplication'] ?? false) ? \Vizyon\Feature\Application\Model\ApplicationSettings::defaults() : null;
         $this->sale = ($values['isSale'] ?? false) ? \Vizyon\Feature\Sale\Model\SaleSettings::defaults() : null;

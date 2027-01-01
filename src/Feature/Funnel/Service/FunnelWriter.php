@@ -23,8 +23,8 @@ final class FunnelWriter
     /** Receives the rules for who sends the follow-ups, the e-mails and the content pages. */
     public function __construct(private FunnelHandover $handover, private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelPlans $plans, private Catalog $catalog) {}
 
-    /** Validates the diagram and writes it into the offer and the funnel; problems come back per step. */
-    public function apply(DownloadOffer $offer, Funnel $funnel, mixed $input): void
+    /** Validates the diagram and writes it into the offer and the funnel; problems come back per step. Uploads go through `$contents`. */
+    public function apply(DownloadOffer $offer, Funnel $funnel, mixed $input, FunnelContents $contents): void
     {
         $errors = []; [$graph, $extra] = FunnelExtraInput::split(FunnelGraphInput::read($input, $errors));
         if ($errors === [] && ($broken = FunnelRules::broken($graph['nodes'], $graph['edges'], !$offer->newsletterOnly())) !== null) $errors['graph'] = $broken;
@@ -40,6 +40,7 @@ final class FunnelWriter
         if ($offer->isSale() && is_array($input['sale'] ?? null)) $values['sale'] = SaleSettings::read($input['sale'], $this->catalog->ids(), $errors);
         $values['pages'] = $this->pages->read($offer, [...$this->chosenPages($nodes), ...array_intersect_key((array) ($application['pages'] ?? []), ['apply' => 1, 'prepare' => 1])], $errors);
         $this->bridges->check($offer, $values['hooks'] ?? [], $values['pages'], $errors);
+        $contents->read($offer, $nodes['optin']['settings']['hooks'] ?? [], $values, $errors);
         $tracked = FunnelExtraInput::read($extra, $funnel->links(), $errors);
         $view = $offer->view();
         $plan = $this->plans->read($offer, $funnel, $input, ['goal.url' => [$values['nextStep']['url'], $view['nextStep']['url']],
@@ -47,7 +48,7 @@ final class FunnelWriter
         if ($errors !== []) throw $this->invalid($errors);
         $drafts = array_values(array_filter(array_map(static fn (array $node) => FunnelSettings::draft($node['settings']), array_values(array_diff_key($mails, array_flip($chain)))),
             fn (array $draft) => $this->exists($draft['email'])));
-        $offer->funnel($values);
+        $offer->funnel($contents->prepare($values)); // Optimizes the uploads only after everything else is sound.
         $funnel->arrange($plan);
         $funnel->track($tracked['links'], $tracked['reach']);
         $funnel->store($this->layout($nodes, $chain) + $tracked['layout'], $sources, ['mails' => $drafts, 'goal' => isset($nodes['goal']), 'goalTitle' => $nodes['goal']['title'] ?? '']);

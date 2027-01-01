@@ -62,14 +62,14 @@ final class OfferService
             throw $error;
         }
         try {
-            [$replaced, $oldPreview] = $this->manager->wrapInTransaction(fn () => $this->apply($offer, $values, $file, $preview));
+            [$replaced, $oldPreview, $freed] = $this->manager->wrapInTransaction(fn () => $this->apply($offer, $values, $file, $preview));
         } catch (Throwable $error) {
             if ($file !== null) $this->files->delete($file->storageName);
             if ($preview !== null) $this->media->discard($preview);
             throw $error;
         }
         if (is_string($replaced)) $this->files->delete($replaced);
-        $this->purge($oldPreview);
+        foreach ([$oldPreview, ...$freed] as $media) $this->purge($media);
         return $this->overview($actor);
     }
 
@@ -100,19 +100,20 @@ final class OfferService
         $this->access->require($actor);
         $offer = $this->find($id, OfferInput::version($input));
         $storageName = $offer->newsletterOnly() ? null : $offer->file()->storageName; $preview = $offer->preview();
-        $this->manager->wrapInTransaction(function () use ($offer, $preview): void {
+        $media = array_values(array_filter([$preview, ...$offer->hookMedia()]));
+        $this->manager->wrapInTransaction(function () use ($offer, $media): void {
             foreach ($this->manager->getRepository(DownloadLead::class)->findBy(['offer' => $offer]) as $lead) $lead->forgetOffer();
             $funnel = $this->manager->find(Funnel::class, $offer->id());
             if ($funnel !== null) $this->manager->remove($funnel);
             $this->manager->remove($offer); $this->manager->flush();
-            if ($preview !== null) { $this->cleanup->schedule($preview); $this->manager->flush(); }
+            $this->release($media);
         });
         if ($storageName !== null) $this->files->delete($storageName);
-        $this->purge($preview);
+        foreach ($media as $item) $this->purge($item);
         return $this->overview($actor);
     }
 
-    /** Returns the storage name of a replaced file and the replaced preview, each or null. */
+    /** Returns the storage name of a replaced file and the replaced preview, each or null, and the freed hook media. */
     private function apply(?DownloadOffer $offer, array $values, ?StoredFile $file, ?Media $preview): array
     {
         if ($offer === null) { $offer = new DownloadOffer($file, $values); $this->manager->persist($offer); $replaced = null; }
@@ -126,8 +127,16 @@ final class OfferService
             $oldPreview = $offer->replacePreview(null);
         }
         $this->manager->flush();
-        if ($oldPreview !== null) { $this->cleanup->schedule($oldPreview); $this->manager->flush(); }
-        return [$replaced, $oldPreview];
+        $freed = $offer->ownHookMedia([]); // A hook removed here frees its images.
+        $this->release(array_values(array_filter([$oldPreview, ...$freed])));
+        return [$replaced, $oldPreview, $freed];
+    }
+
+    /** Marks media without any reference for deletion, after the references were flushed. @param list<Media> $media */
+    private function release(array $media): void
+    {
+        foreach ($media as $item) $this->cleanup->schedule($item);
+        $this->manager->flush();
     }
 
     /** Optimizes an uploaded preview to WebP before the transaction; only images are accepted. */
@@ -140,7 +149,7 @@ final class OfferService
         throw new ApiException(422, 'invalid_download', 'Das Vorschaubild muss ein Bild sein.', ['preview' => 'Bitte ein Bild auswählen, zum Beispiel JPG oder PNG.']);
     }
 
-    /** Removes a replaced preview's files once nothing refers to it; a failure stays retryable for the media worker. */
+    /** Removes a replaced preview's or hook medium's files once nothing refers to it; a failure stays retryable for the media worker. */
     private function purge(?Media $preview): void
     {
         if ($preview === null) return;

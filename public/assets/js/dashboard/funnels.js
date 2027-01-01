@@ -23,7 +23,7 @@ const PANELS = {
     thanks: ['Dankeseite', thanksPanel], goal: ['Ziel', goalPanel], followup: ['Follow-up', followUpPanel], after: ['Danach', afterPanel], result: ['Ergebnis', resultPanel], ...APPLICATION_PANELS,
 };
 /** What comes from the server and is never edited in the draft. */
-const FRESH = ['stats', 'booked', 'clicks', 'hookStats', 'newsletter', 'emails', 'pageChoices', 'bridgeChoices', 'mailClicks', 'targets', 'transitions', 'economics'];
+const FRESH = ['stats', 'booked', 'clicks', 'hookStats', 'newsletter', 'emails', 'pageChoices', 'bridgeChoices', 'mailClicks', 'targets', 'transitions', 'economics', 'media'];
 const SETTINGS = { shipping: ['Versand', shippingPanel], ladder: ['Wertleiter', ladderPanel] };
 
 export class FunnelDetail {

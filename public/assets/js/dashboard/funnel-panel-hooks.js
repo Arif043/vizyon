@@ -1,5 +1,6 @@
 /** The "Aufhänger" step: one compact row per hook with its numbers and temperature; editing unfolds. */
 import { button, el, field, number } from './funnel-dom.js';
+import { contentPart } from './funnel-hook-content.js';
 import { SAMPLE } from './funnel-flow.js';
 import { MAX_HOOKS, TEMPERATURES, addHook, bestHook, enough, hookNumbers, moveHook, removeHook, temperatureName } from './funnel-hooks.js';
 import { nodeOf } from './funnel-model.js';
@@ -75,7 +76,8 @@ function address(hook) {
 function editor(ctx, hook, index, count) {
     const box = el('details', 'funnel-details');
     const keys = ['name', 'heading', 'intro', 'channelText', 'temperature', 'bridge'];
-    box.open = unfolded.has(hook.id) || Boolean(hook.fresh) || keys.some(key => ctx.errors[`optin.hooks.${index}.${key}`]);
+    const invalid = Object.keys(ctx.errors).some(key => key.startsWith(`optin.hooks.${index}.values.`));
+    box.open = unfolded.has(hook.id) || Boolean(hook.fresh) || invalid || keys.some(key => ctx.errors[`optin.hooks.${index}.${key}`]);
     box.addEventListener('toggle', () => (box.open ? unfolded.add(hook.id) : unfolded.delete(hook.id)));
     const summary = el('summary', '', 'Bearbeiten');
     summary.setAttribute('aria-label', `„${hook.name}“ bearbeiten`);
@@ -91,13 +93,15 @@ function fields(ctx, hook, index) {
     const fallback = index === 0 ? '' : 'Leer: wie beim ersten Aufhänger.';
     const help = TEMPERATURES.find(([key]) => key === (hook.temperature ?? ''))?.[2];
     const pages = [['', 'Keine: direkt zum Formular'], ...(ctx.funnel.bridgeChoices ?? []).map(page => [page.key, `${page.label} (${page.path})`])];
-    return [input('name', 'Interner Name'),
+    return [el('h4', 'funnel-subheading', 'Draußen'),
+        input('name', 'Interner Name'),
         input('channelText', 'Text draußen (Anzeige, Beitrag oder E-Mail)', { kind: 'long' }),
         ...copying(() => hook.channelText ?? '', 'Text kopieren', hook.name),
         input('temperature', 'Temperatur', { kind: 'select', choices: TEMPERATURES.map(([key, name]) => [key, name]), hint: help }),
         input('bridge', 'Brückenseite', { kind: 'select', choices: pages, hint: 'Seite oder Blogbeitrag, der vor dem Formular aufwärmt. Die Vorlage muss den Funnel-Baustein einbinden.' }),
-        input('heading', 'Überschrift auf der Eintragungsseite', { hint: fallback }),
-        input('intro', 'Einleitung (Story) auf der Eintragungsseite', { kind: 'long', hint: fallback })];
+        el('h4', 'funnel-subheading', 'Auf der Seite'),
+        ...contentPart(ctx, hook, index, () => [input('heading', 'Überschrift auf der Eintragungsseite', { hint: fallback }),
+            input('intro', 'Einleitung (Story) auf der Eintragungsseite', { kind: 'long', hint: fallback })])];
 }
 
 function actions(ctx, hook, index, count) {

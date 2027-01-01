@@ -146,7 +146,10 @@ final class WebsiteService
         // A blog post can be the bridge page of a hook; it is asked for as "post:<id>".
         $key = $post === null ? $match['pageKey'] : 'post:' . ($post['id'] ?? '');
         $step = $this->readFunnelStep === null ? null : ($this->readFunnelStep)($key, $match['locale'], $match['hook'] ?? '');
-        return $step === null ? [] : ['funnelStep' => $step];
+        if ($step === null) return [];
+        // The sign-up page also gets the contents of the shown hook as `funnelHook`.
+        $hook = isset($step['values']) ? ['funnelHook' => ['id' => $step['hook'], 'values' => $step['values'], 'media' => $step['media'] ?? []]] : [];
+        return ['funnelStep' => $step, ...$hook];
     }
 
     /** The own page of a download offer: its texts as title and description, rendered by `website/download-page`. */

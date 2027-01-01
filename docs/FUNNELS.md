@@ -109,6 +109,50 @@ höchstens einem Schritt eines Funnels; Fehler: `<schritt>.page`.
 - „Inhalt“ nennt an der Seite, welcher Funnel sie nutzt. Nicht veröffentlichte
   Angebote zeigen auf der Seite nichts.
 
+## Funnel-Vorlagen
+
+Welche Inhalte ein Aufhänger auf der Eintragungsseite hat, bestimmt die gewählte Seite. Ohne Angabe sind es
+Überschrift (`heading`) und Einleitung (`intro`). Eine Seite in `config/cms.json` wird zur **Funnel-Vorlage**,
+wenn sie einen Block `funnel` trägt; `elements` folgt denselben Regeln wie `blog.elements`:
+
+```json
+"landing": {
+  "label": "Landingpage", "order": 6, "path": "/landing",
+  "funnel": { "label": "Landingpage", "elements": {
+    "heading": { "type": "text", "label": "Überschrift", "order": 0, "required": true },
+    "intro": { "type": "text", "label": "Einleitung", "order": 1, "multiline": true },
+    "button": { "type": "text", "label": "Button-Text", "order": 2 }
+  } },
+  "sections": {}
+}
+```
+
+Im Schritt „Formular“ erscheint die Seite als „Vorlage: Landingpage“. Danach zeigt jeder Aufhänger unter
+„Auf der Seite“ genau diese Felder. Das Website-Template liest die Werte des gezeigten Aufhängers
+(`?h=<id>`, sonst Standard oder Zufall) und bindet wie bisher den Funnel-Baustein für das Formular ein:
+
+```php
+<?php $values = $funnelHook['values'] ?? []; ?>
+<h1><?= $escape($values['heading'] ?? 'Kostenlos anfordern') ?></h1>
+<?php require $vizyon . '/funnel-step.php'; ?>
+```
+
+- Werte haben dieselbe Form wie bei Blogbeiträgen: Text, Zahl, Datum, `{url, label}` für Links, Container als
+  `{id, elements}` bzw. Liste davon; leer ist `null`. Fehlt einem Aufhänger ein Wert, gilt der des ersten.
+- Erlaubt sind alle Typen der Blog-Elemente, auch `image`, `video` und `image_series`, ebenso innerhalb von
+  Containern. Siehe [Bilder und Videos](#bilder-und-videos-in-vorlagen).
+- `heading` und `intro` (Typ `text`) sind dieselben Werte wie auf der eingebauten Seite, höchstens 160 bzw. 1000 Zeichen.
+- Nichts wird beim Wechsel gelöscht: Weitere Werte liegen je Vorlage unter `hooks[].content.<Seite>`; auch aus der
+  Config entfernte Elemente bleiben gespeichert. Wie bei Blogs lässt sich ein Aufhänger nicht speichern, solange
+  innerhalb eines Containers gespeicherte Elemente in der Config fehlen.
+- Speichern ist auch mit leeren Pflichtfeldern möglich; der Funnel weist darauf hin.
+- Ist die Eintragungsseite eine Vorlage, druckt `funnel-step.php` Überschrift und Einleitung nicht selbst.
+- Gilt für Datei-, Newsletter-, Bewerbungs- und Verkaufs-Funnel (alle wählen die erste Seite gleich). Die
+  Brückenseite, die Bewerbungs- und die späteren Seiten haben keine Vorlagen.
+
+Beispiel im Docker-Setup: Seite `landing` (`/landing`), Template `pages/landing.php`, Beispiel-Funnel aus
+`docker/site/seed-landing.php`.
+
 ## Newsletter-Anmeldung ohne Datei
 
 „Neuer Funnel“ → „Nur Newsletter-Anmeldung“
@@ -626,6 +670,40 @@ Rechtsberatung.
   `tests/funnel-model.mjs` (Zahlen, Hinweise, Speicherform),
   `tests/funnel-next-ui.mjs` (Stationen, Richtwerte, nächster Schritt) und
   `tests/funnel-ui.mjs` (Liste, Trichter, Gruppen, Seitenfeld, „Versand“, Speichern).
+
+### Bilder und Videos in Vorlagen
+
+Dateien laufen durch dieselbe Strecke wie bei [Blogbeiträgen](BLOG.md) (`SectionMedia`): gleiche Formate,
+Grenzen (20 MB je Bild, 100 MB je Video, höchstens 20 Dateien, 100 MB und zwei neue Videos je Speichern),
+Regeln unter `validation`, Alternativtexte, Bild-Editor und optionale Mobile-Variante. Optimiert wird vor dem
+Datenbank-Commit; scheitert etwas (422, 409, Fehler beim Speichern), bleiben alte Werte und Dateien erhalten
+und die neuen werden verworfen.
+
+**Speicherweg:** Es bleibt beim Funnel-Speichern (`POST /api/v1/admin/funnels/{id}`, mit `version`). Ohne neue
+Dateien ist der Body wie bisher JSON. Mit Dateien ist er `multipart/form-data`: das Feld `payload` enthält
+denselben JSON, die Dateien heißen `f0`, `f1`, …; im Payload steht an der Stelle des Bildes
+`{"upload": "f0", "alt": "…"}`. Gespeicherte Bilder bleiben als `{"mediaId": "…", "alt": "…"}`, `null` oder
+eine leere Serie entfernt sie, nicht Gesendetes bleibt. Eine `mediaId` ist nur gültig, wenn ein Aufhänger
+dieses Funnels sie schon nutzt. Fehler stehen unter `optin.hooks.<Nr>.values.<Element>`.
+
+**Besitz und Aufräumen:** `cms_download_offer_media` hält je Angebot alle Medien, die in `hooks[].content`
+stehen, auch die anderer Vorlagen (nach einem Wechsel bleiben sie erhalten). Beim Ersetzen, beim Entfernen
+eines Wertes oder Aufhängers und beim Löschen des Funnels werden nur Medien gelöscht, auf die nirgends mehr
+verwiesen wird (`MediaCleanup`). Nach der Migration `Version20270105090000` (`vizyon migrations migrate`).
+Websites mit eigenem Lesezugang geben ihm `SELECT` auf die neue Tabelle, falls Rechte je Tabelle vergeben sind.
+
+**Website:** `$funnelHook['values']` hat dieselbe Form wie Blog-Feldwerte, `$funnelHook['media']` ist die
+dazugehörige Liste (`id`, `kind`, `url`) wie `media` eines Beitrags. Der Rückfall auf den ersten Aufhänger
+gilt auch für Medien:
+
+```php
+<?php $media = new \Vizyon\Feature\Content\Model\MediaValueResolver($funnelHook['media'] ?? []); ?>
+<?php if ($cover = $media->image($funnelHook['values']['cover'] ?? null)): ?>
+<img src="<?= $escape($cover['src']) ?>" alt="<?= $escape($cover['alt']) ?>">
+<?php endif; ?>
+```
+
+`tests/funnel-templates.php`, `tests/funnel-template-media.php` und `tests/funnel-templates.mjs` prüfen die [Funnel-Vorlagen](#funnel-vorlagen).
 
 ## Verkaufs-Funnel
 

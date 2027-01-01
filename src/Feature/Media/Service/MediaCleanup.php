@@ -37,9 +37,11 @@ final class MediaCleanup
             if ($this->manager->getRepository(WebsiteSettings::class)->count([$field => $media]) > 0) return true;
         }
         if ($this->manager->getRepository(\Vizyon\Feature\Download\Model\DownloadOffer::class)->count(['preview' => $media]) > 0) return true;
-        foreach ([PageDraft::class, BlogPost::class, \Vizyon\Feature\General\Model\GeneralContent::class, \Vizyon\Feature\Popup\Model\PopupCampaign::class] as $entity) {
+        $owners = [[PageDraft::class, 'media'], [BlogPost::class, 'media'], [\Vizyon\Feature\General\Model\GeneralContent::class, 'media'],
+            [\Vizyon\Feature\Popup\Model\PopupCampaign::class, 'media'], [\Vizyon\Feature\Download\Model\DownloadOffer::class, 'hookMedia']];
+        foreach ($owners as [$entity, $relation]) {
             if ((int) $this->manager->getRepository($entity)->createQueryBuilder('draft')
-                ->select('COUNT(draft.id)')->join('draft.media', 'media')->where('media.id = :id')
+                ->select('COUNT(draft.id)')->join('draft.' . $relation, 'media')->where('media.id = :id')
                 ->setParameter('id', $media->id())->getQuery()->getSingleScalarResult() > 0) return true;
         }
         return false;

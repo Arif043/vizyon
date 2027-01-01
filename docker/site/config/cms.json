@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "docker-site-1",
+  "revision": "docker-site-2",
   "appointments": {
     "enabled": true
   },
@@ -437,6 +437,89 @@
               "type": "text",
               "label": "Text",
               "order": 1,
+              "multiline": true
+            }
+          }
+        }
+      }
+    },
+    "landing": {
+      "label": "Landingpage",
+      "order": 6,
+      "path": "/landing",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "funnel": {
+        "label": "Landingpage",
+        "elements": {
+          "heading": {
+            "type": "text",
+            "label": "Überschrift",
+            "order": 0,
+            "required": true
+          },
+          "intro": {
+            "type": "text",
+            "label": "Einleitung",
+            "order": 1,
+            "multiline": true
+          },
+          "benefit_one": {
+            "type": "text",
+            "label": "Erster Vorteil",
+            "order": 2,
+            "validation": {
+              "maxLength": 160
+            }
+          },
+          "benefit_two": {
+            "type": "text",
+            "label": "Zweiter Vorteil",
+            "order": 3,
+            "validation": {
+              "maxLength": 160
+            }
+          },
+          "benefit_three": {
+            "type": "text",
+            "label": "Dritter Vorteil",
+            "order": 4,
+            "validation": {
+              "maxLength": 160
+            }
+          },
+          "cover": {
+            "type": "image",
+            "label": "Titelbild",
+            "order": 6,
+            "help": "Steht über den Vorteilen auf der Landingpage."
+          },
+          "button": {
+            "type": "text",
+            "label": "Button-Text",
+            "order": 5,
+            "help": "Der Button springt zum Formular.",
+            "validation": {
+              "maxLength": 60
+            }
+          }
+        }
+      },
+      "sections": {
+        "proof": {
+          "label": "Hinweis unter dem Formular",
+          "order": 0,
+          "elements": {
+            "text": {
+              "type": "text",
+              "label": "Text",
+              "order": 0,
               "multiline": true
             }
           }

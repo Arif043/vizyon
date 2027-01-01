@@ -103,6 +103,10 @@ Eine Veröffentlichung kann dort bis zum Ablauf der Cachefrist sichtbar werden.
 
 Die Admin-API des Bereichs „E-Mails“ (wiederverwendbare E-Mails, Versand, Sperrliste) steht in [EMAILS.md](EMAILS.md#api).
 
+`POST /api/v1/admin/funnels/{id}` nimmt den Funnel als JSON. Enthalten Aufhänger-Inhalte neue Bilder oder Videos,
+ist der Body `multipart/form-data` mit `payload` (derselbe JSON) und den Dateien `f0`, `f1`, …, siehe
+[FUNNELS.md](FUNNELS.md#bilder-und-videos-in-vorlagen).
+
 `POST /api/v1/admin/funnels/{id}/economics` speichert Kosten und Auftragswert, siehe [FUNNELS.md](FUNNELS.md#kosten-und-umsatz).
 Stufe der Wertleiter, „Danach“ und Funnels als Button-Ziel: [FUNNELS.md](FUNNELS.md#danach-verkettung-und-wertleiter).
 

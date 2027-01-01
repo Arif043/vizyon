@@ -28,6 +28,7 @@
         "seo": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "container" }, "repeatable": { "const": false } } }] },
         "posts": { "$ref": "#/$defs/posts" },
         "blog": { "$ref": "#/$defs/blog" },
+        "funnel": { "$ref": "#/$defs/funnel" },
         "sections": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } }
       }
     },
@@ -37,6 +38,11 @@
         "topic": { "$ref": "#/$defs/key" }, "label": { "$ref": "#/$defs/label", "default": "Blog" },
         "commentsEnabled": { "type": "boolean", "deprecated": true, "description": "Legacy key, ignored. Comment policy is managed per post in the CMS." }, "elements": { "$ref": "#/$defs/elements" }
       }
+    },
+    "funnel": {
+      "type": "object", "additionalProperties": false, "required": ["label", "elements"],
+      "description": "Funnel template: each hook of a funnel fills in these elements when this page is the sign-up page. Images, videos and image series are uploaded with the funnel, like blog elements.",
+      "properties": { "label": { "$ref": "#/$defs/label" }, "elements": { "$ref": "#/$defs/elements", "minProperties": 1 } }
     },
     "posts": {
       "type": "object", "additionalProperties": false, "required": ["enabled"],

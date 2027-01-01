@@ -8,6 +8,8 @@
 if (!is_array($funnelStep ?? null)) return;
 $funnelAssets ??= $basePath . '/assets/vizyon';
 $welcome = $funnelStep['welcome'];
+// A funnel template prints the contents of the hook itself ($funnelHook); the block then adds only the form.
+if (!empty($funnelStep['templated'])) [$funnelStep['heading'], $funnelStep['intro']] = ['', ''];
 ?>
 <?php if ($funnelStep['step'] === 'optin' && $funnelStep['sale']): ?>
 <section class="download-offers funnel-step" data-funnel-page="optin" data-offer="<?= $escape($funnelStep['offer']) ?>" data-hook="<?= $escape($funnelStep['hook']) ?>" data-base-path="<?= $escape($basePath) ?>" aria-label="Bestellen">
@@ -17,10 +19,12 @@ $welcome = $funnelStep['welcome'];
 </section>
 <script type="module" src="<?= $escape($funnelAssets) ?>/js/downloads/funnel-page.js"></script>
 <?php elseif ($funnelStep['step'] === 'optin'): ?>
+<?php if ($funnelStep['heading'] !== '' || $funnelStep['intro'] !== ''): ?>
 <div class="download-offers funnel-step">
     <?php if ($funnelStep['heading'] !== ''): ?><p class="funnel-step-heading"><?= nl2br($escape($funnelStep['heading'])) ?></p><?php endif; ?>
     <?php if ($funnelStep['intro'] !== ''): ?><p><?= $escape($funnelStep['intro']) ?></p><?php endif; ?>
 </div>
+<?php endif; ?>
 <?php
     $downloadOffer = $funnelStep['offer']; $downloadHook = $funnelStep['hook'];
     $downloadsHeading = $funnelStep['application'] ? 'Jetzt eintragen' : ($funnelStep['newsletterOnly'] ? 'Jetzt anmelden' : 'Jetzt kostenlos anfordern');

@@ -9,7 +9,8 @@ namespace Vizyon\Feature\Download\Model;
  * {id, name, heading, intro, channelText, temperature, bridge}; the first one is the standard hook. Heading and
  * introduction are shown on the opt-in page; empty texts of a later hook fall back to those of the standard hook.
  * channelText is the message used outside (ad, post, e-mail), temperature how well its readers know the sender and
- * bridge a content page or blog post ("post:<id>") that warms them up before the form.
+ * bridge a content page or blog post ("post:<id>") that warms them up before the form. With a funnel template
+ * (FunnelTemplate) a hook also keeps its further contents under `content.<pageKey>`.
  */
 final class Hooks
 {

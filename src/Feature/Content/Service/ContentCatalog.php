@@ -9,6 +9,7 @@ use Vizyon\Feature\Appointment\Model\AppointmentDefinition;
 use Vizyon\Feature\Blog\Model\BlogDefinition;
 use Vizyon\Feature\Popup\Model\PopupDefinitions;
 use Vizyon\Feature\General\Model\PresentationSettings;
+use Vizyon\Feature\Funnel\Model\{FunnelTemplate, FunnelTemplateException};
 use Vizyon\Feature\Localization\Service\WebsiteRouter;
 use Vizyon\Feature\Localization\Model\WebsitePagePaths;
 use Vizyon\Shared\Http\ApiException;
@@ -31,12 +32,14 @@ final class ContentCatalog
             $this->root($root);
             $pages = $root['content'];
             $this->ordered($pages);
-            foreach ($pages as $key => &$page) { $this->page($page); BlogDefinition::forPage($key, $page); }
+            foreach ($pages as $key => &$page) { $this->page($page); BlogDefinition::forPage($key, $page); FunnelTemplate::forPage($page); }
             unset($page);
             WebsitePagePaths::fromDefinitions($pages);
             new WebsiteRouter(['language' => 'de-DE', 'languages' => array_keys(PresentationSettings::options()['language'])], $pages);
             return ['configured' => true, 'hash' => hash('sha256', $raw), 'revision' => $root['revision'], 'general' => ElementDefinitions::map($root['general']), 'pages' => $pages, 'popups' => PopupDefinitions::map($root['popups'] ?? []),
                 'appointments' => AppointmentDefinition::fromConfig($root['appointments'] ?? null)];
+        } catch (FunnelTemplateException $error) {
+            throw new ApiException(503, 'content_config_invalid', "config/cms.json: {$error->getMessage()}");
         } catch (Throwable) {
             throw new ApiException(503, 'content_config_invalid', 'config/cms.json konnte nicht gelesen werden oder enthält ungültige Inhaltsdefinitionen. Bitte die Konfiguration prüfen und erneut versuchen.');
         }
@@ -65,7 +68,7 @@ final class ContentCatalog
 
     private function page(array &$page): void
     {
-        if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'blog', 'sections'])) throw new \RuntimeException();
+        if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'blog', 'funnel', 'sections'])) throw new \RuntimeException();
         $this->ordered($page['sections']);
         foreach ($page['sections'] as &$section) {
             if (!is_array($section['elements'] ?? null)) throw new \RuntimeException();

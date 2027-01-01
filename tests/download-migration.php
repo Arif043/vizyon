@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\{Version20261211090000, Version20261212090000, Version20261213090000, Version20261214090000, Version20261215090000, Version20261217090000, Version20261228090000, Version20261230090000, Version20261231100000, Version20261231110000, Version20261231120000, Version20270101090000, Version20270101100000, Version20270102090000, Version20270102110000, Version20270102120000, Version20270102130000, Version20270103090000, Version20270104090000};
+use App\Migrations\{Version20261211090000, Version20261212090000, Version20261213090000, Version20261214090000, Version20261215090000, Version20261217090000, Version20261228090000, Version20261230090000, Version20261231100000, Version20261231110000, Version20261231120000, Version20270101090000, Version20270101100000, Version20270102090000, Version20270102110000, Version20270102120000, Version20270102130000, Version20270103090000, Version20270104090000, Version20270105090000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\Tools\SchemaTool;
 use Psr\Log\NullLogger;
@@ -33,9 +33,12 @@ $money = new Version20270102120000($connection, new NullLogger()); $money->up($s
 $chain = new Version20270102130000($connection, new NullLogger()); $chain->up($schema);
 $application = new Version20270103090000($connection, new NullLogger()); $application->up($schema);
 $sales = new Version20270104090000($connection, new NullLogger()); $sales->up($schema);
+// The media table belongs to another feature; the relation takes over its ID column.
+$schema->createTable('cms_media')->addColumn('id', 'string', ['length' => 32]);
+$media = new Version20270105090000($connection, new NullLogger()); $media->up($schema);
 $leads = $schema->getTable('cms_download_leads');
 authCheck(count($leads->getForeignKeys()) === 1 && $leads->getIndex('cms_download_lead_token')->isUnique(), 'Contacts reference offers and tokens are unique.');
-$before = clone $schema; $migration->up($schema); $reach->up($schema); $tags->up($schema); $preview->up($schema); $button->up($schema); $page->up($schema); $funnel->up($schema); $diagram->up($schema); $links->up($schema); $signUp->up($schema); $sender->up($schema); $hooks->up($schema); $perHook->up($schema); $emails->up($schema); $bridges->up($schema); $money->up($schema); $chain->up($schema); $application->up($schema); $sales->up($schema);
+$before = clone $schema; $migration->up($schema); $reach->up($schema); $tags->up($schema); $preview->up($schema); $button->up($schema); $page->up($schema); $funnel->up($schema); $diagram->up($schema); $links->up($schema); $signUp->up($schema); $sender->up($schema); $hooks->up($schema); $perHook->up($schema); $emails->up($schema); $bridges->up($schema); $money->up($schema); $chain->up($schema); $application->up($schema); $sales->up($schema); $media->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The download migration must resume safely.');
 $manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => '']);
@@ -47,6 +50,7 @@ $offers = $schema->getTable('cms_download_offers');
 authCheck(count($offers->getForeignKeys()) === 1 && $offers->hasIndex('cms_download_offer_preview') && $offers->hasIndex('cms_download_offer_page'), 'Offers reference their preview image and find their page.');
 authCheck($schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->isUnique() && $leads->getIndex('cms_download_lead_unsubscribe')->isUnique() && $leads->hasIndex('cms_download_lead_series'), 'Funnel counters are unique per offer, day and hook; contacts find their series and unsubscribe link.');
 authCheck($schema->getTable('cms_download_funnel_days')->getIndex('cms_download_funnel_day')->getColumns() === ['offerId', 'day', 'hook', 'origin'] && $schema->getTable('cms_funnels')->getPrimaryKey()->getColumns() === ['offerId'] && $leads->hasColumn('originKey'), 'Counters are unique per hook and source; every funnel keeps one diagram.');
+$media->down($schema); authCheck(!$schema->hasTable('cms_download_offer_media'), 'Rollback must drop the media relation.');
 $application->down($schema); authCheck(!$schema->hasTable('cms_applications') && !$schema->getTable('cms_download_offers')->hasColumn('application') && !$schema->getTable('cms_download_leads')->hasColumn('appliedAt'), 'Rollback must drop the applications.');
 $chain->down($schema); authCheck(!$schema->getTable('cms_funnels')->hasColumn('plan') && !$schema->getTable('cms_download_leads')->hasColumn('afterTag') && !$schema->getTable('cms_download_funnel_days')->hasColumn('handovers'), 'Rollback must drop the chaining columns.');
 $money->down($schema); authCheck(!$schema->getTable('cms_funnels')->hasColumn('economics'), 'Rollback must drop value and costs.');

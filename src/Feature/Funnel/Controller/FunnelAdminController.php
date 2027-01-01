@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Funnel\Controller;
 use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request};
 use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Funnel\Service\FunnelService;
-use Vizyon\Shared\Http\JsonResponder;
+use Vizyon\Shared\Http\{JsonResponder, MultipartPayload};
 
 /** Maps dashboard requests to the funnels: the list with numbers, saving one diagram and its costs. */
 final class FunnelAdminController
@@ -21,10 +21,11 @@ final class FunnelAdminController
         return $this->json->respond($response, ['data' => $this->funnels->overview($this->auth->requireUser(), $request->getQueryParams())]);
     }
 
-    /** Saves the diagram of one funnel. */
+    /** Saves the diagram of one funnel; with images or videos the body is multipart with `payload` and the files. */
     public function save(Request $request, Response $response, array $args): Response
     {
-        return $this->json->respond($response, ['data' => $this->funnels->save($this->auth->requireUser(), $args['id'], $request->getParsedBody(), $request->getQueryParams())]);
+        return $this->json->respond($response, ['data' => $this->funnels->save($this->auth->requireUser(), $args['id'],
+            MultipartPayload::body($request, 'invalid_funnel', 'Funneldaten'), $request->getQueryParams(), $request->getUploadedFiles())]);
     }
 
     /** Saves value and costs of one funnel. */

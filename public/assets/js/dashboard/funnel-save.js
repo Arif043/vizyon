@@ -1,4 +1,5 @@
 /** Saving the draft of a funnel: button, feedback, unsaved notice and field errors. */
+import { uploadPayload } from './element-values.js';
 import { button, el } from './funnel-dom.js';
 import { serialize } from './funnel-model.js';
 import { snackbar } from './snackbar.js';
@@ -38,18 +39,21 @@ export class FunnelSave {
         const view = this.#view;
         const draft = view.draft;
         if (this.busy || !draft) return;
-        this.busy = true;
         const owner = view.owner;
         try {
-            const answer = (await owner.api.request(`/api/v1/admin/funnels/${draft.id}?days=${owner.days}`, serialize(draft))).funnel;
+            const body = uploadPayload(serialize(draft));
+            this.busy = true;
+            const uploading = body instanceof FormData;
+            if (uploading) this.#uploading();
+            const answer = (await owner.api.request(`/api/v1/admin/funnels/${draft.id}?days=${owner.days}`, body, {}, uploading ? 300000 : undefined)).funnel;
             const saved = { ...answer, newsletter: draft.newsletter, emails: draft.emails, targets: draft.targets };
             this.#message = 'Gespeichert.';
-            this.busy = false;
+            this.#idle();
             view.saved(saved);
             owner.stored(saved);
             snackbar.show('Funnel gespeichert.');
         } catch (error) {
-            this.busy = false;
+            this.#idle();
             if (error.code === 'invalid_csrf_token') await owner.api.session().catch(() => {});
             const reload = error.status === 409 ? ' Lade die Seite neu, um den aktuellen Stand zu sehen.' : '';
             this.#message = `${error.message || 'Speichern fehlgeschlagen.'}${reload}`;
@@ -57,5 +61,19 @@ export class FunnelSave {
             view.rejected(error.fields ?? {});
             view.get('result')?.focus?.();
         }
+    }
+
+    /** Says what happens and locks the panel, so nothing typed during a long upload gets lost. */
+    #uploading() {
+        this.#message = 'Dateien werden hochgeladen und verarbeitet. Das kann einen Moment dauern.';
+        this.#view.draw();
+        const panel = this.#view.get('panel');
+        if (panel) panel.inert = true;
+    }
+
+    #idle() {
+        this.busy = false;
+        const panel = this.#view.get('panel');
+        if (panel) panel.inert = false;
     }
 }

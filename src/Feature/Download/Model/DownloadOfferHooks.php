@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Download\Model;
 
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Vizyon\Feature\Content\Model\SectionDefaults;
+use Vizyon\Feature\Media\Model\Media;
 
 /** The hooks of a download offer (Hooks) and how visitors without a hook link are spread over them. */
 trait DownloadOfferHooks
@@ -15,6 +18,30 @@ trait DownloadOfferHooks
     /** True when visitors of the own page without a hook link see a random hook. */
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $hookRandom = false;
+
+    /**
+     * Images and videos used by the hook contents, of every template.
+     *
+     * @var Collection<int, Media>
+     */
+    #[ORM\ManyToMany(targetEntity: Media::class)]
+    #[ORM\JoinTable(name: 'cms_download_offer_media')]
+    #[ORM\JoinColumn(name: 'offer_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'media_id', referencedColumnName: 'id')]
+    private Collection $hookMedia;
+
+    /** The media owned by the hooks. @return list<Media> */
+    public function hookMedia(): array { return array_values($this->hookMedia->toArray()); }
+
+    /** Adds new uploads and drops what no hook refers to anymore. @param list<Media> $added @return list<Media> the dropped media */
+    public function ownHookMedia(array $added): array
+    {
+        $used = SectionDefaults::mediaIds(array_column($this->hooks(), 'content'));
+        foreach ($added as $item) if (!$this->hookMedia->contains($item)) $this->hookMedia->add($item);
+        $dropped = array_values(array_filter($this->hookMedia(), static fn (Media $item): bool => !isset($used[$item->id()])));
+        foreach ($dropped as $item) $this->hookMedia->removeElement($item);
+        return $dropped;
+    }
 
     /** Returns at least the standard hook. @return list<array{id: string, name: string, heading: string, intro: string, channelText: string, temperature: string, bridge: string}> */
     public function hooks(): array

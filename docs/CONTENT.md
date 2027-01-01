@@ -77,6 +77,11 @@ Der rekursive Elementinterpreter und der Wertvertrag stehen in
 `config/website.php` bleibt die separate Registrierung öffentlicher Routen und
 Templates. Änderungen an `cms.json` veröffentlichen keine Website-Routen.
 
+### Funnel-Vorlagen
+
+Eine Seite kann wie `blog` einen Block `funnel` mit `label` und `elements` tragen. Seine Felder füllt jeder
+Aufhänger eines Funnels, siehe [FUNNELS.md](FUNNELS.md#funnel-vorlagen).
+
 ### Felder entfernen
 
 Entfernt man ein Feld aus `cms.json`, für das schon ein Wert gespeichert ist,
