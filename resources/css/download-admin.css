@@ -1,4 +1,8 @@
-/* Dashboard area "Downloads": reuses tabs, lists and forms of Termine and Popups; only the contact list needs its own layout. */
+/* Offer form and contact list of "Funnels": reuses the forms of Popups. The form shows only the parts of its mode. */
+#download-form[data-mode="new"] :is([data-part="preview"], [data-part="page"], [data-part="publish"], [data-part="kind"]) { display: none; }
+#download-form[data-mode="offer"] [data-part="page"] { display: none; }
+#download-form[data-mode="page"] :is([data-part="file"], [data-part="preview"], [data-part="content"], [data-part="access"], [data-part="publish"]) { display: none; }
+#download-form:not([data-mode="free"]) [data-free-only] { display: none; }
 #download-consent-fields { display: grid; gap: var(--space-4); }
 #download-consent-fields[hidden] { display: none; }
 #download-form textarea, #download-locale { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }

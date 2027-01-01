@@ -43,7 +43,7 @@ final class FunnelWriter
         $view = $offer->view(); $sent = [];
         foreach ($chain as $id) $sent[$id] = $nodes[$id]['settings'];
         if ($sent !== [] && $offer->consent()['newsletterText'] === '') {
-            $errors['graph'] = 'Follow-up-E-Mails gehen nur an Kontakte, die weiteren E-Mails zugestimmt haben. Bitte beim Angebot unter „Lead-Magnete“ die Newsletter-Einwilligung eintragen.';
+            $errors['graph'] = 'Follow-up-E-Mails gehen nur an Kontakte, die weiteren E-Mails zugestimmt haben. Bitte in den Einstellungen unter „Angebot“ die Newsletter-Einwilligung eintragen.';
         }
         // A client that does not draw the step keeps what is stored.
         return ['welcome' => isset($nodes['welcome']) ? FunnelSettings::welcome($nodes['welcome']['settings'], $errors) : null,

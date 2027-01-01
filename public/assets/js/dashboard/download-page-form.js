@@ -1,5 +1,5 @@
 const texts = ['path', 'eyebrow', 'heading', 'intro', 'contents', 'facts', 'title', 'description'];
-// The second heading and introduction of a split test are edited in the funnel diagram; the form hands them back unchanged.
+// The second heading and introduction of a split test are edited in the funnel's form panel; this form hands them back unchanged.
 const kept = ['headingB', 'introB'];
 
 /** The optional own page of a download offer: switch, path and texts; errors arrive as "page.<field>". */

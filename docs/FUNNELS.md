@@ -2,16 +2,16 @@
 
 Ein Funnel führt Besucher Schritt für Schritt von einer Quelle zum Erstgespräch:
 Quelle, Eintragungsseite mit Lead-Magnet, Bestätigungs-E-Mail, Dankeseite mit
-Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als Diagramm, führt durch
+Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als feste Kette, führt durch
 die Schritte und zählt sie je Quelle. Jede Datei, die es gegen eine
 E-Mail-Adresse gibt, ist genau ein Funnel, ebenso jede reine
 Newsletter-Anmeldung ohne Datei ([unten](#newsletter-anmeldung-ohne-datei)). Grundlage ist
-[DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, das
-Diagramm in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
+[DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, die
+Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 `Version20261230090000`, `Version20261231100000`, `Version20261231110000` und
 `Version20261231120000`.
 
-| Schritt im Diagramm | Kennung | Gehört zu | Einstellungen |
+| Schritt (Kennung in der API) | Kennung | Gehört zu | Einstellungen |
 | --- | --- | --- | --- |
 | Quelle | `other`, `s` + 8 Hex | Funnel | Art (`page`, `link`), Ziel, Titel |
 | Lead-Magnet | `magnet` | Datei | nur lesbar |
@@ -25,39 +25,51 @@ Diagramm in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 | E-Mail aus Reach | `r0`, `r1`, … | aus den Schritten der Automation | nur lesbar (`mail`, `wait`) |
 | Link in E-Mail | `l` + 8 bis 16 Hex | Funnel | `title`, `target`; `url` nur lesbar |
 
-## Diagramm
+## Kette im Dashboard
 
-Erlaubt sind nur diese Verbindungen: Quelle → Eintragungsseite, Lead-Magnet →
-Eintragungsseite, Eintragungsseite → Nach dem Eintragen, Eintragungsseite → Bestätigungs-E-Mail, Bestätigungs-E-Mail →
-Dankeseite, Dankeseite → Ziel, Dankeseite → E-Mail, E-Mail → E-Mail. Jeder
-Schritt hat höchstens einen Nachfolger je Art, E-Mails und Ziel höchstens einen
-Vorgänger, und jede Quelle führt zur Eintragungsseite (`FunnelRules`).
+| Karte | Enthält | Bearbeitet |
+| --- | --- | --- |
+| Quellen | Besucher je Quelle | Quellen anlegen, ändern, entfernen; „Nachverfolgen“ |
+| Formular | Aufrufe | Überschrift, Einleitung, Variante B; Adresse nur lesbar |
+| Nach dem Eintragen | Eingetragene, Klicks auf das Angebot | `welcome` |
+| Dankeseite | Bestätigte | `thanks` |
+| Ziel: Name | Weitergeklickt, gebucht | `goal` |
+| Follow-up | Absender, E-Mails, Links | E-Mails (Vizyon) oder Automation (Dienst), Links |
 
-- **Die Datei bleibt die Wahrheit.** Das Diagramm schreibt in die Datei: die
-  Texte der Eintragungsseite, den nächsten Schritt und die Reihe. Die Tabelle
-  `cms_funnels` hält nur Positionen, Quellen und unverbundene Schritte.
-- **Verbunden heißt aktiv.** Führt die Dankeseite zum Ziel, ist der nächste
-  Schritt eingeschaltet. Die E-Mails, die an der Dankeseite hängen, sind die
-  Reihe, in der Reihenfolge der Kette. Unverbundene E-Mails und ein
-  unverbundenes Ziel bleiben als Entwurf im Diagramm und werden nicht benutzt.
+Die API liefert weiterhin Schritte und Verbindungen; das Dashboard baut daraus
+die Kette. Positionen (`x`, `y`) werden gespeichert und zurückgesendet, aber
+nicht mehr benutzt.
+
+- **Die Datei bleibt die Wahrheit.** Speichern schreibt in die Datei: Texte der
+  Seiten, den nächsten Schritt und die Reihe. `cms_funnels` hält Quellen, Links,
+  Automation und Entwürfe.
+- **E-Mails:** Die Reihe ist die Kette ab der Dankeseite. E-Mails, die nicht
+  darin hängen, stehen im Follow-up als „Entwürfe“; sie werden nicht gesendet und
+  lassen sich in die Reihe aufnehmen oder löschen. „Nach oben/unten“ tauscht
+  Betreff und Text, die Tage bleiben aufsteigend an ihrem Platz.
+- **Ziel:** Es ist aktiv, sobald es eine Adresse hat und die Dankeseite
+  Überschrift und Button; ohne Adresse ist es aus.
 - **Nummern folgen der Kette.** Nach dem Speichern heißen die gesendeten
-  E-Mails `m0`, `m1`, … in ihrer Reihenfolge, Entwürfe folgen danach.
-- **Ganz oder gar nicht.** Ein Diagramm mit einem Fehler ändert nichts. Fehler
+  E-Mails `m0`, `m1`, …, Entwürfe folgen danach.
+- **Ganz oder gar nicht.** Ein Funnel mit einem Fehler ändert nichts. Fehler
   kommen je Schritt als `<kennung>.<feld>`, etwa `m1.day`, `goal.url`,
   `s1a2b3c4d.target`; Fehler des Aufbaus unter `graph`.
-- **Den Pfad der Eintragungsseite** und die Einwilligungstexte ändert man an der
-  Datei, nicht im Diagramm.
+- **Regeln der API** (`FunnelRules`): Quelle → Eintragungsseite, Lead-Magnet →
+  Eintragungsseite → Nach dem Eintragen und Bestätigungs-E-Mail →
+  Dankeseite → Ziel und E-Mail → E-Mail.
+- Pfad der Seite und Einwilligungstexte ändert man in den Einstellungen des
+  Funnels („Formular und Seite“, „Angebot“).
 
 ## Newsletter-Anmeldung ohne Datei
 
-Unter „Lead-Magnete“ legt „Newsletter-Anmeldung anlegen“
-(`#downloads/newsletter`) ein Angebot ohne Datei an (`newsletterOnly`). Die Art
+„Neuer Funnel“ → „Nur Newsletter-Anmeldung“
+(`#downloads/new/newsletter`) legt ein Angebot ohne Datei an (`newsletterOnly`). Die Art
 wird beim Anlegen festgelegt und lässt sich nicht ändern.
 
 - Sie ist immer ein Newsletter-Tausch ohne Datei: E-Mail-Adresse, Pflicht-
   Zustimmung zum Newsletter (Häkchen oder Anmelden per Button), Datenschutz-
   hinweis, Double-Opt-in. Zustimmungstexte werden wie sonst gespeichert.
-- Das Diagramm hat keinen Lead-Magneten; alle anderen Schritte, Quellen,
+- Der Funnel hat keinen Lead-Magneten; alle anderen Schritte, Quellen,
   Links, Reach-Schritte, Follow-up-Reihe und Übergabe an den Versanddienst
   (Notiz `Newsletter: <Titel>`) gelten wie bei Dateien.
 - Die Bestätigungs-E-Mail hat eigene Texte („Allgemein → E-Mail-Texte →
@@ -86,15 +98,14 @@ braucht der Schritt JavaScript.
 
 ## Wer die Follow-ups verschickt
 
-Je Funnel steht über dem Diagramm, wer die Follow-up-E-Mails verschickt. Der
+Je Funnel steht unter Einstellungen → „Versand“, wer die Follow-up-E-Mails verschickt. Der
 Anzeigename des Dienstes kommt aus `NewsletterGateway::name()`.
 
 - **Follow-up verschickt Vizyon** (Standard, auch für alle bestehenden
-  Funnels): Vizyon sendet die Reihe aus dem Diagramm. Ein Automations-Schritt
-  zeigt nur Zahlen.
+  Funnels): Vizyon sendet die Reihe aus dem Follow-up.
 - **Follow-up verschickt der Newsletter-Dienst (Hostinger Reach):** Vizyon
   sendet für diesen Funnel keine Reihe. Die E-Mails bleiben mit ihrer
-  Reihenfolge im Diagramm, als „Entwurf“ markiert. Die Automation baust du im
+  Reihenfolge gespeichert. Die Automation baust du im
   Dienst; ausgelöst wird sie dort über den Tag des Funnels.
 
 Beim Wechsel zum Dienst gilt:
@@ -112,7 +123,7 @@ Beim Wechsel zum Dienst gilt:
   weiterhin Vizyon.
 - Der Wechsel wird abgelehnt, solange der Dienst nicht eingerichtet ist oder das
   Angebot keine Newsletter-Einwilligung hat. Fällt die Einrichtung später weg,
-  meldet das Diagramm es; die Einstellung bleibt, und niemand bekommt
+  meldet der Funnel es; die Einstellung bleibt, und niemand bekommt
   Follow-ups.
 
 Vizyon kann nicht sehen oder verhindern, was im Dienst selbst automatisiert ist.
@@ -121,12 +132,13 @@ Kontakte starten: Auch dann werden bestätigte Newsletter-Kontakte übertragen.
 
 ## Tags je Funnel
 
-Unter „Tags“ über dem Diagramm (oder „Tags in Hostinger Reach“ am Angebot, es
-ist dasselbe Feld) bis zu 5 Namen mit je 50 Zeichen. Bestätigte
-Newsletter-Kontakte dieses Funnels bekommen sie zusätzlich zu
-`REACH_TAG_UUIDS`. Unbekannte Namen legt Reach beim Übertragen an
-(`POST …/profiles/{profile}/tags`, vorhandene werden wiedergefunden). Dafür ist
-`REACH_PROFILE_UUID` nötig; fehlt er, pausiert die Übertragung aller Kontakte.
+Unter Einstellungen → „Versand“, sichtbar, wenn der Dienst die Follow-ups
+verschickt: bis zu 5 Namen mit je 50 Zeichen. Bestätigte Newsletter-Kontakte
+dieses Funnels bekommen sie zusätzlich zu `REACH_TAG_UUIDS`. Unbekannte Namen
+legt Reach beim Übertragen an (`POST …/profiles/{profile}/tags`, vorhandene
+werden wiedergefunden). Dafür ist `REACH_PROFILE_UUID` nötig; fehlt er, pausiert
+die Übertragung aller Kontakte. Sendet Vizyon und sind noch Tags gespeichert,
+werden sie weiter übertragen; „Versand“ nennt sie und bietet „Tags entfernen“.
 
 Vorhandene Tags zur Auswahl holt `vizyon mail:send` zusammen mit den Zahlen
 (`GET …/profiles/{profile}/tags`); das Dashboard ruft Reach nie selbst auf.
@@ -145,11 +157,11 @@ und wo abgesprungen wird.
 
 ### Links messen (unabhängig vom Anbieter)
 
-1. „+ Link in E-Mail“, Namen und Ziel eintragen (Pfad wie `/termin` oder
-   `https://…`), speichern. Höchstens 20 je Funnel.
-2. Im Schritt „Adresse kopieren“ und diese Adresse
+1. Im Follow-up „Link hinzufügen“, Namen und Ziel eintragen (Pfad wie `/termin`
+   oder `https://…`), speichern. Höchstens 20 je Funnel.
+2. „Adresse kopieren“ und diese Adresse
    (`WEBSITE_ORIGIN/go/<Datei>/<Link>`) in der E-Mail in Reach verwenden.
-3. Der Schritt zeigt die Klicks im gewählten Zeitraum.
+3. Die Liste zeigt die Klicks im gewählten Zeitraum.
 
 `GET /go/{offer}/{link}` zählt und antwortet mit `302` auf das gespeicherte
 Ziel, nie auf etwas aus der Anfrage. Gezählt wird nur für veröffentlichte
@@ -167,17 +179,18 @@ Schritte, ihre E-Mails (bis 200) und je E-Mail die Statistik und speichert den S
 der Abruf fehl, bleibt der alte Stand und die Ausgabe von `mail:send` nennt
 den Grund.
 
-„+ Reach-Automation“ und die Automation wählen. Ihre E-Mails erscheinen von
-selbst in der Reihenfolge der Automation, jede mit der Wartezeit davor
-(„sofort“, „nach 1 Tag“; Summe der Pausen seit der E-Mail davor). Angezeigt
-werden höchstens 10; hat die Automation mehr, sagt es die Seitenleiste.
+Verschickt der Dienst die Follow-ups, wählt man im Follow-up (oder unter
+„Versand“) die Automation. Ihre E-Mails erscheinen in der Reihenfolge der
+Automation, jede mit der Wartezeit davor („sofort“, „nach 1 Tag“; Summe der
+Pausen seit der E-Mail davor). Angezeigt werden höchstens 10; hat die Automation
+mehr, sagt es das Seitenfeld.
 Angenommen wird, dass eine E-Mail zu genau einer Automation gehört. Andere
 Schritte (etwa Verzweigungen) wertet Vizyon nicht aus; die E-Mails stehen in der
 Reihenfolge von `step_order`.
 
-Der Schritt nennt auch den Auslöser: „Startet, wenn ein Kontakt in ein Segment
+Das Follow-up nennt auch den Auslöser: „Startet, wenn ein Kontakt in ein Segment
 kommt“ oder „Startet bei jedem neuen Kontakt“. Hat eine aktive Automation den
-zweiten, warnt die Einstellung „Follow-up-E-Mails“: Jeder übertragene Kontakt
+zweiten, warnt „Versand“: Jeder übertragene Kontakt
 bekommt diese Automation zusätzlich.
 
 Nach dem Update fehlen die Schritte, bis `mail:send` neu abgerufen hat
@@ -256,7 +269,7 @@ ebenfalls. Quote, Absprung und Engpass rechnet das Dashboard aus diesen Zahlen.
 
 ## Nächster Schritt
 
-Im Diagramm sind das die Schritte „Dankeseite mit Angebot“ und „Ziel“. Überschrift, Text, Beschriftung des Buttons und Ziel: ein Pfad der Website wie
+Im Dashboard sind das die Karten „Dankeseite“ und „Ziel“. Überschrift, Text, Beschriftung des Buttons und Ziel: ein Pfad der Website wie
 `/termin` (mit `APP_BASE_PATH` davor) oder eine Adresse mit `https://`. Der Block erscheint auf
 `/downloads/confirm`, sobald der Download begonnen hat. Der erste Klick je
 Kontakt zählt als Stufe „Nächsten Schritt geklickt“. Bei freien Dateien
@@ -265,14 +278,12 @@ wird dort nichts.
 
 ## Follow-up-E-Mails
 
-Im Diagramm ist jede E-Mail ein eigener Schritt, verbunden ab der Dankeseite. Je E-Mail: Tag (0 bis 90, aufsteigend), Betreff und Text. Tag 0 ist der Start
+Die E-Mails stehen im Follow-up in ihrer Reihenfolge. Je E-Mail: Tag (0 bis 90, aufsteigend), Betreff und Text. Tag 0 ist der Start
 der Reihe; danach zählt der Abstand zur E-Mail davor, mindestens ein Tag. Fällt
 der Cron aus oder startet ein alter Kontakt die Reihe, kommen die E-Mails
 deshalb nacheinander und nie mehrere auf einmal.
 `{title}` wird zum Titel der Datei, Adressen mit `https://` werden zu Links,
-sonst bleibt alles Text. „Gerüst mit fünf E-Mails einfügen“ legt eine Reihe an
-den Tagen 0, 1, 3, 5 und 7 an: Bühne bereiten, Problem, Einsicht, unerwarteter
-Nutzen, Einladung. Die Texte in eckigen Klammern sind zu ersetzen.
+sonst bleibt alles Text.
 
 - Die Reihe startet mit dem Download über den E-Mail-Link, je Kontakt einmal.
 - Wer sich abgemeldet hat und später das Häkchen erneut setzt, ist nach der
@@ -297,7 +308,7 @@ enden die alten Abmeldelinks.
 
 ## Split-Test
 
-„Überschrift B“ und „Einleitung B“ im Schritt „Eintragungsseite“ des Diagramms.
+„Überschrift B“ und „Einleitung B“ im Schritt „Formular“.
 Solange eines der Felder gefüllt ist, zeigt die Seite der Datei bei
 jedem Aufruf zufällig Variante A oder B. `$downloadPage['variant']` nennt sie
 (`a`, `b` oder `null` ohne Test); das Core-Partial gibt sie als `data-variant`
@@ -330,7 +341,7 @@ Kleinschreibung.
 
 ## Kontakte
 
-Die Liste der Kontakte zeigt Herkunft, „Weitergeklickt“, „Termin gebucht“, die
+Die Liste der Kontakte (alle oder je Funnel) zeigt Herkunft, „Weitergeklickt“, „Termin gebucht“, die
 Zahl der Follow-up-E-Mails und „Abgemeldet“; der CSV-Export hat dafür eigene
 Spalten.
 
@@ -347,7 +358,7 @@ Spalten.
 | `POST /api/v1/downloads/unsubscribe/{token}` | abmelden |
 | `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `test`; dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365 |
 | `GET /go/{offer}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
-| `POST /api/v1/admin/funnels/{id}?days=30` | Diagramm speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
+| `POST /api/v1/admin/funnels/{id}?days=30` | Funnel speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
 | `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `subject`, `body`) und in `page` `headingB`, `introB`; fehlen `nextStep` oder `series`, bleiben die gespeicherten |
 
 Fehler der Felder kommen als `nextStep.<feld>`, `series.enabled`, `series.mails`
@@ -358,7 +369,7 @@ und `series.mails.<nr>.<feld>`.
 - `cms_download_offers`: `nextStep`, `series`, `welcome` (JSON), `newsletterOnly`,
   `newsletterFollowUp`, `reachTags`.
 - `cms_newsletter_reports`: Stand des letzten Abrufs (`automation`, `mail`, `tag`).
-- `cms_funnels`: je Datei `layout`, `sources`, `loose` (JSON).
+- `cms_funnels`: je Datei `layout` (ungenutzt), `sources`, `loose`, `links`, `reach` (JSON).
 - `cms_download_leads`: `source`, `campaign`, `entryPath`, `variant`, `originKey`,
   `nextStepAt`, `bookedAt`, `seriesStep`, `seriesNextAt`, `unsubscribedAt`, `consentRenewed`,
   `unsubscribeSeed`, `unsubscribeHash`.
@@ -382,13 +393,14 @@ Rechtsberatung.
 - `composer test:downloads` enthält `tests/download-funnel.php`: nächster
   Schritt, Herkunft, Aufrufzähler, Split-Test, Reihe mit Abmeldung und Ende
   nach Buchung, Ziel Termin, Zahlen je Schritt und ihre Rechnung; `tests/funnel-graph.php`
-  (auch `composer test:funnels`): Diagramm aus der Datei, Regeln, Speichern,
+  (auch `composer test:funnels`): Schritte aus der Datei, Regeln, Speichern,
   unverbundene Schritte, Zahlen je Quelle, Löschen.
 - `tests/newsletter-funnel.php` (in `test:downloads` und `test:funnels`) und
   `tests/newsletter-funnel-ui.mjs`: Anmeldung ohne Datei und Angebot nach dem
   Eintragen.
-- `tests/funnel-followup.php` (in `test:funnels`) und
-  `tests/funnel-followup-ui.mjs`: Absender, Tags je Funnel und Tag-Abruf.
+- `tests/funnel-followup.php` (in `test:funnels`): Absender, Tags je Funnel und
+  Tag-Abruf.
 - `composer test:download-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
-- `npm test`: `tests/download-funnel-ui.mjs` (Baustein, Link- und Abmeldeseite)
-  und `tests/download-funnel-admin.mjs` (Regeln, Zahlen und Bearbeiten des Diagramms, Formular, Kontakte).
+- `npm test`: `tests/download-funnel-ui.mjs` (Baustein, Link- und Abmeldeseite),
+  `tests/funnel-model.mjs` (Kette, Zahlen, Hinweise, Speicherform) und
+  `tests/funnel-ui.mjs` (Liste, Kette, Seitenfeld, „Versand“, Speichern).

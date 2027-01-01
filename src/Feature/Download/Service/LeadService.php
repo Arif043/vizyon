@@ -26,9 +26,9 @@ final class LeadService
         $this->access->require($actor);
         $offset = filter_var($query['offset'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 1000000]]);
         if ($offset === false) throw new ApiException(422, 'invalid_offset', 'Ungültige Seite.');
-        $status = $this->status($query);
-        $total = (int) $this->filtered($status)->select('COUNT(l.id)')->getQuery()->getSingleScalarResult();
-        $leads = $this->filtered($status)->select('l')->orderBy('l.requestedAt', 'DESC')->addOrderBy('l.id', 'DESC')
+        $status = $this->status($query); $offer = $this->offer($query);
+        $total = (int) $this->filtered($status, $offer)->select('COUNT(l.id)')->getQuery()->getSingleScalarResult();
+        $leads = $this->filtered($status, $offer)->select('l')->orderBy('l.requestedAt', 'DESC')->addOrderBy('l.id', 'DESC')
             ->setFirstResult($offset)->setMaxResults(self::PAGE)->getQuery()->getResult();
         return ['contacts' => array_map(static fn (DownloadLead $lead) => $lead->view(), $leads), 'total' => $total,
             'offset' => $offset, 'limit' => self::PAGE, 'status' => $status, 'reach' => $this->reach->configured()];
@@ -47,7 +47,7 @@ final class LeadService
     public function export(User $actor, array $query): string
     {
         $this->access->require($actor);
-        $leads = $this->filtered($this->status($query))->select('l')->orderBy('l.requestedAt', 'DESC')->getQuery()->toIterable();
+        $leads = $this->filtered($this->status($query), $this->offer($query))->select('l')->orderBy('l.requestedAt', 'DESC')->getQuery()->toIterable();
         $rows = [['E-Mail', 'Download', 'Sprache', 'Bestätigt', 'Bestätigt am', 'Newsletter-Einwilligung', 'Angefordert am', 'Downloads', 'Datenschutzhinweis', 'Newsletter-Text',
             'Herkunft', 'Kampagne', 'Einstiegsseite', 'Variante', 'Nächster Schritt am', 'Termin gebucht am', 'Follow-up-E-Mails', 'Abgemeldet am']];
         foreach ($leads as $lead) {
@@ -66,9 +66,19 @@ final class LeadService
         return $status;
     }
 
-    private function filtered(string $status): QueryBuilder
+    /** The optional offer the contacts are limited to (`offer`, 32 hex digits), or null for all. */
+    private function offer(array $query): ?string
+    {
+        $offer = $query['offer'] ?? '';
+        if ($offer === '') return null;
+        if (!is_string($offer) || preg_match('/\A[a-f0-9]{32}\z/', $offer) !== 1) throw new ApiException(422, 'invalid_offer', 'Ungültiger Filter.');
+        return $offer;
+    }
+
+    private function filtered(string $status, ?string $offer): QueryBuilder
     {
         $builder = $this->manager->createQueryBuilder()->from(DownloadLead::class, 'l');
+        if ($offer !== null) $builder->andWhere('IDENTITY(l.offer) = :offer')->setParameter('offer', $offer);
         if ($status === 'confirmed' || $status === 'newsletter') $builder->andWhere('l.confirmedAt IS NOT NULL');
         if ($status === 'pending') $builder->andWhere('l.confirmedAt IS NULL');
         if ($status === 'newsletter') $builder->andWhere('l.newsletter = true')->andWhere('l.unsubscribedAt IS NULL');

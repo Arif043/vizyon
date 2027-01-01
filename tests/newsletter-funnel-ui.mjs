@@ -12,7 +12,7 @@ globalThis.location = { hash: '' };
 
 const { PublicDownloads } = await import('../public/assets/js/downloads/public.js');
 const { DownloadConfirm } = await import('../public/assets/js/downloads/confirm.js');
-const { edgeStat } = await import('../public/assets/js/dashboard/funnel-flow.js');
+const { chainSteps } = await import('../public/assets/js/dashboard/funnel-chain.js');
 const { downloadRoute } = await import('../public/assets/js/dashboard/downloads.js');
 
 function root(data = {}) {
@@ -58,8 +58,8 @@ test('the link page of a sign-up confirms without saving a file', async () => {
     assert.equal(saved.length, 0); assert.equal(page.get('done').hidden, false); assert.equal(page.get('download').hidden, true);
 });
 
-test('the diagram shows clicks after signing up as a share of those who signed up', () => {
-    const funnel = { nodes: [{ id: 'optin', type: 'optin' }, { id: 'welcome', type: 'welcome' }], edges: [] };
-    assert.deepEqual(edgeStat(funnel, { optin: 100, confirm: 20, welcome: 5 }, { from: 'optin', to: 'welcome' }), { count: 5, rate: 25, lost: 0, benchmark: null, before: 20, branch: true });
-    assert.deepEqual(downloadRoute('#downloads/newsletter'), { tab: 'offers', id: 'newsletter' });
+test('the chain shows clicks after signing up as a share of those who signed up', () => {
+    const funnel = { nodes: [{ id: 'welcome', type: 'welcome', settings: { url: '/a' } }], edges: [], stats: { other: { optin: 100, confirm: 20, welcome: 5 } } };
+    assert.equal(chainSteps(funnel)[2].lines[0], '5 Klicks auf das Angebot (25 %)');
+    assert.deepEqual(downloadRoute('#downloads/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
 });

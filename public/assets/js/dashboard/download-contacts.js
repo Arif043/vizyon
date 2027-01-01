@@ -5,10 +5,10 @@ import { snackbar } from './snackbar.js';
 const reachStates = { synced: ', in Reach', pending: ', wird an Reach übertragen', rejected: ', von Reach abgelehnt' };
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** The contacts of all offers with their origin and funnel progress: filter, pages, deletion and CSV export. */
+/** The contacts of all offers or one funnel with their origin and progress: filter, pages, deletion and CSV export. */
 export class ContactList {
     constructor(owner) {
-        this.owner = owner; this.get = owner.get; this.offset = 0; this.generation = 0;
+        this.owner = owner; this.get = owner.get; this.offset = 0; this.generation = 0; this.offer = '';
         this.get('filter').addEventListener('change', () => { this.offset = 0; this.load(); });
         this.get('contact-previous').addEventListener('click', () => { this.offset = Math.max(0, this.offset - this.limit); this.load(); });
         this.get('contact-next').addEventListener('click', () => { this.offset += this.limit; this.load(); });
@@ -16,10 +16,29 @@ export class ContactList {
             const button = event.target.closest?.('button[data-contact]'); if (button) this.remove(Number(button.dataset.contact), button.dataset.email);
         });
     }
-    query() { return new URLSearchParams({ status: this.get('filter').value, offset: String(this.offset) }); }
+    /** Shows all contacts, or those of one funnel with its name and the way back. */
+    open(offer = '', title = '') {
+        if (offer !== this.offer) { this.offer = offer; this.offset = 0; }
+        this.get('contacts-title').textContent = offer ? `Kontakte: ${title}` : 'Alle Kontakte';
+        this.get('contacts-back').setAttribute('href', offer ? `#downloads/${offer}` : '#downloads');
+        this.get('contacts-back-label').textContent = offer ? 'Zurück zum Funnel' : 'Alle Funnels';
+        return this.load();
+    }
+    /** Writes "N Kontakte" on the link of a funnel; it stays "Kontakte" when the number cannot be loaded. */
+    async count(offer, link) {
+        link.textContent = 'Kontakte';
+        try {
+            const data = await this.owner.api.request(`/api/v1/admin/downloads/contacts?offer=${offer}`);
+            if (typeof data?.total === 'number') link.textContent = `${data.total} ${data.total === 1 ? 'Kontakt' : 'Kontakte'}`;
+        } catch { /* The list itself reports the error. */ }
+    }
+    query() {
+        return new URLSearchParams({ status: this.get('filter').value, offset: String(this.offset), ...(this.offer ? { offer: this.offer } : {}) });
+    }
     async load() {
         const generation = ++this.generation; this.owner.retry = () => this.load();
-        this.get('export').href = `${this.owner.api.basePath}/api/v1/admin/downloads/contacts/export?status=${encodeURIComponent(this.get('filter').value)}`;
+        const filter = new URLSearchParams({ status: this.get('filter').value, ...(this.offer ? { offer: this.offer } : {}) });
+        this.get('export').href = `${this.owner.api.basePath}/api/v1/admin/downloads/contacts/export?${filter}`;
         this.owner.begin('Kontakte werden geladen …', true);
         try {
             const data = await this.owner.api.request(`/api/v1/admin/downloads/contacts?${this.query()}`);

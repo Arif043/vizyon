@@ -3,31 +3,29 @@ import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 import { OfferEditor } from './download-form.js';
 import { ContactList } from './download-contacts.js';
-import { Funnels } from './funnels.js';
+import { FunnelDetail } from './funnels.js';
+import { downloadRoute } from './download-routes.js';
+import { renderViews } from './download-views.js';
 
-/** Parses #downloads (the funnels), #downloads/files, #downloads/new, #downloads/newsletter, #downloads/<id> and #downloads/contacts. */
-export function downloadRoute(hash) {
-    if (hash === '#downloads/contacts') return { tab: 'contacts', id: '' };
-    if (hash === '#downloads/files') return { tab: 'offers', id: '' };
-    const match = /^#downloads\/(new|newsletter|[a-f0-9]{32})$/.exec(hash);
-    return match ? { tab: 'offers', id: match[1] } : { tab: 'funnels', id: '' };
-}
+export { downloadRoute };
 
-/** The funnel area: the funnels as diagrams, the lead magnets with a form, contacts with filter and export; loading, error with retry, empty and success states. */
+/** The section "Funnels": list, one funnel, forms and contacts; loading, error with retry, empty and success states. */
 export class Downloads {
     constructor(root, api) {
         this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#downloads';
+        this.days = 30; this.cache = null;
         this.get = key => root.querySelector(`#download-${key}`);
-        this.offers = new OfferEditor(this); this.contacts = new ContactList(this); this.funnels = new Funnels(this.get('funnels'), api);
+        this.offers = new OfferEditor(this); this.contacts = new ContactList(this); this.funnels = new FunnelDetail(this.get('detail'), this);
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash); });
         root.addEventListener('click', event => this.navigate(event));
     }
     get dirty() { return this.offers.dirty || this.funnels.dirty; }
     get busy() { return this.saving || this.funnels.saving; }
+    discard() { this.offers.dirty = false; this.funnels.discard(); }
     async allowLeave() {
         if (this.busy || (this.dirty && !await dialogs.confirm('Ungespeicherte Änderungen verwerfen?')) || this.busy) return false;
-        this.offers.dirty = false; this.funnels.discard(); return true;
+        this.discard(); return true;
     }
     async navigate(event) {
         const link = event.target.closest?.('a[data-download-link]');
@@ -36,10 +34,11 @@ export class Downloads {
         history.pushState(null, '', link.getAttribute('href'));
         if (this.data) this.show(location.hash, true); else this.load(location.hash);
     }
+    /** Loads the offers anew and shows the route of `hash`. */
     async load(hash = location.hash) {
         if (this.saving || (this.dirty && !await this.allowLeave())) { history.replaceState(null, '', this.hash); return; }
         const generation = ++this.generation; this.retry = () => this.load(this.hash);
-        this.hash = hash.startsWith('#downloads') ? hash : '#downloads'; this.begin('Funnels werden geladen …');
+        this.hash = hash.startsWith('#downloads') ? hash : '#downloads'; this.cache = null; this.begin('Funnels werden geladen …');
         try {
             const data = await this.api.request('/api/v1/admin/downloads');
             if (generation !== this.generation) return;
@@ -48,15 +47,36 @@ export class Downloads {
             if (generation === this.generation) { this.finish(); this.hidePanels(); this.error(error); }
         }
     }
-    show(hash, focus = false) {
-        const route = downloadRoute(hash); this.hash = hash;
-        for (const tab of ['funnels', 'offers', 'contacts']) {
-            this.get(tab).hidden = tab !== route.tab;
-            if (tab === route.tab) this.get(`tab-${tab}`).setAttribute('aria-current', 'page'); else this.get(`tab-${tab}`).removeAttribute('aria-current');
+    /** Shows a route of loaded data; asks before unsaved changes of another route are dropped. */
+    async show(hash, focus = false) {
+        if (this.asking || (hash === this.hash && this.dirty)) return;
+        if (hash !== this.hash && this.dirty) {
+            this.asking = true; const leave = await dialogs.confirm('Ungespeicherte Änderungen verwerfen?'); this.asking = false;
+            if (!leave) { history.replaceState(null, '', this.hash); return; }
+            this.discard();
         }
-        if (route.tab !== 'offers') return this[route.tab].load();
-        this.offers.render(this.data, route.id);
-        if (focus && route.id) this.get('title').focus();
+        this.hash = hash; return renderViews(this, downloadRoute(hash), focus);
+    }
+    /** The funnels of the chosen period, fetched once until something changes. */
+    async funnelData(days) {
+        if (this.cache?.days === days) return this.cache;
+        const generation = this.generation; this.begin('Funnels werden geladen …', true);
+        try {
+            const data = await this.api.request(`/api/v1/admin/funnels?days=${days}`);
+            const funnels = data.funnels.map(funnel => ({ ...funnel, newsletter: data.newsletter }));
+            if (generation !== this.generation) return null;
+            this.finish(); return this.cache = { days, funnels };
+        } catch (error) {
+            if (generation === this.generation) { this.finish(); this.retry = () => this.show(this.hash); this.error(error); }
+            return null;
+        }
+    }
+    /** Another period for the open funnel; a draft keeps its values. */
+    period(days) { this.days = days; return renderViews(this, downloadRoute(this.hash)); }
+    /** Takes a saved funnel into the cache and refreshes the offers, whose versions moved. */
+    async stored(funnel) {
+        if (this.cache) this.cache.funnels = this.cache.funnels.map(other => (other.id === funnel.id ? funnel : other));
+        try { this.data = await this.api.request('/api/v1/admin/downloads'); } catch { this.data = null; }
     }
     warn(mail) {
         const warnings = [...(mail.configured ? [] : ['E-Mails gehen nicht hinaus: SMTP ist nicht eingerichtet (MAIL_SMTP_HOST in der .env).']),
@@ -64,17 +84,17 @@ export class Downloads {
         if (warnings.length) warnings.push('Bis dahin können Besucher nur frei herunterladbare Dateien bekommen.');
         this.get('mail-warning').textContent = warnings.join(' '); this.get('mail-warning').hidden = warnings.length === 0;
     }
-    hidePanels() { this.get('offers').hidden = this.get('contacts').hidden = this.get('funnels').hidden = true; }
-    /** Sends one write; the answer is the complete fresh list of offers. Options: retry, fields, next. */
+    hidePanels() { for (const name of ['list', 'new', 'editor', 'contacts', 'detail']) this.get(name).hidden = true; }
+    /** Sends one write to the offers; the answer is the complete fresh list. Options: retry, fields, next. */
     async write(path, payload, message, options = {}) {
         if (this.saving) return;
         const generation = this.generation; this.saving = true; this.retry = options.retry; this.begin('Wird gespeichert …', true);
         try {
             const data = await this.api.request(`/api/v1/admin/downloads${path}`, payload, {}, 120000);
             if (generation !== this.generation) return;
-            this.offers.dirty = false; options.fields?.({}); this.data = data;
+            this.offers.dirty = false; options.fields?.({}); this.data = data; this.cache = null;
             const next = options.next?.(data) ?? this.hash; history.replaceState(null, '', next);
-            this.finish(); this.show(next);
+            this.finish(); await this.show(next);
             this.get('success').textContent = message; this.get('success').hidden = false; snackbar.show(message, this.get('success'));
         } catch (error) {
             if (error.code === 'invalid_csrf_token') await this.api.session().catch(() => {});
@@ -92,5 +112,5 @@ export class Downloads {
         this.get('retry').hidden = [403, 404, 409, 422].includes(error.status); this.get('reload').hidden = error.status !== 409; this.get('error').focus();
     }
     suspend() { ++this.generation; }
-    reset() { ++this.generation; this.data = null; this.saving = false; this.offers.dirty = false; this.funnels.reset(); this.hidePanels(); this.finish(); }
+    reset() { ++this.generation; this.data = this.cache = null; this.saving = false; this.offers.dirty = false; this.funnels.reset(); this.hidePanels(); this.finish(); }
 }

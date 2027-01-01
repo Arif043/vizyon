@@ -20,7 +20,7 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
   Einwilligung gehen an Hostinger Reach (siehe unten) oder per CSV-Export an
   einen anderen Dienst. Eine feste Reihe von Follow-up-E-Mails je Datei kann
   Vizyon selbst senden ([FUNNELS.md](FUNNELS.md)).
-- **Funnel:** Jede Datei gegen E-Mail-Adresse ist ein Funnel mit Diagramm:
+- **Funnel:** Jede Datei gegen E-Mail-Adresse ist ein Funnel als feste Kette:
   Quellen, nächster Schritt, Follow-up-E-Mails, Split-Test und Zahlen je Schritt
   stehen in [FUNNELS.md](FUNNELS.md).
 - **Nachweis:** Zu jedem Kontakt werden Hinweistext, Newsletter-Text, Zeitpunkt
@@ -71,18 +71,23 @@ geht. Das Dashboard weist bei der Auswahl darauf hin.
 
 ## Dashboard
 
-Bereich **Downloads** unter `/admin#downloads`, nur mit dem Recht
-`manageWebsite` (Administratoren). Drei Tabs, der dritte ist „Funnel“ ([FUNNELS.md](FUNNELS.md)):
+Bereich **Funnels** unter `/admin#downloads`, nur mit dem Recht
+`manageWebsite` (Administratoren). Aufbau und Bedienung: [DESIGN.md](DESIGN.md),
+Funnels: [FUNNELS.md](FUNNELS.md).
 
-- **Dateien** (`#downloads`, `#downloads/new`, `#downloads/<id>`): Liste links,
-  Formular rechts. Titel, Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei), Hinweistext,
-  Newsletter-Text, Tags in Hostinger Reach (siehe unten), Vorschaubild mit
-  Alternativtext (siehe unten), Datei (höchstens 50 MB; PDF, ZIP, EPUB, Office, ODF, TXT,
-  CSV, MP3, PNG, JPG, per `finfo` geprüft) und „Veröffentlicht“. Eine neue Datei
-  ersetzt die alte. Löschen entfernt die Datei; alte Mail-Links enden, Kontakte
-  bleiben mit dem gespeicherten Titel.
-- **Kontakte** (`#downloads/contacts`): Filter alle, bestätigt, offen,
-  Newsletter; je 50 Einträge; „Als CSV exportieren“ mit dem aktuellen Filter.
+- **Liste** (`#downloads`): alle Funnels; darunter „Freie Downloads“, also
+  Dateien ohne E-Mail-Adresse (`#downloads/free/new`, `#downloads/free/<id>`).
+- **Neuer Funnel** (`#downloads/new`, `/new/file`, `/new/newsletter`).
+- **Ein Funnel** (`#downloads/<id>[/<Schritt>]`), Einstellungen unter
+  `#downloads/<id>/settings/offer|page|shipping`. „Angebot“ hat Titel,
+  Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei),
+  Einwilligungstexte, Vorschaubild, Datei (höchstens 50 MB; PDF, ZIP, EPUB,
+  Office, ODF, TXT, CSV, MP3, PNG, JPG, per `finfo` geprüft), „Veröffentlicht“
+  und Löschen. Eine neue Datei ersetzt die alte. Löschen entfernt die Datei; alte
+  Mail-Links enden, Kontakte bleiben mit dem gespeicherten Titel.
+- **Kontakte** (`#downloads/contacts` für alle, `#downloads/<id>/contacts` für
+  einen Funnel): Filter alle, bestätigt, offen, Newsletter; je 50 Einträge;
+  „Als CSV exportieren“ mit dem aktuellen Filter.
 
 Fehlt SMTP oder `WEBSITE_ORIGIN`, warnt der Bereich: Dateien mit E-Mail-Zugang
 können dann nicht angefordert werden (`503 download_mail_unavailable`).
@@ -187,9 +192,9 @@ Layoutsprünge und `loading="lazy"`.
 | `GET /api/v1/downloads/{id}/file` | Freie Datei laden |
 | `GET /api/v1/admin/downloads` | Dateien, Sprachen, Mail-Status, `pages.available` (Session) |
 | `GET /api/v1/admin/downloads/choices` | Titel, Sprache und Status aller Dateien für Download-Felder (Session, `managePosts` oder `manageWebsite`) |
-| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags; `page` optional (`enabled`, `path` und die Texte, siehe „Eigene Seite“), fehlt es, bleibt die gespeicherte Seite |
+| `POST /api/v1/admin/downloads[/{id}]` | Speichern; JSON oder multipart mit `payload`, `file` und `preview` (Bild) (CSRF); `previewAlt` und `removePreview` optional; `newsletterExchange` optional, Standard `false`; `signUpByButton` optional (nur mit `newsletterExchange`), fehlt es, bleibt die gespeicherte Wahl; `reachTags` optional (Liste von Namen), fehlt es, bleiben die gespeicherten Tags (das Dashboard sendet es nicht mehr); `page` optional (`enabled`, `path` und die Texte, siehe „Eigene Seite“), fehlt es, bleibt die gespeicherte Seite |
 | `POST /api/v1/admin/downloads/{id}/delete` | Löschen mit `version` (CSRF) |
-| `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`) |
+| `GET /api/v1/admin/downloads/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`; je Kontakt `reach` (`synced`, `pending`, `rejected` oder `null`); optional `offer` (ID eines Angebots, 32 Hex-Zeichen) begrenzt Liste und Export darauf, sonst `422 invalid_offer` |
 | `POST /api/v1/admin/downloads/contacts/{id}/delete` | Kontakt löschen (CSRF) |
 
 Die Verwaltungsrouten (`/api/v1/admin/downloads…`) nehmen statt Sitzung und CSRF
@@ -240,8 +245,9 @@ durch Komma getrennt), z. B. „Thema KI-Automatisierung“. Newsletter-Kontakte
 dieser Datei bekommen sie in Reach zusätzlich zu `REACH_TAG_UUIDS`. So startet
 in Reach eine Automation über das Segment des Tags, etwa eine Themen-Reihe.
 
-- Dieselben Tags stellt man auch im Funnel-Diagramm ein, mit Auswahl der schon
-  vorhandenen. Dort wird außerdem festgelegt, ob Vizyon oder der Dienst die
+- Die Tags stellt man nur in den Einstellungen des Funnels unter „Versand“ ein,
+  mit Auswahl der schon vorhandenen, solange der Dienst die Follow-ups
+  verschickt. Dort wird außerdem festgelegt, ob Vizyon oder der Dienst die
   Follow-ups verschickt: [FUNNELS.md](FUNNELS.md#wer-die-follow-ups-verschickt).
 - Kontakte, die schon übertragen sind, bekommen geänderte Tags nicht
   nachträglich.

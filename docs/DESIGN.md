@@ -680,29 +680,36 @@ Jede datengestützte Oberfläche bildet alle vier Zustände explizit im DOM ab:
 Statusmeldungen über `role="status"`, dringende Fehler über `role="alert"`
 ankündigen. Fokus bei Aktualisierungen erhalten.
 
-Im Funnel: Eine Adresse zum Kopieren steht als markierbarer Text über dem Textlabel „Adresse kopieren“ mit Statusmeldung; eine geordnete Mehrfachauswahl ist eine Liste aus Checkboxen (Zeilen mindestens 48px), angekreuzte zuerst und nummeriert. Schritte ohne Zahlen je Quelle zeigen „nicht je Quelle“ statt 0.
+Im Funnel: Eine Adresse zum Kopieren steht als markierbarer Text über dem Button „Adresse kopieren“ mit Statusmeldung. Zahlen, die sich nicht je Quelle trennen lassen, zeigen „nicht je Quelle“ statt 0.
 
-„Funnels“ (Bereich `#downloads`) hat drei Tabs: „Funnels“, „Lead-Magnete“ und
-„Kontakte“. Der Tab „Funnels“ zeigt einen Funnel als Diagramm (ab 64rem; das Mausrad und Ziehen auf freier Fläche verschieben die Ansicht, Strg oder Cmd mit dem Mausrad zoomt; unten links stehen als Textlabels −, Zoom, +, „Einpassen“ und „Vollbild“; im Vollbild ist das Diagramm die ganze Seite, Auswahl, Status und Speichern schweben darüber, Escape beendet es)
-(`funnel-canvas.css`): Schritte sind Karten auf einer freien, gepunkteten
-Fläche; Quellen haben einen gestrichelten Rand, das Ziel einen grünen. Jede
-Karte nennt Typ, Namen und die Zahl der Menschen, die sie erreicht haben. Die
-Verbindungen sind so dick wie die Zahl der Menschen, die sie gehen, und tragen
-Quote und Absprung; die erste Verbindung unter ihrem Richtwert ist rot als
-„Engpass“ markiert, aber erst ab 30 Menschen. „Nachverfolgen“ beschränkt alle
-Zahlen auf eine Quelle und dämpft Schritte, die sie nicht erreicht. Karten
-lassen sich mit der Maus ziehen oder mit Alt und den Pfeiltasten verschieben.
-Das Plus an Dankeseite und E-Mails startet das Verbinden: Nur sinnvolle Ziele
-bleiben hervorgehoben, Escape bricht ab; dieselbe Verbindung lässt sich im
-Seitenfeld über „Verbinden mit“ wählen. Ein Klick auf eine Karte öffnet rechts
-ein Seitenfeld nur mit den Zahlen und Einstellungen dieses Schritts; fehlende
-Teile stehen als gelber Hinweis an der Karte und in der Statuszeile. Feste
-Schritte (Lead-Magnet, Eintragungsseite, Bestätigung, Dankeseite) lassen sich
-nicht entfernen. Unter 64rem ersetzt eine geordnete Liste derselben Schritte
-die Fläche, mit einem Balken je Schritt und dem Absprung dazwischen; das
-Seitenfeld steht dann darunter. Laden, Fehler mit „Erneut versuchen“, leerer
-Zustand und „Funnel speichern“ mit „Ungespeicherte Änderungen.“ folgen den
-übrigen Bereichen; abgelehnte Felder erscheinen am Feld und an der Karte.
+### Bereich „Funnels“ (`#downloads`, `funnel.css`)
+
+Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
+
+- **Liste** (Einstieg): Überschrift, „Neuer Funnel“, eine Zeile je Funnel mit
+  Symbol der Art (Datei oder Newsletter), Name, Badge nur bei „Entwurf“ und vier
+  Zahlen der letzten 30 Tage (Besucher, Eingetragen, Bestätigt, Ziel; „–“ ohne
+  Daten). Die ganze Zeile ist der Link. Darunter als ruhiger Link „Alle
+  Kontakte“ und der Abschnitt „Freie Downloads“ (Dateien ohne Formular).
+  Unter 48rem stehen die Zahlen mit Beschriftung im Raster unter dem Namen.
+- **Neuer Funnel:** zuerst die Art („Mit Datei (Lead-Magnet)“ oder „Nur
+  Newsletter-Anmeldung“), dann nur die nötigen Felder, dann der Funnel.
+- **Funnel:** Kopf mit Zurück-Link, Name, Zeitraum, „N Kontakte“ und Zahnrad
+  „Einstellungen“. Darunter eine Zeile mit den Hinweisen („Der Funnel ist
+  vollständig.“ oder Anzahl und Links zu den Schritten) und die feste Kette von
+  oben nach unten: Quellen, Formular, Nach dem Eintragen, Dankeseite, Ziel,
+  Follow-up. Zwischen den Karten steht die Quote. Der Engpass hat einen
+  kräftigen roten Rand und den Grund als Text, nie nur Farbe. Follow-up ist eine
+  Karte mit Badge des Absenders.
+- **Seitenfeld:** zeigt und bearbeitet den gewählten Schritt; ab 64rem rechts
+  und mitlaufend, darunter unter der Kette. Jedes Feld hat „Speichern“,
+  „Ungespeicherte Änderungen.“ und eine Erfolgs- oder Fehlermeldung; wer das Feld
+  verlässt, wird gefragt. Gewählter Schritt und Einstellungsabschnitt stehen in
+  der Adresse, Zurück und Neuladen funktionieren.
+- **Einstellungen:** drei Abschnitte als Unterseiten: „Angebot“, „Formular und
+  Seite“, „Versand“. Tags stehen nur unter „Versand“.
+- Reihenfolge der E-Mails ändert man mit „Nach oben“ und „Nach unten“, ohne
+  Ziehen.
 
 ## Barrierefreiheit und Bewegung
 

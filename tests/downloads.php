@@ -81,6 +81,10 @@ try {
     [$status, $headers, $csv] = downloadRaw($app, 'GET', "$url/contacts/export");
     authCheck($status === 200 && str_starts_with($csv, "\u{FEFF}\"E-Mail\"") && str_contains($csv, '"\'=cmd@example.org"') && str_contains($headers['Content-Disposition'][0], '.csv'), 'The export is CSV and defuses formulas.');
     authCheck(substr_count(downloadRaw($app, 'GET', "$url/contacts/export?status=confirmed")[2], "\r\n") === 2, 'The export follows the filter.');
+    $of = $data(authRequest($app, 'GET', "$url/contacts"))['contacts'][0]['offerId'];
+    authCheck($data(authRequest($app, 'GET', "$url/contacts?offer=$of"))['total'] === 2 && $data(authRequest($app, 'GET', "$url/contacts?offer=" . str_repeat('f', 32)))['total'] === 0
+        && substr_count(downloadRaw($app, 'GET', "$url/contacts/export?offer=" . str_repeat('f', 32))[2], "\r\n") === 1, 'Contacts and export can be limited to one offer.');
+    $fails(authRequest($app, 'GET', "$url/contacts?offer=x"), 422, 'An offer filter must be an offer id.');
 
     $fails(downloadUpload($app, "$url/{$gated['id']}", [...$offer, 'version' => 0], $csrf), 409, 'A stale version never overwrites an offer.');
     $current = $data(authRequest($app, 'GET', $url))['offers']; $gated = array_values(array_filter($current, fn ($item) => $item['id'] === $gated['id']))[0];

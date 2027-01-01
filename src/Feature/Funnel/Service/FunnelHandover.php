@@ -34,7 +34,7 @@ final class FunnelHandover
         if (($followUp['sender'] ?? null) !== FollowUpInput::NEWSLETTER || $offer->newsletterFollowUp()) return $followUp;
         $name = $this->newsletter->name();
         if (!$this->newsletter->configured()) $errors['followUp.sender'] = "{$name} ist nicht eingerichtet. Bitte zuerst die Zugangsdaten in der .env eintragen.";
-        elseif ($offer->consent()['newsletterText'] === '') $errors['followUp.sender'] = "Ohne Newsletter-Einwilligung bekommt {$name} keine Kontakte. Bitte beim Angebot unter „Lead-Magnete“ eintragen.";
+        elseif ($offer->consent()['newsletterText'] === '') $errors['followUp.sender'] = "Ohne Newsletter-Einwilligung bekommt {$name} keine Kontakte. Bitte in den Einstellungen unter „Angebot“ eintragen.";
         return $followUp;
     }
 
