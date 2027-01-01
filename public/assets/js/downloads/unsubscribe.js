@@ -1,14 +1,14 @@
 import { AuthApi } from '../auth/api.js';
 
 /** The page behind the unsubscribe link: says what the e-mails belong to and stops them on an explicit click. */
-export class DownloadUnsubscribe {
+export class FunnelUnsubscribe {
     constructor(root, token, api = new AuthApi(root.dataset.basePath || '')) {
         this.root = root; this.token = token; this.api = api;
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('confirm').addEventListener('click', () => this.confirm());
     }
     get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
-    path() { return `/api/v1/downloads/unsubscribe/${this.token}`; }
+    path() { return `/api/v1/funnels/unsubscribe/${this.token}`; }
     async load() {
         if (!/^[A-Za-z0-9_-]{43}$/.test(this.token)) return this.error({ status: 404, message: 'Der Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.' });
         this.retry = () => this.load();
@@ -40,7 +40,7 @@ export class DownloadUnsubscribe {
 if (typeof document !== 'undefined' && document.querySelector) {
     const root = document.querySelector('[data-download-unsubscribe]');
     if (root) {
-        const page = new DownloadUnsubscribe(root, location.hash.slice(1)); page.load();
+        const page = new FunnelUnsubscribe(root, location.hash.slice(1)); page.load();
         // A second link opened in the same tab changes only the fragment, so the page loads that link anew.
         window.addEventListener('hashchange', () => { page.token = location.hash.slice(1); page.get('details').hidden = page.get('done').hidden = true; page.load(); });
     }

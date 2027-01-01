@@ -22,12 +22,12 @@ final class ApplicationMails
         if ($recipient === null) return null;
         $view = $application->view();
         $text = $this->texts->texts('de-DE')['application.notify'];
-        $values = ['{title}' => $view['offerTitle'], '{name}' => $view['name']];
+        $values = ['{title}' => $view['funnelTitle'], '{name}' => $view['name']];
         $lines = [strtr($text['body'], $values), '', "Name: {$view['name']}", "E-Mail: {$view['email']}"];
         if ($view['phone'] !== '') $lines[] = "Telefon: {$view['phone']}";
         $lines[] = 'Geeignet: ' . ($view['fit'] ? 'ja' : 'nein');
         foreach ($view['answers'] as $answer) array_push($lines, '', $answer['label'], $answer['value'] === '' ? '(keine Antwort)' : $answer['value']);
-        if ($this->origin !== '') array_push($lines, '', "{$this->origin}{$this->basePath}/admin#funnels/{$view['offerId']}/call");
+        if ($this->origin !== '') array_push($lines, '', "{$this->origin}{$this->basePath}/admin#funnels/{$view['funnelId']}/call");
         $subject = mb_substr(str_replace(["\r", "\n"], ' ', strtr($text['subject'], $values)), 0, 255);
         $html = '<!DOCTYPE html><html><body><p>' . nl2br(htmlspecialchars(implode("\n", $lines), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false) . '</p></body></html>';
         return new MailMessage('application.notify', $recipient['email'], $recipient['name'], $subject, implode("\n", $lines) . "\n", $html);

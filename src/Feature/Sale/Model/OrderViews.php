@@ -10,8 +10,8 @@ use Vizyon\Feature\Appointment\Model\Utc;
 trait OrderViews
 {
     public function id(): ?int { return $this->id; }
-    public function offerId(): string { return $this->offerId; }
-    public function offerTitle(): string { return $this->offerTitle; }
+    public function funnelId(): string { return $this->funnelId; }
+    public function funnelTitle(): string { return $this->funnelTitle; }
     public function locale(): string { return $this->locale; }
     public function email(): string { return $this->email; }
     public function name(): string { return $this->name; }
@@ -33,7 +33,7 @@ trait OrderViews
     public function view(): array
     {
         $date = static fn ($value): ?string => $value === null ? null : Utc::of($value)->format(DATE_ATOM);
-        return ['id' => $this->id, 'offerId' => $this->offerId, 'offerTitle' => $this->offerTitle, 'email' => $this->email, 'name' => $this->name,
+        return ['id' => $this->id, 'funnelId' => $this->funnelId, 'funnelTitle' => $this->funnelTitle, 'email' => $this->email, 'name' => $this->name,
             'kind' => $this->kind, 'parentId' => $this->parentId, 'items' => $this->items, 'cents' => $this->cents, 'refunded' => $this->refunded,
             'currency' => $this->currency, 'status' => $this->status, 'origin' => $this->originKey, 'hook' => $this->hook, 'test' => $this->test,
             'newsletter' => ($this->consent['newsletter'] ?? false) === true, 'createdAt' => $date($this->createdAt), 'paidAt' => $date($this->paidAt)];

@@ -1,6 +1,6 @@
 /** The funnel counted in people only: one station after the other, each with its rate and the judgement against its guide value. */
 import { SAMPLE, bookings, totals, transition } from './funnel-flow.js';
-import { mails, nodeOf, offersGoal } from './funnel-model.js';
+import { mails, nodeOf, hasGoalButton } from './funnel-model.js';
 
 /** Guide values in percent: [lowest that is fine, as written]. */
 export const GUIDES = { confirm: [20, '20'], thanks: [60, '60'], goal: [10, '10'], sales: [1, '1–5'], sale: [10, '10–15'], bump: [20, '20'], upsell: [3, '3–15'], downsell: [3, '3–15'] };
@@ -35,7 +35,7 @@ function goalStation(funnel, source, of) {
     const label = node?.title || 'Ziel';
     const booked = bookings(funnel, source);
     const appointment = funnel.economics?.settings.basis !== 'click' && (booked > 0 || /termin/i.test(node?.settings?.url ?? ''));
-    if (!offersGoal(funnel) && !of('goal') && !booked) return station('goal', label, null);
+    if (!hasGoalButton(funnel) && !of('goal') && !booked) return station('goal', label, null);
     if (!appointment) return after('goal', label, of('goal'), of('thanks'), 'goal');
     const clicks = judge(of('goal'), of('thanks'), 'goal');
     return { ...after('goal', label, booked, of('thanks')), unit: 'gebucht', also: { ...clicks, key: 'goal', unit: 'klicken weiter' } };

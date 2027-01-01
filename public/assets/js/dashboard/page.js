@@ -1,5 +1,5 @@
 import { AuthApi } from '../auth/api.js';
-import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas, navArea, currentHash } from './areas.js';
+import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas, navArea } from './areas.js';
 import { installRouting } from './page-routing.js';
 import { BlogsOverview } from './blogs.js';
 import { installPageNavigation } from '../page-navigation.js';
@@ -16,7 +16,7 @@ import { Statistics } from './statistics.js';
 import { AppointmentStatistics } from './appointment-statistics.js';
 import { GeneralContent } from './general-content.js';
 import { Campaigns } from './campaigns.js';
-import { Appointments } from './appointments.js'; import { Downloads } from './downloads.js';
+import { Appointments } from './appointments.js'; import { FunnelArea } from './funnel-area.js';
 import { MobileNavigation } from './mobile-navigation.js';
 import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
@@ -49,8 +49,8 @@ export function startDashboard(root) {
     const statistics = new Statistics(get('statistics-panel'), api, new AppointmentStatistics(get('appointment-statistics'), api, () => root.dataset.appointments === 'true'));
     const blogs = new BlogsOverview(get('blogs-overview'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
-    const appointments = new Appointments(get('appointments'), api); const downloads = new Downloads(get('downloads'), api);
-    const emails = new Emails(get('emails'), api, () => { downloads.cache = null; });
+    const appointments = new Appointments(get('appointments'), api); const funnels = new FunnelArea(get('funnel-area'), api);
+    const emails = new Emails(get('emails'), api, () => { funnels.cache = null; });
     guardPageLink(get('mail-texts-open'));
     // The system texts moved from "Allgemein" to "E-Mails"; old links keep working.
     const moved = () => { if (location.hash === '#general/mail-texts') history.replaceState(null, '', '#emails/system'); };
@@ -78,7 +78,7 @@ export function startDashboard(root) {
         content.reset();
         customGeneral.reset();
         statistics.reset(); blogs.clear();
-        campaigns.reset(); appointments.reset(); downloads.reset(); emails.reset();
+        campaigns.reset(); appointments.reset(); funnels.reset(); emails.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
         general.close(true);
@@ -144,7 +144,7 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'statistics') statistics.load();
         if (areaFromHash(location.hash) === 'blogs') blogs.load();
         if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash);
-        if (areaFromHash(location.hash) === 'funnels') downloads.load(currentHash(location.hash));
+        if (areaFromHash(location.hash) === 'funnels') funnels.load(location.hash);
         if (root.dataset.area === 'appointments') appointments.load(location.hash);
         if (areaFromHash(location.hash) === 'emails') emails.load(location.hash);
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
@@ -161,15 +161,15 @@ export function startDashboard(root) {
         }, load);
     }
     async function logout() {
-        if (!await customGeneral.allowLeave() || !await content.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave() || !await emails.allowLeave()) return;
+        if (!await customGeneral.allowLeave() || !await content.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await funnels.allowLeave() || !await emails.allowLeave()) return;
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
         }, logout);
     }
-    installRouting({ root, get, signal: controller.signal, areaFromHash, loadGeneral, moved, users, blogs, campaigns, appointments, downloads, emails, content, customGeneral, statistics });
-    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving || appointments.dirty || appointments.saving || downloads.dirty || downloads.saving || emails.dirty || emails.busy)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); appointments.reset(); downloads.reset(); emails.reset(); }, { once: true });
+    installRouting({ root, get, signal: controller.signal, areaFromHash, loadGeneral, moved, users, blogs, campaigns, appointments, funnels, emails, content, customGeneral, statistics });
+    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving || appointments.dirty || appointments.saving || funnels.dirty || funnels.saving || emails.dirty || emails.busy)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
+    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); appointments.reset(); funnels.reset(); emails.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash), false, navArea(location.hash, areaFromHash(location.hash)));

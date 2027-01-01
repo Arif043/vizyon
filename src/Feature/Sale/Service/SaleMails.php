@@ -6,7 +6,7 @@ namespace Vizyon\Feature\Sale\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Appointment\Service\AppointmentRules;
-use Vizyon\Feature\Download\Service\DownloadAccess;
+use Vizyon\Feature\Funnel\Service\FunnelAccess;
 use Vizyon\Feature\General\Service\MailTextService;
 use Vizyon\Feature\Mail\Model\MailMessage;
 use Vizyon\Feature\Mail\Service\MailOutbox;
@@ -16,7 +16,7 @@ use Vizyon\Feature\Sale\Model\Order;
 final class SaleMails
 {
     /** Receives persistence, mail readiness, the queue, editable texts, the notification address, order addresses and the public address. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private MailOutbox $outbox,
+    public function __construct(private EntityManagerInterface $manager, private FunnelAccess $access, private MailOutbox $outbox,
         private MailTextService $texts, private AppointmentRules $rules, private OrderTokens $tokens, private string $url) {}
 
     public function paid(Order $order): void
@@ -32,7 +32,7 @@ final class SaleMails
     {
         $root = $order->parentId() === null ? $order : ($this->manager->find(Order::class, $order->parentId()) ?? $order);
         $text = $this->texts->texts($order->locale())['sale.confirm'];
-        $values = ['{title}' => $order->offerTitle(), '{name}' => $order->name()];
+        $values = ['{title}' => $order->funnelTitle(), '{name}' => $order->name()];
         $german = str_starts_with($order->locale(), 'de');
         $lines = [strtr($text['body'], $values), '', ...$this->lines($order, $german), ''];
         if ($this->url !== '') array_push($lines, ($german ? 'Dein Zugang: ' : 'Your access: ') . "{$this->url}/order/{$this->tokens->of($root)}/thanks", '');
@@ -48,9 +48,9 @@ final class SaleMails
     private function operator(Order $order, array $recipient): MailMessage
     {
         $text = $this->texts->texts('de-DE')['sale.notify'];
-        $values = ['{title}' => $order->offerTitle(), '{name}' => $order->name()];
+        $values = ['{title}' => $order->funnelTitle(), '{name}' => $order->name()];
         $lines = [strtr($text['body'], $values), '', "Name: {$order->name()}", "E-Mail: {$order->email()}", ...$this->lines($order, true)];
-        if ($this->url !== '') array_push($lines, '', "{$this->url}/admin#funnels/{$order->offerId()}/orders");
+        if ($this->url !== '') array_push($lines, '', "{$this->url}/admin#funnels/{$order->funnelId()}/orders");
         return $this->message('sale.notify', $recipient['email'], $recipient['name'], strtr($text['subject'], $values), $lines);
     }
 

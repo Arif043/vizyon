@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
-use Vizyon\Feature\Download\Model\SeriesInput;
 
 /**
- * Which steps a lead funnel has and which may follow each other; the same rules as the diagram in the dashboard
+ * Which steps a contact funnel has and which may follow each other; the same rules as the diagram in the dashboard
  * (funnel-rules.js). A graph is a map of steps by id and a list of connections [from, to].
  */
 final class FunnelRules
@@ -39,7 +38,7 @@ final class FunnelRules
     }
 
     /** True when the thank-you page leads to the goal. */
-    public static function offers(array $nodes, array $edges): bool
+    public static function leadsToGoal(array $nodes, array $edges): bool
     {
         foreach ($edges as [$from, $to]) if ($from === 'thanks' && $nodes[$to]['type'] === 'goal') return true;
         return false;

@@ -14,7 +14,7 @@ use Vizyon\Shared\Http\JsonResponder;
 
 /** Reports of the sending service: Mailjet's format, the secret address, the list of dead addresses and what funnel contacts do with it. */
 $token = str_repeat('t0Ken_-A', 5);
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $mailjet = new MailjetFeedback();
 $event = static fn (string $type, string $email, array $more = []): array => ['event' => $type, 'time' => 1430812195, 'email' => $email, 'MessageID' => 1] + $more;
@@ -42,32 +42,32 @@ authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The migrati
 $hint = new Version20270102100000($connection, new NullLogger()); $hint->up($schema); $hint->up($schema);
 
 $directory = sys_get_temp_dir() . '/vizyon-mail-feedback-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-$sent = []; $app = downloadApp($directory, $sent);
+$sent = []; $app = funnelApp($directory, $sent);
 $manager = $app->getContainer()->get(EntityManagerInterface::class);
-authCheck(downloadRaw($app, 'POST', "/api/v1/mail/feedback/$token", '[]')[0] === 404, 'Without MAIL_FEEDBACK_TOKEN the address does not exist.');
+authCheck(funnelRaw($app, 'POST', "/api/v1/mail/feedback/$token", '[]')[0] === 404, 'Without MAIL_FEEDBACK_TOKEN the address does not exist.');
 // Test settings drop everything read from the environment, so the secret is set on the controller.
 $app->getContainer()->extend(MailFeedbackController::class)->setConcrete(new MailFeedbackController($mailjet,
     $app->getContainer()->get(Suppressions::class), new JsonResponder(), $token));
 $entity = (new SchemaTool($manager))->getSchemaFromMetadata([$manager->getClassMetadata(MailSuppression::class)]);
 $diff = $comparator->compareSchemas($schema, $entity);
 authCheck($diff->getAlteredTables() === [] && $diff->getCreatedTables() === [], 'The migration must match the MailSuppression mapping.');
-$post = static fn (string $path, string $body): array => downloadRaw($app, 'POST', $path, $body);
+$post = static fn (string $path, string $body): array => funnelRaw($app, 'POST', $path, $body);
 $url = "/api/v1/mail/feedback/$token";
-$offer = ['version' => 0, 'title' => 'Ratgeber Garten', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
+$draft = ['version' => 0, 'title' => 'Ratgeber Garten', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
     'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte den Newsletter.'];
 
 try {
-    $csrf = downloadAdmin($app);
-    $id = downloadUpload($app, '/api/v1/admin/downloads', $offer, $csrf, ['ratgeber.pdf', downloadPdf()])[1]['data']['offers'][0]['id'];
+    $csrf = funnelAdmin($app);
+    $id = funnelUpload($app, '/api/v1/admin/funnels/settings', $draft, $csrf, ['ratgeber.pdf', samplePdf()])[1]['data']['funnels'][0]['id'];
     foreach (['anna@example.org' => 1, 'ben@example.org' => 2] as $email => $round) {
-        authRequest($app, 'POST', "/api/v1/downloads/$id/requests", ['email' => $email, 'consent' => true, 'newsletter' => true, 'requestId' => str_repeat((string) $round, 32), 'website' => '']);
-        preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); downloadRaw($app, 'POST', "/api/v1/downloads/links/{$match[1]}", '{}');
+        authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => $email, 'consent' => true, 'newsletter' => true, 'requestId' => str_repeat((string) $round, 32), 'website' => '']);
+        preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); funnelRaw($app, 'POST', "/api/v1/funnels/links/{$match[1]}", '{}');
     }
     authCheck($post('/api/v1/mail/feedback/' . str_repeat('x', 40), '[]')[0] === 404, 'A wrong secret finds no address.');
     authCheck($post($url, 'kein json')[0] === 422, 'A body in another format is refused.');
     [$status, , $body] = $post($url, json_encode([$event('spam', 'Anna@example.org'), $event('bounce', 'ben@example.org', ['hard_bounce' => true, 'error' => 'user unknown']), $event('sent', 'x@example.org')]));
     authCheck($status === 200 && json_decode($body, true)['data']['recorded'] === 2, 'Events that need a reaction are recorded.');
-    $contacts = array_column(authRequest($app, 'GET', '/api/v1/admin/downloads/contacts')[1]['data']['contacts'], null, 'email');
+    $contacts = array_column(authRequest($app, 'GET', '/api/v1/admin/funnels/contacts')[1]['data']['contacts'], null, 'email');
     authCheck($contacts['anna@example.org']['unsubscribedAt'] !== null && !$contacts['anna@example.org']['newsletter'], 'A spam complaint withdraws the consent of the contact.');
     authCheck($contacts['ben@example.org']['unsubscribedAt'] === null, 'A bounce is no unsubscribe.');
     $suppressions = $app->getContainer()->get(Suppressions::class);

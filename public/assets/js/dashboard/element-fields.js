@@ -1,5 +1,5 @@
 import { elementNode, elementError, linkError } from './element-core.js';
-import { downloadChoices, fillChoices } from './download-choices.js';
+import { loadFunnelChoices, fillChoices } from './funnel-choices.js';
 
 /** Generates linked labels, helper text and blur-based error feedback. */
 export class ElementFields {
@@ -63,14 +63,14 @@ export class ElementFields {
             maxLength: definition.type === 'text' ? rules.maxLength ?? 10000 : undefined, rows: 4,
             validate: value => this.editor.live && definition.required && !value.trim() ? 'Dieses Feld ist erforderlich.' : elementError(definition, value) });
     }
-    /** A choice of the download offers; the saved value is the offer's ID. */
+    /** A choice of the funnels; the saved value is the funnel's ID. */
     download(host, definition, entry) {
-        const { input } = this.field(host, entry, 'value', definition.label, { help: definition.help || 'Eine Datei aus „Downloads“.', required: definition.required, values: entry.value ? [entry.value] : [],
+        const { input } = this.field(host, entry, 'value', definition.label, { help: definition.help || 'Eine Datei aus „Funnels“.', required: definition.required, values: entry.value ? [entry.value] : [],
             validate: value => this.editor.live && definition.required && !value ? 'Dieses Feld ist erforderlich.' : elementError(definition, value) });
         input.setAttribute('aria-busy', 'true');
-        downloadChoices(this.editor.basePath || '').then(offers => fillChoices(input, offers, entry.value || '')).catch(() => {
+        loadFunnelChoices(this.editor.basePath || '').then(funnels => fillChoices(input, funnels, entry.value || '')).catch(() => {
             const hint = host.querySelector(`#${input.id}-hint`); hint.hidden = false;
-            hint.textContent = `${definition.help ? definition.help + ' ' : ''}Die Liste der Downloads konnte nicht geladen werden. Bitte die Seite neu laden.`;
+            hint.textContent = `${definition.help ? definition.help + ' ' : ''}Die Liste der Funnels konnte nicht geladen werden. Bitte die Seite neu laden.`;
         }).finally(() => input.removeAttribute('aria-busy'));
     }
     link(host, definition, entry) {

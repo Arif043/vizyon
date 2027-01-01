@@ -25,14 +25,14 @@ final class Product
     private string $currency = self::CURRENCY;
     #[ORM\Column(length: 160)]
     private string $taxNote = '';
-    /** Id of the download whose file buyers get, or ''. */
+    /** Id of the funnel whose file buyers get, or ''. */
     #[ORM\Column(length: 32, options: ['default' => ''])]
-    private string $fileOffer = '';
+    private string $fileFunnel = '';
 
     /** Applies values validated by ProductInput. */
     public function update(array $values): void
     {
-        foreach (['name', 'description', 'cents', 'taxNote', 'fileOffer'] as $key) $this->$key = $values[$key];
+        foreach (['name', 'description', 'cents', 'taxNote', 'fileFunnel'] as $key) $this->$key = $values[$key];
     }
 
     public function id(): ?int { return $this->id; }
@@ -42,12 +42,12 @@ final class Product
     public function view(): array
     {
         return ['id' => $this->id, 'name' => $this->name, 'description' => $this->description, 'cents' => $this->cents,
-            'currency' => $this->currency, 'taxNote' => $this->taxNote, 'fileOffer' => $this->fileOffer];
+            'currency' => $this->currency, 'taxNote' => $this->taxNote, 'fileFunnel' => $this->fileFunnel];
     }
 
     /** The line of an order for this product; `$kind` is main, bump, upsell or downsell. */
     public function line(string $kind): array
     {
-        return ['productId' => $this->id, 'name' => $this->name, 'cents' => $this->cents, 'kind' => $kind, 'file' => $this->fileOffer, 'taxNote' => $this->taxNote];
+        return ['productId' => $this->id, 'name' => $this->name, 'cents' => $this->cents, 'kind' => $kind, 'file' => $this->fileFunnel, 'taxNote' => $this->taxNote];
     }
 }

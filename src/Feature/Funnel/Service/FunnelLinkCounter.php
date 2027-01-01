@@ -11,17 +11,17 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Funnel\Model\FunnelLinkDay;
 
-/** Counts clicks on tracked links per offer, link and UTC day with atomic increments. */
+/** Counts clicks on tracked links per funnel, link and UTC day with atomic increments. */
 final class FunnelLinkCounter
 {
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private ?Closure $clock = null) {}
 
     /** Adds one click today. */
-    public function count(string $offerId, string $linkId): void
+    public function count(string $funnelId, string $linkId): void
     {
         $now = $this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now', new DateTimeZone('UTC'));
-        $key = ['offerId' => $offerId, 'linkId' => $linkId, 'day' => $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d')];
+        $key = ['funnelId' => $funnelId, 'linkId' => $linkId, 'day' => $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d')];
         if ($this->increment($key) > 0) return;
         try { $this->manager->getConnection()->insert($this->table(), [...$key, 'clicks' => 1]); }
         catch (UniqueConstraintViolationException) { $this->increment($key); } // Another request created the day's row first.
@@ -29,7 +29,7 @@ final class FunnelLinkCounter
 
     private function increment(array $key): int
     {
-        $sql = "UPDATE {$this->table()} SET clicks = clicks + 1 WHERE offerId = ? AND linkId = ? AND day = ?";
+        $sql = "UPDATE {$this->table()} SET clicks = clicks + 1 WHERE funnelId = ? AND linkId = ? AND day = ?";
         return (int) $this->manager->getConnection()->executeStatement($sql, array_values($key));
     }
 

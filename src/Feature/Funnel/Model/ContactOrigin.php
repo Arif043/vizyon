@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Funnel\Model;
+
+/**
+ * Reads where a request came from: the campaign source (utm_source) or the referring site, the campaign
+ * name and the page with the form. Everything is optional and cleaned; odd values become empty, never an error,
+ * so a strange link cannot block a request.
+ */
+final class ContactOrigin
+{
+    /** Returns source, campaign, entryPath and hook (the id of a hook link, or ""). */
+    public static function read(mixed $input): array
+    {
+        $input = is_array($input) ? $input : [];
+        $hook = $input['hook'] ?? '';
+        return ['source' => self::label($input['source'] ?? '', 60), 'campaign' => self::label($input['campaign'] ?? '', 80),
+            'entryPath' => self::path($input['entryPath'] ?? ''), 'hook' => Hooks::isId($hook) ? $hook : ''];
+    }
+
+    /** A short lowercase name such as "newsletter", "google" or "linkedin.com". */
+    private static function label(mixed $value, int $maximum): string
+    {
+        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) return '';
+        $value = mb_strtolower(trim($value));
+        return preg_match('/\A[\p{L}\p{N}][\p{L}\p{N} ._+-]*\z/u', $value) === 1 && mb_strlen($value) <= $maximum ? $value : '';
+    }
+
+    /** A path of the website without query string or fragment. */
+    private static function path(mixed $value): string
+    {
+        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || strlen($value) > 200) return '';
+        return preg_match('~\A/(?!/)[^\s?#\x00-\x1F\x7F\\\\]*\z~', $value) === 1 ? $value : '';
+    }
+}

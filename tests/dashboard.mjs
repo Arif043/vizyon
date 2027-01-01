@@ -9,7 +9,6 @@ test('all nine areas have stable deep links and removed settings fall back safel
     assert.equal(Object.keys(areas).length, 9);
     assert.equal(areas.appointments, 'Termine');
     assert.equal(areas.funnels, 'Funnels');
-    assert.equal(areaFromHash('#downloads/new'), 'funnels');
     assert.equal(areas.blogs, 'Blogs');
     assert.equal(areas.emails, 'E-Mails');
     assert.equal(Object.hasOwn(areas, 'settings'), false);

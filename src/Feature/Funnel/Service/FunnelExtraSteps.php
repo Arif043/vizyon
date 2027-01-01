@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Service;
 
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelExtraInput};
+use Vizyon\Feature\Funnel\Model\{FunnelSetup, FunnelExtraInput};
 use Vizyon\Feature\Mail\Service\NewsletterReportBook;
 
 /**
@@ -17,19 +17,19 @@ final class FunnelExtraSteps
     public function __construct(private string $origin, private string $basePath, private NewsletterReportBook $reports) {}
 
     /** The address a tracked link has in an e-mail, built from the settings only; "" without WEBSITE_ORIGIN. */
-    public function url(string $offerId, string $linkId): string
+    public function url(string $funnelId, string $linkId): string
     {
-        return $this->origin === '' ? '' : "{$this->origin}{$this->basePath}/go/{$offerId}/{$linkId}";
+        return $this->origin === '' ? '' : "{$this->origin}{$this->basePath}/go/{$funnelId}/{$linkId}";
     }
 
     /** @return array{list<array>, list<array{from: string, to: string}>} Steps with standard places and their connections. */
-    public function of(string $offerId, ?Funnel $funnel): array
+    public function of(string $funnelId, ?FunnelSetup $setup): array
     {
-        [$nodes, $edges] = $this->automation($funnel?->reach());
+        [$nodes, $edges] = $this->automation($setup?->reach());
         $from = $nodes === [] ? 'thanks' : 'reach';
-        foreach ($funnel?->links() ?? [] as $index => $link) {
+        foreach ($setup?->links() ?? [] as $index => $link) {
             $id = "l{$link['id']}";
-            $nodes[] = $this->node($id, 'link', $link['title'], 1840 + 360 * $index, 920, ['target' => $link['target'], 'url' => $this->url($offerId, $link['id'])]);
+            $nodes[] = $this->node($id, 'link', $link['title'], 1840 + 360 * $index, 920, ['target' => $link['target'], 'url' => $this->url($funnelId, $link['id'])]);
             $edges[] = ['from' => $from, 'to' => $id];
         }
         return [$nodes, $edges];

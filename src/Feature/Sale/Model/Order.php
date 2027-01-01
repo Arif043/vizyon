@@ -13,7 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_orders')]
-#[ORM\Index(name: 'cms_order_offer', columns: ['offerId', 'createdAt'])]
+#[ORM\Index(name: 'cms_order_funnel', columns: ['funnelId', 'createdAt'])]
 #[ORM\Index(name: 'cms_order_reference', columns: ['reference'])]
 #[ORM\Index(name: 'cms_order_payment', columns: ['paymentId'])]
 #[ORM\Index(name: 'cms_order_parent', columns: ['parentId'])]
@@ -25,9 +25,9 @@ final class Order
     #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
     private ?int $id = null;
     #[ORM\Column(length: 32)]
-    private string $offerId;
+    private string $funnelId;
     #[ORM\Column(length: 120)]
-    private string $offerTitle;
+    private string $funnelTitle;
     #[ORM\Column(length: 12)]
     private string $locale;
     #[ORM\Column(length: 254)]
@@ -71,10 +71,10 @@ final class Order
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?DateTimeImmutable $paidAt = null;
 
-    /** @param array $data offerId, offerTitle, locale, email, name, kind, parentId, items, currency, originKey, hook, consent, test */
+    /** @param array $data funnelId, funnelTitle, locale, email, name, kind, parentId, items, currency, originKey, hook, consent, test */
     public function __construct(array $data, DateTimeImmutable $now)
     {
-        foreach (['offerId', 'offerTitle', 'locale', 'email', 'name', 'kind', 'parentId', 'items', 'currency', 'originKey', 'hook', 'consent', 'test'] as $key) $this->$key = $data[$key];
+        foreach (['funnelId', 'funnelTitle', 'locale', 'email', 'name', 'kind', 'parentId', 'items', 'currency', 'originKey', 'hook', 'consent', 'test'] as $key) $this->$key = $data[$key];
         $this->cents = array_sum(array_column($this->items, 'cents'));
         $this->seed = bin2hex(random_bytes(16)); $this->createdAt = $now;
     }

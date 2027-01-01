@@ -3,31 +3,31 @@
 declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer};
-use Vizyon\Feature\Download\Service\{FollowUpSeries, NewsletterSync};
+use Vizyon\Feature\Funnel\Model\{Contact, Funnel};
+use Vizyon\Feature\Funnel\Service\{FollowUpSeries, NewsletterSync};
 use Vizyon\Feature\Mail\Service\{NewsletterGateway, NewsletterReports, NewsletterReportSync};
 use Vizyon\Testing\{FakeNewsletter, FakeNewsletterReports};
 
 /** Who sends the follow-ups of a funnel, the tags of its contacts in the newsletter service and the fetched tag list. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-followup-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer();
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
 $service = new FakeNewsletter(false, false); $reports = new FakeNewsletterReports(true);
 $container->extend(NewsletterGateway::class)->setConcrete($service);
 $container->extend(NewsletterReports::class)->setConcrete($reports);
 $manager = $container->get(EntityManagerInterface::class);
-$downloads = '/api/v1/admin/downloads'; $url = '/api/v1/admin/funnels'; $public = '/api/v1/downloads';
+$settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels'; $public = '/api/v1/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $fails = static function (array $response, string $field, string $message): void {
     authCheck($response[0] === 422 && isset($response[1]['error']['fields'][$field]), $message . ' Got ' . json_encode($response[1]));
 };
 $mails = [['day' => 0, 'subject' => 'Eins', 'body' => 'Hallo.'], ['day' => 2, 'subject' => 'Zwei', 'body' => 'Weiter.']];
-$offer = ['version' => 0, 'title' => 'Wochenbrief', 'description' => '', 'locale' => 'de-DE', 'newsletterOnly' => true, 'published' => true,
+$draft = ['version' => 0, 'title' => 'Wochenbrief', 'description' => '', 'locale' => 'de-DE', 'newsletterOnly' => true, 'published' => true,
     'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.', 'series' => ['enabled' => true, 'stopOnBooking' => false, 'mails' => $mails]];
 $overview = static fn (): array => $data(authRequest($app, 'GET', "$url?days=30"));
 $funnel = static fn (string $id): array => array_column($overview()['funnels'], null, 'id')[$id];
-$contact = static function (string $email) use ($manager): array { $manager->clear(); return $manager->getRepository(DownloadLead::class)->findOneBy(['email' => $email])->view(); };
+$contact = static function (string $email) use ($manager): array { $manager->clear(); return $manager->getRepository(Contact::class)->findOneBy(['email' => $email])->view(); };
 $later = static fn (): DateTimeImmutable => new DateTimeImmutable('+30 days', new DateTimeZone('UTC'));
 $series = static function () use ($container, $later): string {
     $task = $container->get(FollowUpSeries::class);
@@ -36,9 +36,9 @@ $series = static function () use ($container, $later): string {
 };
 
 try {
-    $csrf = downloadAdmin($app);
-    $offer['series']['mails'] = downloadMails($app, $mails, $csrf);
-    $id = $data(downloadUpload($app, $downloads, $offer, $csrf))['offers'][0]['id'];
+    $csrf = funnelAdmin($app);
+    $draft['series']['mails'] = funnelMails($app, $mails, $csrf);
+    $id = $data(funnelUpload($app, $settingsUrl, $draft, $csrf))['funnels'][0]['id'];
     $save = static function (?array $followUp) use ($app, $url, $id, $csrf, $funnel): array {
         $now = $funnel($id);
         return authRequest($app, 'POST', "$url/$id", ['version' => $now['version'], 'nodes' => $now['nodes'], 'edges' => $now['edges']] + ($followUp === null ? [] : ['followUp' => $followUp]), $csrf);
@@ -97,9 +97,9 @@ try {
     authCheck($refetch() === 'Reach reports: 1 automations, 0 e-mails fetched. Tags not fetched: keine Berechtigung', 'A failing tag list is named.');
     authCheck($overview()['newsletter']['tags'] === ['Kunden', 'Wochenbrief'] && count($overview()['newsletter']['automations']) === 1, 'The stored tags stay, the other numbers are fresh.');
 } finally {
-    array_map('unlink', glob($directory . '/{files,download-limits,limits,routing,secrets}/*', GLOB_BRACE) ?: []);
+    array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets}/*', GLOB_BRACE) ?: []);
     @unlink($directory . '/cms.json');
-    foreach (['files', 'download-limits', 'limits', 'routing', 'secrets'] as $folder) @rmdir($directory . '/' . $folder);
+    foreach (['files', 'visitor-limits', 'limits', 'routing', 'secrets'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }
 echo "Sender of the follow-ups, tags per funnel and the fetched tag list passed.\n";

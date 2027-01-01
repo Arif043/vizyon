@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { element, find, root } from './Feature/Download/dom.mjs';
+import { element, find, root } from './Feature/Funnel/dom.mjs';
 
 globalThis.document.activeElement = null;
 const { ApplicationForm } = await import('../public/assets/js/applications/public.js');
@@ -9,7 +9,7 @@ const { stations } = await import('../public/assets/js/dashboard/funnel-stations
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 const { APPLICATION_PANELS } = await import('../public/assets/js/dashboard/funnel-panel-application.js');
 const { load } = await import('../public/assets/js/dashboard/funnel-panel-applications.js');
-const { downloadRoute } = await import('../public/assets/js/dashboard/download-routes.js');
+const { funnelRoute } = await import('../public/assets/js/dashboard/funnel-routes.js');
 
 const id = 'a'.repeat(32);
 const form = { id, title: 'Projekt', consentText: 'Hinweis', questions: [{ id: 'aaaa0001', label: 'Budget', kind: 'number', required: true, options: [] }] };
@@ -48,7 +48,7 @@ test('an application funnel counts applications up to the won ones and has its o
     assert.deepEqual(list.slice(3).map(item => item.count), [2, 1, 1, 1]);
     const rows = groups(funnel()).flatMap(group => group.rows.map(row => row.key));
     assert.deepEqual(rows, ['hooks', 'form', 'signup', 'thanks', 'apply', 'prepare', 'call', 'followup', 'after']);
-    assert.equal(downloadRoute(`#funnels/${id}/apply`).step, 'apply');
+    assert.equal(funnelRoute(`#funnels/${id}/apply`).step, 'apply');
 });
 
 test('saving sends the application settings without the server numbers', () => {

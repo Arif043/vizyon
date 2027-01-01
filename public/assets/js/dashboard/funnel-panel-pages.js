@@ -84,7 +84,7 @@ export function goalPanel(ctx) {
     const name = field('funnel-field-goal-title', 'Name des Angebots', {
         value: node?.title ?? '', error: ctx.errors['goal.title'], change: text => ctx.edit(() => setGoal(ctx.funnel, 'title', text)),
     });
-    const leads = chosen ? `Der Button führt auf die erste Seite von „${funnelName(ctx.funnel, chosen)}“.` : 'Wohin der Button der Dankeseite führt.';
-    return [el('p', 'general-hint', `${leads} Gezählt wird, wer klickt und wer danach einen Termin bucht.`),
+    const target = chosen ? `Der Button führt auf die erste Seite von „${funnelName(ctx.funnel, chosen)}“.` : 'Wohin der Button der Dankeseite führt.';
+    return [el('p', 'general-hint', `${target} Gezählt wird, wer klickt und wer danach einen Termin bucht.`),
         name, ...goalTarget(ctx, 'funnel-field-goal-url'), ...wayLines(ctx.funnel, 'out', ['goal']).map(text => el('p', 'general-hint', text))];
 }

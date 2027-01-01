@@ -118,7 +118,11 @@ try {
 
 - `composer test:emails`: wiederverwendbare E-Mails, Vorschau, Versand und Sperrliste;
   `tests/funnel-pages.php` (in `test:funnels`): Seiten aus „Inhalt“ als Schritte;
-  `tests/email-migration.php` (in `test:download-migration`): Übernahme der Texte.
+  `tests/email-migration.php` (in `test:funnel-migration`): Übernahme der Texte.
+  `tests/funnel-rename-migration.php` (in `test:funnel-signup`): Umbenennung der Funnel-Tabellen mit Daten,
+  Präfix, Wiederaufnahme und Rückbau.
+  `tests/funnel-columns-migration.php` (in `test:funnel-signup`): Umbenennung der Spalten, Index- und
+  Fremdschlüsselnamen und der gespeicherten Mailtext-Bezeichner, Zuordnung zum ORM, Wiederaufnahme und Rückbau.
 - `tests/funnel-bridges.php` (in `test:funnels`): Aufhänger draußen (Text, Temperatur,
   Brückenseite mit Prüfung und Zählern) und Download-Feld mit Aufhänger.
 - `tests/funnel-chaining.php` (in `test:funnels`) und `tests/funnel-chaining-ui.mjs`:

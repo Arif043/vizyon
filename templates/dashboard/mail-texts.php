@@ -3,7 +3,7 @@
     <a id="mail-texts-open" class="settings-row-link" href="#emails/system" aria-controls="mail-texts-dialog">
         <div class="general-field">
             <h2 id="mail-texts-title">Systemtexte</h2>
-            <span class="general-hint">Betreff und Text der Mails zu Terminen und Downloads, etwa „du“ oder „Sie“.</span>
+            <span class="general-hint">Betreff und Text der Mails zu Terminen und Funnels, etwa „du“ oder „Sie“.</span>
         </div>
         <?php require __DIR__ . '/row-chevron.php'; ?>
     </a>

@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Upgrade: Funnels heißen jetzt auch technisch so
+
+1. Sicherung anlegen, dann `vendor/bin/vizyon migrations migrate` (`Version20270106090000`,
+   `Version20270107090000`). Beide benennen nur um, alle Daten bleiben, ein abgebrochener Lauf lässt sich wiederholen.
+   - Tabellen: `cms_funnels` → `cms_funnel_setups`, `cms_download_offers` → `cms_funnels`, `cms_download_leads` →
+     `cms_funnel_contacts`, `cms_download_funnel_days` → `cms_funnel_days`, `cms_download_offer_media` → `cms_funnel_media`.
+   - Spalten: `offerId`/`offer_id` → `funnelId`/`funnel_id`, `offerTitle` → `funnelTitle`, `cms_products.fileOffer` →
+     `fileFunnel`; Index- und Fremdschlüsselnamen ziehen mit.
+   - Gespeicherte Kennungen: `download.confirm`/`download.followup` → `funnel.confirm`/`funnel.followup`
+     (E-Mail-Ausgang und bearbeitete Systemtexte).
+   Eigene SQL-Auswertungen, Sicherungsskripte und Datenbankrechte, die alte Namen nennen, anpassen.
+2. `composer assets` in der Website (ausgelieferte Bausteine rufen die neuen Pfade auf).
+3. Admin-API: `/api/v1/admin/downloads…` → `/api/v1/admin/funnels/settings`, `…/funnels/choices`,
+   `…/funnels/contacts…`. Antworten und Parameter: `offers` → `funnels`, `offerId`/`offerTitle` → `funnelId`/`funnelTitle`,
+   `?offer=` → `?funnel=`, `fileOffer` → `fileFunnel`. Skripte mit API-Token anpassen.
+4. Öffentliche API: `/api/v1/downloads…` → `/api/v1/funnels…`, **ohne Alias**; die Liste steht unter `funnels`.
+   `GET /api/v1/downloads/{id}/file` bleibt. Eigene Skripte einer Website anpassen.
+5. Fehlercodes: `download_*` und `invalid_offer` heißen `funnel_*`, `invalid_funnel`, `invalid_contact_request`
+   (`download_free` → `funnel_without_email`); `download_file_missing` und `invalid_download_file` bleiben.
+6. Einstellung `download_limits_directory` → `visitor_limits_directory` (`var/visitor-limits`; die Stundenzähler
+   beginnen neu). Alte Lesezeichen `#downloads…` im Dashboard werden nicht mehr weitergeleitet.
+
+Unverändert: Adressen in versendeten E-Mails (`/downloads/confirm`, `/downloads/unsubscribe`), Template-Variablen,
+Dateien unter `templates/website/`, Asset-Pfade, `data-`Attribute und CSS-Klassen der Bausteine, `config/cms.json`.
+
+Wer Klassen des Cores direkt nutzt: `DownloadOffer` → `Funnel`, `DownloadLead` → `Contact`,
+`DownloadFunnelDay` → `FunnelDay`, die bisherige `Funnel` → `FunnelSetup`, `LinkTarget` liegt jetzt im Feature `Email`.
+
+### Änderungen
+
 - Funnel templates: a page in `config/cms.json` may carry `"funnel": {"label", "elements"}` (elements like `blog.elements`, images, videos and image series included). Chosen as sign-up page of a funnel, each hook fills in these elements; the page template gets them as `$funnelHook['values']`. Without such a block nothing changes. Uploads travel with the funnel save as multipart and are owned in `cms_download_offer_media`; templates get them as `$funnelHook['media']`. Run `vizyon migrations migrate` (`Version20270105090000`) and `composer assets`. Websites with a copy of `funnel-step.php` update it. See [FUNNELS.md](docs/FUNNELS.md#funnel-vorlagen).
 - Dashboard: the page of a funnel is rebuilt. A card "Trichter" counts people per station with bars, rates and guide values, names one next step and shows costs and verdict; below it three groups ("Besucher holen" with each hook and its sources, "Eintragen", "Danach") open the same panels as before. Replaces the chain of cards; deep links and the API are unchanged. Run `composer assets` (new `funnel-detail.css`).
 - Sales funnels (`docs/SALES.md`): products, order form with order bump, upsell and downsell, payment through Stripe Checkout behind `PaymentGateway`, orders with CSV export, order e-mails and real revenue. Migration `Version20270104090000`; new settings `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
@@ -50,7 +80,7 @@
 
 ## 1.7.0
 
-- Own pages for downloads: every file can get a landing page of its own at a path chosen in the dashboard (section "Eigene Seite": path, small heading, heading, intro, "Das steckt drin" points, a note, page title and description for search engines). The page appears while the file is published and the page is switched on, in the file's language, after the website's configured pages and posts; a trailing slash redirects. Paths of the CMS, of pages and posts, and paths of another file of the same language are refused. Download pages are listed in `sitemap.xml`. The website renders them with its own template `templates/website/download-page.php` (variable `$downloadPage`); without it there are no download pages and the dashboard says so. See [DOWNLOADS.md](docs/DOWNLOADS.md#eigene-seite).
+- Own pages for downloads: every file can get a landing page of its own at a path chosen in the dashboard (section "Eigene Seite": path, small heading, heading, intro, "Das steckt drin" points, a note, page title and description for search engines). The page appears while the file is published and the page is switched on, in the file's language, after the website's configured pages and posts; a trailing slash redirects. Paths of the CMS, of pages and posts, and paths of another file of the same language are refused. Download pages are listed in `sitemap.xml`. The website renders them with its own template `templates/website/download-page.php` (variable `$downloadPage`); without it there are no download pages and the dashboard says so. See [DOWNLOADS.md](docs/FUNNELS.md#eigene-seite).
 - Download fields for posts and sections: a text field with `"validation": {"format": "download"}` becomes a list of the download files in the editor instead of a field for the ID. The value stays the file's ID, so templates that read it keep working. New `GET /api/v1/admin/downloads/choices` (rights `managePosts` or `manageWebsite`). See [DOWNLOADS.md](docs/DOWNLOADS.md#download-in-beitragen-und-abschnitten).
 - Additive migration `Version20261217090000` (columns `pagePath` and `page`, index `cms_download_offer_page` in `cms_download_offers`). Run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website.
 
@@ -80,7 +110,7 @@
 ## 1.4.1
 
 - The post list of a blog shows moderators how many comments of each post wait for approval ("2 Kommentare warten"). `GET /api/v1/posts` returns `pendingComments` per post (`null` without the moderation right). No migration.
-- Downloads: a newsletter exchange can sign up by the button alone ("Anmelden per Button, ohne Häkchen" in the file form). The website form is then the address and a "Kostenlos anfordern" button side by side, with the sign-up text, the privacy notice and the privacy link small below (`.download-offer-terms`); submitting signs up, confirmed as before through the e-mail link. Public offers carry `signUpByButton`; admin API: optional `signUpByButton`. Migration `Version20261215090000`; run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website. See [DOWNLOADS.md](docs/DOWNLOADS.md#anmelden-per-button).
+- Downloads: a newsletter exchange can sign up by the button alone ("Anmelden per Button, ohne Häkchen" in the file form). The website form is then the address and a "Kostenlos anfordern" button side by side, with the sign-up text, the privacy notice and the privacy link small below (`.download-offer-terms`); submitting signs up, confirmed as before through the e-mail link. Public offers carry `signUpByButton`; admin API: optional `signUpByButton`. Migration `Version20261215090000`; run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website. See [DOWNLOADS.md](docs/FUNNELS.md#anmelden-per-button).
 - New command `vizyon content:prune [--apply]`: after a field is removed from `config/cms.json`, it removes the field's stored page section values (also inside containers), so the section can be saved again instead of failing with `content_config_changed`. Without `--apply` it only lists what it would remove. Values that reference media are kept and reported. See [CONTENT.md](docs/CONTENT.md#felder-entfernen).
 - The appointment cancel page (`/appointments/cancel`) and the download confirm page (`/downloads/confirm`) no longer fail with 500 on websites with their own template directory: pages the core ships under `templates/website/` fall back to the core when the website does not override them. No migration.
 - Appointments: the location of an appointment type is no longer public. `GET /api/v1/appointments/services`, the website widget and `Vizyon\Api\PublishedAppointments::services()` leave it out, so it can hold a meeting link. It still reaches people who booked: in the booking response, confirmation, reminder, `.ics` file and cancel page, and in the operator's calendar subscription. Websites that showed `location` from `services()` must drop it. No migration.
@@ -94,7 +124,7 @@
 - Dashboard areas keep the previous view on screen until the next one is ready and show loading notices only after 300 ms; content, blog and general views slide in the direction of navigation.
 - Popups, downloads, appointments and statistics accept user-bound API tokens with the owner's group rights. See [API-TOKENS.md](docs/API-TOKENS.md).
 - Downloads: optional preview image per file (cover or first page). Upload it in the file form with an alt text; Vizyon optimizes it to WebP and the website widget shows it above the title with width and height. A new image replaces the old one, "Bild entfernen" removes it, and replaced, removed or deleted previews are deleted with their files. Admin API: multipart field `preview`, optional `previewAlt` and `removePreview`; public offers carry `preview` (`path`, `width`, `height`, `alt`) or `null`. Migration `Version20261214090000`; run `vendor/bin/vizyon migrations migrate`, then `composer assets` in the website. See [DOWNLOADS.md](docs/DOWNLOADS.md#vorschaubild).
-- Downloads: tags in Hostinger Reach per file. In the file form, "Tags in Hostinger Reach" takes up to 5 names (comma-separated, 50 characters each); confirmed newsletter contacts of that file get them in addition to `REACH_TAG_UUIDS`. Vizyon finds or creates the tags by name in the Reach profile, so `REACH_PROFILE_UUID` is required for them; without it the dashboard warns and `vizyon mail:send` pauses at the first tagged contact. Admin API: optional `reachTags` (list of names). Migration `Version20261213090000` adds the column; run `vendor/bin/vizyon migrations migrate`. See [DOWNLOADS.md](docs/DOWNLOADS.md#tags-pro-datei).
+- Downloads: tags in Hostinger Reach per file. In the file form, "Tags in Hostinger Reach" takes up to 5 names (comma-separated, 50 characters each); confirmed newsletter contacts of that file get them in addition to `REACH_TAG_UUIDS`. Vizyon finds or creates the tags by name in the Reach profile, so `REACH_PROFILE_UUID` is required for them; without it the dashboard warns and `vizyon mail:send` pauses at the first tagged contact. Admin API: optional `reachTags` (list of names). Migration `Version20261213090000` adds the column; run `vendor/bin/vizyon migrations migrate`. See [DOWNLOADS.md](docs/FUNNELS.md#tags-pro-datei).
 - Appointments: a weekly plan replaces opening hours, exceptions, slot interval, buffers and staff. In the new "Wochenplan" tab the operator adds fixed slots (weekday, start, appointment type) and blocks whole dates or single slots on a date; only these slots are bookable, each date once. Slots of one weekday must not overlap, also across types. Notifications go to the new "E-Mail für Benachrichtigungen" setting (falls back to `MAIL_FROM`). One calendar subscription for all bookings now sits in "Einstellungen"; existing staff addresses stop working. Bookings can no longer be reassigned. Migrations `Version20261211100000` and `Version20261211110000` drop the staff, absence, opening-hour and exception tables and are irreversible: back up first, then add the weekly plan again after migrating.
 - E-mail outbox with SMTP via PHPMailer: e-mails are queued with the caller's data and sent right after commit; `vizyon mail:send` (cron, every minute) retries after 1, 5, 15 and 60 minutes and gives up after five attempts. Configure `MAIL_SMTP_*`, `MAIL_FROM` and `MAIL_FROM_NAME` in `.env`. Migration `Version20261206090000` adds `cms_mail_outbox`.
 - `cms.json` accepts `"appointments": { "enabled": true }`; new permission `manageAppointments` for administrators and editors. See [APPOINTMENTS.md](docs/APPOINTMENTS.md).

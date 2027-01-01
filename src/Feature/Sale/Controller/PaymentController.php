@@ -43,7 +43,7 @@ final class PaymentController
         $root = $order->parentId() === null ? $order : $this->manager->find(Order::class, $order->parentId());
         $token = $this->tokens->of($root);
         if ((((array) $request->getParsedBody())['answer'] ?? '') !== 'pay') {
-            return $this->view->to($response, $order->kind() === 'main' ? "/order/{$order->offerId()}" : "/order/{$token}/{$order->kind()}");
+            return $this->view->to($response, $order->kind() === 'main' ? "/order/{$order->funnelId()}" : "/order/{$token}/{$order->kind()}");
         }
         if (!$this->gateway instanceof SimulatedPayments) throw new ApiException(404, 'test_payment_not_found', 'Diese Testzahlung gibt es nicht (mehr).');
         $this->payments->apply($this->gateway->paid($args['reference'], $order->cents(), $order->currency()));

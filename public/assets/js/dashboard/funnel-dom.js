@@ -25,7 +25,7 @@ export function button(text, className, action) {
 export function link(text, hash, className = '') {
     const node = el('a', className, text);
     node.setAttribute('href', hash);
-    node.setAttribute('data-download-link', '');
+    node.setAttribute('data-funnel-link', '');
     return node;
 }
 

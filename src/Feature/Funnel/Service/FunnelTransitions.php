@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Funnel\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\DownloadOffer;
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelPlan, FunnelTarget};
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelSetup, FunnelPlan, FunnelTarget};
 
 /**
  * The ways from one funnel to another: the goal, the offer after signing up and what follows the series. Their
@@ -20,29 +19,29 @@ final class FunnelTransitions
     public function __construct(private EntityManagerInterface $manager) {}
 
     /**
-     * Per offer id: {out, in}, each a list of {id, name, via, views, requests, confirmations, handovers}. `via` names
+     * Per funnel id: {out, in}, each a list of {id, name, via, views, requests, confirmations, handovers}. `via` names
      * the ways set up now ("goal", "welcome", "after"); numbers of a way that was removed since stay with an empty list.
-     * @param list<DownloadOffer> $offers
+     * @param list<Funnel> $funnels
      */
-    public function of(array $offers, array $loaded): array
+    public function of(array $funnels, array $loaded): array
     {
         $names = []; $ways = [];
-        foreach ($offers as $offer) $names[$offer->id()] = $offer->title();
-        foreach ($offers as $offer) {
-            foreach ($this->targets($offer) as $via => $to) if (isset($names[$to])) $ways[$offer->id()][$to]['via'][] = $via;
-            foreach ($loaded['days'][$offer->id()] ?? [] as $row) {
-                if (!isset($names[$row['origin']]) || $row['origin'] === $offer->id()) continue;
-                foreach (self::COUNTS as $count) $ways[$row['origin']][$offer->id()][$count] = ($ways[$row['origin']][$offer->id()][$count] ?? 0) + (int) $row[$count];
+        foreach ($funnels as $funnel) $names[$funnel->id()] = $funnel->title();
+        foreach ($funnels as $funnel) {
+            foreach ($this->targets($funnel) as $via => $to) if (isset($names[$to])) $ways[$funnel->id()][$to]['via'][] = $via;
+            foreach ($loaded['days'][$funnel->id()] ?? [] as $row) {
+                if (!isset($names[$row['origin']]) || $row['origin'] === $funnel->id()) continue;
+                foreach (self::COUNTS as $count) $ways[$row['origin']][$funnel->id()][$count] = ($ways[$row['origin']][$funnel->id()][$count] ?? 0) + (int) $row[$count];
             }
         }
         return $this->both($ways, $names);
     }
 
-    /** @return array<string, string> the funnels a funnel leads to, by way. */
-    public function targets(DownloadOffer $offer): array
+    /** @return array<string, string> the funnels a funnel contacts to, by way. */
+    public function targets(Funnel $funnel): array
     {
-        $view = $offer->view(); $plan = $this->manager->find(Funnel::class, $offer->id())?->plan() ?? FunnelPlan::EMPTY;
-        return array_filter(['goal' => FunnelTarget::offerId($view['nextStep']['url']), 'welcome' => FunnelTarget::offerId($view['welcome']['url']),
+        $view = $funnel->view(); $plan = $this->manager->find(FunnelSetup::class, $funnel->id())?->plan() ?? FunnelPlan::EMPTY;
+        return array_filter(['goal' => FunnelTarget::funnelId($view['nextStep']['url']), 'welcome' => FunnelTarget::funnelId($view['welcome']['url']),
             'after' => $plan['kind'] === FunnelPlan::FUNNEL ? $plan['funnel'] : '']);
     }
 

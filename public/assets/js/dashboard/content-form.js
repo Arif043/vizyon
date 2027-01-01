@@ -33,7 +33,7 @@ export class ContentForm {
         this.access(data.canEdit, false);
     }
 
-    /** Hides a settings row together with its page link when the config offers nothing to edit. */
+    /** Hides a settings row together with its page link when the config funnels nothing to edit. */
     row(id, hidden) {
         const link = this.get(id); link.hidden = hidden;
         if (link.parentElement) link.parentElement.hidden = hidden;

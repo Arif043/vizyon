@@ -13,7 +13,7 @@ const { afterPanel } = await import('../public/assets/js/dashboard/funnel-panel-
 const { ladderPanel } = await import('../public/assets/js/dashboard/funnel-panel-ladder.js');
 const { renderLadder } = await import('../public/assets/js/dashboard/funnel-ladder.js');
 const { targetFields } = await import('../public/assets/js/dashboard/funnel-targets.js');
-const { downloadRoute } = await import('../public/assets/js/dashboard/download-routes.js');
+const { funnelRoute } = await import('../public/assets/js/dashboard/funnel-routes.js');
 const { currentHash } = await import('../public/assets/js/dashboard/areas.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 
@@ -65,9 +65,7 @@ test('stage and price are edited and sent with the funnel; old hashes lead to th
     const price = byId(panel(ladderPanel, ctx), 'funnel-price');
     price.value = '49'; price.events.input();
     assert.deepEqual(serialize(data).ladder, { stage: 'lead', price: '49' });
-    assert.equal(currentHash(`#downloads/${id('a')}/after`), `#funnels/${id('a')}/after`);
-    assert.equal(currentHash('#downloadsx'), '#downloadsx');
-    assert.deepEqual(downloadRoute('#funnels/ladder'), { view: 'ladder' });
-    assert.equal(downloadRoute(`#funnels/${id('a')}/after`).step, 'after');
-    assert.equal(downloadRoute(`#funnels/${id('a')}/settings/ladder`).section, 'ladder');
+    assert.deepEqual(funnelRoute('#funnels/ladder'), { view: 'ladder' });
+    assert.equal(funnelRoute(`#funnels/${id('a')}/after`).step, 'after');
+    assert.equal(funnelRoute(`#funnels/${id('a')}/settings/ladder`).section, 'ladder');
 });

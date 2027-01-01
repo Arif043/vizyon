@@ -22,7 +22,7 @@ export async function load(ctx, root) {
         if (!applications.length) {
             const next = el('a', 'button button-secondary', 'Fragen ansehen');
             next.setAttribute('href', `#funnels/${ctx.funnel.id}/apply`);
-            next.setAttribute('data-download-link', '');
+            next.setAttribute('data-funnel-link', '');
             return root.replaceChildren(el('p', '', 'Noch keine Bewerbung. Bringe Besucher auf die Seite mit der Fallstudie.'), next);
         }
         root.replaceChildren(...applications.map(item => entry(ctx, root, item)));

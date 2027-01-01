@@ -62,7 +62,7 @@ Bewerbungen der letzten 90 Tage). Gewonnene Bewerbungen mit Auftragswert sind im
 
 Fragen und Texte speichert `POST /api/v1/admin/funnels/{id}` optional als `application` (`questions`, `unfitBooks`,
 `rejectHeading`, `rejectText`, `prepareHeading`, `prepareText`, `service`, `pages.apply`, `pages.prepare`); Fehler
-unter `apply.*` und `prepare.*`. Aufrufe zählt `POST /api/v1/downloads/{id}/views` mit `step` `apply` oder `prepare`.
+unter `apply.*` und `prepare.*`. Aufrufe zählt `POST /api/v1/funnels/{id}/views` mit `step` `apply` oder `prepare`.
 
 ## Website einbinden
 

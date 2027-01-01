@@ -3,21 +3,20 @@
 declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\DownloadFunnelDay;
-use Vizyon\Feature\Funnel\Model\{EconomicsMath, Revenue, RevenueQuery};
+use Vizyon\Feature\Funnel\Model\{FunnelDay, EconomicsMath, Revenue, RevenueQuery};
 use Vizyon\Feature\Funnel\Service\{FunnelEconomics, FunnelStats, RevenueSource};
 
 /** Cost and revenue of a funnel: pro-rated costs, estimate, verdicts, validation and a real revenue source. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-economics-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer(); $manager = $container->get(EntityManagerInterface::class);
-$downloads = '/api/v1/admin/downloads'; $url = '/api/v1/admin/funnels';
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer(); $manager = $container->get(EntityManagerInterface::class);
+$settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 try {
-    $csrf = downloadAdmin($app);
-    $offer = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
-    $id = $data(downloadUpload($app, $downloads, $offer, $csrf, ['a.pdf', downloadPdf()]))['offers'][0]['id'];
+    $csrf = funnelAdmin($app);
+    $draft = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
+    $id = $data(funnelUpload($app, $settingsUrl, $draft, $csrf, ['a.pdf', samplePdf()]))['funnels'][0]['id'];
     $funnel = static fn (): array => array_column($data(authRequest($app, 'GET', $url))['funnels'], null, 'id')[$id];
     $source = 's' . bin2hex(random_bytes(4));
     $now = $funnel(); $nodes = $now['nodes'];
@@ -28,8 +27,8 @@ try {
 
     $hook = $funnel()['economics']['hooks']; $hook = (string) array_key_first($hook); // An id of digits only is an integer key in PHP.
     $today = new DateTimeImmutable('now', new DateTimeZone('UTC')); $day = static fn (int $back): string => $today->modify("-$back days")->format('Y-m-d');
-    $counters = new DownloadFunnelDay();
-    foreach (['offerId' => $id, 'day' => $day(1), 'hook' => $hook, 'origin' => $source, 'requests' => 40, 'confirmations' => 30, 'bookings' => 10, 'nextSteps' => 2] as $field => $value) {
+    $counters = new FunnelDay();
+    foreach (['funnelId' => $id, 'day' => $day(1), 'hook' => $hook, 'origin' => $source, 'requests' => 40, 'confirmations' => 30, 'bookings' => 10, 'nextSteps' => 2] as $field => $value) {
         (new ReflectionProperty($counters, $field))->setValue($counters, $value);
     }
     $manager->persist($counters); $manager->flush();
@@ -59,13 +58,13 @@ try {
         }
     };
     $entity = $container->get(EntityManagerInterface::class);
-    $stored = $entity->find(Vizyon\Feature\Funnel\Model\Funnel::class, $id);
-    $view = (new FunnelEconomics([$real]))->of($entity->find(Vizyon\Feature\Download\Model\DownloadOffer::class, $id), $stored, $container->get(FunnelStats::class)->load(30));
+    $stored = $entity->find(Vizyon\Feature\Funnel\Model\FunnelSetup::class, $id);
+    $view = (new FunnelEconomics([$real]))->of($entity->find(Vizyon\Feature\Funnel\Model\Funnel::class, $id), $stored, $container->get(FunnelStats::class)->load(30));
     authCheck(!$view['estimated'] && $view['summary']['revenue'] == 9000 && $view['summary']['aov'] == 3000 && $view['summary']['verdict'] === 'pays' && $view['sources']->other['customers'] == 3, 'A funnel type can report real orders.');
 } finally {
-    array_map('unlink', glob($directory . '/{files,download-limits,limits,routing,secrets}/*', GLOB_BRACE) ?: []);
+    array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets}/*', GLOB_BRACE) ?: []);
     @unlink($directory . '/cms.json');
-    foreach (['files', 'download-limits', 'limits', 'routing', 'secrets'] as $folder) @rmdir($directory . '/' . $folder);
+    foreach (['files', 'visitor-limits', 'limits', 'routing', 'secrets'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }
 echo "Funnel economics: pro-rated costs, estimate, verdicts, validation, revision and real revenue passed.\n";

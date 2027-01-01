@@ -11,30 +11,30 @@ use Psr\Log\NullLogger;
 use Vizyon\Feature\Appointment\Model\BookingMailText;
 use Vizyon\Feature\General\Service\MailTextService;
 
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-mail-texts-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-$sent = []; $app = downloadApp($directory, $sent);
+$sent = []; $app = funnelApp($directory, $sent);
 $path = '/api/v1/admin/settings/mail-texts';
 $field = static fn (array $response, string $name): bool => $response[0] === 422 && isset($response[1]['error']['fields'][$name]);
 
 try {
     authCheck(authRequest($app, 'GET', $path)[0] === 401, 'The editor needs a login.');
-    $csrf = downloadAdmin($app);
+    $csrf = funnelAdmin($app);
     [$status, $editor] = authRequest($app, 'GET', $path);
     $editor = $editor['data'];
     authCheck($status === 200 && array_column($editor['languages'], 'code') === ['de', 'en'] && $editor['languages'][0]['locales'] === ['de-DE'],
         'The editor offers German first (website default) and English for en-GB.');
     authCheck($editor['texts']['de'] === $editor['defaults']['de'] && $editor['texts']['de']['appointment.confirmation']['body'] === "Hallo {name},\ndein Termin ist bestätigt.",
         'Without edits the defaults apply; German addresses visitors informally.');
-    authCheck(in_array('download.confirm', array_column($editor['mails'], 'key'), true) && in_array('download.followup', array_column($editor['mails'], 'key'), true) && count($editor['mails']) === 10, 'All ten mails are editable.');
+    authCheck(in_array('funnel.confirm', array_column($editor['mails'], 'key'), true) && in_array('funnel.followup', array_column($editor['mails'], 'key'), true) && count($editor['mails']) === 10, 'All ten mails are editable.');
 
     $formal = ['appointment.confirmation' => ['subject' => 'Ihr Termin: {service} am {date}', 'body' => "Guten Tag {name},\nIhr Termin ist bestätigt."],
         'appointment.cancel' => ['link' => 'Absage bis {deadline} unter {url}', 'contact' => 'Für eine Absage antworten Sie bitte auf diese E-Mail.'],
-        'download.confirm' => ['subject' => 'Ihr Download: {title}', 'body' => "Guten Tag,\n\nSie haben „{title}“ angefordert. Bitte bestätigen Sie:",
+        'funnel.confirm' => ['subject' => 'Ihr Download: {title}', 'body' => "Guten Tag,\n\nSie haben „{title}“ angefordert. Bitte bestätigen Sie:",
             'newsletter' => '', 'closing' => "Gültig bis {until}.\n\nNicht angefordert? Dann ignorieren Sie diese E-Mail."]];
     authCheck(authRequest($app, 'POST', $path, ['language' => 'de', 'texts' => $formal])[0] === 403, 'Saving needs CSRF.');
-    authCheck($field(authRequest($app, 'POST', $path, ['language' => 'de', 'texts' => ['download.confirm' => ['body' => 'Hallo {vorname}']]], $csrf), 'download.confirm.body'),
+    authCheck($field(authRequest($app, 'POST', $path, ['language' => 'de', 'texts' => ['funnel.confirm' => ['body' => 'Hallo {vorname}']]], $csrf), 'download.confirm.body'),
         'Unknown placeholders are rejected at their field.');
     authCheck($field(authRequest($app, 'POST', $path, ['language' => 'de', 'texts' => ['appointment.cancel' => ['link' => 'Absagen bis {deadline}']]], $csrf), 'appointment.cancel.link'),
         'The cancel line must keep the link.');
@@ -47,15 +47,15 @@ try {
 
     [$status, $saved] = authRequest($app, 'POST', $path, ['language' => 'de', 'texts' => $formal], $csrf);
     $de = $saved['data']['texts']['de'];
-    authCheck($status === 200 && $de['appointment.confirmation']['body'] === "Guten Tag {name},\nIhr Termin ist bestätigt." && $de['download.confirm']['newsletter'] === $editor['defaults']['de']['download.confirm']['newsletter'],
+    authCheck($status === 200 && $de['appointment.confirmation']['body'] === "Guten Tag {name},\nIhr Termin ist bestätigt." && $de['funnel.confirm']['newsletter'] === $editor['defaults']['de']['funnel.confirm']['newsletter'],
         'Edits are stored; an empty field keeps the default.');
     authCheck($saved['data']['texts']['en'] === $editor['defaults']['en'], 'English texts stay untouched.');
 
     // The download mail uses the stored texts and shows the expiry in the website's time zone.
-    $offer = ['version' => 0, 'title' => 'Ratgeber', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Einwilligung.'];
-    $id = downloadUpload($app, '/api/v1/admin/downloads', $offer, $csrf, ['r.pdf', downloadPdf()])[1]['data']['offers'][0]['id'];
+    $draft = ['version' => 0, 'title' => 'Ratgeber', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Einwilligung.'];
+    $id = funnelUpload($app, '/api/v1/admin/funnels/settings', $draft, $csrf, ['r.pdf', samplePdf()])[1]['data']['funnels'][0]['id'];
     $request = ['email' => 'anna@example.org', 'consent' => true, 'requestId' => str_repeat('b', 32), 'website' => ''];
-    authCheck(authRequest($app, 'POST', "/api/v1/downloads/$id/requests", $request)[0] === 202 && count($sent) === 1, 'The download mail goes out.');
+    authCheck(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", $request)[0] === 202 && count($sent) === 1, 'The download mail goes out.');
     $mail = $sent[0];
     authCheck($mail->subject === 'Ihr Download: Ratgeber' && str_starts_with($mail->text, "Guten Tag,\n\nSie haben „Ratgeber“ angefordert. Bitte bestätigen Sie:\n\nhttps://shop.example/downloads/confirm#"),
         'Subject and text come from the editor, followed by the link.');
@@ -79,7 +79,7 @@ try {
 
     // Saving the defaults (or empty fields) removes the overrides again.
     [, $reset] = authRequest($app, 'POST', $path, ['language' => 'de', 'texts' => ['appointment.confirmation' => $editor['defaults']['de']['appointment.confirmation'],
-        'appointment.cancel' => ['link' => '', 'contact' => ''], 'download.confirm' => ['subject' => '', 'body' => '', 'newsletter' => '', 'closing' => '']]], $csrf);
+        'appointment.cancel' => ['link' => '', 'contact' => ''], 'funnel.confirm' => ['subject' => '', 'body' => '', 'newsletter' => '', 'closing' => '']]], $csrf);
     authCheck($reset['data']['texts']['de'] === $editor['defaults']['de'], 'Restoring the defaults removes every override.');
 } finally {
     array_map('unlink', array_filter(glob($directory . '/{,*/,*/*/}*', GLOB_BRACE) ?: [], 'is_file'));

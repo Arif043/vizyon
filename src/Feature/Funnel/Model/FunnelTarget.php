@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
-/** A button target that names another funnel instead of an address: "funnel:<id of its offer>". */
+/** A button target that names another funnel instead of an address: "funnel:<id of that funnel>". */
 final class FunnelTarget
 {
     private const PATTERN = '/\Afunnel:([a-f0-9]{32})\z/';
 
-    /** The id of the offer the target names, or '' for an ordinary address. */
-    public static function offerId(mixed $url): string
+    /** The id of the funnel the target names, or '' for an ordinary address. */
+    public static function funnelId(mixed $url): string
     {
         return is_string($url) && preg_match(self::PATTERN, $url, $match) === 1 ? $match[1] : '';
     }

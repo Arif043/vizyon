@@ -6,7 +6,6 @@ namespace Vizyon\Feature\Email\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Download\Service\DownloadAccess;
 use Vizyon\Feature\Mail\Model\{MailSuppression, OutboxMail};
 use Vizyon\Feature\Mail\Service\Suppressions;
 use Vizyon\Shared\Http\ApiException;
@@ -18,7 +17,7 @@ final class SendingService
     private const STATES = ['pending' => [OutboxMail::PENDING, OutboxMail::SENDING], 'sent' => [OutboxMail::SENT], 'failed' => [OutboxMail::FAILED]];
 
     /** Receives persistence, access rules and the suppression list. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private Suppressions $suppressions) {}
+    public function __construct(private EntityManagerInterface $manager, private MailingAccess $access, private Suppressions $suppressions) {}
 
     /** Counts per state, the newest e-mails of one state (or all) and the blocked addresses. */
     public function overview(User $actor, mixed $state): array

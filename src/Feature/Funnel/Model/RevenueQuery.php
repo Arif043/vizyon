@@ -11,7 +11,7 @@ final class RevenueQuery
      * `$goals` is the number of reached goals per source and hook ({source: {hook: count}}), `$value` the value of
      * one customer in cents and `$rate` the percent of goals that become customers; both null while not entered.
      */
-    public function __construct(public readonly string $offerId, public readonly string $from, public readonly string $to,
+    public function __construct(public readonly string $funnelId, public readonly string $from, public readonly string $to,
         public readonly array $sourceIds, public readonly array $hookIds, public readonly array $goals,
         public readonly ?int $value, public readonly ?float $rate) {}
 

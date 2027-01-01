@@ -8,14 +8,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Throwable;
 use Vizyon\Feature\Content\Model\SectionDefaults;
 use Vizyon\Feature\Content\Service\{ContentCatalog, SectionMedia};
-use Vizyon\Feature\Download\Model\DownloadOffer;
-use Vizyon\Feature\Funnel\Model\{FunnelTemplate, HookContent};
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelTemplate, HookContent};
 use Vizyon\Feature\Media\Model\Media;
 use Vizyon\Feature\Media\Service\MediaCleanup;
 
 /**
  * The hook contents of one save: checked against the funnel template of the sign-up page, uploads staged and optimized
- * like blog posts (SectionMedia) and the media owned by the offer kept in step with what its hooks still use.
+ * like blog posts (SectionMedia) and the media owned by the funnel kept in step with what its hooks still use.
  */
 final class FunnelContents
 {
@@ -27,22 +26,22 @@ final class FunnelContents
     public function __construct(private EntityManagerInterface $manager, private ContentCatalog $catalog,
         private SectionMedia $media, private MediaCleanup $cleanup) {}
 
-    /** An isolated instance for one save; media the offer's hooks already use may be referenced again. */
-    public function batch(array $files, DownloadOffer $offer): self
+    /** An isolated instance for one save; media the funnel's hooks already use may be referenced again. */
+    public function batch(array $files, Funnel $funnel): self
     {
         $batch = clone $this;
-        $batch->uploads = $this->media->batch($files, SectionDefaults::mediaIds(array_column($offer->hooks(), 'content')));
+        $batch->uploads = $this->media->batch($files, SectionDefaults::mediaIds(array_column($funnel->hooks(), 'content')));
         return $batch;
     }
 
     /** With a funnel template on the sign-up page, every sent hook is checked against its elements. */
-    public function read(DownloadOffer $offer, mixed $sent, array &$values, array &$errors): void
+    public function read(Funnel $funnel, mixed $sent, array &$values, array &$errors): void
     {
         $pageKey = $values['pages']['optin'];
         $template = FunnelTemplate::forPage($this->catalog->read()['pages'][$pageKey] ?? []);
         if ($template === null || empty($values['hooks']) || !is_array($sent)) return;
         $this->template = [$pageKey, $template['elements']];
-        $stored = array_column($offer->hooks(), null, 'id');
+        $stored = array_column($funnel->hooks(), null, 'id');
         foreach ($values['hooks'] as $index => &$hook) {
             $hook['content'] = HookContent::read((array) ($sent[$index] ?? []), $stored[$hook['id']] ?? [], $pageKey, $template,
                 "optin.hooks.{$index}.values", $this->uploads->accept(...), $errors);
@@ -61,11 +60,11 @@ final class FunnelContents
         return $values;
     }
 
-    /** Commits uploads with the offer inside the caller's transaction. @return list<Media> the media no hook uses anymore */
-    public function store(DownloadOffer $offer): array
+    /** Commits uploads with the funnel inside the caller's transaction. @return list<Media> the media no hook uses anymore */
+    public function store(Funnel $funnel): array
     {
         foreach ($this->uploads->items() as $item) $this->manager->persist($item);
-        $freed = $offer->ownHookMedia(array_values($this->uploads->items()));
+        $freed = $funnel->ownHookMedia(array_values($this->uploads->items()));
         $this->manager->flush();
         foreach ($freed as $item) $this->cleanup->schedule($item);
         $this->manager->flush();
@@ -84,8 +83,8 @@ final class FunnelContents
     }
 
     /** The media of the hooks as the dashboard needs them for previews. */
-    public function media(DownloadOffer $offer): array
+    public function media(Funnel $funnel): array
     {
-        return array_map(static fn (Media $media): array => $media->toArray(), $offer->hookMedia());
+        return array_map(static fn (Media $media): array => $media->toArray(), $funnel->hookMedia());
     }
 }

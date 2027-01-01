@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Sale\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Service\FunnelCounter;
+use Vizyon\Feature\Funnel\Service\FunnelCounter;
 use Vizyon\Feature\Payment\Model\PaymentEvent;
 use Vizyon\Feature\Sale\Model\Order;
 
@@ -63,7 +63,7 @@ final class Payments
     {
         $steps = [self::COUNTED[$order->kind()]];
         if (in_array('bump', array_column($order->items(), 'kind'), true)) $steps[] = 'bumps';
-        foreach ($steps as $step) $this->counter->count($order->offerId(), $order->hook(), $step, null, $order->originKey());
+        foreach ($steps as $step) $this->counter->count($order->funnelId(), $order->hook(), $step, null, $order->originKey());
     }
 
     private function refunded(PaymentEvent $event): bool

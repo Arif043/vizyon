@@ -3,35 +3,35 @@
 declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\DownloadLead;
-use Vizyon\Feature\Download\Service\{FollowUpSeries, NewsletterSync};
+use Vizyon\Feature\Funnel\Model\Contact;
+use Vizyon\Feature\Funnel\Service\{FollowUpSeries, NewsletterSync};
 use Vizyon\Feature\Mail\Service\NewsletterGateway;
 use Vizyon\Testing\FakeNewsletter;
 
 /** Funnels in a row: "Danach", buttons to another funnel, counted transitions, value ladder and their refusals. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-chaining-' . bin2hex(random_bytes(8)); mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", 'home');
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer();
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
 $service = new FakeNewsletter(true, true); $container->extend(NewsletterGateway::class)->setConcrete($service);
 $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$container->extend('download.pages')->setConcrete(true);
-$downloads = '/api/v1/admin/downloads'; $url = '/api/v1/admin/funnels'; $public = '/api/v1/downloads';
+$container->extend('funnel.pages')->setConcrete(true);
+$settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels'; $public = '/api/v1/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $fails = static function (array $response, string $field, string $message): void {
     authCheck($response[0] === 422 && isset($response[1]['error']['fields'][$field]), $message . ' Got ' . json_encode($response[1]));
 };
 
 try {
-    $csrf = downloadAdmin($app);
-    $create = static function (string $title, string $path) use ($app, $data, $downloads, $csrf): string {
-        $offer = ['version' => 0, 'title' => $title, 'description' => '', 'locale' => 'de-DE', 'newsletterOnly' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.',
-            'series' => ['enabled' => true, 'stopOnBooking' => false, 'mails' => downloadMails($app, [['day' => 0, 'subject' => "$title eins", 'body' => 'Hallo.']], $csrf)],
+    $csrf = funnelAdmin($app);
+    $create = static function (string $title, string $path) use ($app, $data, $settingsUrl, $csrf): string {
+        $draft = ['version' => 0, 'title' => $title, 'description' => '', 'locale' => 'de-DE', 'newsletterOnly' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.',
+            'series' => ['enabled' => true, 'stopOnBooking' => false, 'mails' => funnelMails($app, [['day' => 0, 'subject' => "$title eins", 'body' => 'Hallo.']], $csrf)],
             'page' => ['enabled' => true, 'path' => $path]];
-        $offers = $data(downloadUpload($app, $downloads, $offer, $csrf))['offers'];
-        return array_column($offers, 'id', 'title')[$title];
+        $records = $data(funnelUpload($app, $settingsUrl, $draft, $csrf))['funnels'];
+        return array_column($records, 'id', 'title')[$title];
     };
     $first = $create('Erster', '/erster'); $second = $create('Zweiter', '/zweiter');
     $funnel = static fn (string $id): array => array_column($data(authRequest($app, 'GET', "$url?days=30"))['funnels'], null, 'id')[$id];
@@ -65,7 +65,7 @@ try {
     };
     $answer = $signUp($first, $address);
     authCheck($answer['welcome']['url'] === "/zweiter?utm_source=funnel-$first" || str_ends_with($answer['welcome']['url'], "/zweiter?utm_source=funnel-$first"), 'The button leads to the first page of the other funnel: ' . json_encode($answer));
-    downloadRaw($app, 'POST', "$public/$second/views", json_encode(['source' => "funnel-$first"]));
+    funnelRaw($app, 'POST', "$public/$second/views", json_encode(['source' => "funnel-$first"]));
 
     $later = static fn (): DateTimeImmutable => new DateTimeImmutable('+30 days', new DateTimeZone('UTC'));
     $series = static function () use ($container, $later): string {
@@ -73,10 +73,10 @@ try {
         (new ReflectionProperty($task, 'clock'))->setValue($task, $later(...));
         return $task->run();
     };
-    $contacts = static function (string $email) use ($manager): array { $manager->clear(); return array_map(static fn (DownloadLead $lead) => $lead->view(), $manager->getRepository(DownloadLead::class)->findBy(['email' => $email], ['id' => 'ASC'])); };
+    $contacts = static function (string $email) use ($manager): array { $manager->clear(); return array_map(static fn (Contact $entry) => $entry->view(), $manager->getRepository(Contact::class)->findBy(['email' => $email], ['id' => 'ASC'])); };
     $before = count($sent); $series();
     $both = $contacts($address);
-    authCheck(count($sent) === $before + 1 && count($both) === 2 && $both[1]['offerId'] === $second && $both[1]['confirmed'] && $both[1]['series']['nextAt'] !== null, 'The contact moves on without form and confirmation: ' . json_encode($both));
+    authCheck(count($sent) === $before + 1 && count($both) === 2 && $both[1]['funnelId'] === $second && $both[1]['confirmed'] && $both[1]['series']['nextAt'] !== null, 'The contact moves on without form and confirmation: ' . json_encode($both));
     $way = $funnel($second)['transitions']['in'][0];
     authCheck($way['id'] === $first && $way['views'] === 1 && $way['handovers'] === 1 && $funnel($first)['transitions']['out'][0]['handovers'] === 1, 'Both funnels show the way: ' . json_encode($way));
     $series();
@@ -90,13 +90,13 @@ try {
 
     // Unsubscribed contacts stay where they are.
     $gone = 'weg@example.org'; $signUp($first, $gone);
-    $manager->clear(); $lead = $manager->getRepository(DownloadLead::class)->findOneBy(['email' => $gone]); $lead->unsubscribe($later()); $lead->startSeries($later(), 'seed', 'hash'); $manager->flush();
+    $manager->clear(); $entry = $manager->getRepository(Contact::class)->findOneBy(['email' => $gone]); $entry->unsubscribe($later()); $entry->startSeries($later(), 'seed', 'hash'); $manager->flush();
     $series();
     authCheck(count($contacts($gone)) === 1, 'Unsubscribed contacts do not move on.');
     echo "Funnel chaining: ladder, next funnel, circle and duplicate protection, buttons to funnels, transitions and ongoing e-mails passed.\n";
 } finally {
-    array_map('unlink', glob($directory . '/{files,download-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
+    array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
     @unlink($directory . '/cms.json');
-    foreach (['files', 'download-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
+    foreach (['files', 'visitor-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }

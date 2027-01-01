@@ -37,11 +37,11 @@ test('e-mails are the chain behind the thank-you page; drafts stay unconnected',
 test('the goal switches on with address, heading and button, and off without address', () => {
     const data = funnel(); model.removeStep(data, 'goal'); model.nodeOf(data, 'thanks').settings = { heading: '', label: '' };
     model.setGoal(data, 'url', '/termin');
-    assert.equal(model.offersGoal(data), false);
+    assert.equal(model.hasGoalButton(data), false);
     assert.match(issues(data).find(item => item.step === 'thanks').text, /noch nicht aktiv/);
     model.nodeOf(data, 'thanks').settings = { heading: 'H', label: 'L' }; model.syncGoal(data);
-    assert.equal(model.offersGoal(data), true);
-    model.setGoal(data, 'url', ''); assert.equal(model.offersGoal(data), false); assert.equal(model.nodeOf(data, 'goal'), null);
+    assert.equal(model.hasGoalButton(data), true);
+    model.setGoal(data, 'url', ''); assert.equal(model.hasGoalButton(data), false); assert.equal(model.nodeOf(data, 'goal'), null);
 });
 
 test('sources, links and the automation are added, removed and sent as the server reads them', () => {

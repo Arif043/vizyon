@@ -6,7 +6,6 @@ namespace Vizyon\Feature\Email\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Download\Service\{DownloadAccess, SeriesMails};
 use Vizyon\Feature\Email\Model\{Email, EmailInput};
 use Vizyon\Feature\Mail\Service\{NewsletterGateway, NewsletterReportBook};
 use Vizyon\Shared\Http\ApiException;
@@ -15,8 +14,8 @@ use Vizyon\Shared\Http\ApiException;
 final class EmailService
 {
     /** Receives persistence, access rules, usage, the message writer and the numbers of the newsletter service. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private EmailUsage $usage,
-        private SeriesMails $mails, private NewsletterReportBook $reports, private NewsletterGateway $newsletter) {}
+    public function __construct(private EntityManagerInterface $manager, private MailingAccess $access, private EmailUsage $usage,
+        private EmailPreview $mails, private NewsletterReportBook $reports, private NewsletterGateway $newsletter) {}
 
     /** All e-mails, newest change first, and the read-only e-mails of the newsletter service. */
     public function overview(User $actor): array

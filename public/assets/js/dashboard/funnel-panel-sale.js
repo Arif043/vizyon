@@ -35,7 +35,7 @@ function orderPanel(ctx) {
         productEditor(ctx)];
 }
 
-const extraPanel = (step, lead) => ctx => [note(lead), productSelect(ctx, step, `${step}Product`, 'Produkt', 'Keines: Schritt entfällt'),
+const extraPanel = (step, intro) => ctx => [note(intro), productSelect(ctx, step, `${step}Product`, 'Produkt', 'Keines: Schritt entfällt'),
     text(ctx, step, `${step}Heading`, 'Überschrift'), text(ctx, step, `${step}Text`, 'Text', 'long'), productEditor(ctx)];
 
 function thanksSalePanel(ctx) {

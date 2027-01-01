@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vizyon\Feature\Funnel\Controller;
+
+use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as Request, UploadedFileInterface};
+use Vizyon\Feature\Auth\Service\AuthService;
+use Vizyon\Feature\Funnel\Service\{Contacts, FunnelStore};
+use Vizyon\Shared\Http\{ApiException, JsonResponder};
+
+/** Maps dashboard requests to the funnel and contact use cases. */
+final class FunnelStoreController
+{
+    /** Receives identity, the use cases and JSON presentation. */
+    public function __construct(private AuthService $auth, private FunnelStore $store, private Contacts $contacts, private JsonResponder $json) {}
+
+    /** Lists the funnels. */
+    public function overview(Request $request, Response $response): Response
+    {
+        return $this->respond($response, $this->store->overview($this->auth->requireUser()));
+    }
+
+    /** Lists title, language and state of every funnel, for the download field of posts and sections. */
+    public function choices(Request $request, Response $response): Response
+    {
+        return $this->respond($response, $this->store->choices($this->auth->requireUser()));
+    }
+
+    /** Accepts JSON, or multipart with a JSON field "payload" and the optional fields "file" and "preview" (an image). */
+    public function save(Request $request, Response $response, array $args): Response
+    {
+        return $this->respond($response, $this->store->save($this->auth->requireUser(), $args['id'] ?? null, $this->payload($request),
+            $this->upload($request, 'file'), $this->upload($request, 'preview')));
+    }
+
+    /** Deletes a funnel for its current version. */
+    public function delete(Request $request, Response $response, array $args): Response
+    {
+        return $this->respond($response, $this->store->delete($this->auth->requireUser(), $args['id'], $request->getParsedBody()));
+    }
+
+    /** Lists one page of contacts. */
+    public function contacts(Request $request, Response $response): Response
+    {
+        return $this->respond($response, $this->contacts->listing($this->auth->requireUser(), $request->getQueryParams()));
+    }
+
+    /** Deletes one contact. */
+    public function deleteContact(Request $request, Response $response, array $args): Response
+    {
+        $this->contacts->delete($this->auth->requireUser(), (int) $args['contact']);
+        return $this->respond($response, ['deleted' => true]);
+    }
+
+    /** Sends the contacts as a CSV file. */
+    public function export(Request $request, Response $response): Response
+    {
+        $csv = $this->contacts->export($this->auth->requireUser(), $request->getQueryParams());
+        $response->getBody()->write($csv);
+        return $response->withHeader('Content-Type', 'text/csv; charset=utf-8')->withHeader('Cache-Control', 'no-store')
+            ->withHeader('Content-Disposition', 'attachment; filename="funnel-kontakte-' . gmdate('Y-m-d') . '.csv"');
+    }
+
+    private function payload(Request $request): mixed
+    {
+        $body = $request->getParsedBody();
+        if (!is_array($body) || !array_key_exists('payload', $body)) return $body;
+        if (!is_string($body['payload']) || strlen($body['payload']) > 65536) throw new ApiException(422, 'invalid_funnel', 'Die Angaben sind zu groß.');
+        try { return json_decode($body['payload'], true, 16, JSON_THROW_ON_ERROR); }
+        catch (\JsonException) { throw new ApiException(422, 'invalid_funnel', 'Die Angaben konnten nicht gelesen werden.'); }
+    }
+
+    private function upload(Request $request, string $field): ?UploadedFileInterface
+    {
+        $file = $request->getUploadedFiles()[$field] ?? null;
+        return $file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE ? $file : null;
+    }
+
+    private function respond(Response $response, array $data): Response
+    {
+        return $this->json->respond($response, ['data' => $data]);
+    }
+}

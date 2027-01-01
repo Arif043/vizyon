@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Application\Model;
 
-use Vizyon\Feature\Download\Model\LeadOrigin;
+use Vizyon\Feature\Funnel\Model\ContactOrigin;
 use Vizyon\Feature\Mail\Model\MailMessage;
 use Vizyon\Shared\Http\ApiException;
 
@@ -18,7 +18,7 @@ final class ApplicationInput
         $errors = [];
         $text = static fn (string $key): string => is_string($input[$key] ?? null) && mb_check_encoding($input[$key], 'UTF-8') ? trim($input[$key]) : '';
         $values = ['name' => $text('name'), 'email' => strtolower($text('email')), 'phone' => $text('phone'), 'requestId' => $input['requestId'] ?? null,
-            'bot' => ($input['website'] ?? '') !== '', 'origin' => LeadOrigin::read($input['origin'] ?? null)];
+            'bot' => ($input['website'] ?? '') !== '', 'origin' => ContactOrigin::read($input['origin'] ?? null)];
         if (mb_strlen($values['name']) < 2 || mb_strlen($values['name']) > 100 || preg_match('/[\x00-\x1F\x7F]/', $values['name'])) $errors['name'] = 'Bitte deinen Namen eingeben (2 bis 100 Zeichen).';
         if (!MailMessage::isAddress($values['email'])) $errors['email'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
         if (mb_strlen($values['phone']) > 40 || preg_match('/\A[0-9 +()\/.-]*\z/', $values['phone']) !== 1) $errors['phone'] = 'Bitte nur Ziffern, Leerzeichen und + ( ) / . - verwenden.';

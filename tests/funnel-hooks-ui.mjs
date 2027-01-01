@@ -11,7 +11,7 @@ globalThis.document = { createElement: element };
 
 const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, moveHook, removeHook } = await import('../public/assets/js/dashboard/funnel-hooks.js');
 const { hooksPart } = await import('../public/assets/js/dashboard/funnel-panel-hooks.js');
-const { offerChoices } = await import('../public/assets/js/dashboard/download-choices.js');
+const { funnelChoices } = await import('../public/assets/js/dashboard/funnel-choices.js');
 const { forward } = await import('../public/assets/js/downloads/funnel-page.js');
 const { hookRows } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { issues } = await import('../public/assets/js/dashboard/funnel-issues.js');
@@ -104,8 +104,8 @@ test('channel text, temperature and bridge page are edited and shown with the br
 
 test('embedded forms can name a hook, and the bridge page keeps the campaign parameters', () => {
     const offer = { id: 'a'.repeat(32), title: 'Liste', locale: 'de-DE', published: true, hooks: [{ id: '11111111', name: 'Standard' }, { id: '22222222', name: 'Postfach' }] };
-    assert.deepEqual(offerChoices(offer).map(([value]) => value), [offer.id, `${offer.id}:22222222`]);
-    assert.match(offerChoices(offer)[1][1], /Aufhänger „Postfach“/);
+    assert.deepEqual(funnelChoices(offer).map(([value]) => value), [offer.id, `${offer.id}:22222222`]);
+    assert.match(funnelChoices(offer)[1][1], /Aufhänger „Postfach“/);
     const link = { href: '/c?h=22222222', getAttribute() { return this.href; }, setAttribute(key, value) { this.href = value; } };
     forward(link, '?h=22222222&utm_source=linkedin');
     assert.equal(link.href, '/c?h=22222222&utm_source=linkedin');

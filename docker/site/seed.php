@@ -54,10 +54,10 @@ $pdf = static function (string $name, string $heading, array $lines): string {
 
 /** Saves one lead magnet with its own page and returns its id. */
 $offer = static function (array $values, string $file) use ($request): string {
-    $saved = $request('POST', '/api/v1/admin/downloads', ['version' => 0, 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
+    $saved = $request('POST', '/api/v1/admin/funnels/settings', ['version' => 0, 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
         'consentText' => 'Wir nutzen deine E-Mail-Adresse, um dir den Link zum Download zu senden.',
         'newsletterText' => 'Ja, ich möchte weitere E-Mails von Klarwerk zum Thema bekommen. Abmelden geht jederzeit.', ...$values], ['file' => $file]);
-    foreach ($request('GET', '/api/v1/admin/downloads')['offers'] as $row) if ($row['title'] === $values['title']) return $row['id'];
+    foreach ($request('GET', '/api/v1/admin/funnels/settings')['funnels'] as $row) if ($row['title'] === $values['title']) return $row['id'];
     throw new RuntimeException('The saved lead magnet is missing: ' . substr(json_encode($saved), 0, 300));
 };
 

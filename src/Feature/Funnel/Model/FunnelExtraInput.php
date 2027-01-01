@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
+use Vizyon\Feature\Email\Model\LinkTarget;
+
 /**
- * The steps of a diagram that do not change the download offer: tracked links in e-mails, the automation of the
+ * The steps of a diagram that do not change the funnel: tracked links in e-mails, the automation of the
  * newsletter service and its e-mails, which come from the service and are not read. Their connections are drawn by Vizyon, so they are not read back.
  */
 final class FunnelExtraInput

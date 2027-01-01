@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Email\Model;
 
-use Vizyon\Feature\Funnel\Model\LinkTarget;
 use Vizyon\Shared\Http\ApiException;
 
-/** Validates a reusable e-mail. `{title}` stands for the offer's title, `{link}` for the address of the action link. */
+/** Validates a reusable e-mail. `{title}` stands for the funnel's title, `{link}` for the address of the action link. */
 final class EmailInput
 {
     public const NAME = 120;

@@ -7,12 +7,13 @@ use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Psr\Log\NullLogger;
-use Vizyon\Feature\Download\Service\DownloadRateLimiter;
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelLinkDay, LinkTarget};
+use Vizyon\Feature\Funnel\Model\{FunnelSetup, FunnelLinkDay};
+use Vizyon\Feature\Email\Model\LinkTarget;
+use Vizyon\Feature\Funnel\Service\VisitorLimiter;
 use Vizyon\Feature\Mail\Model\NewsletterSnapshot;
 
 /** Tracked links in e-mails: migration, saving, redirect, counting, budget, and the automation steps of a funnel. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
 $schema = new Schema(); $funnelTable = $schema->createTable('cms_funnels'); $funnelTable->addColumn('offerId', 'string', ['length' => 32]);
@@ -31,17 +32,20 @@ foreach (['', 'termin', '//evil.example', '/\\evil.example', 'javascript:alert(1
 }
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-links-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-$sent = []; $app = downloadApp($directory, $sent); $manager = $app->getContainer()->get(EntityManagerInterface::class);
-$classes = array_map($manager->getClassMetadata(...), [Funnel::class, FunnelLinkDay::class, NewsletterSnapshot::class]);
+$sent = []; $app = funnelApp($directory, $sent); $manager = $app->getContainer()->get(EntityManagerInterface::class);
+$classes = array_map($manager->getClassMetadata(...), [FunnelSetup::class, FunnelLinkDay::class, NewsletterSnapshot::class]);
+$schema->renameTable('cms_funnels', 'cms_funnel_setups'); // The later renaming of the table and its column.
+foreach ($schema->toSql($connection->getDatabasePlatform()) as $sql) $connection->executeStatement(str_replace('offerId', 'funnelId', $sql));
+$schema = $connection->createSchemaManager()->introspectSchema();
 $diff = $comparator->compareSchemas($schema, (new SchemaTool($manager))->getSchemaFromMetadata($classes));
 authCheck($diff->getAlteredTables() === [] && $diff->getCreatedTables() === [] && $diff->getDroppedTables() === [], 'The migration must match the mappings.');
 
 $url = '/api/v1/admin/funnels';
-$offer = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
+$draft = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
     'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, weitere E-Mails.'];
 try {
-    $csrf = downloadAdmin($app);
-    $id = downloadUpload($app, '/api/v1/admin/downloads', $offer, $csrf, ['liste.pdf', downloadPdf()])[1]['data']['offers'][0]['id'];
+    $csrf = funnelAdmin($app);
+    $id = funnelUpload($app, '/api/v1/admin/funnels/settings', $draft, $csrf, ['liste.pdf', samplePdf()])[1]['data']['funnels'][0]['id'];
     $overview = static fn (int $days = 30): array => authRequest($app, 'GET', "$url?days=$days")[1]['data'];
     $funnel = static fn (): array => $overview()['funnels'][0];
     $save = static function (array $extra) use ($app, $url, $id, $csrf, $funnel): array {
@@ -60,7 +64,7 @@ try {
     authCheck($status === 422 && str_contains($body['error']['message'], '20'), 'At most twenty links.');
     [$status, $body] = $save([$reach('not ok!')]);
     authCheck($status === 422 && isset($body['error']['fields']['reach.automation']), 'An automation id is a plain id.');
-    authCheck($manager->find(Funnel::class, $id) === null, 'A refused diagram stores nothing.');
+    authCheck($manager->find(FunnelSetup::class, $id) === null, 'A refused diagram stores nothing.');
 
     [$status, $body] = $save([$link('laaaaaaaa', '/termin', 'Termin'), $link('lbbbbbbbb', 'https://example.org/x?a=1&b=2')]);
     authCheck($status === 200, 'Links are saved: ' . json_encode($body));
@@ -71,7 +75,7 @@ try {
     authCheck(in_array(['from' => 'thanks', 'to' => "l$first"], $body['data']['funnel']['edges'], true), 'Without automation a link follows the thank-you page.');
     authCheck($save([$link("l$first", '/termin', 'Termin'), $link("l$second", 'https://example.org/x?a=1&b=2')])[1]['data']['funnel']['nodes'] == $body['data']['funnel']['nodes'], 'Known links keep their ids.');
 
-    $go = static fn (string $path, string $method = 'GET') => downloadRaw($app, $method, "/go/$path");
+    $go = static fn (string $path, string $method = 'GET') => funnelRaw($app, $method, "/go/$path");
     [$status, $headers, ] = $go("$id/$first?to=https://evil.example");
     authCheck($status === 302 && $headers['Location'] === ['/termin'] && $headers['Cache-Control'] === ['no-store'], 'The stored target wins over anything in the request.');
     authCheck($go("$id/$second")[1]['Location'] === ['https://example.org/x?a=1&b=2'], 'External targets stay as stored.');
@@ -82,10 +86,10 @@ try {
     authCheck($overview(365)['funnels'][0]['clicks']["l$second"] === 0, 'Old clicks are outside the period.');
     foreach (["$id/ffffffffffff", str_repeat('0', 32) . "/$first"] as $unknown) authCheck($go($unknown)[0] === 404, "Unknown: $unknown");
 
-    for ($n = 0; $n < DownloadRateLimiter::VIEWS; $n++) $go("$id/$first");
-    authCheck($go("$id/$first")[0] === 302 && $funnel()['clicks']["l$first"] === DownloadRateLimiter::VIEWS - 1, 'Over the budget the link still redirects but no longer counts.');
-    exec('rm -rf ' . escapeshellarg("$directory/download-limits")); $count = $funnel()['clicks']["l$first"];
-    $manager->getConnection()->executeStatement('UPDATE cms_download_offers SET published = 0'); $manager->clear();
+    for ($n = 0; $n < VisitorLimiter::VIEWS; $n++) $go("$id/$first");
+    authCheck($go("$id/$first")[0] === 302 && $funnel()['clicks']["l$first"] === VisitorLimiter::VIEWS - 1, 'Over the budget the link still redirects but no longer counts.');
+    exec('rm -rf ' . escapeshellarg("$directory/visitor-limits")); $count = $funnel()['clicks']["l$first"];
+    $manager->getConnection()->executeStatement('UPDATE cms_funnels SET published = 0'); $manager->clear();
     authCheck($go("$id/$first")[0] === 302 && $funnel()['clicks']["l$first"] === $count, 'A hidden offer redirects without counting.');
 
     $reports = $app->getContainer()->get(Vizyon\Feature\Mail\Service\NewsletterReports::class);
@@ -95,7 +99,7 @@ try {
     authCheck($status === 200 && array_slice($pairs, -2) === ['thanks>reach', "reach>l$first"], 'The automation follows the thank-you page: ' . json_encode($pairs));
     $nodes = array_column($saved['nodes'], null, 'id');
     authCheck($nodes['reach']['settings'] === ['automation' => 'auto-1'] && $nodes['reach']['x'] === 1 && !isset($nodes['r0']), 'A list of e-mails from an older client is ignored.');
-    $manager->getConnection()->executeStatement('UPDATE cms_funnels SET reach = ?', [json_encode(['automation' => 'auto-1', 'mails' => ['old-1']])]); $manager->clear();
+    $manager->getConnection()->executeStatement('UPDATE cms_funnel_setups SET reach = ?', [json_encode(['automation' => 'auto-1', 'mails' => ['old-1']])]); $manager->clear();
     authCheck(array_column($funnel()['nodes'], 'settings', 'id')['reach'] === ['automation' => 'auto-1'] && !in_array('r0', array_column($funnel()['nodes'], 'id'), true), 'A stored manual list is ignored.');
 
     $reports->configured = true; $reports->automation('auto-1', 'Willkommen', 9); $reports->mail('mail-2', 'Zweite zuerst', 8);

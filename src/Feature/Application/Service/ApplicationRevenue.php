@@ -17,7 +17,7 @@ final class ApplicationRevenue implements RevenueSource
     public function revenue(RevenueQuery $query): ?Revenue
     {
         $rows = [];
-        foreach ($this->stats->won($query->offerId, $query->from, $query->to) as $won) {
+        foreach ($this->stats->won($query->funnelId, $query->from, $query->to) as $won) {
             if ($won['value'] === null) continue;
             $source = $query->source($won['origin']); $hook = $query->hook($won['hook']); $key = "$source|$hook";
             $rows[$key] ??= ['source' => $source, 'hook' => $hook, 'customers' => 0.0, 'revenue' => 0];

@@ -13,13 +13,9 @@ export const areas = {
 /** Areas that accounts without website management may open. */
 export const editorAreas = ['content', 'blogs', 'appointments'];
 
-/** Bookmarks of the section's old name, "#downloads…", as the address of today. */
-export const currentHash = hash => hash.replace(/^#downloads(?=$|\/)/, '#funnels');
-
 export function areaFromHash(hash) {
     const key = hash.slice(1).split('/')[0];
     if (key === 'pages') return 'content';
-    if (key === 'downloads') return 'funnels';
     return Object.hasOwn(areas, key) ? key : 'general';
 }
 

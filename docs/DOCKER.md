@@ -92,7 +92,7 @@ angelegt ist.
 ## Tests
 
 ```sh
-docker compose exec app composer test:downloads
+docker compose exec app composer test:funnel-signup
 docker compose exec app composer test:bootstrap
 docker compose exec app composer analyse
 ```

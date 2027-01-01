@@ -54,7 +54,7 @@ class Email
     public function version(): int { return $this->version; }
     /** Returns the target of the action link, or ''. */
     public function link(): string { return $this->link; }
-    /** Identifier of the measured link of this e-mail inside a funnel (/go/{offer}/{link}). */
+    /** Identifier of the measured link of this e-mail inside a funnel (/go/{funnel}/{link}). */
     public function linkId(): string { return substr($this->id, 0, 12); }
 
     /** Everything the dashboard needs. */

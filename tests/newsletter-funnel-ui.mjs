@@ -10,10 +10,10 @@ function element(tag = 'div') {
 globalThis.document = { createElement: element };
 globalThis.location = { hash: '' };
 
-const { PublicDownloads } = await import('../public/assets/js/downloads/public.js');
-const { DownloadConfirm } = await import('../public/assets/js/downloads/confirm.js');
+const { PublicFunnels } = await import('../public/assets/js/downloads/public.js');
+const { FunnelConfirm } = await import('../public/assets/js/downloads/confirm.js');
 const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
-const { downloadRoute } = await import('../public/assets/js/dashboard/downloads.js');
+const { funnelRoute } = await import('../public/assets/js/dashboard/funnel-area.js');
 
 function root(data = {}) {
     const nodes = {}; const node = element('section'); Object.assign(node.dataset, data);
@@ -27,17 +27,17 @@ const file = { ...signUp, id: 'b'.repeat(32), title: 'Liste', newsletterOnly: fa
 const welcome = { heading: 'Noch zwei Minuten?', text: '', label: 'Ansehen', url: '/angebot' };
 
 test('download lists leave sign-ups out; the newsletter block shows them', async () => {
-    const api = { basePath: '', request: async () => ({ offers: [signUp, file] }) };
-    const downloads = root(); await new PublicDownloads(downloads.node, api).load();
+    const api = { basePath: '', request: async () => ({ funnels: [signUp, file] }) };
+    const downloads = root(); await new PublicFunnels(downloads.node, api).load();
     assert.equal(downloads.get('list').children.length, 1); assert.match(texts(downloads.get('list')), /Liste/);
-    const newsletter = root({ kind: 'newsletter' }); await new PublicDownloads(newsletter.node, api).load();
+    const newsletter = root({ kind: 'newsletter' }); await new PublicFunnels(newsletter.node, api).load();
     assert.equal(newsletter.get('list').children.length, 1); assert.doesNotMatch(texts(newsletter.get('list')), /Datei|Download|Liste/);
 });
 
 test('after sending, the form shows the offer and counts its first click only', async () => {
     const signals = []; const widget = root({ kind: 'newsletter' });
-    const api = { basePath: '/cms', request: async (path, payload) => (payload ? { sent: true, welcome } : { offers: [signUp] }) };
-    await new PublicDownloads(widget.node, api, url => signals.push(url)).load();
+    const api = { basePath: '/cms', request: async (path, payload) => (payload ? { sent: true, welcome } : { funnels: [signUp] }) };
+    await new PublicFunnels(widget.node, api, url => signals.push(url)).load();
     const form = find(widget.get('list').children[0], item => item.tagName === 'FORM');
     find(form, item => item.id === `download-${signUp.id}-email`).value = 'anna@example.org';
     find(form, item => item.id === `download-${signUp.id}-newsletter`).checked = true;
@@ -45,13 +45,13 @@ test('after sending, the form shows the offer and counts its first click only', 
     const link = find(widget.get('list'), item => item.tagName === 'A' && item.textContent === 'Ansehen');
     assert.equal(link.href, '/cms/angebot'); signals.length = 0;
     link.events.click(); link.events.click();
-    assert.deepEqual(signals, [`/cms/api/v1/downloads/${signUp.id}/welcome`]);
+    assert.deepEqual(signals, [`/cms/api/v1/funnels/${signUp.id}/welcome`]);
 });
 
 test('the link page of a sign-up confirms without saving a file', async () => {
     const page = root(); const saved = [];
     globalThis.fetch = async () => ({ ok: true, blob: async () => 'json' });
-    const ui = new DownloadConfirm(page.node, 'T'.repeat(43), { basePath: '', request: async () => ({ title: 'Wochenbrief', newsletterOnly: true, file: null }) }, (...args) => saved.push(args));
+    const ui = new FunnelConfirm(page.node, 'T'.repeat(43), { basePath: '', request: async () => ({ title: 'Wochenbrief', newsletterOnly: true, file: null }) }, (...args) => saved.push(args));
     await ui.load();
     assert.equal(page.get('download').textContent, 'Anmeldung bestätigen'); assert.equal(page.get('heading').textContent, 'Deine Newsletter-Anmeldung');
     await page.get('download').events.click();
@@ -61,5 +61,5 @@ test('the link page of a sign-up confirms without saving a file', async () => {
 test('the signup row counts the clicks on the offer after signing up', () => {
     const funnel = { nodes: [{ id: 'welcome', type: 'welcome', settings: { url: '/a' } }], edges: [], stats: { other: { optin: 100, confirm: 20, welcome: 5 } } };
     assert.equal(groups(funnel)[1].rows[1].note, '5 Klicks aufs Angebot');
-    assert.deepEqual(downloadRoute('#funnels/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
+    assert.deepEqual(funnelRoute('#funnels/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
 });

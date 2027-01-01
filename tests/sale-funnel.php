@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
-use Vizyon\Feature\Download\Model\DownloadLead;
-use Vizyon\Feature\Download\Service\DownloadRetention;
+use Vizyon\Feature\Funnel\Model\Contact;
+use Vizyon\Feature\Funnel\Service\ContactRetention;
 use Vizyon\Feature\Payment\Service\PaymentGateway;
 use Vizyon\Testing\FakePaymentGateway;
 
 /** Sales funnel: products, order with bump, payment only by signed event, upsell, downsell, access, consent, numbers, refunds. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-sale-' . bin2hex(random_bytes(8)); mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", 'home');
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer();
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
 $settings = $container->get('settings'); $settings['mail']['from'] = 'team@example.org';
 $container->extend('settings')->setConcrete($settings);
 $gateway = new FakePaymentGateway('https://shop.example');
 $container->extend(PaymentGateway::class)->setConcrete($gateway);
 $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$downloads = '/api/v1/admin/downloads'; $funnels = '/api/v1/admin/funnels'; $admin = '/api/v1/admin/sales';
+$settingsUrl = '/api/v1/admin/funnels/settings'; $funnels = '/api/v1/admin/funnels'; $admin = '/api/v1/admin/sales';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $form = static function (string $path, array $fields) use ($app): array {
     $response = $app->handle((new ServerRequestFactory())->createServerRequest('POST', $path)->withParsedBody($fields));
     return [$response->getStatusCode(), $response->getHeaderLine('Location'), (string) $response->getBody()];
 };
 $page = static function (string $path) use ($app): array {
-    [$status, $headers, $body] = downloadRaw($app, 'GET', $path);
+    [$status, $headers, $body] = funnelRaw($app, 'GET', $path);
     return [$status, $headers['Location'][0] ?? '', $body];
 };
 $path = static fn (string $url): string => str_replace('https://shop.example', '', $url);
@@ -40,14 +40,14 @@ $webhook = static function (array $event, string $signature = FakePaymentGateway
 };
 
 try {
-    $csrf = downloadAdmin($app);
-    $file = $data(downloadUpload($app, $downloads, ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => false, 'published' => true, 'consentText' => '', 'newsletterText' => ''], $csrf, ['liste.pdf', downloadPdf()]))['offers'][0]['id'];
-    $product = static fn (string $name, string $price, string $file = '') => $data(authRequest($app, 'POST', "$admin/products", ['name' => $name, 'price' => $price, 'taxNote' => 'inkl. 19 % MwSt.', 'fileOffer' => $file], $csrf), 201)['product']['id'];
+    $csrf = funnelAdmin($app);
+    $file = $data(funnelUpload($app, $settingsUrl, ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => false, 'published' => true, 'consentText' => '', 'newsletterText' => ''], $csrf, ['liste.pdf', samplePdf()]))['funnels'][0]['id'];
+    $product = static fn (string $name, string $price, string $file = '') => $data(authRequest($app, 'POST', "$admin/products", ['name' => $name, 'price' => $price, 'taxNote' => 'inkl. 19 % MwSt.', 'fileFunnel' => $file], $csrf), 201)['product']['id'];
     authCheck(authRequest($app, 'POST', "$admin/products", ['name' => '', 'price' => '0', 'taxNote' => ''], $csrf)[0] === 422, 'A product needs name, price and tax note.');
     [$audit, $bump, $up, $down] = [$product('Website-Audit', '49,00', $file), $product('Checkliste', '9'), $product('Begleitung', '199'), $product('Kurzberatung', '59')];
 
-    $created = $data(downloadUpload($app, $downloads, ['version' => 0, 'title' => 'Website-Audit', 'description' => '', 'locale' => 'de-DE', 'sale' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja, Tipps per E-Mail.'], $csrf));
-    $id = array_column($created['offers'], 'id', 'title')['Website-Audit'];
+    $created = $data(funnelUpload($app, $settingsUrl, ['version' => 0, 'title' => 'Website-Audit', 'description' => '', 'locale' => 'de-DE', 'sale' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja, Tipps per E-Mail.'], $csrf));
+    $id = array_column($created['funnels'], 'id', 'title')['Website-Audit'];
     $funnel = static fn (): array => array_column($data(authRequest($app, 'GET', "$funnels?days=30"))['funnels'], null, 'id')[$id];
     $now = $funnel();
     authCheck($now['sale']['orderButton'] === 'Zahlungspflichtig bestellen' && count($now['sale']['products']) === 4, 'A new sales funnel has the standard button and offers the products.');
@@ -60,7 +60,7 @@ try {
     authCheck($save([...$sale, 'product' => 999])[0] === 422, 'Unknown products are refused.');
     $data($save($sale));
     authCheck(authRequest($app, 'POST', "$admin/products/$audit/delete", [], $csrf)[0] === 409, 'A product in a funnel stays.');
-    authCheck(authRequest($app, 'POST', "/api/v1/downloads/$id/requests", ['email' => 'x@example.org', 'consent' => true, 'website' => ''])[0] === 404, 'A sales funnel cannot be signed up for free.');
+    authCheck(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => 'x@example.org', 'consent' => true, 'website' => ''])[0] === 404, 'A sales funnel cannot be signed up for free.');
 
     [$status, , $html] = $page("/buy/$id");
     authCheck($status === 200 && str_contains($html, '49,00') && str_contains($html, 'TESTZAHLUNG') === false, 'There is a built-in sales page.');
@@ -85,10 +85,10 @@ try {
     authCheck($data($webhook($paid))['handled'] === true && $data($webhook($paid))['handled'] === false, 'A payment counts once.');
     $mails = array_slice($sent, $before);
     authCheck(count($mails) === 2 && str_contains($mails[0]->text, '58,00') && str_contains($mails[0]->text, 'kein Geld') && str_contains($mails[0]->text, '/agb'), 'Without consent: order confirmation and notification only.');
-    $lead = $manager->getRepository(DownloadLead::class)->findOneBy(['email' => 'anna@example.org']);
-    authCheck($lead !== null && $lead->view()['newsletterRequested'] === false, 'The buyer is a contact without newsletter.');
-    $container->get(DownloadRetention::class)->run();
-    authCheck($manager->getRepository(DownloadLead::class)->findOneBy(['email' => 'anna@example.org']) !== null, 'Buyers are not removed as unconfirmed.');
+    $entry = $manager->getRepository(Contact::class)->findOneBy(['email' => 'anna@example.org']);
+    authCheck($entry !== null && $entry->view()['newsletterRequested'] === false, 'The buyer is a contact without newsletter.');
+    $container->get(ContactRetention::class)->run();
+    authCheck($manager->getRepository(Contact::class)->findOneBy(['email' => 'anna@example.org']) !== null, 'Buyers are not removed as unconfirmed.');
 
     [$status, $location] = $page($next);
     authCheck($status === 303 && str_ends_with($location, '/upsell'), 'After payment comes the upsell.');
@@ -115,7 +115,7 @@ try {
     authCheck($view['economics']['estimated'] === false && $view['economics']['summary']['revenue'] == 117 && $view['economics']['summary']['customers'] == 1, 'Revenue is real: ' . json_encode($view['economics']['summary']));
     $data($webhook(['type' => 'refunded', 'paymentId' => 'pi_2', 'cents' => 5900]));
     authCheck($funnel()['economics']['summary']['revenue'] == 58, 'Refunds are taken off.');
-    [$status, , $csv] = downloadRaw($app, 'GET', "$admin/orders/export?funnel=$id");
+    [$status, , $csv] = funnelRaw($app, 'GET', "$admin/orders/export?funnel=$id");
     authCheck($status === 200 && str_contains($csv, 'erstattet') === false && str_contains($csv, 'refunded'), 'The export lists the orders.');
 
     $gateway->failing = true;

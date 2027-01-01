@@ -21,13 +21,13 @@ return static function (App $app): void {
         $routes->post("/products/{$id}", [Admin::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post("/products/{$id}/delete", [Admin::class, 'delete'])->add(CsrfMiddleware::class);
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
-    // Buyers need no session or cookie; abuse is limited like the download form, and the order address is its own key.
+    // Buyers need no session or cookie; abuse is limited like the funnel form, and the order address is its own key.
     $app->group('', function (RouteCollectorProxy $routes): void {
-        $offer = '{id:[a-f0-9]{32}}';
+        $funnel = '{id:[a-f0-9]{32}}';
         $token = '{token:[1-9][0-9]{0,9}\.[A-Za-z0-9_-]{43}}';
-        $routes->get("/buy/{$offer}", [Visitor::class, 'sales']);
-        $routes->get("/order/{$offer}", [Visitor::class, 'form']);
-        $routes->post("/order/{$offer}", [Visitor::class, 'order']);
+        $routes->get("/buy/{$funnel}", [Visitor::class, 'sales']);
+        $routes->get("/order/{$funnel}", [Visitor::class, 'form']);
+        $routes->post("/order/{$funnel}", [Visitor::class, 'order']);
         $routes->get("/order/{$token}/next", [Buyer::class, 'next']);
         $routes->get("/order/{$token}/thanks", [Buyer::class, 'thanks']);
         $routes->get("/order/{$token}/file/{index:[0-9]{1,2}}", [Buyer::class, 'file']);

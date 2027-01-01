@@ -15,7 +15,7 @@
     <?php require __DIR__ . '/campaigns.php'; ?>
 </section>
 <section data-panel="funnels" aria-labelledby="area-title" hidden>
-    <?php require __DIR__ . '/downloads.php'; ?>
+    <?php require __DIR__ . '/funnel-forms.php'; ?>
 </section>
 <section data-panel="emails" aria-labelledby="area-title" hidden>
     <?php require __DIR__ . '/emails.php'; ?>

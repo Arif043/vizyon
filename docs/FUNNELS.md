@@ -6,13 +6,14 @@ Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als Trichter mit den Schri
 in festen Gruppen und zählt sie je Quelle. Jede Datei, die es gegen eine
 E-Mail-Adresse gibt, ist genau ein Funnel, ebenso jede reine
 Newsletter-Anmeldung ohne Datei ([unten](#newsletter-anmeldung-ohne-datei)). Grundlage ist
-[DOWNLOADS.md](DOWNLOADS.md); die Engine liegt in `src/Feature/Download/`, die
-Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
+[DOWNLOADS.md](DOWNLOADS.md) (Dateien); die Funnel-Logik liegt in `src/Feature/Funnel/`, die
+Dateiablage in `src/Feature/Download/`, Migrationen `Version20261228090000` und
 `Version20261230090000`, `Version20261231100000`, `Version20261231110000` und
 `Version20261231120000`, `Version20270101090000` und
-`Version20270101100000` (Aufhänger), `Version20270102130000` (Verkettung).
+`Version20270101100000` (Aufhänger), `Version20270102130000` (Verkettung),
+`Version20270106090000` (Umbenennung der Tabellen; ältere Migrationen nennen die alten Namen).
 
-Der Bereich liegt unter `/admin#funnels`; alte Adressen mit `#downloads…` leiten dorthin.
+Der Bereich liegt unter `/admin#funnels`.
 
 | Schritt (Kennung in der API) | Kennung | Gehört zu | Einstellungen |
 | --- | --- | --- | --- |
@@ -261,7 +262,7 @@ und wo abgesprungen wird.
    (`WEBSITE_ORIGIN/go/<Datei>/<Link>`) in der E-Mail in Reach verwenden.
 3. Die Liste zeigt die Klicks im gewählten Zeitraum.
 
-`GET /go/{offer}/{link}` zählt und antwortet mit `302` auf das gespeicherte
+`GET /go/{funnel}/{link}` zählt und antwortet mit `302` auf das gespeicherte
 Ziel, nie auf etwas aus der Anfrage. Gezählt wird nur für veröffentlichte
 Dateien und bis zu 120 Aufrufen je Netzadresse und Stunde (gemeinsam mit den
 Formularaufrufen); gespeichert werden Tagessummen je Link, keine Adresse, kein
@@ -306,6 +307,167 @@ entfernt, gesendete Listen ebenfalls ignoriert. Eine Migration ist nicht nötig.
   Quelle. Eine Quote gibt es deshalb nur zwischen den E-Mails der Automation
   („haben auch diese E-Mail bekommen“; wer noch wartet, zählt nicht mit).
 - Geöffnet-Zahlen hängen davon ab, ob das Mail-Programm Bilder lädt.
+
+## Newsletter-Tausch
+
+Bei „Gegen Newsletter-Anmeldung“ ist die Datei das Dankeschön für die
+Newsletter-Anmeldung (`newsletterExchange: true`):
+
+- Das Formular hat ein einziges Pflicht-Häkchen mit dem Newsletter-Text, z. B.
+  „Ja, ich melde mich zum Newsletter an und erhalte den Ratgeber als
+  Dankeschön.“ Der Datenschutzhinweis steht als Text darunter, ohne eigenes
+  Häkchen. Der Button heißt „Anmelden und Link anfordern“.
+- Der Server lehnt Anforderungen ohne `newsletter: true` ab
+  (`422`, Feld `newsletter`); `consent` ist hier nicht nötig.
+- Die Mail sagt zusätzlich, dass die Bestätigung auch für den Newsletter gilt.
+  Erst der Download über den Link bestätigt Adresse und Anmeldung
+  (Double-Opt-in); danach geht der Kontakt an Hostinger Reach.
+- Gespeichert werden wie sonst Newsletter-Text, Datenschutzhinweis und
+  Zeitpunkte als Nachweis.
+
+### Anmelden per Button
+
+Optional (`signUpByButton: true`, nur beim Newsletter-Tausch) hat das Formular
+kein Häkchen: E-Mail-Feld und Button „Kostenlos anfordern“ stehen nebeneinander,
+das Feld trägt den Platzhalter „E-Mail-Adresse“ (das Label bleibt für
+Screenreader). Darunter stehen klein der Newsletter-Text, der
+Datenschutzhinweis und der Link zur Datenschutzerklärung
+(`.download-offer-terms`). Wer absendet, meldet sich an; das Widget schickt
+`newsletter: true`, der Server prüft wie sonst. Gespeichert werden dieselben
+Texte als Nachweis, bestätigt wird weiter über den Link per E-Mail. Der
+Newsletter-Text muss deshalb klar sagen, dass man den Newsletter bekommt, z. B.
+„Du bekommst zusätzlich meinen Newsletter. Abmeldung jederzeit möglich.“
+Migration `Version20261215090000`.
+
+Rechtlich ist das eine Grauzone (Kopplungsverbot, Art. 7 Abs. 4 DSGVO).
+Sicherer ist „Gegen E-Mail-Adresse“ mit freiwilligem Newsletter-Häkchen. Der
+Newsletter-Text sollte klar sagen, dass man sich für den Newsletter anmeldet,
+was er enthält, dass die Datei das Dankeschön ist und dass Abmelden jederzeit
+geht. Das Dashboard weist bei der Auswahl darauf hin.
+
+## Eigene Seite
+
+Jede Datei kann eine eigene Seite auf der Website bekommen, eine Landingpage nur für
+sie (Abschnitt „Eigene Seite“ im Formular). Migration `Version20261217090000`.
+
+- **Pfad frei wählbar**, ohne Sprachpräfix, z. B. `/checkliste-umzug`: Kleinbuchstaben,
+  Ziffern und Bindestriche, Abschnitte mit `/`, höchstens 160 Zeichen. Nicht erlaubt sind
+  `/`, die Pfade des CMS (`/admin`, `/api`, `/assets`, `/media`, `/downloads` …) und
+  Pfade, unter denen schon eine Seite oder ein Beitrag der Website steht. Zwei Dateien
+  einer Sprache können sich keinen Pfad teilen. Bei mehreren Sprachen steht das Präfix
+  der Sprache der Datei davor (`/de/checkliste-umzug`).
+- **Reihenfolge:** Seiten aus `config/website.php` und Beiträge haben Vorrang, danach
+  kommen die Download-Seiten. Ein abschließender Schrägstrich leitet mit 301 auf den
+  Pfad ohne ihn um.
+- **Sichtbar**, solange die Datei veröffentlicht und die Seite eingeschaltet ist; sonst
+  404. Ausgeschaltet bleiben Pfad und Texte gespeichert.
+- **Texte (alle optional, Klartext):** kleine Überschrift (`eyebrow`, 60), Überschrift
+  (`heading`, 160, mehrzeilig; leer: Titel der Datei), Einleitung (`intro`, 1000; leer:
+  Beschreibung), „Das steckt drin“ (`contents`, ein Punkt pro Zeile, höchstens 12),
+  Hinweis (`facts`, 200), Seitentitel (`title`, 120; leer: Titel der Datei) und
+  Seitenbeschreibung (`description`, 300) für Suchmaschinen. Überschrift und
+  Einleitung sind die des ersten [Aufhängers](FUNNELS.md#aufhänger); weitere haben
+  eine eigene Adresse mit `?h=<Kennung>`.
+- **Sitemap:** veröffentlichte Download-Seiten stehen in `sitemap.xml`.
+
+### Vorlage der Website
+
+Die Seite rendert die Vorlage `templates/website/download-page.php` des
+Website-Projekts. Ohne sie gibt es keine Download-Seiten, und das Dashboard weist im
+Abschnitt darauf hin. Die Vorlage bekommt die üblichen Website-Variablen (`$locale`,
+`$basePath`, `$escape`, `$seoTitle`, `$headTags`, `$headLinks`, `$general`,
+`$generalContent`, `$websiteRouter` …, `$pageKey` ist `vizyon_download_page`) und
+`$downloadPage`: die öffentliche Sicht der Datei (`id`, `title`, `description`,
+`preview` …) plus `page` mit `path`, `title`, `description`, `eyebrow`, `heading`,
+`intro`, `contents` (Liste) und `facts`, Leerstellen schon mit Titel und Beschreibung
+gefüllt, dazu `hook` (Kennung des gezeigten Aufhängers). Das Formular bindet sie wie sonst ein:
+
+```php
+<?php $downloadOffer = $downloadPage['id']; require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/downloads.php'; ?>
+```
+
+## Hostinger Reach (Newsletter)
+
+Vizyon spricht den Newsletter-Dienst nur über die Schnittstelle
+`Vizyon\Feature\Mail\Service\NewsletterGateway` an; `HostingerReach` im Mail-Feature ist
+die einzige Klasse, die Hostinger kennt, und wird in `src/Feature/Mail/dependencies.php`
+eingesetzt. Kontakte stehen immer in Vizyons Datenbank. Ohne `REACH_API_TOKEN` bleiben sie
+nur dort; nichts wird übertragen.
+
+Vizyon verschickt nur die Mails mit dem Download-Link (und die Termin-Mails).
+Newsletter verschickt Hostinger Reach. Dafür überträgt `vendor/bin/vizyon mail:send`
+bei jedem Lauf bis zu 50 Kontakte nach Reach, die
+
+- die Newsletter-Checkbox angehakt und
+- ihre Adresse über den Download-Link bestätigt haben.
+
+Wer nur die Datei anfordert, kommt nicht nach Reach. Übertragen werden die
+Adresse und als Notiz `Download: <Titel>` (höchstens 75 Zeichen), dazu die Tags
+aus `REACH_TAG_UUIDS` und die Tags der Datei (siehe „Tags pro Datei“). Der Nachweis der Einwilligung (Texte, Zeitpunkte) bleibt in
+Vizyon. Bei der ersten Einrichtung werden auch ältere bestätigte
+Newsletter-Kontakte übertragen.
+
+Einrichtung in der `.env`:
+
+| Variable | Bedeutung |
+| --- | --- |
+| `REACH_API_TOKEN` | API-Token aus hPanel → Konto → API. Leer: keine Übertragung. |
+| `REACH_PROFILE_UUID` | Optional, Reach-Profil (`GET /api/reach/v1/profiles`); leer nutzt das Standardprofil. |
+| `REACH_TAG_UUIDS` | Optional, UUIDs vorhandener Reach-Tags, kommagetrennt. |
+
+### Tags pro Datei
+
+Jede Datei kann bis zu 5 Tag-Namen haben (je höchstens 50 Zeichen, im Dashboard
+durch Komma getrennt), z. B. „Thema KI-Automatisierung“. Newsletter-Kontakte
+dieser Datei bekommen sie in Reach zusätzlich zu `REACH_TAG_UUIDS`. So startet
+in Reach eine Automation über das Segment des Tags, etwa eine Themen-Reihe.
+
+- Die Tags stellt man nur in den Einstellungen des Funnels unter „Versand“ ein,
+  mit Auswahl der schon vorhandenen, solange der Dienst die Follow-ups
+  verschickt. Dort wird außerdem festgelegt, ob Vizyon oder der Dienst die
+  Follow-ups verschickt: [FUNNELS.md](FUNNELS.md#wer-die-follow-ups-verschickt).
+- Kontakte, die schon übertragen sind, bekommen geänderte Tags nicht
+  nachträglich.
+
+- Vizyon sucht die Tags beim Übertragen per Name
+  (`POST /api/reach/v1/profiles/{profil}/tags`) und legt fehlende an; Groß- und
+  Kleinschreibung zählen nicht. Die UUIDs merkt sich ein Lauf.
+- Dafür ist `REACH_PROFILE_UUID` Pflicht. Fehlt es, weist das Dashboard am Feld
+  darauf hin, dass Reach mit API-Token und Profil eingerichtet sein muss,
+  und der Lauf pausiert beim ersten Kontakt mit Tags mit „Für Tags pro Download
+  REACH_PROFILE_UUID setzen.“
+- Die Tags kommen aus der Datei zum Zeitpunkt der Übertragung. Ist die Datei bis
+  dahin gelöscht, geht der Kontakt ohne ihre Tags an Reach.
+- Ob Reach einem schon vorhandenen Kontakt neue Tags hinzufügt, wenn er eine
+  zweite Datei anfordert, ist in der Reach-API nicht beschrieben; in Reach
+  prüfen.
+
+Ist in Reach das Double-Opt-in eingeschaltet, schickt Reach dem Kontakt nach der
+Übertragung zusätzlich eine eigene Bestätigungsmail. Bis zum Klick steht er dort
+auf „ausstehend“. Ist es ausgeschaltet, ist der Kontakt sofort aktiv. In beiden
+Fällen hat Vizyon die Adresse vorher per Download-Link bestätigt.
+
+Fehler: Ist Reach nicht erreichbar oder lehnt es das Token ab (z. B. `401`,
+`429`, `5xx`), pausiert der Lauf und versucht es in der nächsten Minute erneut.
+Lehnt Reach eine einzelne Adresse ab (`422`), wird sie nicht erneut versucht,
+bis dieselbe Adresse den Newsletter neu anfordert. Die Kontaktliste zeigt in der
+Spalte Newsletter „in Reach“, „wird an Reach übertragen“ oder „von Reach
+abgelehnt“, sobald ein Token gesetzt ist.
+
+Löschen: Ein Kontakt, der in Vizyon gelöscht wird, bleibt in Reach. Abmeldungen
+und Löschanfragen deshalb auch in Reach bearbeiten; Reach verwaltet den
+Abmeldelink des Newsletters.
+
+## Schutz vor Missbrauch
+
+- Höchstens 20 Anforderungen je Netzadresse und 3 je Empfänger pro Stunde
+  (`429 funnel_rate_limit`); Zähler unter `var/visitor-limits`.
+- Dieselbe `requestId` verschickt keine zweite Mail; das Formular nutzt sie nach
+  `5xx` oder `429` erneut.
+- Ein ausgefülltes Honeypot-Feld bekommt eine stille Erfolgsmeldung.
+- Tokens: 32 Zufallsbytes, gespeichert wird nur der SHA-256-Hash. Eine neue
+  Anforderung derselben Adresse ersetzt den alten Link.
+- CSV-Zellen, die mit `= + - @` oder Steuerzeichen beginnen, bekommen ein `'`.
 
 ## Quellen und Zahlen
 
@@ -542,8 +704,8 @@ und `after` (`kind`, `funnel`, `tag`); Fehler unter `ladder.*`, `after.*`,
 `goal.url`, `welcome.url`. `GET` liefert je Funnel `ladder`, `after`,
 `transitions` (`out`, `in`: `id`, `name`, `via`, `views`, `requests`,
 `confirmations`, `handovers`) und einmal `targets`. Daten: `cms_funnels.plan`,
-`cms_download_leads.handedFrom` und `afterTag`,
-`cms_download_funnel_days.handovers`.
+`cms_funnel_contacts.handedFrom` und `afterTag`,
+`cms_funnel_days.handovers`.
 
 ## Kosten und Umsatz
 
@@ -588,6 +750,11 @@ Migration `Version20270102120000` (Spalte `cms_funnels.economics`).
 
 ## Kontakte
 
+Liste unter `#funnels/contacts` (alle) und `#funnels/<id>/contacts` (ein Funnel):
+Filter alle, bestätigt, offen, Newsletter; je 50 Einträge; „Als CSV exportieren“
+mit dem aktuellen Filter. Zu jedem Kontakt werden Hinweistext, Newsletter-Text und
+die Zeitpunkte von Anforderung und Bestätigung gespeichert (Art. 7 Abs. 1 DSGVO).
+
 Die Liste der Kontakte (alle oder je Funnel) zeigt Herkunft, „Weitergeklickt“, „Termin gebucht“, die
 Zahl der Follow-up-E-Mails und „Abgemeldet“; der CSV-Export hat dafür eigene
 Spalten.
@@ -596,17 +763,28 @@ Spalten.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`) und `step` (`welcome`, `thanks`, `bridge`, `bridge-click`); `204`; 120 je Netzadresse und Stunde |
-| `POST /api/v1/downloads/{id}/requests` | zusätzlich `origin` optional: `source`, `campaign`, `entryPath`, `hook` (Kennung eines Aufhängers) |
-| `POST /api/v1/downloads/{id}/welcome` | Klick auf das Angebot nach dem Eintragen zählen; Herkunft wie bei `views`; `204` |
-| `GET /api/v1/downloads/links/{token}` | zusätzlich `nextStep` (`heading`, `text`, `label`, `url`) oder `null` |
-| `POST /api/v1/downloads/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
-| `GET /api/v1/downloads/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
-| `POST /api/v1/downloads/unsubscribe/{token}` | abmelden |
+| `GET /api/v1/funnels?locale=de-DE` | Veröffentlichte Funnels und freie Downloads einer Sprache |
+| `GET /api/v1/funnels/links/{token}` | Angaben zum Angebot hinter einem Link; `newsletterOnly`, dann `file: null`; `nextStep` |
+| `POST /api/v1/funnels/links/{token}` | Datei laden, bestätigt die Adresse; bei `newsletterOnly` JSON `{"data":{"confirmed":true}}` |
+| `POST /api/v1/funnels/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`) und `step` (`welcome`, `thanks`, `bridge`, `bridge-click`); `204`; 120 je Netzadresse und Stunde |
+| `POST /api/v1/funnels/{id}/requests` | Link anfordern: `email`, `consent: true` (nicht beim Newsletter-Tausch), `newsletter`, `requestId` (32 hex), `website` (Honeypot); `202` mit `sent` und ggf. `welcome`; `origin` optional: `source`, `campaign`, `entryPath`, `hook` (Kennung eines Aufhängers) |
+| `POST /api/v1/funnels/{id}/welcome` | Klick auf das Angebot nach dem Eintragen zählen; Herkunft wie bei `views`; `204` |
+| `POST /api/v1/funnels/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
+| `GET /api/v1/funnels/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
+| `POST /api/v1/funnels/unsubscribe/{token}` | abmelden |
 | `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365; je Funnel `bridgeChoices`, Aufhänger im Schritt `optin` mit `channelText`, `temperature`, `bridge`, `url` (Brückenseite, sonst Formular) und `formUrl`; `hookStats` auch mit `bridgeViews`, `bridgeClicks` |
-| `GET /go/{offer}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
+| `GET /go/{funnel}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
 | `POST /api/v1/admin/funnels/{id}?days=30` | Funnel speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
-| `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `email`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. Ohne `hooks` gehen `page.heading` und `page.intro` an den ersten Aufhänger |
+| `GET /api/v1/admin/funnels/settings` | Einstellungen aller Funnels (Formular, Seite, Datei), Sprachen, Mail-Status, `pages.available` |
+| `GET /api/v1/admin/funnels/choices` | Titel, Sprache und Status für das Feld vom Format `download` (`managePosts` oder `manageWebsite`) |
+| `POST /api/v1/admin/funnels/settings/{id}/delete` | Löschen mit `version` (CSRF) |
+| `GET /api/v1/admin/funnels/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`, `funnel` (ID eines Funnels, sonst `422 invalid_funnel`) |
+| `POST /api/v1/admin/funnels/contacts/{id}/delete` | Kontakt löschen (CSRF) |
+| `POST /api/v1/admin/funnels/settings[/{id}]` | Anlegen oder speichern; JSON oder multipart mit `payload`, `file`, `preview` (CSRF); `previewAlt`, `removePreview`, `newsletterExchange`, `signUpByButton`, `reachTags`, `page`, `newsletterOnly` (nur beim Anlegen), `welcome` optional;  `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `email`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. Ohne `hooks` gehen `page.heading` und `page.intro` an den ersten Aufhänger |
+
+Die Verwaltungsrouten (`/api/v1/admin/funnels…`) nehmen statt Sitzung und CSRF auch ein
+[API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTPS) eines Administrators an.
+Öffentliche Antworten tragen `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
 
 Fehler der Felder kommen als `nextStep.<feld>`, `series.enabled`, `series.mails`
 und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
@@ -617,16 +795,16 @@ und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
 - `cms_emails` (Migration `Version20270102090000`, übernimmt die bisherigen
   Texte): wiederverwendbare E-Mails. `series.mails[]` und Entwürfe speichern
   `{day, email}`.
-- `cms_download_offers.pages`: Seitenschlüssel je Schritt.
-- `cms_download_offers`: `nextStep`, `series`, `welcome` (JSON), `newsletterOnly`,
+- `cms_funnels.pages`: Seitenschlüssel je Schritt.
+- `cms_funnels`: `nextStep`, `series`, `welcome` (JSON), `newsletterOnly`,
   `newsletterFollowUp`, `reachTags`.
 - `cms_newsletter_reports`: Stand des letzten Abrufs (`automation`, `mail`, `tag`).
-- `cms_funnels`: je Datei `layout` (ungenutzt), `sources`, `loose`, `links`, `reach` (JSON).
-- `cms_download_leads`: `source`, `campaign`, `entryPath`, `hook`, `originKey`,
+- `cms_funnel_setups`: je Funnel `layout` (ungenutzt), `sources`, `loose`, `links`, `reach` (JSON).
+- `cms_funnel_contacts`: `source`, `campaign`, `entryPath`, `hook`, `originKey`,
   `nextStepAt`, `bookedAt`, `seriesStep`, `seriesNextAt`, `unsubscribedAt`, `consentRenewed`,
   `unsubscribeSeed`, `unsubscribeHash`.
-- `cms_download_offers` außerdem `hooks` (JSON) und `hookRandom`.
-- `cms_download_funnel_days`: je Datei, Tag, Aufhänger (`hook`) und Quelle (`origin`) die Summen `views`,
+- `cms_funnels` außerdem `hooks` (JSON) und `hookRandom`.
+- `cms_funnel_days`: je Datei, Tag, Aufhänger (`hook`) und Quelle (`origin`) die Summen `views`,
   `requests`, `confirmations`, `nextSteps`, `bookings`, `mails`, `unsubscribes`, `welcomeClicks`.
   Die Zeilen enthalten keine Angaben zu Personen und bleiben nach dem Löschen
   eines Kontakts bestehen.
@@ -651,22 +829,22 @@ Rechtsberatung.
 
 - `tests/funnel-pages.php`, `tests/emails.php`, `tests/email-migration.php`,
   `tests/emails-ui.mjs`: Seiten aus „Inhalt“, E-Mails und Übernahme.
-- `composer test:downloads` enthält `tests/download-funnel.php`: nächster
+- `composer test:funnel-signup` enthält `tests/funnel-signup.php`: nächster
   Schritt, Herkunft, Aufrufzähler, Aufhänger, Reihe mit Abmeldung und Ende
   nach Buchung, Ziel Termin, Zahlen je Schritt und ihre Rechnung; `tests/funnel-graph.php`
   (auch `composer test:funnels`): Schritte aus der Datei, Regeln, Speichern,
   unverbundene Schritte, Zahlen je Quelle, Löschen.
-- `tests/funnel-hooks.php` (in `test:downloads` und `test:funnels`): Adresse je
+- `tests/funnel-hooks.php` (in `test:funnel-signup` und `test:funnels`): Adresse je
   Aufhänger, Rückfall, Verteilung, Zahlen je Aufhänger und Quelle, Obergrenze,
-  Entfernen; `tests/hook-migration.php` (in `test:download-migration`): Übernahme
+  Entfernen; `tests/hook-migration.php` (in `test:funnel-migration`): Übernahme
   der Variante B; `tests/funnel-hooks-ui.mjs`: Seitenfeld.
-- `tests/newsletter-funnel.php` (in `test:downloads` und `test:funnels`) und
+- `tests/newsletter-funnel.php` (in `test:funnel-signup` und `test:funnels`) und
   `tests/newsletter-funnel-ui.mjs`: Anmeldung ohne Datei und Angebot nach dem
   Eintragen.
 - `tests/funnel-followup.php` (in `test:funnels`): Absender, Tags je Funnel und
   Tag-Abruf.
-- `composer test:download-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
-- `npm test`: `tests/download-funnel-ui.mjs` (Baustein, Link- und Abmeldeseite),
+- `composer test:funnel-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
+- `npm test`: `tests/funnel-signup-ui.mjs` (Baustein, Link- und Abmeldeseite),
   `tests/funnel-model.mjs` (Zahlen, Hinweise, Speicherform),
   `tests/funnel-next-ui.mjs` (Stationen, Richtwerte, nächster Schritt) und
   `tests/funnel-ui.mjs` (Liste, Trichter, Gruppen, Seitenfeld, „Versand“, Speichern).
@@ -686,7 +864,7 @@ denselben JSON, die Dateien heißen `f0`, `f1`, …; im Payload steht an der Ste
 eine leere Serie entfernt sie, nicht Gesendetes bleibt. Eine `mediaId` ist nur gültig, wenn ein Aufhänger
 dieses Funnels sie schon nutzt. Fehler stehen unter `optin.hooks.<Nr>.values.<Element>`.
 
-**Besitz und Aufräumen:** `cms_download_offer_media` hält je Angebot alle Medien, die in `hooks[].content`
+**Besitz und Aufräumen:** `cms_funnel_media` hält je Angebot alle Medien, die in `hooks[].content`
 stehen, auch die anderer Vorlagen (nach einem Wechsel bleiben sie erhalten). Beim Ersetzen, beim Entfernen
 eines Wertes oder Aufhängers und beim Löschen des Funnels werden nur Medien gelöscht, auf die nirgends mehr
 verwiesen wird (`MediaCleanup`). Nach der Migration `Version20270105090000` (`vizyon migrations migrate`).

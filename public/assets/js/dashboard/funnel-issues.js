@@ -2,7 +2,7 @@
 import { automationOf } from './funnel-external.js';
 import { hooksOf } from './funnel-hooks.js';
 import { hasContent, missingFields } from './funnel-template.js';
-import { handedOver, mails, nodeOf, ofType, offersGoal, serviceName } from './funnel-model.js';
+import { handedOver, mails, nodeOf, ofType, hasGoalButton, serviceName } from './funnel-model.js';
 
 /** The panel that holds a server error "<step>.<field>", or "" for an error of the whole funnel. */
 export function panelOf(key) {
@@ -75,7 +75,7 @@ function goal(funnel) {
     if (funnel.sale) return sale(funnel);
     if (funnel.application) return funnel.application.questions.length ? [] : found('apply', 'Die Bewerbung hat noch keine Frage.');
     const node = nodeOf(funnel, 'goal');
-    if (offersGoal(funnel)) return blank(node?.settings?.url) ? found('goal', 'Beim Ziel fehlt die Adresse.') : [];
+    if (hasGoalButton(funnel)) return blank(node?.settings?.url) ? found('goal', 'Beim Ziel fehlt die Adresse.') : [];
     if (!blank(node?.settings?.url)) return found('thanks', 'Das Ziel ist noch nicht aktiv: Auf der Dankeseite fehlen Überschrift und Button.');
     return found('goal', 'Kein Ziel: Die Dankeseite führt zu keinem Angebot.');
 }

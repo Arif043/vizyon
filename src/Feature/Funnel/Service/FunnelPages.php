@@ -9,8 +9,7 @@ use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Content\Model\SectionDefaults;
 use Vizyon\Feature\Content\Service\ContentCatalog;
-use Vizyon\Feature\Download\Model\{DownloadOffer, Hooks};
-use Vizyon\Feature\Funnel\Model\{FunnelTemplate, HookContent};
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelTemplate, HookContent, Hooks};
 use Vizyon\Feature\Website\Service\WebsiteService;
 
 /**
@@ -40,9 +39,9 @@ final class FunnelPages
     }
 
     /** Public path of the page of a step, or ''. */
-    public function stepPath(DownloadOffer $offer, string $step): string
+    public function stepPath(Funnel $funnel, string $step): string
     {
-        return $this->path($offer->stepPage($step), $offer->locale());
+        return $this->path($funnel->stepPage($step), $funnel->locale());
     }
 
     /** @return list<array{key: string, label: string, path: string, funnel: ?array}> content pages the website can show in a language; funnel templates carry their elements. */
@@ -57,14 +56,14 @@ final class FunnelPages
     }
 
     /** Validates the chosen pages {optin, welcome, thanks}; problems are noted under "<step>.page". */
-    public function read(DownloadOffer $offer, array $chosen, array &$errors): array
+    public function read(Funnel $funnel, array $chosen, array &$errors): array
     {
-        $known = array_column($this->choices($offer->locale()), 'key'); $usage = $this->usage($offer->locale()); $pages = [];
+        $known = array_column($this->choices($funnel->locale()), 'key'); $usage = $this->usage($funnel->locale()); $pages = [];
         foreach (array_keys(self::STEPS) as $step) {
-            $key = $chosen[$step] ?? $offer->stepPage($step);
+            $key = $chosen[$step] ?? $funnel->stepPage($step);
             if ($key === '') { $pages[$step] = ''; continue; }
-            $others = array_filter(is_string($key) ? $usage[$key] ?? [] : [], static fn (array $use) => $use['id'] !== $offer->id());
-            if (!is_string($key) || ($key !== $offer->stepPage($step) && !in_array($key, $known, true))) $errors["$step.page"] = 'Diese Seite gibt es nicht. Bitte neu wählen.';
+            $others = array_filter(is_string($key) ? $usage[$key] ?? [] : [], static fn (array $use) => $use['id'] !== $funnel->id());
+            if (!is_string($key) || ($key !== $funnel->stepPage($step) && !in_array($key, $known, true))) $errors["$step.page"] = 'Diese Seite gibt es nicht. Bitte neu wählen.';
             elseif ($others !== []) $errors["$step.page"] = 'Diese Seite gehört schon zum Funnel „' . reset($others)['name'] . '“.';
             elseif (in_array($key, $pages, true)) $errors["$step.page"] = 'Jeder Schritt braucht eine eigene Seite.';
             $pages[$step] = is_string($key) ? $key : '';
@@ -76,12 +75,12 @@ final class FunnelPages
     public function usage(string $locale): array
     {
         $usage = [];
-        foreach ($this->offers($locale) as $offer) {
+        foreach ($this->funnels($locale) as $funnel) {
             foreach (self::STEPS as $step => $label) {
-                if ($offer->stepPage($step) !== '') $usage[$offer->stepPage($step)][] = ['id' => $offer->id(), 'name' => $offer->title(), 'step' => $step, 'label' => $label];
+                if ($funnel->stepPage($step) !== '') $usage[$funnel->stepPage($step)][] = ['id' => $funnel->id(), 'name' => $funnel->title(), 'step' => $step, 'label' => $label];
             }
-            foreach (array_unique(array_filter(array_column($offer->hooks(), 'bridge'))) as $key) {
-                $usage[$key][] = ['id' => $offer->id(), 'name' => $offer->title(), 'step' => 'bridge', 'label' => 'Brückenseite'];
+            foreach (array_unique(array_filter(array_column($funnel->hooks(), 'bridge'))) as $key) {
+                $usage[$key][] = ['id' => $funnel->id(), 'name' => $funnel->title(), 'step' => 'bridge', 'label' => 'Brückenseite'];
             }
         }
         return $usage;
@@ -90,54 +89,54 @@ final class FunnelPages
     /** What the website needs on a content page that is a step of a published funnel, or null. */
     public function onPage(string $pageKey, string $locale, string $hookId = ''): ?array
     {
-        $offers = array_filter($this->offers($locale), static fn (DownloadOffer $offer) => $offer->published() && $offer->requiresEmail());
-        foreach ($offers as $offer) {
+        $funnels = array_filter($this->funnels($locale), static fn (Funnel $funnel) => $funnel->published() && $funnel->requiresEmail());
+        foreach ($funnels as $funnel) {
             foreach (array_keys(self::STEPS) as $step) {
-                if ($offer->stepPage($step) === $pageKey) return $this->block($offer, $step, $hookId);
+                if ($funnel->stepPage($step) === $pageKey) return $this->block($funnel, $step, $hookId);
             }
         }
-        foreach ($offers as $offer) {
-            $hooks = array_values(array_filter($offer->hooks(), static fn (array $hook) => $hook['bridge'] === $pageKey));
-            if ($hooks !== []) return $this->bridge($offer, Hooks::find($hooks, $hookId));
+        foreach ($funnels as $funnel) {
+            $hooks = array_values(array_filter($funnel->hooks(), static fn (array $hook) => $hook['bridge'] === $pageKey));
+            if ($hooks !== []) return $this->bridge($funnel, Hooks::find($hooks, $hookId));
         }
         return null;
     }
 
     /** The way on from a bridge page to the form of the funnel, for one hook. */
-    private function bridge(DownloadOffer $offer, array $hook): ?array
+    private function bridge(Funnel $funnel, array $hook): ?array
     {
-        $target = $offer->stepPage('optin') !== '' ? $this->stepPath($offer, 'optin') : $this->addresses->localPath($offer->pagePath(), $offer->locale());
-        return $target === '' ? null : ['offer' => $offer->id(), 'step' => 'bridge', 'title' => $offer->title(), 'newsletterOnly' => $offer->newsletterOnly(),
+        $target = $funnel->stepPage('optin') !== '' ? $this->stepPath($funnel, 'optin') : $this->addresses->localPath($funnel->pagePath(), $funnel->locale());
+        return $target === '' ? null : ['offer' => $funnel->id(), 'step' => 'bridge', 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(),
             'hook' => $hook['id'], 'target' => "{$target}?h={$hook['id']}", 'welcome' => null];
     }
 
-    private function block(DownloadOffer $offer, string $step, string $hookId): array
+    private function block(Funnel $funnel, string $step, string $hookId): array
     {
-        $ids = array_column($offer->hooks(), 'id');
-        if ($hookId === '' && $offer->hookRandom()) $hookId = $ids[random_int(0, count($ids) - 1)];
-        $hook = $offer->hook($hookId);
-        return ['offer' => $offer->id(), 'step' => $step, 'title' => $offer->title(), 'newsletterOnly' => $offer->newsletterOnly(), 'application' => $offer->isApplication(), 'sale' => $offer->isSale(),
-            'hook' => $hook['id'], 'heading' => $hook['heading'], 'intro' => $hook['intro'], 'welcome' => $this->welcome($offer),
-            ...($step === 'optin' ? $this->content($offer, $hook) : []),
-            ...($step === 'prepare' ? ['prepare' => $offer->application(), 'booking' => $this->bookable !== null && ($this->bookable)()] : [])];
+        $ids = array_column($funnel->hooks(), 'id');
+        if ($hookId === '' && $funnel->hookRandom()) $hookId = $ids[random_int(0, count($ids) - 1)];
+        $hook = $funnel->hook($hookId);
+        return ['offer' => $funnel->id(), 'step' => $step, 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(), 'application' => $funnel->isApplication(), 'sale' => $funnel->isSale(),
+            'hook' => $hook['id'], 'heading' => $hook['heading'], 'intro' => $hook['intro'], 'welcome' => $this->welcome($funnel),
+            ...($step === 'optin' ? $this->content($funnel, $hook) : []),
+            ...($step === 'prepare' ? ['prepare' => $funnel->application(), 'booking' => $this->bookable !== null && ($this->bookable)()] : [])];
     }
 
     /** The contents of the hook for the sign-up page; without a `funnel` block they are heading and introduction. */
-    private function content(DownloadOffer $offer, array $hook): array
+    private function content(Funnel $funnel, array $hook): array
     {
-        $pageKey = $offer->stepPage('optin');
+        $pageKey = $funnel->stepPage('optin');
         $template = FunnelTemplate::forPage($this->catalog->read()['pages'][$pageKey] ?? []);
         if ($template === null) return ['templated' => false, 'values' => ['heading' => $hook['heading'] ?: null, 'intro' => $hook['intro'] ?: null]];
-        $values = HookContent::values($hook, $offer->hooks()[0], $pageKey, $template);
+        $values = HookContent::values($hook, $funnel->hooks()[0], $pageKey, $template);
         $used = SectionDefaults::mediaIds($values); $media = [];
-        foreach ($used === [] ? [] : $offer->hookMedia() as $item) if (isset($used[$item->id()]) && $item->ready()) $media[] = $item->toArray();
+        foreach ($used === [] ? [] : $funnel->hookMedia() as $item) if (isset($used[$item->id()]) && $item->ready()) $media[] = $item->toArray();
         return ['templated' => true, 'values' => $values, 'media' => $media];
     }
 
-    /** @return list<DownloadOffer> */
-    private function offers(string $locale): array
+    /** @return list<Funnel> */
+    private function funnels(string $locale): array
     {
-        try { return ($this->manager)()->getRepository(DownloadOffer::class)->findBy(['locale' => $locale], ['createdAt' => 'ASC']); }
+        try { return ($this->manager)()->getRepository(Funnel::class)->findBy(['locale' => $locale], ['createdAt' => 'ASC']); }
         catch (DBALException $error) { error_log('Funnel pages unavailable: ' . $error->getMessage()); return []; }
     }
 }

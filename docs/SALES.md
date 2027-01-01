@@ -84,6 +84,6 @@ Vizyon stellt Felder bereit und prüft nicht, ob sie rechtlich genügen.
 | `GET`, `POST /order/{token}/upsell`, `/downsell` | Angebot und Antwort (`answer` = `yes` oder `no`) |
 | `POST /api/v1/payments/webhook` | Ereignisse des Anbieters, Kopfzeile `Stripe-Signature` |
 | `GET /api/v1/admin/sales/orders?funnel={id}` und `/export` | Bestellungen und CSV |
-| `POST /api/v1/admin/sales/products[/{nr}[/delete]]` | Produkte (`name`, `price` in Euro, `taxNote`, `description`, `fileOffer`); Sitzung und CSRF |
+| `POST /api/v1/admin/sales/products[/{nr}[/delete]]` | Produkte (`name`, `price` in Euro, `taxNote`, `description`, `fileFunnel`); Sitzung und CSRF |
 
 Texte und Produkte je Schritt speichert `POST /api/v1/admin/funnels/{id}` optional als `sale`; Fehler unter `sale.*`.

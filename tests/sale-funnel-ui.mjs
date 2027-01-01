@@ -4,7 +4,7 @@ import { judge, stations } from '../public/assets/js/dashboard/funnel-stations.j
 import { groups } from '../public/assets/js/dashboard/funnel-rows.js';
 import { panelOf, issues } from '../public/assets/js/dashboard/funnel-issues.js';
 import { serialize } from '../public/assets/js/dashboard/funnel-model.js';
-import { downloadRoute } from '../public/assets/js/dashboard/download-routes.js';
+import { funnelRoute } from '../public/assets/js/dashboard/funnel-routes.js';
 
 const sale = { product: 1, bumpProduct: 0, upsellProduct: 2, downsellProduct: 0, termsUrl: '', revocationUrl: '', privacyUrl: '',
     products: [{ id: 1, name: 'Audit' }, { id: 2, name: 'Plus' }], files: [], payment: { ready: true } };
@@ -39,5 +39,5 @@ test('errors open the right panel, missing links are reported and server facts a
 });
 
 test('a new sales funnel has its own address', () => {
-    assert.equal(downloadRoute('#funnels/new/sale').kind, 'sale');
+    assert.equal(funnelRoute('#funnels/new/sale').kind, 'sale');
 });

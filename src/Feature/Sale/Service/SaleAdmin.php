@@ -6,8 +6,8 @@ namespace Vizyon\Feature\Sale\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Download\Model\DownloadOffer;
-use Vizyon\Feature\Download\Service\DownloadAccess;
+use Vizyon\Feature\Funnel\Model\Funnel;
+use Vizyon\Feature\Funnel\Service\FunnelAccess;
 use Vizyon\Feature\Sale\Model\{Order, Product, ProductInput};
 use Vizyon\Shared\Http\ApiException;
 
@@ -17,8 +17,8 @@ final class SaleAdmin
     /** Most orders of one funnel in the list and the export. */
     private const LIMIT = 500;
 
-    /** Receives persistence and the access rules of downloads. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access) {}
+    /** Receives persistence and the access rules of funnels. */
+    public function __construct(private EntityManagerInterface $manager, private FunnelAccess $access) {}
 
     /** Creates a product, or changes the one with the given id. */
     public function save(User $actor, ?int $id, mixed $input): array
@@ -36,9 +36,9 @@ final class SaleAdmin
     {
         $this->access->require($actor);
         $product = $this->product($id);
-        foreach ($this->manager->getRepository(DownloadOffer::class)->findBy(['newsletterOnly' => true]) as $offer) {
+        foreach ($this->manager->getRepository(Funnel::class)->findBy(['newsletterOnly' => true]) as $funnel) {
             foreach (['product', 'bumpProduct', 'upsellProduct', 'downsellProduct'] as $key) {
-                if ((int) ($offer->sale()[$key] ?? 0) === $id) throw new ApiException(409, 'product_in_use', "Das Produkt steckt noch im Funnel „{$offer->title()}“.");
+                if ((int) ($funnel->sale()[$key] ?? 0) === $id) throw new ApiException(409, 'product_in_use', "Das Produkt steckt noch im Funnel „{$funnel->title()}“.");
             }
         }
         $this->manager->remove($product); $this->manager->flush();
@@ -46,19 +46,19 @@ final class SaleAdmin
     }
 
     /** The orders of a funnel, newest first. */
-    public function orders(User $actor, mixed $offerId): array
+    public function orders(User $actor, mixed $funnelId): array
     {
         $this->access->require($actor);
-        $found = $this->manager->getRepository(Order::class)->findBy(['offerId' => is_string($offerId) ? $offerId : ''], ['id' => 'DESC'], self::LIMIT);
+        $found = $this->manager->getRepository(Order::class)->findBy(['funnelId' => is_string($funnelId) ? $funnelId : ''], ['id' => 'DESC'], self::LIMIT);
         return ['orders' => array_map(static fn (Order $order) => $order->view(), $found)];
     }
 
     /** Semicolon CSV with byte order mark for spreadsheets; cells that would start a formula are escaped. */
-    public function export(User $actor, mixed $offerId): string
+    public function export(User $actor, mixed $funnelId): string
     {
         $rows = [['Nr', 'Zu Bestellung', 'Datum', 'Status', 'Art', 'Name', 'E-Mail', 'Positionen', 'Summe', 'Erstattet', 'Währung', 'Quelle', 'Aufhänger', 'Test']];
         $money = static fn (int $cents): string => number_format($cents / 100, 2, ',', '');
-        foreach ($this->orders($actor, $offerId)['orders'] as $order) {
+        foreach ($this->orders($actor, $funnelId)['orders'] as $order) {
             $rows[] = [$order['id'], $order['parentId'], $order['createdAt'], $order['status'], $order['kind'], $order['name'], $order['email'],
                 implode(', ', array_column($order['items'], 'name')), $money($order['cents']), $money($order['refunded']), $order['currency'], $order['origin'], $order['hook'], $order['test'] ? 'ja' : 'nein'];
         }

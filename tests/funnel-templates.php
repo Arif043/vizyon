@@ -6,11 +6,11 @@ use Vizyon\Feature\Funnel\Model\FunnelTemplate;
 use Vizyon\Shared\View\PhpRenderer;
 
 /** Funnel templates: the config block, contents per hook, validation, fallback, kept values and the website. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-templates-' . bin2hex(random_bytes(8)); mkdir($directory, 0700); mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/page.php", '<?php $values = $funnelHook["values"] ?? []; echo json_encode($values); require ' . var_export(dirname(__DIR__) . '/templates/website/funnel-step.php', true) . ';');
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer();
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
 $text = static fn (string $label, int $order, array $extra = []): array => ['type' => 'text', 'label' => $label, 'order' => $order, ...$extra];
 $elements = ['heading' => $text('Überschrift', 0, ['required' => true]), 'intro' => $text('Einleitung', 1, ['multiline' => true]),
     'button' => $text('Button', 2, ['validation' => ['maxLength' => 10]]), 'link' => ['type' => 'link', 'label' => 'Link', 'order' => 3],
@@ -37,9 +37,9 @@ try {
         authCheck(FunnelTemplate::forPage(['funnel' => $media])['elements']['box']['elements']['photo']['type'] === $type, "Media of type $type are allowed.");
     }
     authCheck(FunnelTemplate::forPage([]) === null, 'A page without block is no template.');
-    $csrf = downloadAdmin($app);
-    $offer = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
-    $id = $data(downloadUpload($app, '/api/v1/admin/downloads', $offer, $csrf, ['a.pdf', downloadPdf()]))['offers'][0]['id'];
+    $csrf = funnelAdmin($app);
+    $draft = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
+    $id = $data(funnelUpload($app, '/api/v1/admin/funnels/settings', $draft, $csrf, ['a.pdf', samplePdf()]))['funnels'][0]['id'];
     $funnel = static fn (): array => $data(authRequest($app, 'GET', $url))['funnels'][0];
     $choices = array_column($funnel()['pageChoices'], 'funnel', 'key');
     authCheck($choices['signup'] === null && $choices['landing']['label'] === 'Landingpage' && $choices['landing']['elements']['heading']['validation']['maxLength'] === 160, 'Templates are named with their elements.');
@@ -72,9 +72,9 @@ try {
     $data($save($hooksOf()));
     authCheck($hooksOf()[0]['content']['landing']['button'] === 'Holen', 'Elements removed from the config are not deleted.');
 } finally {
-    array_map('unlink', glob($directory . '/{files,download-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
+    array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
     @unlink($directory . '/cms.json');
-    foreach (['files', 'download-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
+    foreach (['files', 'visitor-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }
 echo "Funnel templates: config rules, contents per hook, fallback, kept values and website passed.\n";

@@ -61,6 +61,14 @@ final class DownloadFiles
         return $this->directory . '/' . $storageName;
     }
 
+    /** Returns path, name and type of a stored file, ready to be sent. */
+    public function delivery(StoredFile $file): array
+    {
+        $path = $this->path($file->storageName);
+        if (!is_file($path)) throw new ApiException(404, 'download_file_missing', 'Die Datei ist gerade nicht verfügbar. Bitte später erneut versuchen.');
+        return ['path' => $path, 'name' => $file->fileName, 'mime' => $file->mimeType];
+    }
+
     /** Removes a stored file; a missing file is fine. */
     public function delete(string $storageName): void
     {

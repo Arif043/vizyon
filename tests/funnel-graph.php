@@ -3,37 +3,37 @@
 declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Funnel\Model\Funnel;
+use Vizyon\Feature\Funnel\Model\FunnelSetup;
 
 /** Funnels as diagrams: derived from a download offer, saved back into it, checked by rules, counted per source. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-graph-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
-$sent = []; $app = downloadApp($directory, $sent); $manager = $app->getContainer()->get(EntityManagerInterface::class);
-$downloads = '/api/v1/admin/downloads'; $url = '/api/v1/admin/funnels';
+$sent = []; $app = funnelApp($directory, $sent); $manager = $app->getContainer()->get(EntityManagerInterface::class);
+$settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $fails = static function (array $response, int $status, string $message, ?string $field = null): void {
     authCheck($response[0] === $status && ($field === null || isset($response[1]['error']['fields'][$field])), $message . ' Got ' . json_encode($response[1]));
 };
 $step = ['enabled' => true, 'heading' => 'Sollen wir sprechen?', 'text' => '30 Minuten.', 'label' => 'Erstgespräch buchen', 'url' => '/termin'];
 $mails = [['day' => 0, 'subject' => 'Deine Checkliste', 'body' => 'Hallo.'], ['day' => 2, 'subject' => 'Der häufigste Fehler', 'body' => 'Ein Konflikt.'], ['day' => 5, 'subject' => 'Sollen wir sprechen?', 'body' => 'Buche.']];
-$offer = ['version' => 0, 'title' => 'Checkliste', 'description' => 'Eine Seite.', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
+$draftInput = ['version' => 0, 'title' => 'Checkliste', 'description' => 'Eine Seite.', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
     'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, weitere E-Mails.', 'nextStep' => $step, 'series' => ['enabled' => true, 'stopOnBooking' => false, 'mails' => $mails]];
 $funnels = static fn (int $days = 30): array => $data(authRequest($app, 'GET', "$url?days=$days"))['funnels'];
 $ids = static fn (array $funnel): array => array_column($funnel['nodes'], 'id');
 $pairs = static fn (array $funnel): array => array_map(static fn (array $edge) => "{$edge['from']}>{$edge['to']}", $funnel['edges']);
 $node = static fn (array $funnel, string $id): ?array => array_column($funnel['nodes'], null, 'id')[$id] ?? null;
-$stored = static fn () => $data(authRequest($app, 'GET', $downloads))['offers'];
+$stored = static fn () => $data(authRequest($app, 'GET', $settingsUrl))['funnels'];
 
 try {
-    $csrf = downloadAdmin($app);
+    $csrf = funnelAdmin($app);
     authCheck($funnels() === [], 'Without offers there is no funnel.');
-    $subjects = array_column($mails, 'subject'); $mails = downloadMails($app, $mails, $csrf); $offer['series']['mails'] = $mails;
+    $subjects = array_column($mails, 'subject'); $mails = funnelMails($app, $mails, $csrf); $draftInput['series']['mails'] = $mails;
     $names = array_combine(array_column($mails, 'email'), $subjects);
-    $open = downloadMails($app, [['day' => 0, 'subject' => 'Noch offen', 'body' => 'Bald.']], $csrf)[0]['email'];
-    $data(downloadUpload($app, $downloads, $offer, $csrf, ['liste.pdf', downloadPdf()]));
-    $data(downloadUpload($app, $downloads, [...$offer, 'title' => 'Preisliste', 'requiresEmail' => false, 'newsletterText' => '', 'series' => ['enabled' => false, 'mails' => []]], $csrf, ['preise.pdf', downloadPdf()]));
-    $draft = $data(downloadUpload($app, $downloads, [...$offer, 'title' => 'Leitfaden', 'nextStep' => [...$step, 'enabled' => false, 'url' => ''], 'series' => ['enabled' => false, 'mails' => [$mails[0]]]], $csrf, ['leitfaden.pdf', downloadPdf()]))['offers'];
+    $open = funnelMails($app, [['day' => 0, 'subject' => 'Noch offen', 'body' => 'Bald.']], $csrf)[0]['email'];
+    $data(funnelUpload($app, $settingsUrl, $draftInput, $csrf, ['liste.pdf', samplePdf()]));
+    $data(funnelUpload($app, $settingsUrl, [...$draftInput, 'title' => 'Preisliste', 'requiresEmail' => false, 'newsletterText' => '', 'series' => ['enabled' => false, 'mails' => []]], $csrf, ['preise.pdf', samplePdf()]));
+    $draft = $data(funnelUpload($app, $settingsUrl, [...$draftInput, 'title' => 'Leitfaden', 'nextStep' => [...$step, 'enabled' => false, 'url' => ''], 'series' => ['enabled' => false, 'mails' => [$mails[0]]]], $csrf, ['leitfaden.pdf', samplePdf()]))['funnels'];
     $id = array_column($draft, 'id', 'title')['Checkliste']; $draft = array_column($draft, 'id', 'title')['Leitfaden'];
     $all = array_column($funnels(), null, 'id'); $funnel = $all[$id];
     authCheck(count($all) === 2 && $funnel['name'] === 'Checkliste' && $funnel['published'] && $funnel['locale'] === 'de-DE' && $funnel['hookStats'] === [] && $funnel['stats'] === [] && $funnel['booked'] === [], 'Every offer behind an e-mail address is a funnel; free files are none.');
@@ -72,7 +72,7 @@ try {
     $fails($save([...$nodes, $post => [...$nodes[$post], 'settings' => ['kind' => 'link', 'target' => 'linkedin']]], $fixed), 422, 'A source exists once per funnel.', "$post.target");
     $fails($save($nodes, $fixed, $version() - 1), 409, 'An outdated diagram is not saved.');
     $fails($save($nodes, $fixed, null, str_repeat('0', 32)), 404, 'Unknown funnels are not saved.');
-    authCheck($manager->find(Funnel::class, $id) === null && array_column($stored(), null, 'id')[$id]['nextStep'] === $step, 'A refused diagram changes nothing.');
+    authCheck($manager->find(FunnelSetup::class, $id) === null && array_column($stored(), null, 'id')[$id]['nextStep'] === $step, 'A refused diagram changes nothing.');
 
     $nodes['m2']['settings']['day'] = '0'; $nodes['m0']['settings']['day'] = 3;
     $saved = $data($save($nodes, $reordered))['funnel']; $view = array_column($stored(), null, 'id')[$id];
@@ -84,16 +84,16 @@ try {
         && $node($saved, $post)['title'] === '/de/blog/automatisieren' && $node($saved, $post)['settings']['target'] === '/de/blog/automatisieren', 'Places, titles, sources and unfinished e-mails survive a save.');
     authCheck(array_column($funnels(), null, 'id')[$id] == $saved, 'The list shows what the save returned.');
 
-    $view = static fn (array $origin) => downloadRaw($app, 'POST', "/api/v1/downloads/$id/views", json_encode($origin));
+    $view = static fn (array $origin) => funnelRaw($app, 'POST', "/api/v1/funnels/$id/views", json_encode($origin));
     foreach ([['source' => 'linkedin', 'entryPath' => '/de/blog/automatisieren'], ['source' => 'LinkedIn'], ['entryPath' => '/de/blog/automatisieren/'], ['source' => 'google', 'entryPath' => '/de'], [], ['hook' => 'nonsense']] as $origin) authCheck($view($origin)[0] === 204, 'Views are counted quietly.');
     $request = static function (string $email, int $round, array $origin) use ($app, $id, &$sent): string {
-        authRequest($app, 'POST', "/api/v1/downloads/$id/requests", ['email' => $email, 'consent' => true, 'newsletter' => true, 'requestId' => str_repeat(dechex($round), 32), 'website' => '', 'origin' => $origin]);
-        preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); return "/api/v1/downloads/links/{$match[1]}";
+        authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => $email, 'consent' => true, 'newsletter' => true, 'requestId' => str_repeat(dechex($round), 32), 'website' => '', 'origin' => $origin]);
+        preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match); return "/api/v1/funnels/links/{$match[1]}";
     };
     $anna = $request('anna@example.org', 1, ['source' => 'linkedin']); $ben = $request('ben@example.org', 2, ['entryPath' => '/de/blog/automatisieren']); $request('cleo@example.org', 3, ['source' => 'google']);
-    $request('anna@example.org', 4, ['entryPath' => '/de/blog/automatisieren']); $anna = '/api/v1/downloads/links/' . (preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $m) ? $m[1] : '');
-    downloadRaw($app, 'POST', $anna, '{}'); downloadRaw($app, 'POST', $ben, '{}'); authRequest($app, 'POST', "$anna/next", []);
-    $app->getContainer()->get(Vizyon\Feature\Download\Service\FollowUpSeries::class)->run();
+    $request('anna@example.org', 4, ['entryPath' => '/de/blog/automatisieren']); $anna = '/api/v1/funnels/links/' . (preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $m) ? $m[1] : '');
+    funnelRaw($app, 'POST', $anna, '{}'); funnelRaw($app, 'POST', $ben, '{}'); authRequest($app, 'POST', "$anna/next", []);
+    $app->getContainer()->get(Vizyon\Feature\Funnel\Service\FollowUpSeries::class)->run();
     $counted = array_column($funnels(), null, 'id')[$id];
     authCheck($counted['stats'] == [$linked => [$linked => 2, 'optin' => 2, 'welcome' => 0, 'confirm' => 1, 'thanks' => 1, 'goal' => 1, 'm0' => 1], $post => [$post => 1, 'optin' => 1, 'welcome' => 0, 'confirm' => 1, 'thanks' => 1, 'goal' => 0, 'm0' => 1],
         'other' => ['other' => 3, 'optin' => 3, 'welcome' => 0, 'confirm' => 1, 'thanks' => 0, 'goal' => 0]] && $counted['booked'] === [], 'Every step counts for the source the visitor came through; a campaign link wins over the page, a contact keeps its first source: ' . json_encode($counted['stats']));
@@ -107,12 +107,12 @@ try {
     $nodes = array_column($loose['nodes'], null, 'id'); unset($nodes['goal']);
     authCheck(!in_array('goal', $ids($data($save($nodes, [['other', 'optin'], [$linked, 'optin'], ['magnet', 'optin'], ['optin', 'confirm'], ['confirm', 'thanks']]))['funnel']), true) && array_column($stored(), null, 'id')[$id]['nextStep']['url'] === '', 'A removed goal is gone.');
 
-    $data(authRequest($app, 'POST', "$downloads/$id/delete", ['version' => $version()], $csrf)); $manager->clear();
-    authCheck($manager->find(Funnel::class, $id) === null && count($funnels()) === 1, 'Deleting the offer removes its diagram.');
+    $data(authRequest($app, 'POST', "$settingsUrl/$id/delete", ['version' => $version()], $csrf)); $manager->clear();
+    authCheck($manager->find(FunnelSetup::class, $id) === null && count($funnels()) === 1, 'Deleting the offer removes its diagram.');
 } finally {
-    array_map('unlink', glob($directory . '/{files,download-limits,limits,routing,secrets}/*', GLOB_BRACE) ?: []);
+    array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets}/*', GLOB_BRACE) ?: []);
     @unlink($directory . '/cms.json');
-    foreach (['files', 'download-limits', 'limits', 'routing', 'secrets'] as $folder) @rmdir($directory . '/' . $folder);
+    foreach (['files', 'visitor-limits', 'limits', 'routing', 'secrets'] as $folder) @rmdir($directory . '/' . $folder);
     @rmdir($directory);
 }
 echo "Funnel diagram: derived from the offer, rules, saving into offer and funnel, unconnected steps, numbers per source and deletion passed.\n";

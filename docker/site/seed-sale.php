@@ -6,13 +6,13 @@ declare(strict_types=1);
 
 /** @param Closure $request the API client of seed.php; `$file` is the download buyers of the audit get */
 return static function (Closure $request, string $file): void {
-    $product = static fn (string $name, string $price, string $description, string $fileOffer = ''): int => $request('POST', '/api/v1/admin/sales/products',
-        ['name' => $name, 'price' => $price, 'description' => $description, 'taxNote' => 'inkl. 19 % MwSt.', 'fileOffer' => $fileOffer])['product']['id'];
+    $product = static fn (string $name, string $price, string $description, string $fileFunnel = ''): int => $request('POST', '/api/v1/admin/sales/products',
+        ['name' => $name, 'price' => $price, 'description' => $description, 'taxNote' => 'inkl. 19 % MwSt.', 'fileFunnel' => $fileFunnel])['product']['id'];
     $audit = $product('Website-Audit', '49', 'Wir prüfen deine Website und schicken dir die fünf wichtigsten Punkte. Die Checkliste bekommst du sofort.', $file);
     $bump = $product('Audit deiner Angebotsseite', '19', 'Zusätzlich sehen wir uns die eine Seite an, die verkaufen soll.');
     $upsell = $product('Umsetzungs-Sprint', '390', 'Wir setzen die drei wichtigsten Punkte in einer Woche um.');
     $downsell = $product('Video-Durchgang', '99', '30 Minuten Video mit allen Punkten zum Selbermachen.');
-    $request('POST', '/api/v1/admin/downloads', ['version' => 0, 'locale' => 'de-DE', 'sale' => true, 'published' => true, 'requiresEmail' => true,
+    $request('POST', '/api/v1/admin/funnels/settings', ['version' => 0, 'locale' => 'de-DE', 'sale' => true, 'published' => true, 'requiresEmail' => true,
         'title' => 'Website-Audit', 'description' => 'In drei Werktagen weißt du, was deine Website Anfragen kostet.',
         'consentText' => 'Wir verwenden deine Angaben, um deine Bestellung abzuwickeln.',
         'newsletterText' => 'Ja, schickt mir Tipps zu meiner Website per E-Mail. Abmelden geht jederzeit.']);

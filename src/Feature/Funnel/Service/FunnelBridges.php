@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Funnel\Service;
 use Closure;
 use Vizyon\Feature\Blog\Model\BlogDefinition;
 use Vizyon\Feature\Content\Service\ContentCatalog;
-use Vizyon\Feature\Download\Model\DownloadOffer;
+use Vizyon\Feature\Funnel\Model\Funnel;
 
 /**
  * Bridge pages of hooks: a page of "Inhalt" or a published blog post ("post:<id>") that warms cold readers up
@@ -52,24 +52,24 @@ final class FunnelBridges
     }
 
     /** Checks the bridge pages of sent hooks against the chosen step pages; problems are noted per hook. */
-    public function check(DownloadOffer $offer, array $hooks, array $stepPages, array &$errors): void
+    public function check(Funnel $funnel, array $hooks, array $stepPages, array &$errors): void
     {
-        $stored = array_column($offer->hooks(), 'bridge', 'id'); $usage = $this->pages->usage($offer->locale());
+        $stored = array_column($funnel->hooks(), 'bridge', 'id'); $usage = $this->pages->usage($funnel->locale());
         foreach ($hooks as $index => $hook) {
             $key = $hook['bridge'] ?? $stored[$hook['id']] ?? '';
             if ($key === '') continue;
-            $problem = $this->problem($offer, $key, ($stored[$hook['id']] ?? '') === $key, $usage[$key] ?? [], $stepPages);
+            $problem = $this->problem($funnel, $key, ($stored[$hook['id']] ?? '') === $key, $usage[$key] ?? [], $stepPages);
             if ($problem !== '') $errors["optin.hooks.{$index}.bridge"] = $problem;
         }
     }
 
-    private function problem(DownloadOffer $offer, string $key, bool $unchanged, array $uses, array $stepPages): string
+    private function problem(Funnel $funnel, string $key, bool $unchanged, array $uses, array $stepPages): string
     {
-        if (!$unchanged && $this->path($key, $offer->locale()) === '') return 'Diese Seite gibt es nicht. Bitte neu wählen.';
-        $others = array_filter($uses, static fn (array $use) => $use['id'] !== $offer->id());
+        if (!$unchanged && $this->path($key, $funnel->locale()) === '') return 'Diese Seite gibt es nicht. Bitte neu wählen.';
+        $others = array_filter($uses, static fn (array $use) => $use['id'] !== $funnel->id());
         if ($others !== []) return 'Diese Seite gehört schon zum Funnel „' . reset($others)['name'] . '“.';
         if (in_array($key, $stepPages, true)) return 'Diese Seite ist schon ein Schritt des Funnels. Wähle eine andere.';
-        if (($stepPages['optin'] ?? '') === '' && $offer->pagePath() === '') return 'Die Brückenseite braucht ein Ziel: Wähle unter „Formular“ eine Seite oder lege eine eigene Seite an.';
+        if (($stepPages['optin'] ?? '') === '' && $funnel->pagePath() === '') return 'Die Brückenseite braucht ein Ziel: Wähle unter „Formular“ eine Seite oder lege eine eigene Seite an.';
         return '';
     }
 

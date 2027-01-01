@@ -4,88 +4,197 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
+use Vizyon\Feature\{Download\Model\StoredFile, Media\Model\Media};
 
-/**
- * What the diagram of a funnel keeps beside its download offer: where the steps lie, the sources that are counted
- * on their own, and steps that are not connected yet. Texts, next step and e-mail series stay with the offer.
- */
+/** A funnel and what it funnels on the website: a file (freely, for a confirmed address or for a newsletter sign-up), or the sign-up alone. */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_funnels')]
+#[ORM\Index(name: 'cms_funnel_public', columns: ['locale', 'published'])]
+#[ORM\Index(name: 'cms_funnel_preview', columns: ['preview_id'])]
+#[ORM\Index(name: 'cms_funnel_page', columns: ['locale', 'pagePath'])]
 final class Funnel
 {
+    use FunnelApplication;
+    use FunnelHooks;
+    use FunnelSale;
+    use FunnelViews;
+
     #[ORM\Id, ORM\Column(length: 32)]
-    private string $offerId;
-    /** Position per step id: {x, y}. */
-    #[ORM\Column(type: 'json')]
-    private array $layout = [];
-    /** Sources counted on their own: {id, kind: "page"|"link", title, target}. */
-    #[ORM\Column(type: 'json')]
-    private array $sources = [];
-    /** Steps without a connection: {mails: [{day, subject, body}], goal: bool, goalTitle: string}. */
-    #[ORM\Column(type: 'json')]
-    private array $loose = [];
-
-    /** Tracked links for e-mails: {id, title, target}. */
+    private string $id;
+    #[ORM\Column(length: 120)]
+    private string $title = '';
+    #[ORM\Column(type: 'text')]
+    private string $description = '';
+    #[ORM\Column(length: 12)]
+    private string $locale = '';
+    #[ORM\Column(type: 'boolean')]
+    private bool $requiresEmail = true;
+    #[ORM\Column(type: 'boolean')]
+    private bool $published = false;
+    /** A newsletter sign-up without a file; set once when the funnel is created. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $newsletterOnly = false;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $newsletterExchange = false;
+    /** Newsletter exchange only: the button is the sign-up, the form has no checkbox and shows the sign-up text under it. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $signUpByButton = false;
+    #[ORM\Column(type: 'text')]
+    private string $consentText = '';
+    #[ORM\Column(type: 'text')]
+    private string $newsletterText = '';
+    /** Names of Hostinger Reach tags for newsletter contacts of this funnel, one per line. */
+    #[ORM\Column(length: 260, options: ['default' => ''])]
+    private string $reachTags = '';
+    /** True when the newsletter service sends the follow-up e-mails and Vizyon keeps its series as unused drafts. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $newsletterFollowUp = false;
+    /** Optional optimized preview image (cover, first page) shown above the funnel. */
+    #[ORM\ManyToOne(targetEntity: Media::class)]
+    #[ORM\JoinColumn(name: 'preview_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Media $preview = null;
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    private string $previewAlt = '';
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $previewWidth = 0;
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $previewHeight = 0;
+    /** Prefix-free path of the funnel's own website page; empty without a page. */
+    #[ORM\Column(length: 160, options: ['default' => ''])]
+    private string $pagePath = '';
+    /** Texts of the own page (FunnelPageInput), kept while the page is switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $links = null;
-    /** The automation of the newsletter service: {automation}; null without that step. Older rows may carry `mails`. */
+    private ?array $page = null;
+    /** The funnel shown right after the download (NextStepInput), kept while switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $reach = null;
-
-    /** Value of a customer and what was spent: {basis, value, rate, costs, revision}; money in cents. */
+    private ?array $nextStep = null;
+    /** The funnel shown right after signing up (WelcomeInput). */
     #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $economics = null;
-
-    /** Step on the value ladder and what follows the e-mail series (FunnelPlan). */
+    private ?array $welcome = null;
+    /** The follow-up e-mails (SeriesInput), kept while switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $plan = null;
+    private ?array $series = null;
+    /** Content pages chosen for steps of the funnel: {optin, welcome, thanks} with page keys. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $pages = null;
+    #[ORM\Column(length: 200)]
+    private string $fileName;
+    #[ORM\Column(length: 120)]
+    private string $mimeType;
+    #[ORM\Column(type: 'integer')]
+    private int $fileSize;
+    #[ORM\Column(length: 64)]
+    private string $storageName;
+    #[ORM\Column(type: 'integer')]
+    private int $downloads = 0;
+    #[ORM\Column(type: 'datetime_immutable')]
+    private DateTimeImmutable $createdAt;
+    #[ORM\Column(type: 'datetime_immutable')]
+    private DateTimeImmutable $updatedAt;
+    #[ORM\Version, ORM\Column(type: 'integer')]
+    private int $version = 1;
 
-    public const NO_ECONOMICS = ['basis' => 'booking', 'value' => null, 'rate' => null, 'costs' => [], 'revision' => 0];
-
-    /** A funnel belongs to exactly one download offer. */
-    public function __construct(string $offerId)
+    /** A new funnel needs validated values from FunnelInput and a validated file; a newsletter sign-up has none. */
+    public function __construct(?StoredFile $file, array $values)
     {
-        $this->offerId = $offerId;
+        $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now(); $this->hookMedia = new \Doctrine\Common\Collections\ArrayCollection();
+        $this->newsletterOnly = $values['newsletterOnly'];
+        $this->application = $values['application'] ?? null;
+        $this->sale = $values['sale'] ?? null;
+        $this->assign($file ?? new StoredFile('', '', '', 0));
+        $this->update($values);
     }
 
-    /** Replaces positions, sources and unconnected steps with validated values. */
-    public function store(array $layout, array $sources, array $loose): void
+    /** Applies values validated by FunnelInput. */
+    public function update(array $values): void
     {
-        $this->layout = $layout; $this->sources = array_values($sources); $this->loose = $loose;
+        foreach (['title', 'description', 'locale', 'requiresEmail', 'newsletterExchange', 'published', 'consentText', 'newsletterText'] as $key) $this->$key = $values[$key];
+        if ($values['signUpByButton'] !== null) $this->signUpByButton = $values['signUpByButton'] && $this->newsletterExchange; // null: the client did not send it.
+        if ($values['reachTags'] !== null) $this->reachTags = implode("\n", $values['reachTags']); // null: the client did not send tags.
+        if ($values['previewAlt'] !== null) $this->previewAlt = $values['previewAlt'];
+        $this->funnel($values);
     }
 
-    /** Replaces the tracked links and the automation with validated values. */
-    public function track(array $links, ?array $reach): void
+    /** Applies validated page, next step and series; a part that is null or missing stays as it is. */
+    public function funnel(array $values): void
     {
-        $this->links = array_values($links); $this->reach = $reach;
+        foreach (['nextStep', 'series', 'welcome', 'pages', 'application', 'sale'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
+        if (($values['page'] ?? null) !== null) { $this->page = $values['page']; $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; }
+        $this->applyHooks($values);
+        if (($values['followUp'] ?? null) !== null) $this->followUp($values['followUp']);
+        $this->updatedAt = self::now();
     }
 
-    /** Replaces value and costs with validated values and counts the change. */
-    public function spend(array $economics): void
+    /** Applies who sends the follow-ups and, when sent along, the tags (FollowUpInput). */
+    private function followUp(array $followUp): void
     {
-        $this->economics = [...$economics, 'revision' => $this->economics()['revision'] + 1];
+        $this->newsletterFollowUp = $followUp['sender'] === FollowUpInput::NEWSLETTER;
+        if ($followUp['tags'] !== null) $this->reachTags = implode("\n", $followUp['tags']);
     }
 
-    /** Replaces the step on the ladder and what follows the series with validated values. */
-    public function arrange(array $plan): void { $this->plan = $plan; }
+    /** Points the funnel at a new stored file and returns the storage name of the replaced one. */
+    public function replaceFile(StoredFile $file): string
+    {
+        $previous = $this->storageName; $this->assign($file); $this->updatedAt = self::now();
+        return $previous;
+    }
 
-    /** Returns stage, price and what follows the series. */
-    public function plan(): array { return [...FunnelPlan::EMPTY, ...$this->plan ?? []]; }
+    /** Sets or removes the preview image with its pixel size and returns the replaced one, if any. */
+    public function replacePreview(?Media $media, int $width = 0, int $height = 0): ?Media
+    {
+        $previous = $this->preview;
+        $this->preview = $media; $this->previewWidth = $media === null ? 0 : $width; $this->previewHeight = $media === null ? 0 : $height;
+        $this->updatedAt = self::now();
+        return $previous === $media ? null : $previous;
+    }
 
-    /** Returns value, rate, basis and cost entries. */
-    public function economics(): array { return [...self::NO_ECONOMICS, ...$this->economics ?? []]; }
+    /** Returns the preview image, or null. */
+    public function preview(): ?Media { return $this->preview; }
+    /** Counts one delivered download. */
+    public function countDownload(): void { $this->downloads++; }
+    /** Returns the switched-on next step for visitors, or null. */
+    public function nextStep(): ?array { return NextStepInput::visible($this->nextStep); }
+    /** Returns the funnel shown right after signing up, or null. */
+    public function welcome(): ?array { return WelcomeInput::visible($this->welcome); }
+    /** True for a newsletter sign-up without a file. */
+    public function newsletterOnly(): bool { return $this->newsletterOnly; }
+    /** Ids of the e-mails of the stored series, sent or not. @return list<string> */
+    public function seriesEmails(): array { return array_column($this->series['mails'] ?? [], 'email'); }
+    /** Returns the follow-up series that Vizyon sends, or null; always null while the newsletter service sends. */
+    public function series(): ?array { return $this->newsletterFollowUp ? null : SeriesInput::active($this->series); }
+    /** True when the newsletter service sends the follow-up e-mails. */
+    public function newsletterFollowUp(): bool { return $this->newsletterFollowUp; }
+    public function id(): string { return $this->id; }
+    public function title(): string { return $this->title; }
+    public function locale(): string { return $this->locale; }
+    /** True when visitors must confirm an e-mail address first. */
+    public function requiresEmail(): bool { return $this->requiresEmail; }
+    /** True when the file is the thank-you for a newsletter sign-up; the newsletter consent is then required. */
+    public function newsletterExchange(): bool { return $this->newsletterExchange; }
+    /** True when a newsletter exchange signs up by the button alone, without a checkbox. */
+    public function signUpByButton(): bool { return $this->newsletterExchange && $this->signUpByButton; }
+    /** True when the website lists the funnel. */
+    public function published(): bool { return $this->published; }
+    /** Returns the names of the Reach tags newsletter contacts of this funnel get. @return list<string> */
+    public function reachTags(): array { return $this->reachTags === '' ? [] : explode("\n", $this->reachTags); }
+    /** Returns the prefix-free path of the own page, or '' without one. */
+    public function pagePath(): string { return $this->pagePath; }
+    /** Returns the content page chosen for a step, or ''. */
+    public function stepPage(string $step): string { return (string) ($this->pages[$step] ?? ''); }
+    public function version(): int { return $this->version; }
+    /** Returns the privacy notice and the optional newsletter consent as shown in the form. */
+    public function consent(): array { return ['consentText' => $this->consentText, 'newsletterText' => $this->newsletterText]; }
 
-    /** Returns the tracked links. @return list<array{id: string, title: string, target: string}> */
-    public function links(): array { return $this->links ?? []; }
-    /** Returns the chosen automation, or null without that step. */
-    public function reach(): ?array { return $this->reach; }
-    /** Returns the id of the offer. */
-    public function offerId(): string { return $this->offerId; }
-    /** Returns the position per step id. */
-    public function layout(): array { return $this->layout; }
-    /** Returns the sources counted on their own. @return list<array{id: string, kind: string, title: string, target: string}> */
-    public function sources(): array { return $this->sources; }
-    /** Returns the unconnected e-mails, whether an unconnected goal exists and the goal's title. */
-    public function loose(): array { return ['mails' => [], 'goal' => false, 'goalTitle' => '', ...$this->loose]; }
+    /** Returns the stored file; its storage name stays inside the server. */
+    public function file(): StoredFile { return new StoredFile($this->storageName, $this->fileName, $this->mimeType, $this->fileSize); }
+
+    private function assign(StoredFile $file): void
+    {
+        [$this->storageName, $this->fileName, $this->mimeType, $this->fileSize] = [$file->storageName, $file->fileName, $file->mimeType, $file->size];
+    }
+
+    private static function now(): DateTimeImmutable { return new DateTimeImmutable('now', new DateTimeZone('UTC')); }
 }

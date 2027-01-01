@@ -1,8 +1,8 @@
-/** The entry of the section: one row per funnel with its numbers of the last 30 days, and the downloads without a form. */
+/** The entry of the section: one row per funnel with its numbers of the last 30 days, and the free downloads (no form). */
 import { el, link, number } from './funnel-dom.js';
 import { money, verdictBadge } from './funnel-money.js';
 import { totals } from './funnel-flow.js';
-import { offersGoal } from './funnel-model.js';
+import { hasGoalButton } from './funnel-model.js';
 
 const COLUMNS = [['optin', 'Besucher'], ['confirm', 'Eingetragen'], ['thanks', 'Bestätigt'], ['goal', 'Ziel']];
 const SALE_COLUMNS = [['optin', 'Besucher'], ['order', 'Bestellmaske'], ['sale', 'Käufe'], ['upsell', 'Upsells']];
@@ -17,7 +17,7 @@ const ICONS = {
 /** The four numbers of a funnel; "–" without data. */
 export function listNumbers(funnel) {
     const sum = totals(funnel);
-    return columns(funnel).map(([id]) => (id === 'goal' && !offersGoal(funnel) && !sum.goal) || sum[id] === undefined ? '–' : number(sum[id]));
+    return columns(funnel).map(([id]) => (id === 'goal' && !hasGoalButton(funnel) && !sum.goal) || sum[id] === undefined ? '–' : number(sum[id]));
 }
 
 function icon(kind) {
@@ -58,21 +58,21 @@ function result(economics) {
     return [cost, verdict];
 }
 
-function freeRow(offer) {
+function freeRow(funnel) {
     const item = el('li');
-    const anchor = link('', `#funnels/free/${offer.id}`);
-    const meta = el('span', 'campaign-meta', `${offer.published ? '' : 'Entwurf · '}${offer.downloads} ${offer.downloads === 1 ? 'Download' : 'Downloads'}`);
-    anchor.append(el('span', '', offer.title), meta);
+    const anchor = link('', `#funnels/free/${funnel.id}`);
+    const meta = el('span', 'campaign-meta', `${funnel.published ? '' : 'Entwurf · '}${funnel.downloads} ${funnel.downloads === 1 ? 'Download' : 'Downloads'}`);
+    anchor.append(el('span', '', funnel.title), meta);
     item.append(anchor);
     return item;
 }
 
-/** Fills both lists with funnels of the overview and offers without an e-mail form. */
-export function renderList(get, funnels, offers) {
+/** Fills both lists with funnels of the overview and records without an e-mail form. */
+export function renderList(get, funnels, records) {
     get('list-empty').hidden = funnels.length > 0;
     get('list-table').hidden = funnels.length === 0;
     get('rows').replaceChildren(...funnels.map(row));
-    const free = offers.filter(offer => !offer.requiresEmail);
+    const free = records.filter(record => !record.requiresEmail);
     get('free-empty').hidden = free.length > 0;
     get('free-list').replaceChildren(...free.map(freeRow));
 }

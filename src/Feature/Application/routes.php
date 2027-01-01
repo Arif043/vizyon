@@ -18,7 +18,7 @@ return static function (App $app): void {
         $routes->post("/{$id}", [Admin::class, 'decide'])->add(CsrfMiddleware::class);
         $routes->post("/{$id}/delete", [Admin::class, 'delete'])->add(CsrfMiddleware::class);
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
-    // Applicants need no session or cookie; abuse is limited like the download form.
+    // Applicants need no session or cookie; abuse is limited like the funnel form.
     $app->get('/api/v1/applications/{id:[a-f0-9]{32}}', [Visitor::class, 'form'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
     $app->post('/api/v1/applications/{id:[a-f0-9]{32}}', [Visitor::class, 'submit'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
     $app->get('/apply/{id:[a-f0-9]{32}}', [Visitor::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);

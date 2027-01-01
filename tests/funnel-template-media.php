@@ -9,11 +9,11 @@ use Vizyon\Feature\Media\Service\MediaStorage;
 use Vizyon\Shared\View\PhpRenderer;
 
 /** Images and videos in funnel templates: upload, keep, replace, remove, shared references, cleanup and failures. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-funnel-media-' . bin2hex(random_bytes(8)); mkdir($directory, 0700); mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/page.php", '<?php echo json_encode($funnelHook ?? null);');
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer();
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
 $image = static fn (string $label, int $order): array => ['type' => 'image', 'label' => $label, 'order' => $order];
 $elements = ['heading' => ['type' => 'text', 'label' => 'Titel', 'order' => 0], 'cover' => $image('Titelbild', 1), 'video' => ['type' => 'video', 'label' => 'Video', 'order' => 2],
     'box' => ['type' => 'container', 'label' => 'Box', 'order' => 3, 'elements' => ['photos' => ['type' => 'image_series', 'label' => 'Fotos', 'order' => 0]]]];
@@ -39,9 +39,9 @@ $mp4 = static function () use ($directory, $container): UploadedFile {
 $url = '/api/v1/admin/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 try {
-    $csrf = downloadAdmin($app);
-    $offer = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
-    $id = $data(downloadUpload($app, '/api/v1/admin/downloads', $offer, $csrf, ['a.pdf', downloadPdf()]))['offers'][0]['id'];
+    $csrf = funnelAdmin($app);
+    $draft = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
+    $id = $data(funnelUpload($app, '/api/v1/admin/funnels/settings', $draft, $csrf, ['a.pdf', samplePdf()]))['funnels'][0]['id'];
     $funnel = static fn (): array => $data(authRequest($app, 'GET', $url))['funnels'][0];
     $hooksOf = static fn (): array => array_column($funnel()['nodes'], null, 'id')['optin']['settings']['hooks'];
     $save = static function (array $hooks, array $files = [], string $template = 'landing', ?int $version = null) use ($app, $url, $csrf, $funnel, $id): array {
@@ -114,8 +114,8 @@ try {
     authCheck(!$exists($new) && $exists($video, 'mp4') && count($stored()) === 2, 'A removed hook frees its images.');
     $data($save([$with($one, ['box' => ['id' => $one['content']['landing']['box']['id'], 'elements' => ['photos' => []]]])]));
     authCheck(!$exists($photo) && count($stored()) === 1, 'An emptied series frees its images.');
-    $version = $data(authRequest($app, 'GET', '/api/v1/admin/downloads'))['offers'][0]['version'];
-    $data(authRequest($app, 'POST', "/api/v1/admin/downloads/$id/delete", ['version' => $version], $csrf));
+    $version = $data(authRequest($app, 'GET', '/api/v1/admin/funnels/settings'))['funnels'][0]['version'];
+    $data(authRequest($app, 'POST', "/api/v1/admin/funnels/settings/$id/delete", ['version' => $version], $csrf));
     authCheck(!$exists($video, 'mp4') && $stored() === [], 'Deleting the funnel frees all media.');
 } finally {
     $remove = static function (string $path) use (&$remove): void {

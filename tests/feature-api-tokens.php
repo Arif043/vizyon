@@ -47,7 +47,7 @@ $bearer = $token($login['data']['user']['id']);
 $editorBearer = $token($editor['data']['id']);
 $session->clear(); // Every following request carries only the token, never the administrator's cookie session.
 
-$reads = ['/api/v1/admin/popups', '/api/v1/admin/downloads', '/api/v1/admin/downloads/contacts', '/api/v1/admin/appointments',
+$reads = ['/api/v1/admin/popups', '/api/v1/admin/funnels/settings', '/api/v1/admin/funnels/contacts', '/api/v1/admin/appointments',
     '/api/v1/admin/appointments/bookings?from=2026-01-01&to=2026-01-31', '/api/v1/admin/appointments/bookings/metrics?from=2026-01-01&to=2026-01-31',
     '/api/v1/admin/statistics?from=2026-01-01&to=2026-01-31'];
 foreach ($reads as $path) {
@@ -63,10 +63,10 @@ authCheck($saved[0] === 200 && $saved[1]['data']['types'][0]['duration'] === 45,
 $missing = str_repeat('a', 32);
 $code = static fn (array $response): string => $response[1]['error']['code'] ?? '';
 authCheck($code($send('POST', "/api/v1/admin/popups/$missing/delete", ['version' => 1, 'schemaHash' => 'x'], $bearer)) === 'campaign_not_found', 'Popup writes reach the campaign service.');
-authCheck($code($send('POST', "/api/v1/admin/downloads/$missing/delete", ['version' => 1], $bearer)) === 'download_not_found', 'Download writes reach the download service.');
+authCheck($code($send('POST', "/api/v1/admin/funnels/settings/$missing/delete", ['version' => 1], $bearer)) === 'funnel_not_found', 'Download writes reach the download service.');
 authCheck($status($send('POST', '/api/v1/admin/appointments/types', $type, ['Authorization' => 'Bearer vzy_' . str_repeat('0', 32) . '.' . str_repeat('0', 64)])) === 401, 'Unknown tokens are rejected.');
 
-foreach (['/api/v1/admin/popups', '/api/v1/admin/downloads', '/api/v1/admin/statistics?from=2026-01-01&to=2026-01-31'] as $path) {
+foreach (['/api/v1/admin/popups', '/api/v1/admin/funnels/settings', '/api/v1/admin/statistics?from=2026-01-01&to=2026-01-31'] as $path) {
     authCheck($status($send('GET', $path, [], $editorBearer)) === 403, "An editor token may not read $path.");
 }
 authCheck($status($send('GET', '/api/v1/admin/appointments', [], $editorBearer)) === 200, 'An editor token manages appointments like the editor.');

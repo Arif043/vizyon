@@ -8,7 +8,7 @@ Der Starter verlangt `^1.8.1`. 1.8.1 behält das Datum der ersten Veröffentlich
 (`<pre class="post-code">`, [BLOG.md](BLOG.md)); keine Migration. 1.7.0 gibt Downloads auf Wunsch eine eigene Seite unter
 einem frei gewählten Pfad (Vorlage `website/download-page` der Website) und macht aus
 Textfeldern mit `format: download` eine Auswahlliste der Dateien
-([DOWNLOADS.md](DOWNLOADS.md#eigene-seite)); additive Migration `Version20261217090000`. 1.6.2 liest die Namen der Tags aus der Antwort von
+([DOWNLOADS.md](FUNNELS.md#eigene-seite)); additive Migration `Version20261217090000`. 1.6.2 liest die Namen der Tags aus der Antwort von
 Hostinger Reach richtig (Feld `value`); keine Migration. 1.6.1 liest die Zeiten von Download-Kontakten und
 -Angeboten als UTC, auch wenn PHP auf dem Server in einer anderen Zeitzone läuft;
 keine Migration. 1.6.0 bringt den Befehl `vizyon content:import`, der

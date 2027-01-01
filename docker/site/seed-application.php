@@ -8,7 +8,7 @@ declare(strict_types=1);
 return static function (Closure $request): void {
     $email = $request('POST', '/api/v1/admin/emails', ['name' => 'Website-Projekt: Noch nicht beworben', 'subject' => 'Passt ein Projekt zu dir?',
         'body' => "Hallo,\n\ndu hast dir die Fallstudie angesehen. Wenn deine Website ähnlich mehr Anfragen bringen soll, beantworte drei kurze Fragen: die Bewerbung dauert zwei Minuten.\n\nViele Grüße\nKlarwerk", 'link' => ''])['id'];
-    $request('POST', '/api/v1/admin/downloads', ['version' => 0, 'locale' => 'de-DE', 'application' => true, 'published' => true, 'requiresEmail' => true,
+    $request('POST', '/api/v1/admin/funnels/settings', ['version' => 0, 'locale' => 'de-DE', 'application' => true, 'published' => true, 'requiresEmail' => true,
         'title' => 'Website-Projekt anfragen', 'description' => 'Wie ein Handwerksbetrieb mit einer neuen Website dreimal so viele Anfragen bekam.',
         'consentText' => 'Wir nutzen deine Angaben, um dir die Fallstudie zu schicken und deine Anfrage zu bearbeiten.',
         'newsletterText' => 'Ja, erinnert mich per E-Mail, falls ich mich noch nicht beworben habe. Abmelden geht jederzeit.',

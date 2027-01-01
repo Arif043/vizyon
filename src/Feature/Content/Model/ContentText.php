@@ -53,7 +53,7 @@ final class ContentText
             'email' => filter_var($text, FILTER_VALIDATE_EMAIL) !== false,
             'phone' => preg_match('~\A\+?[0-9 ()/\-]*[0-9][0-9 ()/\-]*\z~', $text),
             'color' => preg_match('/\A#[0-9a-fA-F]{6}\z/', $text),
-            'download' => preg_match('/\A[a-f0-9]{32}(:[a-f0-9]{8})?\z/', $text), default => true, // The ID of a download offer, optionally with a hook; the editor offers a list.
+            'download' => preg_match('/\A[a-f0-9]{32}(:[a-f0-9]{8})?\z/', $text), default => true, // The ID of a funnel, optionally with a hook; the editor offers a list.
         };
         if (!$valid) $errors[$path] = $format === 'download' ? 'Bitte eine Datei aus der Liste wählen.' : 'Bitte einen gültigen Wert im Format ' . $format . ' eingeben.';
     }

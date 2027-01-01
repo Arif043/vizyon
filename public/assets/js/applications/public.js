@@ -76,7 +76,7 @@ export class ApplicationForm {
         const result = this.get('result');
         result.replaceChildren(node('h3', answer.heading || 'Danke für deine Bewerbung'), node('p', answer.text || '', 'application-text'));
         result.hidden = false; result.focus?.();
-        if (answer.outcome === 'prepare') this.signal(`${this.api.basePath || ''}/api/v1/downloads/${this.root.dataset.offer}/views`, { ...origin(), step: 'prepare' });
+        if (answer.outcome === 'prepare') this.signal(`${this.api.basePath || ''}/api/v1/funnels/${this.root.dataset.offer}/views`, { ...origin(), step: 'prepare' });
         if (answer.outcome === 'prepare' && answer.booking) this.book(payload, answer.service);
     }
     /** Shows the booking widget of the page with the applicant's data filled in. */
@@ -99,7 +99,7 @@ export class ApplicationForm {
 
 if (typeof document !== 'undefined' && document.querySelectorAll) {
     for (const root of document.querySelectorAll('[data-application]')) {
-        sendSignal(`${root.dataset.basePath || ''}/api/v1/downloads/${root.dataset.offer}/views`, { ...origin(), step: 'apply' });
+        sendSignal(`${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.offer}/views`, { ...origin(), step: 'apply' });
         new ApplicationForm(root).load();
     }
 }

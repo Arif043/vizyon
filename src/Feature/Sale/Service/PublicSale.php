@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Sale\Service;
 
-use Vizyon\Feature\Download\Model\DownloadOffer;
+use Vizyon\Feature\Funnel\Model\Funnel;
 use Vizyon\Feature\Funnel\Service\FunnelPages;
 use Vizyon\Feature\Payment\Service\PaymentGateway;
 use Vizyon\Feature\Sale\Model\OrderForm;
@@ -18,41 +18,41 @@ final class PublicSale
     /** What the built-in sales page shows; `$query` keeps hook and campaign for the order. */
     public function sales(string $id, array $query): array
     {
-        $offer = $this->catalog->offer($id);
-        $hook = $offer->hook(is_string($query['h'] ?? null) ? $query['h'] : '');
-        $product = $this->catalog->product($offer, 'product');
+        $funnel = $this->catalog->funnel($id);
+        $hook = $funnel->hook(is_string($query['h'] ?? null) ? $query['h'] : '');
+        $product = $this->catalog->product($funnel, 'product');
         $kept = array_filter($query, static fn ($value, $key) => is_string($value) && in_array($key, ['h', 'utm_source', 'utm_campaign'], true), ARRAY_FILTER_USE_BOTH);
-        return ['offer' => $offer, 'hook' => $hook, 'heading' => $offer->sale()['salesHeading'], 'text' => $offer->sale()['salesText'],
+        return ['offer' => $funnel, 'hook' => $hook, 'heading' => $funnel->sale()['salesHeading'], 'text' => $funnel->sale()['salesText'],
             'product' => $product?->view(), 'orderPath' => "/order/{$id}" . ($kept === [] ? '' : '?' . http_build_query($kept))];
     }
 
     /** What the order form shows; `$input` and `$errors` repeat a refused submission. */
     public function form(string $id, array $query, array $input = [], array $errors = []): array
     {
-        $offer = $this->catalog->offer($id);
-        $product = $this->catalog->product($offer, 'product');
+        $funnel = $this->catalog->funnel($id);
+        $product = $this->catalog->product($funnel, 'product');
         $hidden = [];
         foreach (['h', 'utm_source', 'utm_campaign', 'entry'] as $key) {
             $value = $input[$key] ?? $query[$key] ?? '';
             $hidden[$key] = is_string($value) ? $value : '';
         }
-        return ['offer' => $offer, 'sale' => $offer->sale(), 'product' => $product?->view(), 'bump' => $this->catalog->product($offer, 'bumpProduct')?->view(),
-            'newsletterText' => $offer->consent()['newsletterText'], 'consentText' => $offer->consent()['consentText'], 'hidden' => $hidden,
+        return ['offer' => $funnel, 'sale' => $funnel->sale(), 'product' => $product?->view(), 'bump' => $this->catalog->product($funnel, 'bumpProduct')?->view(),
+            'newsletterText' => $funnel->consent()['newsletterText'], 'consentText' => $funnel->consent()['consentText'], 'hidden' => $hidden,
             'available' => $product !== null && $this->gateway->ready(), 'test' => $this->gateway->test(), 'input' => $input, 'errors' => $errors];
     }
 
     /** Places the order; returns the payment address, or the form with its errors. @return string|array */
     public function order(string $id, array $input, string $address): string|array
     {
-        $offer = $this->catalog->offer($id);
-        ['values' => $values, 'errors' => $errors] = OrderForm::read($input, $offer->sale()['waiverText'] !== '');
+        $funnel = $this->catalog->funnel($id);
+        ['values' => $values, 'errors' => $errors] = OrderForm::read($input, $funnel->sale()['waiverText'] !== '');
         if ($values['bot']) return $this->form($id, [], $input);
-        return $errors === [] ? $this->checkouts->order($offer, $values, $address) : $this->form($id, [], $input, $errors);
+        return $errors === [] ? $this->checkouts->order($funnel, $values, $address) : $this->form($id, [], $input, $errors);
     }
 
     /** The content page of the sales page, or ''. */
-    public function contentPage(DownloadOffer $offer): string
+    public function contentPage(Funnel $funnel): string
     {
-        return $this->pages->stepPath($offer, 'optin');
+        return $this->pages->stepPath($funnel, 'optin');
     }
 }

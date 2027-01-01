@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Model;
 
-use Vizyon\Feature\Download\Model\{Hooks, LeadOrigin, NextStepInput, SeriesInput, WelcomeInput};
 
 /**
- * Turns the settings of the steps into the validated parts of a download offer and names every problem by its
+ * Turns the settings of the steps into the validated parts of a funnel and names every problem by its
  * step: "optin.hooks.0.heading", "goal.url", "m1.subject", "s1a2b3c4d.target".
  */
 final class FunnelSettings
@@ -67,7 +66,7 @@ final class FunnelSettings
     public static function source(array $node, array &$errors): array
     {
         $kind = ($node['settings']['kind'] ?? '') === 'link' ? 'link' : 'page'; $target = $node['settings']['target'] ?? '';
-        $origin = LeadOrigin::read($kind === 'link' ? ['source' => $target] : ['entryPath' => is_string($target) ? rtrim(trim($target), '/') ?: '/' : '']);
+        $origin = ContactOrigin::read($kind === 'link' ? ['source' => $target] : ['entryPath' => is_string($target) ? rtrim(trim($target), '/') ?: '/' : '']);
         $clean = $kind === 'link' ? $origin['source'] : $origin['entryPath'];
         if (!is_string($target) || trim($target) === '') $errors["{$node['id']}.target"] = 'Bitte ausfüllen, sonst lässt sich diese Quelle nicht zählen.';
         elseif ($clean === '') $errors["{$node['id']}.target"] = $kind === 'link' ? 'Bitte den Wert von utm_source eingeben, zum Beispiel linkedin.' : 'Bitte einen Pfad der Website eingeben, zum Beispiel /blog/mein-beitrag.';

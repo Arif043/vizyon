@@ -35,7 +35,7 @@ final class PhpRenderer
 
     /**
      * Website templates come from the website project. Pages the core ships under website/ (the cancel page of
-     * appointments, the confirm page of downloads) fall back to the core when the website does not override them.
+     * appointments, the confirm page of funnels) fall back to the core when the website does not override them.
      */
     private function path(string $template): string
     {

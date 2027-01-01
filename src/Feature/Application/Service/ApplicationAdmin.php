@@ -9,7 +9,7 @@ use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Application\Model\Application;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Download\Service\DownloadAccess;
+use Vizyon\Feature\Funnel\Service\FunnelAccess;
 use Vizyon\Shared\Http\ApiException;
 
 /** The operator's list of applications: read, decide, export and delete. */
@@ -18,15 +18,15 @@ final class ApplicationAdmin
     /** Most applications of one funnel in the list and the export. */
     private const LIMIT = 500;
 
-    /** Receives persistence, the access rules of downloads and the booking matcher. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private ApplicationMatcher $matcher) {}
+    /** Receives persistence, the access rules of funnels and the booking matcher. */
+    public function __construct(private EntityManagerInterface $manager, private FunnelAccess $access, private ApplicationMatcher $matcher) {}
 
     /** Returns the applications of a funnel, newest first, with booked conversations noted. */
-    public function listing(User $actor, mixed $offerId): array
+    public function listing(User $actor, mixed $funnelId): array
     {
         $this->access->require($actor);
         $this->matcher->run();
-        $found = $this->manager->getRepository(Application::class)->findBy(['offerId' => is_string($offerId) ? $offerId : ''], ['createdAt' => 'DESC', 'id' => 'DESC'], self::LIMIT);
+        $found = $this->manager->getRepository(Application::class)->findBy(['funnelId' => is_string($funnelId) ? $funnelId : ''], ['createdAt' => 'DESC', 'id' => 'DESC'], self::LIMIT);
         return ['applications' => array_map(static fn (Application $application) => $application->view(), $found), 'statuses' => Application::STATUSES];
     }
 

@@ -20,7 +20,7 @@ return [
     'appointment_limits_directory' => $projectDirectory . '/var/appointment-limits',
     'appointment_key_directory' => $storageDirectory . '/secrets',
     'download_directory' => $storageDirectory . '/downloads',
-    'download_limits_directory' => $projectDirectory . '/var/download-limits',
+    'visitor_limits_directory' => $projectDirectory . '/var/visitor-limits',
     'assets_path' => $projectDirectory === dirname(__DIR__) ? '/assets' : '/assets/vizyon',
     // Error details only on a developer's machine; any other or no APP_ENV counts as production.
     'debug' => getenv('APP_ENV') === 'development',

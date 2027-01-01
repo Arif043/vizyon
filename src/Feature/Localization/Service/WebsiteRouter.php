@@ -46,7 +46,7 @@ final class WebsiteRouter
         return $path;
     }
 
-    /** Puts the language prefix in front of a prefix-free path, as for pages (download pages use it). */
+    /** Puts the language prefix in front of a prefix-free path, as for pages (funnel pages use it). */
     public function localized(string $path, string $locale): string
     {
         $this->checkPath($path); $language = $this->language($locale);

@@ -26,12 +26,12 @@ export function productEditor(ctx) {
 
 function product(ctx, item) {
     const id = item?.id ?? 'new';
-    const draft = { name: item?.name ?? '', price: item ? (item.cents / 100).toFixed(2).replace('.', ',') : '', taxNote: item?.taxNote ?? '', description: item?.description ?? '', fileOffer: item?.fileOffer ?? '' };
+    const draft = { name: item?.name ?? '', price: item ? (item.cents / 100).toFixed(2).replace('.', ',') : '', taxNote: item?.taxNote ?? '', description: item?.description ?? '', fileFunnel: item?.fileFunnel ?? '' };
     const box = el('details', 'funnel-application');
-    const inputs = [['name', 'Name'], ['price', 'Preis in Euro'], ['taxNote', 'Steuerhinweis, z. B. inkl. 19 % MwSt.'], ['description', 'Beschreibung', 'long'], ['fileOffer', 'Datei nach der Zahlung', 'select']]
+    const inputs = [['name', 'Name'], ['price', 'Preis in Euro'], ['taxNote', 'Steuerhinweis, z. B. inkl. 19 % MwSt.'], ['description', 'Beschreibung', 'long'], ['fileFunnel', 'Datei nach der Zahlung', 'select']]
         .map(([key, label, kind = 'text']) => field(`funnel-product-${id}-${key}`, label, {
             kind, value: draft[key], change: value => { draft[key] = value; },
-            ...(kind === 'select' ? { choices: [['', 'Keine Datei'], ...ctx.funnel.sale.files.map(file => [file.id, file.name])], hint: 'Eine Datei aus deinen Downloads.' } : {}),
+            ...(kind === 'select' ? { choices: [['', 'Keine Datei'], ...ctx.funnel.sale.files.map(file => [file.id, file.name])], hint: 'Eine Datei aus deinen Funnels.' } : {}),
         }));
     const message = el('p', 'field-error');
     message.setAttribute('role', 'alert');

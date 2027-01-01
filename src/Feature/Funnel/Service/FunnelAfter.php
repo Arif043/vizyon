@@ -6,9 +6,7 @@ namespace Vizyon\Feature\Funnel\Service;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer};
-use Vizyon\Feature\Download\Service\{FunnelCounter, SeriesEnd, SeriesPlan};
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelPlan};
+use Vizyon\Feature\Funnel\Model\{Contact, Funnel, FunnelSetup, FunnelPlan};
 use Vizyon\Feature\Mail\Service\Suppressions;
 
 /**
@@ -21,35 +19,35 @@ final class FunnelAfter implements SeriesEnd
     public function __construct(private EntityManagerInterface $manager, private SeriesPlan $series, private FunnelCounter $counter, private Suppressions $suppressions) {}
 
     /** Moves the contact on to the next funnel, or puts it in line for ongoing e-mails. */
-    public function completed(DownloadLead $lead, DateTimeImmutable $now): void
+    public function completed(Contact $contact, DateTimeImmutable $now): void
     {
-        $offer = $lead->offer();
-        $plan = $offer === null ? FunnelPlan::EMPTY : $this->manager->find(Funnel::class, $offer->id())?->plan() ?? FunnelPlan::EMPTY;
-        if ($plan['kind'] === FunnelPlan::NOTHING || !$this->reachable($lead)) return;
-        if ($plan['kind'] === FunnelPlan::BROADCAST) { $lead->tagForOngoing($plan['tag']); return; }
-        $this->move($lead, $plan['funnel'], $now);
+        $funnel = $contact->funnel();
+        $plan = $funnel === null ? FunnelPlan::EMPTY : $this->manager->find(FunnelSetup::class, $funnel->id())?->plan() ?? FunnelPlan::EMPTY;
+        if ($plan['kind'] === FunnelPlan::NOTHING || !$this->reachable($contact)) return;
+        if ($plan['kind'] === FunnelPlan::BROADCAST) { $contact->tagForOngoing($plan['tag']); return; }
+        $this->move($contact, $plan['funnel'], $now);
     }
 
-    private function reachable(DownloadLead $lead): bool
+    private function reachable(Contact $contact): bool
     {
-        if ($lead->confirmedAt() === null || $this->suppressions->blocked($lead->email())) return false;
-        foreach ($this->leads()->findBy(['email' => $lead->email()]) as $other) if ($other->view()['unsubscribedAt'] !== null) return false;
-        return $lead->view()['newsletterRequested'];
+        if ($contact->confirmedAt() === null || $this->suppressions->blocked($contact->email())) return false;
+        foreach ($this->contacts()->findBy(['email' => $contact->email()]) as $other) if ($other->view()['unsubscribedAt'] !== null) return false;
+        return $contact->view()['newsletterRequested'];
     }
 
-    private function move(DownloadLead $lead, string $targetId, DateTimeImmutable $now): void
+    private function move(Contact $contact, string $targetId, DateTimeImmutable $now): void
     {
-        $target = $this->manager->find(DownloadOffer::class, $targetId);
+        $target = $this->manager->find(Funnel::class, $targetId);
         if ($target === null || !$target->published() || !$target->requiresEmail()) return;
         $mails = $target->series()['mails'] ?? [];
         if ($mails === [] && !$target->newsletterFollowUp()) return;
-        if ($this->leads()->findOneBy(['offer' => $target, 'email' => $lead->email()]) !== null) return;
-        $moved = DownloadLead::movedTo($target, $lead, $now);
+        if ($this->contacts()->findOneBy(['funnel' => $target, 'email' => $contact->email()]) !== null) return;
+        $moved = Contact::movedTo($target, $contact, $now);
         // The next series starts a day later at the earliest, never right after the last e-mail of the one before.
         $this->series->start($moved, $target, ($mails[0]['day'] ?? 0) === 0 ? $now->modify('+1 day') : $now);
         $this->manager->persist($moved); $this->manager->flush();
-        $this->counter->count($target->id(), '', 'handovers', null, (string) $lead->offer()?->id());
+        $this->counter->count($target->id(), '', 'handovers', null, (string) $contact->funnel()?->id());
     }
 
-    private function leads(): \Doctrine\ORM\EntityRepository { return $this->manager->getRepository(DownloadLead::class); }
+    private function contacts(): \Doctrine\ORM\EntityRepository { return $this->manager->getRepository(Contact::class); }
 }

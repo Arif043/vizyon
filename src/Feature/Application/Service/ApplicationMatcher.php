@@ -9,8 +9,8 @@ use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Appointment\Model\AppointmentBooking;
 use Vizyon\Feature\Application\Model\Application;
-use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer};
-use Vizyon\Feature\Download\Service\FunnelCounter;
+use Vizyon\Feature\Funnel\Model\{Contact, Funnel};
+use Vizyon\Feature\Funnel\Service\FunnelCounter;
 use Vizyon\Feature\Mail\Service\MailTask;
 
 /**
@@ -54,11 +54,11 @@ final class ApplicationMatcher implements MailTask
     /** The contact of the funnel counts it too, so the goal task does not count the same booking again. */
     private function count(Application $application, DateTimeImmutable $at): void
     {
-        $offer = $this->manager->find(DownloadOffer::class, $application->offerId());
-        if ($offer === null) return;
-        $lead = $this->manager->getRepository(DownloadLead::class)->findOneBy(['offer' => $offer, 'email' => $application->email()]);
-        if ($lead !== null && $lead->view()['bookedAt'] !== null) return;
-        $lead?->booked($at, true);
-        $this->counter->count($offer->id(), $application->hook(), 'bookings', $at, $application->originKey());
+        $funnel = $this->manager->find(Funnel::class, $application->funnelId());
+        if ($funnel === null) return;
+        $contact = $this->manager->getRepository(Contact::class)->findOneBy(['funnel' => $funnel, 'email' => $application->email()]);
+        if ($contact !== null && $contact->view()['bookedAt'] !== null) return;
+        $contact?->booked($at, true);
+        $this->counter->count($funnel->id(), $application->hook(), 'bookings', $at, $application->originKey());
     }
 }

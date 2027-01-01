@@ -17,7 +17,7 @@ final class FunnelLinkController
     /** Redirects to the stored target; HEAD requests, as some mail scanners send them, are not counted. */
     public function follow(Request $request, Response $response, array $args): Response
     {
-        $target = $this->clicks->follow($args['offer'], $args['link'], $this->addresses->resolve($request), $request->getMethod() === 'GET');
+        $target = $this->clicks->follow($args['funnel'], $args['link'], $this->addresses->resolve($request), $request->getMethod() === 'GET');
         return $response->withStatus(302)->withHeader('Location', $target);
     }
 }

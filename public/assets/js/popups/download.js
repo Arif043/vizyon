@@ -1,5 +1,5 @@
 /** The form of a download or newsletter sign-up inside a popup, chosen with a download field as "<offer>" or "<offer>:<hook>". */
-import { PublicDownloads } from '../downloads/public.js';
+import { PublicFunnels } from '../downloads/public.js';
 
 const node = (tag, name, text = '') => {
     const element = document.createElement(tag);
@@ -18,7 +18,7 @@ function styles() {
 }
 
 /** Puts the same block as templates/website/downloads.php into `host` and loads the offer. */
-export function popupDownload(host, value, basePath, Downloads = PublicDownloads) {
+export function popupDownload(host, value, basePath, Funnels = PublicFunnels) {
     const [offer, hook] = String(value).split(':');
     if (!/^[a-f0-9]{32}$/.test(offer)) return null;
     styles();
@@ -37,7 +37,7 @@ export function popupDownload(host, value, basePath, Downloads = PublicDownloads
     const empty = node('p', 'empty', 'Dieses Angebot ist gerade nicht verfügbar.');
     empty.hidden = true;
     host.append(node('p', 'loading', 'Wird geladen …'), error, empty, list);
-    const downloads = new Downloads(host);
-    downloads.load();
-    return downloads;
+    const block = new Funnels(host);
+    block.load();
+    return block;
 }

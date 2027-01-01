@@ -3,7 +3,7 @@ import { bookings, totals } from './funnel-flow.js';
 import { number } from './funnel-dom.js';
 import { automationOf } from './funnel-external.js';
 import { hookSources, temperatureName } from './funnel-hooks.js';
-import { handedOver, nodeOf, offersGoal, serviceName } from './funnel-model.js';
+import { handedOver, nodeOf, hasGoalButton, serviceName } from './funnel-model.js';
 import { funnelName, targetId } from './funnel-targets.js';
 import { series } from './funnel-stations.js';
 
@@ -33,7 +33,7 @@ function welcome(funnel, sum) {
     return funnel.application ? 'führt zur Bewerbung' : 'noch kein Angebot';
 }
 
-const button = funnel => (offersGoal(funnel) ? 'mit Button zum Ziel' : 'ohne Button');
+const button = funnel => (hasGoalButton(funnel) ? 'mit Button zum Ziel' : 'ohne Button');
 
 function saleRows(funnel) {
     const product = id => funnel.sale.products.find(item => item.id === id)?.name;
@@ -63,7 +63,7 @@ function goalRow(funnel, source, sum) {
     const node = nodeOf(funnel, 'goal');
     const url = node?.settings?.url ?? '';
     const note = targetId(url) ? `Funnel „${funnelName(funnel, targetId(url))}“` : url;
-    return row('goal', 'flag', node?.title ? `Ziel: ${node.title}` : 'Ziel', offersGoal(funnel) ? note : 'noch kein Ziel');
+    return row('goal', 'flag', node?.title ? `Ziel: ${node.title}` : 'Ziel', hasGoalButton(funnel) ? note : 'noch kein Ziel');
 }
 
 function followRow(funnel, source) {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Sale\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\DownloadOffer;
-use Vizyon\Feature\Download\Service\FunnelCounter;
+use Vizyon\Feature\Funnel\Model\Funnel;
+use Vizyon\Feature\Funnel\Service\FunnelCounter;
 use Vizyon\Feature\Sale\Model\{Order, Product};
 use Vizyon\Shared\Http\ApiException;
 
@@ -36,10 +36,10 @@ final class Journey
         $root = $this->tokens->order($token);
         $product = $this->offered($root, $step);
         if ($product === null) return null;
-        $offer = $this->offer($root);
-        if ($count) $this->counter->count($offer->id(), $root->hook(), "{$step}Views", null, $root->originKey());
-        return ['heading' => $offer->sale()["{$step}Heading"], 'text' => $offer->sale()["{$step}Text"], 'product' => $product->view(),
-            'button' => $offer->sale()['orderButton'], 'offer' => $offer, 'test' => $root->test()];
+        $funnel = $this->funnel($root);
+        if ($count) $this->counter->count($funnel->id(), $root->hook(), "{$step}Views", null, $root->originKey());
+        return ['heading' => $funnel->sale()["{$step}Heading"], 'text' => $funnel->sale()["{$step}Text"], 'product' => $product->view(),
+            'button' => $funnel->sale()['orderButton'], 'offer' => $funnel, 'test' => $root->test()];
     }
 
     /** Accepts (returns the payment address) or declines (returns null) an upsell or downsell. */
@@ -48,7 +48,7 @@ final class Journey
         $root = $this->tokens->order($token);
         $product = $this->offered($root, $step);
         if ($product === null) return null;
-        if ($yes) return $this->checkouts->extra($this->offer($root), $root, $step, $product);
+        if ($yes) return $this->checkouts->extra($this->funnel($root), $root, $step, $product);
         if ($step === 'upsell') { $root->declineUpsell(); $this->manager->flush(); }
         return null;
     }
@@ -63,7 +63,7 @@ final class Journey
     {
         if (!$root->paid() || $root->kind() !== 'main' || $this->bought($root, $step)) return null;
         if ($step === 'downsell' ? !$root->upsellDeclined() : $root->upsellDeclined()) return null;
-        return $this->catalog->product($this->offer($root), "{$step}Product");
+        return $this->catalog->product($this->funnel($root), "{$step}Product");
     }
 
     private function bought(Order $root, string $kind): bool
@@ -71,10 +71,10 @@ final class Journey
         return $this->manager->getRepository(Order::class)->findOneBy(['parentId' => $root->id(), 'kind' => $kind, 'status' => 'paid']) !== null;
     }
 
-    private function offer(Order $order): DownloadOffer
+    private function funnel(Order $order): Funnel
     {
-        $offer = $this->manager->find(DownloadOffer::class, $order->offerId());
-        if ($offer === null || !$offer->isSale()) throw new ApiException(404, 'sale_not_found', 'Dieses Angebot gibt es nicht mehr.');
-        return $offer;
+        $funnel = $this->manager->find(Funnel::class, $order->funnelId());
+        if ($funnel === null || !$funnel->isSale()) throw new ApiException(404, 'sale_not_found', 'Dieses Angebot gibt es nicht mehr.');
+        return $funnel;
     }
 }

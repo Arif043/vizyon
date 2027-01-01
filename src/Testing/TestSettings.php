@@ -13,7 +13,7 @@ final class TestSettings
         $paths = ['project_directory' => '', 'content_config' => '/cms.json', 'routing_directory' => '/routing',
             'auth_limits_directory' => '/limits', 'auth_pepper_directory' => '/pepper', 'comment_limits_directory' => '/comment-limits',
             'appointment_limits_directory' => '/appointment-limits', 'appointment_key_directory' => '/secrets',
-            'download_directory' => '/files', 'download_limits_directory' => '/download-limits', 'media_directory' => '/media'];
+            'download_directory' => '/files', 'visitor_limits_directory' => '/visitor-limits', 'media_directory' => '/media'];
         foreach ($paths as $setting => $path) $settings[$setting] = $directory . $path;
         return [...$settings, 'website_origin' => 'https://example.test', 'database_url' => 'sqlite:///:memory:',
             'database_read_url' => '', 'table_prefix' => '', 'reach' => ['token' => '', 'profile' => '', 'tags' => []],

@@ -1,14 +1,14 @@
 import { AuthApi } from '../auth/api.js';
-import { OfferForm } from './form.js';
+import { FunnelForm } from './form.js';
 import { node, fileFacts, previewImage } from './view.js';
 import { origin, sendSignal, whenSeen, nextStepBlock } from './funnel.js';
 
 /**
- * Lists the published offers of the page language; free files link directly, others show the request form.
+ * Lists the published funnels of the page language; free files link directly, others show the request form.
  * With `data-kind="newsletter"` it shows newsletter sign-ups; otherwise they appear only when `data-offer` names one.
  * A form that comes on screen is counted once (anonymously); `data-hook` names the hook the page shows.
  */
-export class PublicDownloads {
+export class PublicFunnels {
     constructor(root, api = new AuthApi(root.dataset.basePath || ''), signal = sendSignal) {
         this.root = root; this.api = api; this.signal = signal; this.locale = root.dataset.locale || 'de-DE'; this.hook = root.dataset.hook || '';
         this.get('retry').addEventListener('click', () => this.load());
@@ -17,8 +17,8 @@ export class PublicDownloads {
     async load() {
         this.get('loading').hidden = false; this.get('error').hidden = true; this.get('retry').disabled = true; this.root.setAttribute('aria-busy', 'true');
         try {
-            const data = await this.api.request('/api/v1/downloads?' + new URLSearchParams({ locale: this.locale }));
-            this.render(data.offers);
+            const data = await this.api.request('/api/v1/funnels?' + new URLSearchParams({ locale: this.locale }));
+            this.render(data.funnels);
         } catch (error) {
             this.get('list').hidden = this.get('empty').hidden = true;
             this.get('error-message').textContent = error.message; this.get('error').hidden = false; this.get('error').focus();
@@ -26,28 +26,28 @@ export class PublicDownloads {
             this.get('loading').hidden = true; this.get('retry').disabled = false; this.root.setAttribute('aria-busy', 'false');
         }
     }
-    render(offers) {
+    render(funnels) {
         const { offer: chosen, kind } = this.root.dataset; const signUps = kind === 'newsletter';
-        const shown = offers.filter(offer => (chosen ? offer.id === chosen : !offer.application && !!offer.newsletterOnly === signUps));
+        const shown = funnels.filter(funnel => (chosen ? funnel.id === chosen : !funnel.application && !!funnel.newsletterOnly === signUps));
         this.get('empty').hidden = shown.length > 0; this.get('list').hidden = shown.length === 0;
-        this.get('list').replaceChildren(...shown.map(offer => this.item(offer)));
+        this.get('list').replaceChildren(...shown.map(funnel => this.item(funnel)));
     }
-    item(offer) {
-        const item = node('li', '', 'download-offer'); const image = previewImage(offer.preview, this.api.basePath);
+    item(funnel) {
+        const item = node('li', '', 'download-offer'); const image = previewImage(funnel.preview, this.api.basePath);
         if (image) item.append(image);
-        item.append(node('h3', offer.title));
-        if (offer.description) item.append(node('p', offer.description, 'download-offer-description'));
-        if (!offer.newsletterOnly) item.append(node('p', fileFacts(offer.file, this.locale), 'download-offer-hint'));
-        if (!offer.requiresEmail) {
+        item.append(node('h3', funnel.title));
+        if (funnel.description) item.append(node('p', funnel.description, 'download-offer-description'));
+        if (!funnel.newsletterOnly) item.append(node('p', fileFacts(funnel.file, this.locale), 'download-offer-hint'));
+        if (!funnel.requiresEmail) {
             const link = node('a', 'Herunterladen', 'button button-primary download-offer-direct');
-            link.href = `${this.api.basePath}/api/v1/downloads/${offer.id}/file`; link.setAttribute('download', offer.file.name);
-            link.setAttribute('aria-label', `${offer.title} herunterladen (${fileFacts(offer.file, this.locale)})`);
-            item.append(link); if (offer.nextStep) this.after(item, link, offer.nextStep);
+            link.href = `${this.api.basePath}/api/v1/downloads/${funnel.id}/file`; link.setAttribute('download', funnel.file.name);
+            link.setAttribute('aria-label', `${funnel.title} herunterladen (${fileFacts(funnel.file, this.locale)})`);
+            item.append(link); if (funnel.nextStep) this.after(item, link, funnel.nextStep);
             return item;
         }
-        const clicked = () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/welcome`, origin(this.hook));
-        const form = new OfferForm(offer, this.api, this.root.dataset.privacyUrl || '', () => origin(this.hook), clicked);
-        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/downloads/${offer.id}/views`, origin(this.hook)));
+        const clicked = () => this.signal(`${this.api.basePath}/api/v1/funnels/${funnel.id}/welcome`, origin(this.hook));
+        const form = new FunnelForm(funnel, this.api, this.root.dataset.privacyUrl || '', () => origin(this.hook), clicked);
+        item.append(form.root); whenSeen(form.root, () => this.signal(`${this.api.basePath}/api/v1/funnels/${funnel.id}/views`, origin(this.hook)));
         return item;
     }
     /** Free files have no e-mail link page: their next step appears under the link once it was used. */
@@ -58,5 +58,5 @@ export class PublicDownloads {
 }
 
 if (typeof document !== 'undefined' && document.querySelectorAll) {
-    document.querySelectorAll('[data-public-downloads]').forEach(root => new PublicDownloads(root).load());
+    document.querySelectorAll('[data-public-downloads]').forEach(root => new PublicFunnels(root).load());
 }

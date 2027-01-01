@@ -103,6 +103,10 @@ Eine Veröffentlichung kann dort bis zum Ablauf der Cachefrist sichtbar werden.
 
 Die Admin-API des Bereichs „E-Mails“ (wiederverwendbare E-Mails, Versand, Sperrliste) steht in [EMAILS.md](EMAILS.md#api).
 
+Einstellungen, Kontakte und freie Downloads liegen unter `/api/v1/admin/funnels/settings`, `…/choices` und
+`…/contacts`; die öffentliche API unter `/api/v1/funnels`. Tabelle:
+[FUNNELS.md](FUNNELS.md#api).
+
 `POST /api/v1/admin/funnels/{id}` nimmt den Funnel als JSON. Enthalten Aufhänger-Inhalte neue Bilder oder Videos,
 ist der Body `multipart/form-data` mit `payload` (derselbe JSON) und den Dateien `f0`, `f1`, …, siehe
 [FUNNELS.md](FUNNELS.md#bilder-und-videos-in-vorlagen).

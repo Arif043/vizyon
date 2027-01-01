@@ -6,25 +6,21 @@ namespace Vizyon\Feature\Funnel\Service;
 
 use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 use Throwable;
-use Vizyon\Feature\Application\Service\ApplicationStats;
 use Vizyon\Feature\Auth\Model\User;
-use Vizyon\Feature\Download\Model\DownloadOffer;
-use Vizyon\Feature\Download\Service\DownloadAccess;
+use Vizyon\Feature\Funnel\Model\{Funnel, EconomicsInput, FunnelSetup, FunnelPlan};
 use Vizyon\Feature\Email\Model\Email;
-use Vizyon\Feature\Funnel\Model\{EconomicsInput, Funnel, FunnelPlan};
 use Vizyon\Feature\Mail\Service\NewsletterReportBook;
-use Vizyon\Feature\Sale\Service\SaleNumbers;
 use Vizyon\Shared\Http\ApiException;
 
-/** Lists the funnels with their numbers and saves a changed diagram. A funnel exists for every offer that asks for an e-mail address. */
+/** Lists the funnels with their numbers and saves a changed diagram. Only records that ask for an e-mail address are funnels here. */
 final class FunnelService
 {
     private const PERIODS = [7, 30, 90, 365];
 
-    /** Receives persistence, the access rules of downloads, the diagram, its writer, the numbers and the sender rules. */
-    public function __construct(private EntityManagerInterface $manager, private DownloadAccess $access, private FunnelGraph $graph,
+    /** Receives persistence, the access rules, the diagram, its writer, the numbers and the sender rules. */
+    public function __construct(private EntityManagerInterface $manager, private FunnelAccess $access, private FunnelGraph $graph,
         private FunnelWriter $writer, private FunnelStats $stats, private NewsletterReportBook $reports, private FunnelHandover $handover, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelEconomics $economics,
-        private FunnelPlans $plans, private FunnelTransitions $transitions, private ApplicationStats $applications, private SaleNumbers $sales,
+        private FunnelPlans $plans, private FunnelTransitions $transitions, private FunnelKinds $kinds,
         private FunnelContents $contents) {}
 
     /** Returns every funnel with steps, connections and the numbers of the last `days` UTC days (7, 30, 90 or 365; 30 without a value). */
@@ -32,11 +28,11 @@ final class FunnelService
     {
         $this->access->require($actor);
         $days = $this->days($query); $loaded = $this->stats->load($days);
-        $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['requiresEmail' => true], ['updatedAt' => 'DESC']);
-        $ways = $this->transitions->of($offers, $loaded);
-        return ['days' => $days, 'periods' => self::PERIODS, 'targets' => $this->plans->choices($offers), 'newsletter' => [...$this->reports->view(), 'service' => $this->handover->service()],
+        $funnels = $this->manager->getRepository(Funnel::class)->findBy(['requiresEmail' => true], ['updatedAt' => 'DESC']);
+        $ways = $this->transitions->of($funnels, $loaded);
+        return ['days' => $days, 'periods' => self::PERIODS, 'targets' => $this->plans->choices($funnels), 'newsletter' => [...$this->reports->view(), 'service' => $this->handover->service()],
             'emails' => array_map(static fn (Email $email) => $email->view(), $this->manager->getRepository(Email::class)->findBy([], ['name' => 'ASC'])),
-            'funnels' => array_map(fn (DownloadOffer $offer) => $this->funnel($offer, $loaded, $ways[$offer->id()]), $offers)];
+            'funnels' => array_map(fn (Funnel $funnel) => $this->describe($funnel, $loaded, $ways[$funnel->id()]), $funnels)];
     }
 
     /**
@@ -46,21 +42,21 @@ final class FunnelService
     public function save(User $actor, string $id, mixed $input, array $query, array $files = []): array
     {
         $this->access->require($actor);
-        $days = $this->days($query); $offer = $this->offer($id);
-        if ($offer->version() !== (is_array($input) && is_int($input['version'] ?? null) ? $input['version'] : -1)) throw $this->conflict();
-        $funnel = $this->manager->find(Funnel::class, $offer->id()) ?? new Funnel($offer->id());
-        $this->store($offer, $funnel, $input, $this->contents->batch($files, $offer));
+        $days = $this->days($query); $funnel = $this->byId($id);
+        if ($funnel->version() !== (is_array($input) && is_int($input['version'] ?? null) ? $input['version'] : -1)) throw $this->conflict();
+        $setup = $this->manager->find(FunnelSetup::class, $funnel->id()) ?? new FunnelSetup($funnel->id());
+        $this->store($funnel, $setup, $input, $this->contents->batch($files, $funnel));
         $loaded = $this->stats->load($days);
-        $ways = $this->transitions->of($this->manager->getRepository(DownloadOffer::class)->findBy(['requiresEmail' => true]), $loaded);
-        return ['days' => $days, 'funnel' => $this->funnel($offer, $loaded, $ways[$offer->id()])];
+        $ways = $this->transitions->of($this->manager->getRepository(Funnel::class)->findBy(['requiresEmail' => true]), $loaded);
+        return ['days' => $days, 'funnel' => $this->describe($funnel, $loaded, $ways[$funnel->id()])];
     }
 
-    private function store(DownloadOffer $offer, Funnel $funnel, mixed $input, FunnelContents $contents): void
+    private function store(Funnel $funnel, FunnelSetup $setup, mixed $input, FunnelContents $contents): void
     {
         try {
-            $this->writer->apply($offer, $funnel, $input, $contents); // Throws before anything changes, so a refused diagram leaves offer and funnel alone.
-            $freed = $this->manager->wrapInTransaction(function () use ($offer, $funnel, $contents): array {
-                $this->manager->persist($funnel); $freed = $contents->store($offer); $this->handover->settle($offer);
+            $this->writer->apply($funnel, $setup, $input, $contents); // Throws before anything changes, so a refused diagram leaves everything alone.
+            $freed = $this->manager->wrapInTransaction(function () use ($funnel, $setup, $contents): array {
+                $this->manager->persist($setup); $freed = $contents->store($funnel); $this->handover->settle($funnel);
                 return $freed;
             });
         } catch (Throwable $error) {
@@ -79,40 +75,40 @@ final class FunnelService
     public function spend(User $actor, string $id, mixed $input, array $query): array
     {
         $this->access->require($actor);
-        $days = $this->days($query); $offer = $this->offer($id);
-        $funnel = $this->manager->find(Funnel::class, $id) ?? new Funnel($id);
-        if ($funnel->economics()['revision'] !== (is_array($input) ? ($input['revision'] ?? -1) : -1)) {
+        $days = $this->days($query); $funnel = $this->byId($id);
+        $setup = $this->manager->find(FunnelSetup::class, $id) ?? new FunnelSetup($id);
+        if ($setup->economics()['revision'] !== (is_array($input) ? ($input['revision'] ?? -1) : -1)) {
             throw new ApiException(409, 'funnel_conflict', 'Die Kosten wurden inzwischen geändert. Bitte neu laden und erneut speichern.');
         }
         $errors = [];
-        $values = EconomicsInput::read($input, array_column($funnel->sources(), 'id'), array_column($offer->hooks(), 'id'), $errors);
+        $values = EconomicsInput::read($input, array_column($setup->sources(), 'id'), array_column($funnel->hooks(), 'id'), $errors);
         if ($errors !== []) throw new ApiException(422, 'invalid_economics', 'Bitte die markierten Felder prüfen.', $errors);
-        $funnel->spend($values);
-        $this->manager->persist($funnel); $this->manager->flush();
-        return ['days' => $days, 'economics' => $this->economics->of($offer, $funnel, $this->stats->load($days))];
+        $setup->spend($values);
+        $this->manager->persist($setup); $this->manager->flush();
+        return ['days' => $days, 'economics' => $this->economics->of($funnel, $setup, $this->stats->load($days))];
     }
 
-    private function offer(string $id): DownloadOffer
+    private function byId(string $id): Funnel
     {
-        $offer = $this->manager->find(DownloadOffer::class, $id);
-        if ($offer === null || !$offer->requiresEmail()) throw new ApiException(404, 'funnel_not_found', 'Diesen Funnel gibt es nicht mehr. Bitte die Liste neu laden.');
-        return $offer;
+        $funnel = $this->manager->find(Funnel::class, $id);
+        if ($funnel === null || !$funnel->requiresEmail()) throw new ApiException(404, 'funnel_not_found', 'Diesen Funnel gibt es nicht mehr. Bitte die Liste neu laden.');
+        return $funnel;
     }
 
-    /** One funnel: the offer's state, the diagram and numbers per source and hook. */
-    private function funnel(DownloadOffer $offer, array $loaded, array $ways): array
+    /** One funnel: its state, the diagram and numbers per source and hook. */
+    private function describe(Funnel $funnel, array $loaded, array $ways): array
     {
-        $stored = $this->manager->find(Funnel::class, $offer->id()); $graph = $this->graph->view($offer, $stored);
+        $stored = $this->manager->find(FunnelSetup::class, $funnel->id()); $graph = $this->graph->view($funnel, $stored);
         $mails = count(array_filter($graph['edges'], static fn (array $edge) => str_starts_with($edge['to'], 'm')));
         $plan = $stored?->plan() ?? FunnelPlan::EMPTY;
         $sources = [...array_column($stored?->sources() ?? [], 'id'), ...array_column($ways['in'], 'id')];
-        return ['id' => $offer->id(), 'name' => $offer->title(), 'version' => $offer->version(), 'published' => $offer->published(), 'locale' => $offer->locale(), 'newsletterOnly' => $offer->newsletterOnly(), 'application' => $this->applications->view($offer, $loaded, $sources), 'sale' => $this->sales->view($offer), 'followUp' => $this->handover->settings($offer), 'media' => $this->contents->media($offer), ...$graph,
+        return ['id' => $funnel->id(), 'name' => $funnel->title(), 'version' => $funnel->version(), 'published' => $funnel->published(), 'locale' => $funnel->locale(), 'newsletterOnly' => $funnel->newsletterOnly(), ...$this->kinds->view($funnel, $loaded, $sources), 'followUp' => $this->handover->settings($funnel), 'media' => $this->contents->media($funnel), ...$graph,
             'ladder' => ['stage' => $plan['stage'], 'price' => $plan['price']], 'after' => ['kind' => $plan['kind'], 'funnel' => $plan['funnel'], 'tag' => $plan['tag']], 'transitions' => $ways,
-            'pageChoices' => $this->pages->choices($offer->locale()), 'bridgeChoices' => $this->bridges->choices($offer->locale()), 'mailClicks' => $this->stats->mailClicks($loaded, $offer->id(), $offer->seriesEmails()),
-            ...$this->stats->of($loaded, $offer->id(), $sources, $mails),
-            'clicks' => $this->stats->clicks($loaded, $offer->id(), array_column($stored?->links() ?? [], 'id')),
-            'economics' => $this->economics->of($offer, $stored, $loaded),
-            'hookStats' => $this->stats->hooks($loaded, $offer->id(), $sources, array_column($offer->hooks(), 'id'))];
+            'pageChoices' => $this->pages->choices($funnel->locale()), 'bridgeChoices' => $this->bridges->choices($funnel->locale()), 'mailClicks' => $this->stats->mailClicks($loaded, $funnel->id(), $funnel->seriesEmails()),
+            ...$this->stats->of($loaded, $funnel->id(), $sources, $mails),
+            'clicks' => $this->stats->clicks($loaded, $funnel->id(), array_column($stored?->links() ?? [], 'id')),
+            'economics' => $this->economics->of($funnel, $stored, $loaded),
+            'hookStats' => $this->stats->hooks($loaded, $funnel->id(), $sources, array_column($funnel->hooks(), 'id'))];
     }
 
     private function days(array $query): int

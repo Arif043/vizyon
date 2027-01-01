@@ -4,32 +4,32 @@ declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Application\Model\Application;
-use Vizyon\Feature\Download\Model\DownloadLead;
-use Vizyon\Feature\Download\Service\FollowUpSeries;
+use Vizyon\Feature\Funnel\Model\Contact;
+use Vizyon\Feature\Funnel\Service\FollowUpSeries;
 
 /** Application funnel: opt-in, questions with rules, outcome, notification, follow-up end, numbers, revenue and refusals. */
-require __DIR__ . '/Feature/Download/setup.php';
+require __DIR__ . '/Feature/Funnel/setup.php';
 
 $directory = sys_get_temp_dir() . '/vizyon-application-' . bin2hex(random_bytes(8)); mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", 'home');
-$sent = []; $app = downloadApp($directory, $sent); $container = $app->getContainer();
+$sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
 $settings = $container->get('settings'); $settings['mail']['from'] = 'team@example.org';
 $container->extend('settings')->setConcrete($settings);
 $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$container->extend('download.pages')->setConcrete(true);
-$downloads = '/api/v1/admin/downloads'; $funnels = '/api/v1/admin/funnels'; $admin = '/api/v1/admin/applications'; $public = '/api/v1/applications';
+$container->extend('funnel.pages')->setConcrete(true);
+$settingsUrl = '/api/v1/admin/funnels/settings'; $funnels = '/api/v1/admin/funnels'; $admin = '/api/v1/admin/applications'; $public = '/api/v1/applications';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $fails = static function (array $response, string $field, string $message): void {
     authCheck($response[0] === 422 && isset($response[1]['error']['fields'][$field]), $message . ' Got ' . json_encode($response[1]));
 };
 
 try {
-    $csrf = downloadAdmin($app);
-    $offer = ['version' => 0, 'title' => 'Projekt anfragen', 'description' => '', 'locale' => 'de-DE', 'application' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.',
-        'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => downloadMails($app, [['day' => 1, 'subject' => 'Noch nicht beworben?', 'body' => 'Hallo.']], $csrf)],
+    $csrf = funnelAdmin($app);
+    $draft = ['version' => 0, 'title' => 'Projekt anfragen', 'description' => '', 'locale' => 'de-DE', 'application' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.',
+        'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => funnelMails($app, [['day' => 1, 'subject' => 'Noch nicht beworben?', 'body' => 'Hallo.']], $csrf)],
         'page' => ['enabled' => true, 'path' => '/fallstudie']];
-    $stored = $data(downloadUpload($app, $downloads, $offer, $csrf))['offers'][0];
+    $stored = $data(funnelUpload($app, $settingsUrl, $draft, $csrf))['funnels'][0];
     $id = $stored['id'];
     authCheck($stored['application'] === true && $stored['file'] === null && $stored['newsletterExchange'] === false, 'An application funnel has no file and no required newsletter.');
 
@@ -51,18 +51,18 @@ try {
 
     $form = $data(authRequest($app, 'GET', "$public/$id"));
     authCheck(count($form['questions']) === 3 && !isset($form['questions'][1]['min'], $form['questions'][2]['fit']), 'Applicants never see the rules.');
-    [$status, , $html] = downloadRaw($app, 'GET', "/apply/$id");
+    [$status, , $html] = funnelRaw($app, 'GET', "/apply/$id");
     authCheck($status === 200 && str_contains($html, 'data-application'), 'There is a built-in application page.');
 
-    $answer = $data(authRequest($app, 'POST', "/api/v1/downloads/$id/requests", ['email' => 'anna@example.org', 'consent' => true, 'newsletter' => true, 'requestId' => bin2hex(random_bytes(16)), 'website' => '']), 202);
+    $answer = $data(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => 'anna@example.org', 'consent' => true, 'newsletter' => true, 'requestId' => bin2hex(random_bytes(16)), 'website' => '']), 202);
     authCheck($answer['welcome']['url'] === "/apply/$id", 'After signing up the way leads to the application: ' . json_encode($answer));
     preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match);
     authCheck(str_contains(end($sent)->text, 'bewerben'), 'The confirmation has the texts of the application funnel.');
-    $link = $data(authRequest($app, 'GET', "/api/v1/downloads/links/{$match[1]}"));
+    $link = $data(authRequest($app, 'GET', "/api/v1/funnels/links/{$match[1]}"));
     authCheck($link['application'] === true && $link['nextStep']['url'] === "/apply/$id", 'The thank-you page leads to the application.');
-    $data(authRequest($app, 'POST', "/api/v1/downloads/links/{$match[1]}", []));
+    $data(authRequest($app, 'POST', "/api/v1/funnels/links/{$match[1]}", []));
 
-    downloadRaw($app, 'POST', "/api/v1/downloads/$id/views", json_encode(['step' => 'apply']));
+    funnelRaw($app, 'POST', "/api/v1/funnels/$id/views", json_encode(['step' => 'apply']));
     $apply = static fn (array $over = []): array => authRequest($app, 'POST', "$public/$id", [...['name' => 'Anna Beispiel', 'email' => 'anna@example.org', 'phone' => '', 'consent' => true, 'website' => '',
         'requestId' => bin2hex(random_bytes(16)), 'answers' => ['aaaa0001' => '=HYPERLINK("x")', 'aaaa0002' => '5000', 'aaaa0003' => 'Bald']], ...$over]);
     $fails($apply(['consent' => false]), 'consent', 'Privacy consent is required.');
@@ -77,8 +77,8 @@ try {
     authCheck(count($sent) === $before + 1 && str_contains(end($sent)->text, 'Budget in Euro'), 'The operator gets the answers.');
     $poor = $data($apply(['email' => 'ben@example.org', 'answers' => ['aaaa0001' => 'x', 'aaaa0002' => '100', 'aaaa0003' => 'Bald']]), 201);
     authCheck($poor['outcome'] === 'rejected', 'Below the minimum the friendly refusal appears.');
-    $lead = $manager->getRepository(DownloadLead::class)->findOneBy(['email' => 'anna@example.org']);
-    authCheck(!$lead->awaitsSeries(), 'Who applied gets no follow-up.');
+    $entry = $manager->getRepository(Contact::class)->findOneBy(['email' => 'anna@example.org']);
+    authCheck(!$entry->awaitsSeries(), 'Who applied gets no follow-up.');
     $container->get(FollowUpSeries::class)->run();
     authCheck(!str_contains(end($sent)->subject, 'Noch nicht beworben'), 'No follow-up after applying.');
 
@@ -96,7 +96,7 @@ try {
     authCheck($economics['estimated'] === false && (float) $economics['summary']['revenue'] === 4800.5, 'Won applications are the real revenue: ' . json_encode($economics['summary']));
     authCheck($funnel()['application']['won'] === ['other' => 1], 'Won applications per source.');
 
-    [$status, , $csv] = downloadRaw($app, 'GET', "$admin/export?funnel=$id");
+    [$status, , $csv] = funnelRaw($app, 'GET', "$admin/export?funnel=$id");
     authCheck($status === 200 && str_contains($csv, 'anna@example.org') && str_contains($csv, 'Worum geht es?: =HYPERLINK'), 'The export has the answers.');
     $data(authRequest($app, 'POST', "$admin/{$anna['id']}/delete", [], $csrf));
     authCheck($count() === 1, 'Applications can be deleted.');

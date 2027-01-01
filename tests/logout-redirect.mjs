@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../public/assets/js/dashboard/page.js', import.meta.url), 'utf8');
 const logout = source.slice(source.indexOf('    async function logout() {'), source.indexOf('    installRouting('));
-const createLogout = new Function('customGeneral', 'content', 'campaigns', 'appointments', 'downloads', 'emails', 'run', 'api', 'guest', 'window', `${logout}\nreturn logout;`);
+const createLogout = new Function('customGeneral', 'content', 'campaigns', 'appointments', 'funnels', 'emails', 'run', 'api', 'guest', 'window', `${logout}\nreturn logout;`);
 
 function fixture({ basePath = '', failure = false, allow = true } = {}) {
     const events = [], errors = [];

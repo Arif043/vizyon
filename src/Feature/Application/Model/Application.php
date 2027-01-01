@@ -14,7 +14,7 @@ use Vizyon\Feature\Appointment\Model\Utc;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_applications')]
-#[ORM\Index(name: 'cms_application_offer', columns: ['offerId', 'createdAt'])]
+#[ORM\Index(name: 'cms_application_funnel', columns: ['funnelId', 'createdAt'])]
 #[ORM\Index(name: 'cms_application_email', columns: ['email'])]
 #[ORM\UniqueConstraint(name: 'cms_application_request', columns: ['requestId'])]
 final class Application
@@ -24,9 +24,9 @@ final class Application
     #[ORM\Id, ORM\GeneratedValue, ORM\Column(type: 'integer')]
     private ?int $id = null;
     #[ORM\Column(length: 32)]
-    private string $offerId;
+    private string $funnelId;
     #[ORM\Column(length: 120)]
-    private string $offerTitle;
+    private string $funnelTitle;
     #[ORM\Column(length: 12)]
     private string $locale;
     #[ORM\Column(length: 254)]
@@ -62,10 +62,10 @@ final class Application
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?DateTimeImmutable $wonAt = null;
 
-    /** @param array $data offerId, offerTitle, locale, email, name, phone, answers, fit, consentText, originKey, hook, requestId */
+    /** @param array $data funnelId, funnelTitle, locale, email, name, phone, answers, fit, consentText, originKey, hook, requestId */
     public function __construct(array $data, DateTimeImmutable $now)
     {
-        foreach (['offerId', 'offerTitle', 'locale', 'email', 'name', 'phone', 'answers', 'fit', 'consentText', 'originKey', 'hook', 'requestId'] as $key) $this->$key = $data[$key];
+        foreach (['funnelId', 'funnelTitle', 'locale', 'email', 'name', 'phone', 'answers', 'fit', 'consentText', 'originKey', 'hook', 'requestId'] as $key) $this->$key = $data[$key];
         $this->createdAt = $now;
     }
 
@@ -84,7 +84,7 @@ final class Application
     }
 
     public function id(): ?int { return $this->id; }
-    public function offerId(): string { return $this->offerId; }
+    public function funnelId(): string { return $this->funnelId; }
     public function email(): string { return $this->email; }
     public function originKey(): string { return $this->originKey; }
     public function hook(): string { return $this->hook; }
@@ -94,7 +94,7 @@ final class Application
     public function view(): array
     {
         $date = static fn (?DateTimeImmutable $value): ?string => $value === null ? null : Utc::of($value)->format(DATE_ATOM);
-        return ['id' => $this->id, 'offerId' => $this->offerId, 'offerTitle' => $this->offerTitle, 'email' => $this->email, 'name' => $this->name, 'phone' => $this->phone,
+        return ['id' => $this->id, 'funnelId' => $this->funnelId, 'funnelTitle' => $this->funnelTitle, 'email' => $this->email, 'name' => $this->name, 'phone' => $this->phone,
             'answers' => $this->answers, 'fit' => $this->fit, 'status' => $this->status, 'value' => $this->value === null ? null : $this->value / 100,
             'createdAt' => $date($this->createdAt), 'bookedAt' => $date($this->bookedAt), 'wonAt' => $date($this->wonAt)];
     }

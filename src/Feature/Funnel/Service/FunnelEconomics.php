@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Funnel\Service;
 
 use DateTimeImmutable;
-use Vizyon\Feature\Download\Model\DownloadOffer;
-use Vizyon\Feature\Funnel\Model\{EconomicsMath, Funnel, Revenue, RevenueQuery};
+use Vizyon\Feature\Funnel\Model\{Funnel, EconomicsMath, FunnelSetup, Revenue, RevenueQuery};
 
 /**
  * Cost and revenue of one funnel for the period of the view: as a whole, per source and per hook. Each cost entry
@@ -20,14 +19,14 @@ final class FunnelEconomics
     public function __construct(private array $sources = [], private EstimatedRevenue $estimate = new EstimatedRevenue()) {}
 
     /** Settings, cost entries and the numbers of the period; `$loaded` comes from FunnelStats::load(). */
-    public function of(DownloadOffer $offer, ?Funnel $funnel, array $loaded): array
+    public function of(Funnel $funnel, ?FunnelSetup $setup, array $loaded): array
     {
-        $stored = $funnel?->economics() ?? Funnel::NO_ECONOMICS;
-        $sourceIds = array_column($funnel?->sources() ?? [], 'id'); $hookIds = array_column($offer->hooks(), 'id');
-        $keys = new RevenueQuery($offer->id(), $loaded['from'], $loaded['to'], $sourceIds, $hookIds, [], $stored['value'], $stored['rate']);
-        $counts = $this->counts($loaded['days'][$offer->id()] ?? [], $keys, $stored['basis']);
+        $stored = $setup?->economics() ?? FunnelSetup::NO_ECONOMICS;
+        $sourceIds = array_column($setup?->sources() ?? [], 'id'); $hookIds = array_column($funnel->hooks(), 'id');
+        $keys = new RevenueQuery($funnel->id(), $loaded['from'], $loaded['to'], $sourceIds, $hookIds, [], $stored['value'], $stored['rate']);
+        $counts = $this->counts($loaded['days'][$funnel->id()] ?? [], $keys, $stored['basis']);
         $goals = array_map(static fn (array $hooks) => array_map(static fn (array $numbers) => $numbers['goals'], $hooks), $counts);
-        $query = new RevenueQuery($offer->id(), $loaded['from'], $loaded['to'], $sourceIds, $hookIds, $goals, $stored['value'], $stored['rate']);
+        $query = new RevenueQuery($funnel->id(), $loaded['from'], $loaded['to'], $sourceIds, $hookIds, $goals, $stored['value'], $stored['rate']);
         $revenue = $this->revenue($query);
         $costs = array_map(fn (array $cost) => [...$cost, 'source' => $cost['source'] === '' ? '' : $keys->source($cost['source']),
             'hook' => $cost['hook'] === '' ? '' : $keys->hook($cost['hook']), 'share' => $this->share($cost, $loaded)], $stored['costs']);

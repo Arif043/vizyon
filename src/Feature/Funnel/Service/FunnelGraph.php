@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Funnel\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Download\Model\{DownloadOffer, SeriesInput};
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelSetup, SeriesInput};
 use Vizyon\Feature\Email\Model\Email;
-use Vizyon\Feature\Funnel\Model\Funnel;
 
 /**
- * Draws a download offer as a funnel: sources, lead magnet (only with a file), opt-in page, the page right after signing up, confirmation e-mail, thank-you page,
- * goal and follow-up e-mails, with the connections that are live. The offer holds the texts, the stored funnel
+ * Draws a funnel as a diagram: sources, lead magnet (only with a file), opt-in page, the page right after signing up, confirmation e-mail, thank-you page,
+ * goal and follow-up e-mails, with the connections that are live. The funnel holds the texts, the stored funnel
  * the positions, the sources and what is not connected.
  */
 final class FunnelGraph
@@ -22,15 +21,15 @@ final class FunnelGraph
     public function __construct(private FunnelExtraSteps $extra, private HookAddresses $addresses,
         private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges) {}
 
-    /** Returns the steps and connections of an offer; without a stored funnel everything gets its standard place. */
-    public function view(DownloadOffer $offer, ?Funnel $funnel): array
+    /** Returns the steps and connections of a funnel; without a stored funnel everything gets its standard place. */
+    public function view(Funnel $funnel, ?FunnelSetup $setup): array
     {
-        $view = $offer->view(); $view['pages'] = [];
-        foreach (['optin', 'welcome', 'thanks', 'apply', 'prepare'] as $step) $view['pages'][$step] = ['page' => $offer->stepPage($step), 'pagePath' => $this->pages->stepPath($offer, $step)];
-        $layout = $funnel?->layout() ?? []; $sent = SeriesInput::active($view['series'])['mails'] ?? [];
-        $loose = $funnel?->loose() ?? ['mails' => $sent === [] ? $view['series']['mails'] : [], 'goal' => false, 'goalTitle' => ''];
-        $nodes = [...$this->sources($funnel?->sources() ?? []), ...$this->fixed($view), ...$this->goal($view['nextStep'], $loose), ...$this->mails($sent, $loose['mails'])];
-        [$extraNodes, $extraEdges] = $this->extra->of($offer->id(), $funnel);
+        $view = $funnel->view(); $view['pages'] = [];
+        foreach (['optin', 'welcome', 'thanks', 'apply', 'prepare'] as $step) $view['pages'][$step] = ['page' => $funnel->stepPage($step), 'pagePath' => $this->pages->stepPath($funnel, $step)];
+        $layout = $setup?->layout() ?? []; $sent = SeriesInput::active($view['series'])['mails'] ?? [];
+        $loose = $setup?->loose() ?? ['mails' => $sent === [] ? $view['series']['mails'] : [], 'goal' => false, 'goalTitle' => ''];
+        $nodes = [...$this->sources($setup?->sources() ?? []), ...$this->fixed($view), ...$this->goal($view['nextStep'], $loose), ...$this->mails($sent, $loose['mails'])];
+        [$extraNodes, $extraEdges] = $this->extra->of($funnel->id(), $setup);
         $nodes = [...$nodes, ...$extraNodes];
         foreach ($nodes as &$node) [$node['x'], $node['y']] = [(int) ($layout[$node['id']]['x'] ?? $node['x']), (int) ($layout[$node['id']]['y'] ?? $node['y'])];
         return ['nodes' => $nodes, 'edges' => [...$this->edges($nodes, $view['nextStep']['enabled'], count($sent)), ...$extraEdges]];
@@ -77,12 +76,12 @@ final class FunnelGraph
         return $nodes;
     }
 
-    private function edges(array $nodes, bool $offers, int $sent): array
+    private function edges(array $nodes, bool $funnels, int $sent): array
     {
         $edges = [];
         foreach ($nodes as $node) if (in_array($node['type'], ['source', 'magnet'], true)) $edges[] = ['from' => $node['id'], 'to' => 'optin'];
         array_push($edges, ['from' => 'optin', 'to' => 'welcome'], ['from' => 'optin', 'to' => 'confirm'], ['from' => 'confirm', 'to' => 'thanks']);
-        if ($offers) $edges[] = ['from' => 'thanks', 'to' => 'goal'];
+        if ($funnels) $edges[] = ['from' => 'thanks', 'to' => 'goal'];
         for ($index = 0; $index < $sent; $index++) $edges[] = ['from' => $index === 0 ? 'thanks' : 'm' . ($index - 1), 'to' => "m{$index}"];
         return $edges;
     }

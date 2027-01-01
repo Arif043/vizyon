@@ -29,7 +29,7 @@ final class HookAddresses
     }
 
     /**
-     * The hooks of an offer view, each with its `url`; "" without an own page, a website or WEBSITE_ORIGIN.
+     * The hooks of a funnel view, each with its `url`; "" without an own page, a website or WEBSITE_ORIGIN.
      *
      * @return list<array{id: string, name: string, heading: string, intro: string, url: string}>
      */

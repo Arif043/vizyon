@@ -1,10 +1,10 @@
 /* Dashboard area "Funnels": list of funnels, one funnel (stations and groups of steps) and the panel of the selected step. */
-.funnels[hidden], #download-list[hidden], #download-list-table[hidden], .funnel-panel[hidden], .funnel-traced[hidden] { display: none; }
+.funnels[hidden], #funnel-list[hidden], #funnel-list-table[hidden], .funnel-panel[hidden], .funnel-traced[hidden] { display: none; }
 .funnel-back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); color: var(--color-text-muted); font-size: var(--font-size-small); text-decoration: none; }
 .funnel-back:hover { color: var(--color-primary); }
 .funnel-back svg { width: var(--icon-size); height: var(--icon-size); }
-.download-back { justify-self: start; }
-#download-detail:not([hidden]) ~ #download-editor .download-back { display: none; }
+.funnel-editor-back { justify-self: start; }
+#funnel-detail:not([hidden]) ~ #funnel-editor .funnel-editor-back { display: none; }
 .funnel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-4); }
 .funnel-header h2, .funnel-header h3 { margin: var(--space-0); overflow-wrap: anywhere; }
 .funnel-title, .funnel-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
@@ -72,7 +72,7 @@ a.funnel-row:hover { background: var(--color-hover); }
 .funnel-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-4); }
 .funnel-tabs a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: var(--space-4); color: var(--color-text); text-decoration: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
 .funnel-tabs a[aria-current] { background: var(--color-primary-soft); border-color: var(--color-primary); }
-#download-ladder[hidden], #download-list-main[hidden] { display: none; }
+#funnel-ladder[hidden], #funnel-list-main[hidden] { display: none; }
 .funnel-ladder, .funnel-ladder-list { display: grid; gap: var(--space-3); margin: var(--space-0); padding: var(--space-0); list-style: none; }
 .funnel-stage { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
 .funnel-stage h3, .funnel-stage p { margin: var(--space-0); }

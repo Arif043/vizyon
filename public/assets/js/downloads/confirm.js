@@ -3,25 +3,25 @@ import { fileFacts } from './view.js';
 import { sendSignal, nextStepBlock } from './funnel.js';
 
 /**
- * The page behind the e-mail link: shows the offer and downloads it on an explicit click, which confirms the address.
- * A newsletter sign-up has no file: the click only confirms. After the download or confirmation it offers the next step of the offer, if it has one; the first click on it is counted.
+ * The page behind the e-mail link: shows the funnel and downloads it on an explicit click, which confirms the address.
+ * A newsletter sign-up has no file: the click only confirms. After the download or confirmation it offers the next step of the funnel, if it has one; the first click on it is counted.
  */
-export class DownloadConfirm {
+export class FunnelConfirm {
     constructor(root, token, api = new AuthApi(root.dataset.basePath || ''), save = saveFile, signal = sendSignal) {
         this.root = root; this.token = token; this.api = api; this.save = save; this.signal = signal;
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('download').addEventListener('click', () => this.download());
     }
     get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
-    path() { return `/api/v1/downloads/links/${this.token}`; }
+    path() { return `/api/v1/funnels/links/${this.token}`; }
     async load() {
         if (!/^[A-Za-z0-9_-]{43}$/.test(this.token)) return this.error({ status: 404, message: 'Der Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.' });
         this.retry = () => this.load();
         await this.run('Wird geladen …', async () => {
-            const offer = await this.api.request(this.path());
-            this.wording(offer.newsletterOnly === true, offer.application === true);
-            this.get('title').textContent = offer.title; this.get('facts').textContent = offer.file ? fileFacts(offer.file) : '';
-            this.file = offer.file; this.step = offer.nextStep || null; this.get('next').hidden = true; this.get('details').hidden = false;
+            const funnel = await this.api.request(this.path());
+            this.wording(funnel.newsletterOnly === true, funnel.application === true);
+            this.get('title').textContent = funnel.title; this.get('facts').textContent = funnel.file ? fileFacts(funnel.file) : '';
+            this.file = funnel.file; this.step = funnel.nextStep || null; this.get('next').hidden = true; this.get('details').hidden = false;
         });
     }
     /** Heading, explanation and button of a sign-up speak of no file. */
@@ -88,8 +88,8 @@ if (typeof document !== 'undefined' && document.querySelector) {
     // A thank-you block on a content page stays hidden for visitors who did not come through the e-mail link.
     if (root && (root.dataset.optional === undefined || location.hash.length > 1)) {
         root.hidden = false;
-        if (root.dataset.offer) sendSignal(`${root.dataset.basePath || ''}/api/v1/downloads/${root.dataset.offer}/views`, { step: 'thanks' });
-        const page = new DownloadConfirm(root, location.hash.slice(1)); page.load();
+        if (root.dataset.offer) sendSignal(`${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.offer}/views`, { step: 'thanks' });
+        const page = new FunnelConfirm(root, location.hash.slice(1)); page.load();
         // A second link opened in the same tab changes only the fragment, so the page loads that link anew.
         window.addEventListener('hashchange', () => { page.token = location.hash.slice(1); page.reset(); page.load(); });
     }

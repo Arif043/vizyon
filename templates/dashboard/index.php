@@ -29,7 +29,7 @@ $areaIcons = require __DIR__ . '/icons.php';
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/image-editor.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/campaigns.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/appointments.css">
-    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/download-admin.css">
+    <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/funnel-admin.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/funnel.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/funnel-detail.css">
     <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/emails.css">

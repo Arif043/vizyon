@@ -18,7 +18,7 @@ export const handedOver = funnel => funnel.followUp?.sender === 'newsletter';
 export const serviceName = funnel => funnel.newsletter?.service?.name ?? 'Newsletter-Dienst';
 
 /** Whether the thank-you page leads to the goal. */
-export const offersGoal = funnel => funnel.edges.some(edge => edge.from === 'thanks' && edge.to === 'goal');
+export const hasGoalButton = funnel => funnel.edges.some(edge => edge.from === 'thanks' && edge.to === 'goal');
 
 /** The e-mails that are sent, in the order of the chain, and the unused drafts, both as settings. */
 export function mails(funnel) {
@@ -89,7 +89,7 @@ export function setGoal(funnel, key, value) {
 export function syncGoal(funnel) {
     const url = String(nodeOf(funnel, 'goal')?.settings?.url ?? '').trim();
     const thanks = nodeOf(funnel, 'thanks')?.settings ?? {};
-    const linked = offersGoal(funnel);
+    const linked = hasGoalButton(funnel);
     if (url === '') funnel.edges = funnel.edges.filter(edge => !(edge.from === 'thanks' && edge.to === 'goal'));
     else if (!linked && thanks.heading?.trim() && thanks.label?.trim()) funnel.edges.push({ from: 'thanks', to: 'goal' });
 }

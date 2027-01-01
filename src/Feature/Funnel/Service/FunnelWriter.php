@@ -5,61 +5,56 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Funnel\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Application\Model\ApplicationSettings;
-use Vizyon\Feature\Download\Model\DownloadOffer;
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelSetup, FunnelExtraInput, FunnelGraphInput, FunnelRules, FunnelSettings};
 use Vizyon\Feature\Email\Model\Email;
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelExtraInput, FunnelGraphInput, FunnelRules, FunnelSettings};
-use Vizyon\Feature\Sale\Model\SaleSettings;
-use Vizyon\Feature\Sale\Service\Catalog;
 use Vizyon\Shared\Http\ApiException;
 
 /**
- * Applies a diagram to its download offer: the texts of the steps, the next step when the thank-you page leads to
+ * Applies a diagram to its funnel: the texts of the steps, the next step when the thank-you page leads to
  * the goal, and the e-mail series in the order of the connected e-mails, and who sends the follow-ups. Positions, sources and unconnected steps
  * go to the stored funnel, like tracked links and the automation. Nothing is changed unless the whole diagram is sound.
  */
 final class FunnelWriter
 {
     /** Receives the rules for who sends the follow-ups, the e-mails and the content pages. */
-    public function __construct(private FunnelHandover $handover, private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelPlans $plans, private Catalog $catalog) {}
+    public function __construct(private FunnelHandover $handover, private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelPlans $plans, private FunnelKinds $kinds) {}
 
-    /** Validates the diagram and writes it into the offer and the funnel; problems come back per step. Uploads go through `$contents`. */
-    public function apply(DownloadOffer $offer, Funnel $funnel, mixed $input, FunnelContents $contents): void
+    /** Validates the diagram and writes it into the funnel and its diagram; problems come back per step. Uploads go through `$contents`. */
+    public function apply(Funnel $funnel, FunnelSetup $setup, mixed $input, FunnelContents $contents): void
     {
         $errors = []; [$graph, $extra] = FunnelExtraInput::split(FunnelGraphInput::read($input, $errors));
-        if ($errors === [] && ($broken = FunnelRules::broken($graph['nodes'], $graph['edges'], !$offer->newsletterOnly())) !== null) $errors['graph'] = $broken;
+        if ($errors === [] && ($broken = FunnelRules::broken($graph['nodes'], $graph['edges'], !$funnel->newsletterOnly())) !== null) $errors['graph'] = $broken;
         if ($errors !== []) throw $this->invalid($errors);
         [$nodes, $edges] = [$graph['nodes'], $graph['edges']];
         $chain = FunnelRules::chain($nodes, $edges); $mails = array_filter($nodes, static fn (array $node) => $node['type'] === 'mail');
-        $values = $this->offer($offer, $nodes, $chain, FunnelRules::offers($nodes, $edges), $errors);
-        $values['followUp'] = $this->handover->read($offer, $input, $errors);
+        $values = $this->values($funnel, $nodes, $chain, FunnelRules::leadsToGoal($nodes, $edges), $errors);
+        $values['followUp'] = $this->handover->read($funnel, $input, $errors);
         $sources = $this->sources($nodes, $errors);
         $this->emails(array_intersect_key($mails, array_flip($chain)), $errors);
-        $application = $offer->isApplication() && is_array($input['application'] ?? null) ? $input['application'] : null;
-        if ($application !== null) $values['application'] = ApplicationSettings::read($application, $errors);
-        if ($offer->isSale() && is_array($input['sale'] ?? null)) $values['sale'] = SaleSettings::read($input['sale'], $this->catalog->ids(), $errors);
-        $values['pages'] = $this->pages->read($offer, [...$this->chosenPages($nodes), ...array_intersect_key((array) ($application['pages'] ?? []), ['apply' => 1, 'prepare' => 1])], $errors);
-        $this->bridges->check($offer, $values['hooks'] ?? [], $values['pages'], $errors);
-        $contents->read($offer, $nodes['optin']['settings']['hooks'] ?? [], $values, $errors);
-        $tracked = FunnelExtraInput::read($extra, $funnel->links(), $errors);
-        $view = $offer->view();
-        $plan = $this->plans->read($offer, $funnel, $input, ['goal.url' => [$values['nextStep']['url'], $view['nextStep']['url']],
+        $application = $funnel->isApplication() && is_array($input['application'] ?? null) ? $input['application'] : null;
+        $values = [...$values, ...$this->kinds->read($funnel, $input, $errors)];
+        $values['pages'] = $this->pages->read($funnel, [...$this->chosenPages($nodes), ...array_intersect_key((array) ($application['pages'] ?? []), ['apply' => 1, 'prepare' => 1])], $errors);
+        $this->bridges->check($funnel, $values['hooks'] ?? [], $values['pages'], $errors);
+        $contents->read($funnel, $nodes['optin']['settings']['hooks'] ?? [], $values, $errors);
+        $tracked = FunnelExtraInput::read($extra, $setup->links(), $errors);
+        $view = $funnel->view();
+        $plan = $this->plans->read($funnel, $setup, $input, ['goal.url' => [$values['nextStep']['url'], $view['nextStep']['url']],
             'welcome.url' => [$values['welcome']['url'] ?? '', $view['welcome']['url']]], $errors);
         if ($errors !== []) throw $this->invalid($errors);
         $drafts = array_values(array_filter(array_map(static fn (array $node) => FunnelSettings::draft($node['settings']), array_values(array_diff_key($mails, array_flip($chain)))),
             fn (array $draft) => $this->exists($draft['email'])));
-        $offer->funnel($contents->prepare($values)); // Optimizes the uploads only after everything else is sound.
-        $funnel->arrange($plan);
-        $funnel->track($tracked['links'], $tracked['reach']);
-        $funnel->store($this->layout($nodes, $chain) + $tracked['layout'], $sources, ['mails' => $drafts, 'goal' => isset($nodes['goal']), 'goalTitle' => $nodes['goal']['title'] ?? '']);
+        $funnel->funnel($contents->prepare($values)); // Optimizes the uploads only after everything else is sound.
+        $setup->arrange($plan);
+        $setup->track($tracked['links'], $tracked['reach']);
+        $setup->store($this->layout($nodes, $chain) + $tracked['layout'], $sources, ['mails' => $drafts, 'goal' => isset($nodes['goal']), 'goalTitle' => $nodes['goal']['title'] ?? '']);
     }
 
-    /** Hooks, next step and series as the offer stores them. */
-    private function offer(DownloadOffer $offer, array $nodes, array $chain, bool $linked, array &$errors): array
+    /** Hooks, next step and series as the funnel stores them. */
+    private function values(Funnel $funnel, array $nodes, array $chain, bool $linked, array &$errors): array
     {
-        $view = $offer->view(); $sent = [];
+        $view = $funnel->view(); $sent = [];
         foreach ($chain as $id) $sent[$id] = $nodes[$id]['settings'];
-        if ($sent !== [] && $offer->consent()['newsletterText'] === '') {
+        if ($sent !== [] && $funnel->consent()['newsletterText'] === '') {
             $errors['graph'] = 'Follow-up-E-Mails gehen nur an Kontakte, die weiteren E-Mails zugestimmt haben. Bitte in den Einstellungen unter „Angebot“ die Newsletter-Einwilligung eintragen.';
         }
         // A client that does not draw the step keeps what is stored.
