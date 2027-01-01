@@ -10,7 +10,9 @@ function element(tag = 'div') {
 globalThis.document = { createElement: element };
 
 const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, moveHook, removeHook } = await import('../public/assets/js/dashboard/funnel-hooks.js');
-const { formPanel } = await import('../public/assets/js/dashboard/funnel-panel-pages.js');
+const { hooksPart } = await import('../public/assets/js/dashboard/funnel-panel-hooks.js');
+const { offerChoices } = await import('../public/assets/js/dashboard/download-choices.js');
+const { forward } = await import('../public/assets/js/downloads/funnel-page.js');
 const { chainSteps } = await import('../public/assets/js/dashboard/funnel-chain.js');
 const { issues } = await import('../public/assets/js/dashboard/funnel-issues.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
@@ -27,7 +29,7 @@ const funnel = (hooks = [hook('aaaaaaa1', 'Standard', 'https://shop.example/c?h=
 });
 const panel = (data, extra = {}) => {
     const ctx = { funnel: data, errors: {}, source: '', edit: change => change(), ...extra };
-    const root = element(); root.append(...formPanel(ctx)); return root;
+    const root = element(); root.append(...hooksPart(ctx)); return root;
 };
 
 test('numbers per hook, per source, with removed hooks counted for the standard one', () => {
@@ -63,7 +65,7 @@ test('the panel edits, reorders by buttons, copies addresses and switches the di
     const data = funnel(); const copied = [];
     Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async value => copied.push(value) } }, configurable: true });
     const view = panel(data);
-    await byLabel(view, 'Adresse von „Standard“ kopieren').events.click();
+    await byLabel(view, 'Adresse kopieren von „Standard“').events.click();
     assert.deepEqual(copied, ['https://shop.example/c?h=aaaaaaa1']); assert.match(text(view), /Kopiert\./);
     assert.match(text(view), /Keine Adresse/);
     const box = all(view).find(item => item.id === 'funnel-hook-random'); box.checked = true; box.events.change();
@@ -76,9 +78,47 @@ test('the panel edits, reorders by buttons, copies addresses and switches the di
     assert.equal(hooksOf(data).length, 1);
 });
 
-test('the chain names the number of hooks, and a hook without texts is a hint', () => {
-    assert.deepEqual(chainSteps(funnel())[1].lines, ['2 Aufhänger']);
-    assert.deepEqual(chainSteps(funnel([hook('aaaaaaa1', 'Standard')]))[1].lines, []);
-    const data = funnel(); hooksOf(data)[1].heading = '';
-    assert.match(issues(data).map(item => item.text).join(' '), /„Postfach“ hat keine eigenen Texte/);
+test('the chain names every hook with its temperature, and a hook without texts is a hint', () => {
+    const data = funnel(); Object.assign(hooksOf(data)[1], { temperature: 'cold', bridge: 'artikel' });
+    assert.deepEqual(chainSteps(data)[1].lines, ['Standard: Temperatur offen', 'Postfach: Kalt · über Brückenseite']);
+    hooksOf(data)[1].heading = '';
+    const hint = issues(data).find(item => /„Postfach“ hat keine eigenen Texte/.test(item.text));
+    assert.equal(hint.step, 'hooks');
+});
+
+test('channel text, temperature and bridge page are edited and shown with the bridge numbers', async () => {
+    const data = funnel(); data.bridgeChoices = [{ key: 'post:7', label: 'Beitrag: Drei Fehler', path: '/ratgeber/drei' }];
+    data.hookStats.other.aaaaaaa1 = { ...counts(100, 10), bridgeViews: 30, bridgeClicks: 12 };
+    const view = panel(data);
+    const byId = id => all(view).find(item => item.id === `funnel-field-hook-bbbbbbb2-${id}`);
+    for (const [key, value] of [['channelText', 'Lies das'], ['temperature', 'cold'], ['bridge', 'post:7']]) {
+        byId(key).value = value; (byId(key).events.input ?? byId(key).events.change)();
+    }
+    assert.deepEqual([hooksOf(data)[1].channelText, hooksOf(data)[1].temperature, hooksOf(data)[1].bridge], ['Lies das', 'cold', 'post:7']);
+    assert.match(text(view), /Brückenseite: 30 Aufrufe, 12 weiter/);
+    assert.match(text(panel(data)), /Beginne beim Problem/);
+    await byLabel(panel(data), 'Text kopieren von „Postfach“').events.click();
+});
+
+test('embedded forms can name a hook, and the bridge page keeps the campaign parameters', () => {
+    const offer = { id: 'a'.repeat(32), title: 'Liste', locale: 'de-DE', published: true, hooks: [{ id: '11111111', name: 'Standard' }, { id: '22222222', name: 'Postfach' }] };
+    assert.deepEqual(offerChoices(offer).map(([value]) => value), [offer.id, `${offer.id}:22222222`]);
+    assert.match(offerChoices(offer)[1][1], /Aufhänger „Postfach“/);
+    const link = { href: '/c?h=22222222', getAttribute() { return this.href; }, setAttribute(key, value) { this.href = value; } };
+    forward(link, '?h=22222222&utm_source=linkedin');
+    assert.equal(link.href, '/c?h=22222222&utm_source=linkedin');
+});
+
+test('a popup with a download field builds the form block for the offer and its hook', async () => {
+    const { popupDownload } = await import('../public/assets/js/popups/download.js');
+    const before = globalThis.document;
+    const styles = [];
+    globalThis.document = { createElement: element, querySelector: () => null, head: { append: link => styles.push(link) }, documentElement: { lang: 'de-DE' } };
+    const host = Object.assign(element('section'), { dataset: {} });
+    let loaded = 0;
+    popupDownload(host, `${'a'.repeat(32)}:22222222`, '/cms', class { load() { loaded++; } });
+    assert.deepEqual(host.dataset, { offer: 'a'.repeat(32), basePath: '/cms', locale: 'de-DE', hook: '22222222' });
+    assert.equal(loaded, 1); assert.equal(styles.length, 1);
+    assert.equal(popupDownload(host, 'nonsense', ''), null);
+    globalThis.document = before;
 });

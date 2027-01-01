@@ -30,6 +30,8 @@ x-vizyon: &vizyon
     REACH_API_TOKEN: ""
     REACH_PROFILE_UUID: ""
     REACH_TAG_UUIDS: ""
+    STRIPE_SECRET_KEY: ""
+    STRIPE_WEBHOOK_SECRET: ""
     # Test administrator that docker/site/seed.php creates; for this local setup only.
     VIZYON_DEV_USERNAME: admin
     VIZYON_DEV_PASSWORD: bbc8e0f47dde7ab55352e05f

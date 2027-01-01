@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Sets up the empty Vizyon of the Docker setup with the example website: test administrator, German, the starting
-// texts from content/, an appointment type, two lead magnets and one newsletter sign-up with their own pages and funnels, and one post.
+// texts from content/, an appointment type, two lead magnets, one newsletter sign-up, one application funnel with their own pages, one sales funnel, and one post.
 //   docker compose exec app php docker/site/seed.php
 // Refuses to run without VIZYON_DEV_USERNAME (compose.yaml) and on an installation that is set up already.
 
@@ -79,9 +79,12 @@ $funnel = static function (string $id, array $sources, array $thanks, array $mai
     }
     $nodes[] = ['id' => 'goal', 'type' => 'goal', 'title' => 'Erstgespräch', 'x' => 1340, 'y' => 40, 'settings' => ['url' => '/termin']];
     $edges[] = ['from' => 'thanks', 'to' => 'goal'];
-    foreach ($mails as $index => [$day, $subject, $body]) {
+    // The follow-up refers to reusable e-mails of the area "E-Mails".
+    foreach ($mails as $index => $mail) {
+        [$day, $subject, $body] = $mail;
+        $email = $request('POST', '/api/v1/admin/emails', ['name' => mb_substr($current['name'] . ': ' . $subject, 0, 120), 'subject' => $subject, 'body' => $body, 'link' => $mail[3] ?? ''])['id'];
         $nodes[] = ['id' => "m$index", 'type' => 'mail', 'title' => "Tag $day: $subject", 'x' => 1340 + $index * 300, 'y' => 320,
-            'settings' => ['day' => $day, 'subject' => $subject, 'body' => $body]];
+            'settings' => ['day' => $day, 'email' => $email]];
         $edges[] = ['from' => $index === 0 ? 'thanks' : 'm' . ($index - 1), 'to' => "m$index"];
     }
     $request('POST', "/api/v1/admin/funnels/$id?days=30", ['version' => $current['version'], 'nodes' => $nodes, 'edges' => $edges]);
@@ -112,8 +115,10 @@ try {
             'contents' => "Ziel und Angebot der Website\nDie fünf Seiten, die jede Website braucht\nWas vor dem Start rechtlich stehen muss",
             'facts' => 'PDF, eine Seite', 'title' => 'Checkliste Website-Start · Klarwerk', 'description' => 'Zehn Punkte vor dem Website-Start, kostenlos als PDF.'],
         // Two hooks: the first carries the texts of the page, the second has its own address.
-        'hooks' => [['name' => 'Zehn Punkte', 'heading' => 'Zehn Punkte vor dem Website-Start', 'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.'],
-            ['name' => 'Keine Anfragen', 'heading' => 'Deine Website ist online, aber niemand meldet sich?', 'intro' => 'Prüfe mit zehn Punkten, woran es liegt.']]],
+        'hooks' => [['name' => 'Zehn Punkte', 'heading' => 'Zehn Punkte vor dem Website-Start', 'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.',
+                'temperature' => 'warm', 'channelText' => "Kurz vor dem Website-Start? Meine Checkliste mit zehn Punkten liegt für dich bereit."],
+            ['name' => 'Keine Anfragen', 'heading' => 'Deine Website ist online, aber niemand meldet sich?', 'intro' => 'Prüfe mit zehn Punkten, woran es liegt.',
+                'temperature' => 'cold', 'channelText' => "Deine Website ist online, aber das Telefon bleibt still? Meist liegt es an drei Dingen."]]],
         $pdf('checkliste-website-start.pdf', 'Checkliste Website-Start', ['1. Ziel der Website in einem Satz', '2. Ein Angebot je Seite',
             '3. Startseite, Angebot, Ueber uns, Kontakt, Impressum', '4. Texte in der Sprache der Kunden', '5. Ein klarer naechster Schritt je Seite',
             '6. Ladezeit unter zwei Sekunden', '7. Lesbar auf dem Handy', '8. Impressum und Datenschutz', '9. Eine Messung der Anfragen', '10. Ein Termin fuer die erste Ueberarbeitung']));
@@ -127,24 +132,37 @@ try {
     echo "Zwei Lead-Magnete mit eigener Seite: /checkliste und /vorlage.\n";
 
     $funnel($checklist, [['LinkedIn', 'link', 'linkedin'], ['Startseite', 'page', '/'], ['Ratgeber: Website-Start', 'page', '/ratgeber/drei-fehler-beim-website-start']],
-        ['heading' => 'Sollen wir deine Website gemeinsam durchgehen?', 'text' => 'Im Erstgespräch gehen wir die Checkliste an deiner Website durch. 30 Minuten, kostenlos.', 'label' => 'Erstgespräch buchen'],
+        ['heading' => 'Sollen wir deine Website gemeinsam durchgehen?', 'text' => 'Im Erstgespräch gehen wir die Checkliste an deiner Website durch. 30 Minuten, kostenlos.', 'label' => 'Erstgespräch buchen',
+            // The thank-you page is a page of "Inhalt".
+            'page' => 'thanks'],
         [[0, 'Deine Checkliste und der wichtigste Punkt', "Hallo,\n\ndanke für dein Interesse an „{title}“. Wenn du nur einen Punkt umsetzt, nimm Punkt 2: ein Angebot je Seite.\n\nViele Grüße\nKlarwerk"],
-         [2, 'Der häufigste Fehler beim Website-Start', "Hallo,\n\ndie meisten Websites starten ohne klaren nächsten Schritt. Besucher lesen und gehen wieder.\n\nWenn du magst, sehen wir uns deine Seite gemeinsam an: http://localhost:8180/termin\n\nViele Grüße\nKlarwerk"]]);
+         [2, 'Der häufigste Fehler beim Website-Start', "Hallo,\n\ndie meisten Websites starten ohne klaren nächsten Schritt. Besucher lesen und gehen wieder.\n\nWenn du magst, sehen wir uns deine Seite gemeinsam an: {link}\n\nViele Grüße\nKlarwerk", '/termin']]);
     $funnel($template, [['Newsletter', 'link', 'newsletter']],
         ['heading' => 'Mehr Angebote, die angenommen werden?', 'text' => 'Im Erstgespräch sehen wir uns an, wie deine Website dir die Vorarbeit abnimmt.', 'label' => 'Erstgespräch buchen'],
         [[1, 'So setzt du die Vorlage ein', "Hallo,\n\nschick die E-Mail aus „{title}“ sieben Tage nach deinem Angebot, nicht früher.\n\nViele Grüße\nKlarwerk"]]);
     echo "Funnels eingerichtet: Quellen, Angebot auf der Dankeseite, Ziel /termin und Follow-up-E-Mails.\n";
 
     (require __DIR__ . '/seed-newsletter.php')($request, $funnel);
+    (require __DIR__ . '/seed-application.php')($request);
+    (require __DIR__ . '/seed-sale.php')($request, $checklist);
 
     $post = $request('POST', '/api/v1/posts?pageKey=guide&locale=de-DE', ['body' => "Viele Websites gehen online und bringen keine Anfragen. Meist liegt es an drei Dingen.\n\n"
         . "Erstens fehlt ein klares Angebot. Zweitens gibt es mehrere Ziele je Seite. Drittens fehlt der nächste Schritt.\n\nDie Checkliste unten hilft, alle drei zu vermeiden.",
         'elements' => ['title' => 'Drei Fehler beim Website-Start', 'excerpt' => 'Warum viele Websites keine Anfragen bringen.', 'download' => $checklist]]);
     echo 'Beitrag im Ratgeber: ' . ($post['post']['slug'] ?? $post['slug'] ?? '?') . "\n";
 
+    // Cold readers of the second hook read an article first: the post is its bridge page.
+    $bridge = $request('POST', '/api/v1/posts?pageKey=guide&locale=de-DE', ['body' => "Eine Website, die niemand anschreibt, hat selten ein Technikproblem.\n\n"
+        . "Meist fehlt ein Satz, der sagt, was Besucher davon haben, und ein Knopf, der zeigt, wie es weitergeht.",
+        'elements' => ['title' => 'Warum sich niemand meldet', 'excerpt' => 'Online und trotzdem still: woran es liegt.']]);
+    $hookId = (require __DIR__ . '/seed-bridge.php')($request, $checklist, 'post:' . ($bridge['post']['id'] ?? $bridge['id']));
+
+    (require __DIR__ . '/seed-costs.php')($request, $checklist);
+    (require __DIR__ . '/seed-chain.php')($request, $checklist, $template);
+
     $home = $request('GET', '/api/v1/admin/content/home?locale=de-DE');
     $request('POST', '/api/v1/admin/content/home/sections/offer?locale=de-DE', ['version' => $home['values']['version'], 'schemaHash' => $home['schemaHash'],
-        'elements' => ['heading' => 'Checkliste zum Website-Start', 'text' => 'Zehn Punkte, die vor dem Start einer Website stehen sollten. Kostenlos, als PDF.', 'download' => $checklist]]);
+        'elements' => ['heading' => 'Checkliste zum Website-Start', 'text' => 'Zehn Punkte, die vor dem Start einer Website stehen sollten. Kostenlos, als PDF.', 'download' => "$checklist:$hookId"]]);
     echo "Startseite zeigt die Checkliste. Anmeldung: /admin mit VIZYON_DEV_USERNAME und VIZYON_DEV_PASSWORD aus compose.yaml.\n";
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\n");

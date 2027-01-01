@@ -20,7 +20,13 @@ final class FunnelStats
 {
     private const STEPS = ['optin' => 'views', 'welcome' => 'welcomeClicks', 'confirm' => 'requests', 'thanks' => 'confirmations', 'goal' => 'nextSteps'];
 
-    private const HOOK_STEPS = ['views', 'requests', 'confirmations', 'nextSteps'];
+    /** Views of content pages; only reported once there are any. */
+    private const PAGE_STEPS = ['welcomePage' => 'welcomeViews', 'thanksPage' => 'thanksViews',
+        'apply' => 'applicationViews', 'applied' => 'applications', 'qualified' => 'qualified', 'prepare' => 'prepareViews',
+        'order' => 'orderViews', 'ordered' => 'orders', 'sale' => 'sales', 'bump' => 'bumps', 'upsellView' => 'upsellViews', 'upsell' => 'upsells',
+        'downsellView' => 'downsellViews', 'downsell' => 'downsells'];
+
+    private const HOOK_STEPS = ['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'];
 
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private ?Closure $clock = null) {}
@@ -30,7 +36,7 @@ final class FunnelStats
     {
         $now = $this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $from = $now->setTimezone(new DateTimeZone('UTC'))->modify('-' . ($days - 1) . ' days')->setTime(0, 0);
-        return ['days' => $this->days($from->format('Y-m-d')), 'mails' => $this->mails($from), 'clicks' => $this->linkDays($from->format('Y-m-d'))];
+        return ['from' => $from->format('Y-m-d'), 'to' => $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d'), 'days' => $this->days($from->format('Y-m-d')), 'mails' => $this->mails($from), 'clicks' => $this->linkDays($from->format('Y-m-d'))];
     }
 
     /** Returns stats per source ({source: {step: people}}) and bookings per source for one offer. */
@@ -41,12 +47,21 @@ final class FunnelStats
             $source = $key($row['origin']);
             $stats[$source][$source] = ($stats[$source][$source] ?? 0) + (int) $row['views'];
             foreach (self::STEPS as $step => $column) $stats[$source][$step] = ($stats[$source][$step] ?? 0) + (int) $row[$column];
+            foreach (self::PAGE_STEPS as $step => $column) if ($row[$column] > 0) $stats[$source][$step] = ($stats[$source][$step] ?? 0) + (int) $row[$column];
             $booked[$source] = ($booked[$source] ?? 0) + (int) $row['bookings'];
         }
         foreach ($loaded['mails'][$offerId] ?? [] as $row) {
             for ($index = 0; $index < min($mails, (int) $row['step']); $index++) $stats[$key($row['origin'])]["m{$index}"] = ($stats[$key($row['origin'])]["m{$index}"] ?? 0) + (int) $row['contacts'];
         }
         return ['stats' => $stats, 'booked' => array_filter($booked)];
+    }
+
+    /** Clicks on the measured links of the e-mails of one offer, by e-mail id. @param list<string> $emailIds */
+    public function mailClicks(array $loaded, string $offerId, array $emailIds): array
+    {
+        $clicks = [];
+        foreach ($emailIds as $id) $clicks[$id] = $loaded['clicks'][$offerId][substr($id, 0, 12)] ?? 0;
+        return $clicks;
     }
 
     /** Returns the clicks of the period per link step of one offer. */
@@ -58,7 +73,7 @@ final class FunnelStats
     }
 
     /**
-     * Numbers per source and hook ({source: {hook: {views, requests, confirmations, nextSteps}}}). Rows of a hook
+     * Numbers per source and hook ({source: {hook: {views, requests, confirmations, nextSteps, bridgeViews, bridgeClicks}}}). Rows of a hook
      * that no longer exists count for the standard hook, the first of `$hookIds`.
      */
     public function hooks(array $loaded, string $offerId, array $sourceIds, array $hookIds): array

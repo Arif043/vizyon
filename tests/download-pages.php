@@ -69,7 +69,7 @@ try {
     authCheck(str_contains($sitemap, '<loc>https://shop.example/de/checkliste-umzug</loc>'), 'The sitemap lists the page.');
 
     [$status, $body] = authRequest($app, 'GET', "$url/choices");
-    authCheck($status === 200 && $body['data']['offers'] === [['id' => $id, 'title' => 'Umzugs-Checkliste', 'locale' => 'de-DE', 'published' => true, 'newsletterOnly' => false]], 'Editors get title, language and state of every offer.');
+    authCheck($status === 200 && $body['data']['offers'] === [['id' => $id, 'title' => 'Umzugs-Checkliste', 'locale' => 'de-DE', 'published' => true, 'newsletterOnly' => false, 'hooks' => array_map(static fn (array $hook) => ['id' => $hook['id'], 'name' => $hook['name']], $body['data']['offers'][0]['hooks'])]] && count($body['data']['offers'][0]['hooks']) === 1, 'Editors get title, language and state of every offer.');
 
     $definition = ['type' => 'text', 'label' => 'Download', 'validation' => ['format' => 'download']]; ContentText::definition($definition);
     $errors = []; ContentText::value($id, $definition, 'download', $errors); ContentText::value('', $definition, 'empty', $errors);

@@ -80,6 +80,8 @@ Text der Termin- und Download-Mails je Sprache. Details: [MAIL-TEXTS.md](MAIL-TE
 - Zustimmungspflichtige Website-Statistik: [STATISTICS.md](STATISTICS.md).
 - Zeitgesteuerte Popup-Auslieferung: [POPUPS.md](POPUPS.md).
 
+Bewerbungs-Funnel (`/api/v1/applications/{id}`, `/api/v1/admin/applications`): [APPLICATIONS.md](APPLICATIONS.md#api).
+
 ## Fehler, Konsistenz und Caching
 
 `401`/`403` verweigern Anmeldung/Rechte, `404` bezeichnet fehlende Inhalte,
@@ -96,3 +98,14 @@ CMS-/Auth-Antworten verwenden `no-store`. Öffentliche Website-Antworten verwend
 standardmäßig `public, max-age=300`; eigene Templates können das überschreiben.
 Es gibt keine automatische Invalidierung fremder CDN-/Reverse-Proxy-Caches.
 Eine Veröffentlichung kann dort bis zum Ablauf der Cachefrist sichtbar werden.
+
+## E-Mails
+
+Die Admin-API des Bereichs „E-Mails“ (wiederverwendbare E-Mails, Versand, Sperrliste) steht in [EMAILS.md](EMAILS.md#api).
+
+`POST /api/v1/admin/funnels/{id}/economics` speichert Kosten und Auftragswert, siehe [FUNNELS.md](FUNNELS.md#kosten-und-umsatz).
+Stufe der Wertleiter, „Danach“ und Funnels als Button-Ziel: [FUNNELS.md](FUNNELS.md#danach-verkettung-und-wertleiter).
+
+## Verkauf und Zahlung
+
+Endpunkte für Bestellungen, Produkte, öffentliche Seiten und den Zahlungs-Webhook: [SALES.md](SALES.md#api).

@@ -391,6 +391,57 @@
           }
         }
       }
+    },
+    "thanks": {
+      "label": "Dankeseite",
+      "order": 5,
+      "path": "/danke",
+      "title": {
+        "type": "text",
+        "label": "Seitentitel",
+        "order": 0,
+        "validation": {
+          "maxLength": 200
+        }
+      },
+      "seo": {
+        "type": "container",
+        "label": "Seitenspezifisches SEO",
+        "order": 1,
+        "elements": {
+          "description": {
+            "type": "text",
+            "label": "Meta-Beschreibung",
+            "order": 0,
+            "multiline": true,
+            "validation": {
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "sections": {
+        "text": {
+          "label": "Dankeseite",
+          "order": 0,
+          "elements": {
+            "heading": {
+              "type": "text",
+              "label": "Überschrift",
+              "order": 0,
+              "validation": {
+                "maxLength": 160
+              }
+            },
+            "body": {
+              "type": "text",
+              "label": "Text",
+              "order": 1,
+              "multiline": true
+            }
+          }
+        }
+      }
     }
   }
 }

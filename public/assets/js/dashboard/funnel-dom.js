@@ -30,7 +30,7 @@ export function link(text, hash, className = '') {
 }
 
 /**
- * A labelled control with optional hint and error. Options: value, kind ("text", "long", "number", "select"),
+ * A labelled control with optional hint and error. Options: value, kind ("text", "long", "number", "date", "select"),
  * choices ([value, text]), error, hint and change(value).
  */
 export function field(id, label, options = {}) {
@@ -52,7 +52,7 @@ function control({ kind = 'text', choices = [] }) {
         return select;
     }
     if (kind === 'long') return Object.assign(el('textarea'), { rows: 4 });
-    return Object.assign(el('input'), kind === 'number' ? { type: 'number', min: '0', max: '90' } : { type: 'text' });
+    return Object.assign(el('input'), kind === 'number' ? { type: 'number', min: '0', max: '90' } : { type: kind === 'date' ? 'date' : 'text' });
 }
 
 function notes(input, { hint, error }) {

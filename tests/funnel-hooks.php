@@ -78,9 +78,9 @@ try {
     downloadRaw($app, 'POST', $anna, '{}'); authRequest($app, 'POST', "$anna/next", []);
     $ask('ben@example.org', []);
     $stats = $funnel()['hookStats'];
-    authCheck($stats['s0000aaaa'] == [$two => ['views' => 1, 'requests' => 1, 'confirmations' => 1, 'nextSteps' => 1]]
-        && $stats['other'][$two] == ['views' => 1, 'requests' => 0, 'confirmations' => 0, 'nextSteps' => 0]
-        && $stats['other'][$one] == ['views' => 1, 'requests' => 1, 'confirmations' => 0, 'nextSteps' => 0], 'Numbers are per source and hook; a contact keeps its first hook: ' . json_encode($stats));
+    $counts = static fn (int ...$n): array => array_combine(['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'], [...$n, 0, 0]);
+    authCheck($stats['s0000aaaa'] == [$two => $counts(1, 1, 1, 1)] && $stats['other'][$two] == $counts(1, 0, 0, 0)
+        && $stats['other'][$one] == $counts(1, 1, 0, 0), 'Numbers are per source and hook; a contact keeps its first hook: ' . json_encode($stats));
     $contacts = array_column($data(authRequest($app, 'GET', "$downloads/contacts"))['contacts'], 'hook', 'email');
     authCheck($contacts === ['ben@example.org' => $one, 'anna@example.org' => $two] || ($contacts['anna@example.org'] === $two && $contacts['ben@example.org'] === $one), 'Contacts keep their hook.');
     authCheck(str_contains(downloadRaw($app, 'GET', "$downloads/contacts/export")[2], '"Postfach"'), 'The export names the hook.');

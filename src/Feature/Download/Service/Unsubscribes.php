@@ -29,8 +29,13 @@ final class Unsubscribes
     {
         $lead = $this->lead($token);
         $now = $this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now', new DateTimeZone('UTC'));
-        $first = $lead->unsubscribe($now); $this->manager->flush();
-        if ($first && $lead->offer() !== null) $this->counter->count($lead->offer()->id(), $lead->hook(), 'unsubscribes', null, $lead->originKey());
+        // A contact that was moved between funnels gave one consent, so the link of any of them withdraws all.
+        $all = $this->manager->getRepository(DownloadLead::class)->findBy(['email' => $lead->email()]);
+        foreach (array_filter($all, static fn (DownloadLead $other) => $other->moved()) === [] ? [$lead] : $all as $contact) {
+            if (!$contact->unsubscribe($now) || $contact->offer() === null) continue;
+            $this->manager->flush(); $this->counter->count($contact->offer()->id(), $contact->hook(), 'unsubscribes', null, $contact->originKey());
+        }
+        $this->manager->flush();
         return ['unsubscribed' => true];
     }
 

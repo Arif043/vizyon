@@ -2,7 +2,7 @@
 /** Own page of a lead magnet or a newsletter sign-up: only the offer and its form, no navigation. Vizyon passes $downloadPage. */
 $page = $downloadPage['page'];
 $downloadOffer = $downloadPage['id'];
-$downloadsHeading = $downloadPage['newsletterOnly'] ? 'Jetzt anmelden' : 'Jetzt kostenlos anfordern';
+$downloadsHeading = $downloadPage['application'] ? 'Jetzt eintragen' : ($downloadPage['newsletterOnly'] ? 'Jetzt anmelden' : 'Jetzt kostenlos anfordern');
 $privacyUrl = $basePath . $websiteRouter->url('privacy', $locale);
 ?>
 <!doctype html>

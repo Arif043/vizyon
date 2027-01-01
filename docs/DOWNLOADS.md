@@ -12,7 +12,7 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
 - **Double-Opt-in:** Der Besucher gibt seine Adresse an und bestätigt den
   Hinweis zur Datenverarbeitung. Er bekommt eine Mail mit einem Link. Erst der
   Download über diesen Link bestätigt die Adresse. Der Link gilt 7 Tage. Betreff
-  und Text der Mail sind unter „Allgemein → E-Mail-Texte“ bearbeitbar
+  und Text der Mail sind unter „E-Mails → Systemtexte“ bearbeitbar
   ([MAIL-TEXTS.md](MAIL-TEXTS.md)); der Ablauf steht in der Zeitzone der Website.
 - **Newsletter getrennt:** Eine eigene, nicht vorausgewählte Checkbox, nur wenn
   für die Datei ein Newsletter-Text gepflegt ist. Sie zählt erst nach der
@@ -31,6 +31,9 @@ oder gegen eine bestätigte E-Mail-Adresse. Feature-Ordner:
 Neben Dateien gibt es die reine Newsletter-Anmeldung ohne Datei
 (`newsletterOnly`, Migration `Version20261231110000`), siehe
 [FUNNELS.md](FUNNELS.md#newsletter-anmeldung-ohne-datei).
+
+Bewerbungs-Funnel sind Angebote ohne Datei mit optionaler Newsletter-Einwilligung, siehe
+[APPLICATIONS.md](APPLICATIONS.md); Download- und Newsletter-Bausteine listen sie nicht auf.
 
 ## Newsletter-Tausch
 
@@ -71,21 +74,21 @@ geht. Das Dashboard weist bei der Auswahl darauf hin.
 
 ## Dashboard
 
-Bereich **Funnels** unter `/admin#downloads`, nur mit dem Recht
+Bereich **Funnels** unter `/admin#funnels`, nur mit dem Recht
 `manageWebsite` (Administratoren). Aufbau und Bedienung: [DESIGN.md](DESIGN.md),
 Funnels: [FUNNELS.md](FUNNELS.md).
 
-- **Liste** (`#downloads`): alle Funnels; darunter „Freie Downloads“, also
-  Dateien ohne E-Mail-Adresse (`#downloads/free/new`, `#downloads/free/<id>`).
-- **Neuer Funnel** (`#downloads/new`, `/new/file`, `/new/newsletter`).
-- **Ein Funnel** (`#downloads/<id>[/<Schritt>]`), Einstellungen unter
-  `#downloads/<id>/settings/offer|page|shipping`. „Angebot“ hat Titel,
+- **Liste** (`#funnels`): alle Funnels; darunter „Freie Downloads“, also
+  Dateien ohne E-Mail-Adresse (`#funnels/free/new`, `#funnels/free/<id>`).
+- **Neuer Funnel** (`#funnels/new`, `/new/file`, `/new/newsletter`).
+- **Ein Funnel** (`#funnels/<id>[/<Schritt>]`), Einstellungen unter
+  `#funnels/<id>/settings/offer|page|shipping`. „Angebot“ hat Titel,
   Beschreibung, Sprache, Zugang (E-Mail, Newsletter-Tausch, frei),
   Einwilligungstexte, Vorschaubild, Datei (höchstens 50 MB; PDF, ZIP, EPUB,
   Office, ODF, TXT, CSV, MP3, PNG, JPG, per `finfo` geprüft), „Veröffentlicht“
   und Löschen. Eine neue Datei ersetzt die alte. Löschen entfernt die Datei; alte
   Mail-Links enden, Kontakte bleiben mit dem gespeicherten Titel.
-- **Kontakte** (`#downloads/contacts` für alle, `#downloads/<id>/contacts` für
+- **Kontakte** (`#funnels/contacts` für alle, `#funnels/<id>/contacts` für
   einen Funnel): Filter alle, bestätigt, offen, Newsletter; je 50 Einträge;
   „Als CSV exportieren“ mit dem aktuellen Filter.
 
@@ -158,7 +161,12 @@ gefüllt, dazu `hook` (Kennung des gezeigten Aufhängers). Das Formular bindet s
 Ein Textfeld mit `"validation": {"format": "download"}` in `config/cms.json` wird im
 Editor eine Auswahlliste der Dateien („Kein Download“, dann Titel · Sprache, Entwürfe
 gekennzeichnet). Gespeichert wird die ID; eine gelöschte Datei bleibt als „Gelöschte
-oder unbekannte Datei“ wählbar, bis jemand sie ändert. Das Template liest den Wert und
+oder unbekannte Datei“ wählbar, bis jemand sie ändert. Hat ein Funnel mehrere
+[Aufhänger](FUNNELS.md#aufhänger), steht jeder weitere als eigener Eintrag da;
+gespeichert wird dann `<id>:<Aufhänger>`. `downloads.php` trennt beides und gibt
+den Aufhänger als `data-hook` weiter. Vorlagen, die den Wert selbst auswerten
+(etwa aus der Content-API), nehmen den Teil vor dem Doppelpunkt als ID. Dasselbe
+Feld in einer [Popup-Vorlage](POPUPS.md#download-im-popup) zeigt das Formular im Popup. Das Template liest den Wert und
 übergibt ihn als `$downloadOffer` an den Baustein. Die Liste kommt von
 `GET /api/v1/admin/downloads/choices` (Sitzung; Recht `managePosts` oder
 `manageWebsite`), nur mit `id`, `title`, `locale` und `published`.

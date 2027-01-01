@@ -44,7 +44,8 @@ final class TestApp
         $test = new self($app, MemoryDatabase::create(), $directory, $owns, $mail ?? new FakeMailTransport(),
             $newsletter ?? new FakeNewsletter(), new MemorySession(), $reports ?? new FakeNewsletterReports());
         $replacements = ['settings' => $settings, EntityManagerInterface::class => $test->manager,
-            MailTransport::class => $test->mail, NewsletterGateway::class => $test->newsletter, NewsletterReports::class => $test->reports, SessionStore::class => $test->session];
+            MailTransport::class => $test->mail, NewsletterGateway::class => $test->newsletter, NewsletterReports::class => $test->reports,
+            \Vizyon\Feature\Payment\Service\PaymentGateway::class => new FakePaymentGateway($settings['website_origin'] . $settings['base_path']), SessionStore::class => $test->session];
         foreach ($replacements as $id => $concrete) $container->extend($id)->setConcrete($concrete);
         if ($settings['content_config'] === $directory . '/cms.json') $test->writeContent();
         return $test;

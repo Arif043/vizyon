@@ -5,6 +5,8 @@ import { OfferPage } from './download-page-form.js';
 const fields = ['heading', 'description', 'locale', 'consentText', 'newsletterText', 'file', 'preview', 'previewAlt'];
 const languageNames = new Intl.DisplayNames(['de'], { type: 'language' });
 const defaultConsent = 'Wir verwenden deine E-Mail-Adresse nur, um dir den Download-Link zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Mehr dazu in unserer Datenschutzerklärung.';
+const saleConsent = 'Wir verwenden deine Angaben, um deine Bestellung abzuwickeln. Mehr dazu in unserer Datenschutzerklärung.';
+const applicationConsent = 'Wir verwenden deine Angaben, um dir die Fallstudie zu schicken und deine Anfrage zu bearbeiten. Mehr dazu in unserer Datenschutzerklärung.';
 // In a newsletter exchange the address also goes to the newsletter, so "only for the link" would be wrong.
 const signUpConsent = 'Wir verwenden deine E-Mail-Adresse, um dir unseren Newsletter zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Vom Newsletter kannst du dich jederzeit abmelden. Mehr dazu in unserer Datenschutzerklärung.';
 const exchangeConsent = 'Wir verwenden deine E-Mail-Adresse, um dir den Download-Link und unseren Newsletter zu senden. Bestätigst du sie nicht, löschen wir sie nach 7 Tagen. Vom Newsletter kannst du dich jederzeit abmelden. Mehr dazu in unserer Datenschutzerklärung.';
@@ -15,7 +17,7 @@ export function fileSize(bytes) {
     return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(value)} ${unit}`;
 }
 
-const NEW_TITLES = { file: 'Neuer Funnel mit Datei', newsletter: 'Neuer Funnel: Newsletter-Anmeldung', free: 'Neuer freier Download' };
+const NEW_TITLES = { file: 'Neuer Funnel mit Datei', newsletter: 'Neuer Funnel: Newsletter-Anmeldung', application: 'Neuer Funnel: Bewerbung', sale: 'Neuer Funnel: Verkauf', free: 'Neuer freier Download' };
 const SECTION_TITLES = { offer: 'Angebot', page: 'Formular und Seite' };
 
 /** The one form of an offer, in the modes "new" (minimal), "offer" and "page" (funnel settings) and "free" (download without a form). */
@@ -32,9 +34,11 @@ export class OfferEditor {
     }
     changed() { this.dirty = true; this.get('dirty').hidden = false; }
     /** Shows the form for {mode, offer, signUp}; values the user typed stay while the same offer is open. */
-    render(data, { mode, offer, signUp }) {
-        const same = this.dirty && this.mode === mode && this.current?.id === offer?.id && this.signUp === signUp;
-        this.mode = mode; this.signUp = signUp; this.get('form').dataset.mode = mode; this.get('form').dataset.kind = signUp ? 'newsletter' : 'file';
+    render(data, { mode, offer, signUp: fileless, application = false, sale = false }) {
+        const signUp = fileless && !application && !sale;
+        const same = this.dirty && this.mode === mode && this.current?.id === offer?.id && this.signUp === signUp && this.application === application && this.sale === sale;
+        this.mode = mode; this.signUp = signUp; this.application = application; this.sale = sale; this.get('form').dataset.mode = mode;
+        this.get('form').dataset.kind = application || sale ? 'application' : signUp ? 'newsletter' : 'file';
         if (!same) this.fill(data, offer);
     }
     fill(data, offer) {
@@ -50,7 +54,7 @@ export class OfferEditor {
         this.get('heading').value = offer?.title ?? ''; this.get('description').value = offer?.description ?? '';
         this.choices(offer);
         this.get('published').checked = offer?.published ?? false; this.get('delete').hidden = !offer || this.mode === 'page';
-        this.get('delete').textContent = this.signUp ? 'Funnel löschen' : this.mode === 'free' ? 'Datei löschen' : 'Funnel und Datei löschen';
+        this.get('delete').textContent = this.signUp || this.application || this.sale ? 'Funnel löschen' : this.mode === 'free' ? 'Datei löschen' : 'Funnel und Datei löschen';
         this.get('save').textContent = this.mode === 'new' ? 'Funnel anlegen' : 'Speichern';
         this.get('embed').textContent = offer ? this.embed(offer) : '';
         this.page.fill(data, offer);
@@ -58,14 +62,14 @@ export class OfferEditor {
     }
     titleText(offer) {
         if (this.mode === 'offer' || this.mode === 'page') return SECTION_TITLES[this.mode];
-        return offer ? offer.title : NEW_TITLES[this.mode === 'free' ? 'free' : this.signUp ? 'newsletter' : 'file'];
+        return offer ? offer.title : NEW_TITLES[this.mode === 'free' ? 'free' : this.application ? 'application' : this.sale ? 'sale' : this.signUp ? 'newsletter' : 'file'];
     }
     choices(offer) {
         const free = offer ? !offer.requiresEmail : this.mode === 'free';
         this.get('signUpByButton').checked = offer?.signUpByButton === true;
         const chosen = this.signUp || offer?.newsletterExchange ? 'access-newsletter' : free ? 'access-free' : 'access-email';
         for (const name of ['access-newsletter', 'access-email', 'access-free']) this.get(name).checked = name === chosen;
-        this.get('consentText').value = offer ? offer.consentText : this.signUp ? signUpConsent : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
+        this.get('consentText').value = offer ? offer.consentText : this.application ? applicationConsent : this.sale ? saleConsent : this.signUp ? signUpConsent : defaultConsent; this.get('newsletterText').value = offer?.newsletterText ?? '';
     }
     /** Where visitors find the form of this offer. */
     embed(offer) {
@@ -106,13 +110,13 @@ export class OfferEditor {
     }
     payload() {
         const values = { version: this.current?.version ?? 0, title: this.get('heading').value, description: this.get('description').value,
-            locale: this.get('locale').value, newsletterOnly: this.signUp, requiresEmail: this.signUp || !this.get('access-free').checked,
-            newsletterExchange: this.signUp || this.get('access-newsletter').checked,
+            locale: this.get('locale').value, newsletterOnly: this.signUp || this.application || this.sale, application: this.application, sale: this.sale, requiresEmail: this.signUp || this.application || this.sale || !this.get('access-free').checked,
+            newsletterExchange: !this.application && !this.sale && (this.signUp || this.get('access-newsletter').checked),
             signUpByButton: (this.signUp || this.get('access-newsletter').checked) && this.get('signUpByButton').checked,
             published: this.get('published').checked,
             consentText: this.get('consentText').value, newsletterText: this.get('newsletterText').value,
             previewAlt: this.get('previewAlt').value, removePreview: this.removePreview === true, page: this.page.payload() };
-        const file = this.signUp ? null : this.get('file').files?.[0]; const preview = this.get('preview').files?.[0];
+        const file = this.signUp || this.application || this.sale ? null : this.get('file').files?.[0]; const preview = this.get('preview').files?.[0];
         if (!file && !preview) return values;
         const form = new FormData(); form.append('payload', JSON.stringify(values));
         if (file) form.append('file', file);
@@ -129,7 +133,7 @@ export class OfferEditor {
     }
     save() {
         if (this.owner.saving) return;
-        if (!this.signUp && !this.current && !this.get('file').files?.[0]) { this.errors({ file: 'Bitte eine Datei auswählen.' }); this.get('file').focus(); return; }
+        if (!this.signUp && !this.application && !this.sale && !this.current && !this.get('file').files?.[0]) { this.errors({ file: 'Bitte eine Datei auswählen.' }); this.get('file').focus(); return; }
         const known = this.owner.data.offers.map(offer => offer.id); const editing = this.current;
         return this.owner.write(editing ? `/${editing.id}` : '', this.payload(), this.mode === 'new' ? 'Funnel angelegt.' : 'Gespeichert.', {
             retry: () => this.save(), fields: messages => this.errors(messages),
@@ -138,16 +142,16 @@ export class OfferEditor {
     }
     /** The route after saving: a funnel, its settings or, without a form, the free download. */
     next(offer) {
-        if (!offer) return '#downloads';
-        if (!offer.requiresEmail) return `#downloads/free/${offer.id}`;
-        return this.mode === 'offer' || this.mode === 'page' ? `#downloads/${offer.id}/settings/${this.mode}` : `#downloads/${offer.id}`;
+        if (!offer) return '#funnels';
+        if (!offer.requiresEmail) return `#funnels/free/${offer.id}`;
+        return this.mode === 'offer' || this.mode === 'page' ? `#funnels/${offer.id}/settings/${this.mode}` : `#funnels/${offer.id}`;
     }
     async remove() {
         const offer = this.current;
         const gone = this.signUp ? 'Die Anmeldung' : 'Die Datei';
         if (!offer || this.owner.saving || !await dialogs.confirm(`„${offer.title}“ löschen? ${gone} verschwindet von der Website, alte E-Mail-Links funktionieren nicht mehr. Kontakte bleiben erhalten.`)) return;
         this.dirty = false;
-        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, 'Gelöscht.', { retry: () => this.remove(), next: () => '#downloads' });
+        await this.owner.write(`/${offer.id}/delete`, { version: offer.version }, 'Gelöscht.', { retry: () => this.remove(), next: () => '#funnels' });
     }
     busy(flag) { this.get('save').disabled = this.get('delete').disabled = flag; }
 }

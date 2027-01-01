@@ -5,6 +5,7 @@ import { OfferEditor } from './download-form.js';
 import { ContactList } from './download-contacts.js';
 import { FunnelDetail } from './funnels.js';
 import { downloadRoute } from './download-routes.js';
+import { currentHash } from './areas.js';
 import { renderViews } from './download-views.js';
 
 export { downloadRoute };
@@ -12,7 +13,7 @@ export { downloadRoute };
 /** The section "Funnels": list, one funnel, forms and contacts; loading, error with retry, empty and success states. */
 export class Downloads {
     constructor(root, api) {
-        this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#downloads';
+        this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#funnels';
         this.days = 30; this.cache = null;
         this.get = key => root.querySelector(`#download-${key}`);
         this.offers = new OfferEditor(this); this.contacts = new ContactList(this); this.funnels = new FunnelDetail(this.get('detail'), this);
@@ -20,7 +21,7 @@ export class Downloads {
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash); });
         root.addEventListener('click', event => this.navigate(event));
     }
-    get dirty() { return this.offers.dirty || this.funnels.dirty; }
+    get dirty() { return this.offers.dirty || this.funnels.unsaved; }
     get busy() { return this.saving || this.funnels.saving; }
     discard() { this.offers.dirty = false; this.funnels.discard(); }
     async allowLeave() {
@@ -38,7 +39,7 @@ export class Downloads {
     async load(hash = location.hash) {
         if (this.saving || (this.dirty && !await this.allowLeave())) { history.replaceState(null, '', this.hash); return; }
         const generation = ++this.generation; this.retry = () => this.load(this.hash);
-        this.hash = hash.startsWith('#downloads') ? hash : '#downloads'; this.cache = null; this.begin('Funnels werden geladen …');
+        hash = currentHash(hash); this.hash = hash.startsWith('#funnels') ? hash : '#funnels'; this.cache = null; this.begin('Funnels werden geladen …');
         try {
             const data = await this.api.request('/api/v1/admin/downloads');
             if (generation !== this.generation) return;
@@ -63,7 +64,7 @@ export class Downloads {
         const generation = this.generation; this.begin('Funnels werden geladen …', true);
         try {
             const data = await this.api.request(`/api/v1/admin/funnels?days=${days}`);
-            const funnels = data.funnels.map(funnel => ({ ...funnel, newsletter: data.newsletter }));
+            const funnels = data.funnels.map(funnel => ({ ...funnel, newsletter: data.newsletter, emails: data.emails, targets: data.targets }));
             if (generation !== this.generation) return null;
             this.finish(); return this.cache = { days, funnels };
         } catch (error) {
@@ -77,6 +78,10 @@ export class Downloads {
     async stored(funnel) {
         if (this.cache) this.cache.funnels = this.cache.funnels.map(other => (other.id === funnel.id ? funnel : other));
         try { this.data = await this.api.request('/api/v1/admin/downloads'); } catch { this.data = null; }
+    }
+    /** Keeps the cached list in step with saved costs. */
+    spent(id, economics) {
+        if (this.cache) this.cache.funnels = this.cache.funnels.map(other => (other.id === id ? { ...other, economics } : other));
     }
     warn(mail) {
         const warnings = [...(mail.configured ? [] : ['E-Mails gehen nicht hinaus: SMTP ist nicht eingerichtet (MAIL_SMTP_HOST in der .env).']),

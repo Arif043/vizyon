@@ -10,7 +10,9 @@ Newsletter-Anmeldung ohne Datei ([unten](#newsletter-anmeldung-ohne-datei)). Gru
 Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 `Version20261230090000`, `Version20261231100000`, `Version20261231110000` und
 `Version20261231120000`, `Version20270101090000` und
-`Version20270101100000` (Aufhänger).
+`Version20270101100000` (Aufhänger), `Version20270102130000` (Verkettung).
+
+Der Bereich liegt unter `/admin#funnels`; alte Adressen mit `#downloads…` leiten dorthin.
 
 | Schritt (Kennung in der API) | Kennung | Gehört zu | Einstellungen |
 | --- | --- | --- | --- |
@@ -20,8 +22,8 @@ Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 | Nach dem Eintragen | `welcome` | Datei | `heading`, `text`, `label`, `url` |
 | Bestätigungs-E-Mail | `confirm` | E-Mail-Texte | keine |
 | Dankeseite mit Angebot | `thanks` | nächster Schritt | `heading`, `text`, `label` |
-| Ziel | `goal` | nächster Schritt | `url` |
-| Follow-up-E-Mail | `m0`, `m1`, … | Reihe | `day`, `subject`, `body` |
+| Ziel | `goal` | nächster Schritt | `url` (Adresse oder `funnel:<Kennung>`) |
+| Follow-up-E-Mail | `m0`, `m1`, … | Reihe | `day`, `email` (Kennung einer E-Mail, siehe [EMAILS.md](EMAILS.md)) |
 | Reach-Automation | `reach` | Funnel | `automation` |
 | E-Mail aus Reach | `r0`, `r1`, … | aus den Schritten der Automation | nur lesbar (`mail`, `wait`) |
 | Link in E-Mail | `l` + 8 bis 16 Hex | Funnel | `title`, `target`; `url` nur lesbar |
@@ -36,6 +38,7 @@ Funnel-Logik in `src/Feature/Funnel/`, Migrationen `Version20261228090000` und
 | Dankeseite | Bestätigte | `thanks` |
 | Ziel: Name | Weitergeklickt, gebucht | `goal` |
 | Follow-up | Absender, E-Mails, Links | E-Mails (Vizyon) oder Automation (Dienst), Links |
+| Danach | Anschluss nach der letzten E-Mail | `after` |
 
 Die API liefert weiterhin Schritte und Verbindungen; das Dashboard baut daraus
 die Kette. Positionen (`x`, `y`) werden gespeichert und zurückgesendet, aber
@@ -47,7 +50,10 @@ nicht mehr benutzt.
 - **E-Mails:** Die Reihe ist die Kette ab der Dankeseite. E-Mails, die nicht
   darin hängen, stehen im Follow-up als „Entwürfe“; sie werden nicht gesendet und
   lassen sich in die Reihe aufnehmen oder löschen. „Nach oben/unten“ tauscht
-  Betreff und Text, die Tage bleiben aufsteigend an ihrem Platz.
+  die E-Mail, die Tage bleiben aufsteigend an ihrem Platz.
+- **E-Mail je Schritt:** vorhandene wählen oder neu anlegen. „E-Mail bearbeiten“
+  ändert sie überall, wo sie verwendet wird; „Duplizieren“ gibt dem Schritt eine
+  eigene Fassung.
 - **Ziel:** Es ist aktiv, sobald es eine Adresse hat und die Dankeseite
   Überschrift und Button; ohne Adresse ist es aus.
 - **Nummern folgen der Kette.** Nach dem Speichern heißen die gesendeten
@@ -61,10 +67,29 @@ nicht mehr benutzt.
 - Pfad der Seite und Einwilligungstexte ändert man in den Einstellungen des
   Funnels („Formular und Seite“, „Angebot“).
 
+## Seiten aus „Inhalt“
+
+Eintragungsseite, „Nach dem Eintragen“ und Dankeseite (`optin`, `welcome`,
+`thanks`) können eine Seite aus „Inhalt“ nutzen („Seite wählen“, Einstellung
+`page` mit dem Seitenschlüssel; leer = eingebaute Seite oder Baustein). Wählbar
+sind Seiten mit Pfad in der Sprache des Angebots. Eine Seite gehört je Sprache zu
+höchstens einem Schritt eines Funnels; Fehler: `<schritt>.page`.
+
+- Das Template der Seite bindet `templates/website/funnel-step.php` ein
+  (`require`, braucht `$funnelStep`, `$basePath`, `$locale`, `$escape`;
+  `css/downloads.css`). Ohne `$funnelStep` gibt es nichts aus.
+- Eintragungsseite: Aufhänger (`?h=`) und Formular. Nach dem Absenden führt das
+  Formular auf die Seite „Nach dem Eintragen“, der Bestätigungs-Link auf die
+  Dankeseite.
+- Aufrufe dieser Seiten zählen für den Schritt (`welcomeViews`, `thanksViews`
+  in `stats` als `welcomePage`, `thanksPage`).
+- „Inhalt“ nennt an der Seite, welcher Funnel sie nutzt. Nicht veröffentlichte
+  Angebote zeigen auf der Seite nichts.
+
 ## Newsletter-Anmeldung ohne Datei
 
 „Neuer Funnel“ → „Nur Newsletter-Anmeldung“
-(`#downloads/new/newsletter`) legt ein Angebot ohne Datei an (`newsletterOnly`). Die Art
+(`#funnels/new/newsletter`) legt ein Angebot ohne Datei an (`newsletterOnly`). Die Art
 wird beim Anlegen festgelegt und lässt sich nicht ändern.
 
 - Sie ist immer ein Newsletter-Tausch ohne Datei: E-Mail-Adresse, Pflicht-
@@ -73,13 +98,18 @@ wird beim Anlegen festgelegt und lässt sich nicht ändern.
 - Der Funnel hat keinen Lead-Magneten; alle anderen Schritte, Quellen,
   Links, Reach-Schritte, Follow-up-Reihe und Übergabe an den Versanddienst
   (Notiz `Newsletter: <Titel>`) gelten wie bei Dateien.
-- Die Bestätigungs-E-Mail hat eigene Texte („Allgemein → E-Mail-Texte →
+- Die Bestätigungs-E-Mail hat eigene Texte („E-Mails → Systemtexte →
   Newsletter-Bestätigung“). Die Seite hinter dem Link bestätigt nur; es gibt
   keinen Download. Danach erscheint das Angebot der Dankeseite.
 - Auf der Website: das Partial `templates/website/downloads.php` mit
   `$downloadsKind = 'newsletter'` zeigt die Anmeldungen der Sprache, mit
   `$downloadOffer` eine bestimmte. Ohne beides listet der Download-Baustein
   keine Anmeldungen. Die eigene Seite funktioniert wie bei Dateien.
+
+## Bewerbung
+
+Der dritte Typ neben Lead-Magnet und Newsletter-Anmeldung ist der Bewerbungs-Funnel mit den Schritten Bewerbung,
+Vorbereitung und Gespräch statt des Ziels: [APPLICATIONS.md](APPLICATIONS.md).
 
 ## Nach dem Eintragen
 
@@ -279,7 +309,7 @@ wird dort nichts.
 
 ## Follow-up-E-Mails
 
-Die E-Mails stehen im Follow-up in ihrer Reihenfolge. Je E-Mail: Tag (0 bis 90, aufsteigend), Betreff und Text. Tag 0 ist der Start
+Die E-Mails stehen im Follow-up in ihrer Reihenfolge. Je Schritt: Tag (0 bis 90, aufsteigend) und eine E-Mail aus dem Bereich „E-Mails“ (Betreff, Text, optional ein gemessener Link, [EMAILS.md](EMAILS.md)). Tag 0 ist der Start
 der Reihe; danach zählt der Abstand zur E-Mail davor, mindestens ein Tag. Fällt
 der Cron aus oder startet ein alter Kontakt die Reihe, kommen die E-Mails
 deshalb nacheinander und nie mehrere auf einmal.
@@ -291,7 +321,7 @@ sonst bleibt alles Text.
   Bestätigung des neuen Links wieder Newsletter-Kontakt (Reach, Export). Die
   Reihe beginnt nicht noch einmal.
 - `vendor/bin/vizyon mail:send` verschickt fällige E-Mails (höchstens 50 je Lauf).
-- Unter jeder E-Mail stehen die Fußzeile aus „Allgemein → E-Mail-Texte“
+- Unter jeder E-Mail stehen die Fußzeile aus „E-Mails → Systemtexte“
   („Follow-up-Reihe: Fußzeile“, [MAIL-TEXTS.md](MAIL-TEXTS.md)) und der
   Abmeldelink `/downloads/unsubscribe#<token>`. Anschrift und Impressum gehören
   in die Fußzeile.
@@ -321,6 +351,14 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
   mit Kampagnen: `…/checkliste?h=1a2b3c4d&utm_source=linkedin`. „Adresse
   kopieren“ braucht eine eigene Seite und `WEBSITE_ORIGIN`. Unbekannte Kennungen
   zeigen ohne Fehler den Standard. Die Seite rendert die Texte auf dem Server.
+- **Draußen:** Je Aufhänger stehen außerdem der **Text draußen** (`channelText`,
+  höchstens 2000 Zeichen: Anzeige, Beitrag oder E-Mail, zum Kopieren), die
+  **Temperatur** der Leser und optional eine **Brückenseite**. Temperaturen:
+  `hot` (kennt dich schon, etwa die eigene Liste), `warm` (folgt jemandem, der
+  dich empfiehlt, oder kennt das Thema), `cold` (kennt dich noch nicht; beim
+  Problem beginnen), leer heißt offen. Vizyon verschickt oder postet den Text nicht.
+- **Im Dashboard** ist „Aufhänger“ ein eigener Schritt der Kette vor „Formular“:
+  je Aufhänger eine Zeile mit Temperatur und Zahlen, „Bearbeiten“ klappt auf.
 - **Ohne Aufhänger-Link** sieht man den Standard. Mit „Besucher ohne
   Aufhänger-Link zufällig auf alle Aufhänger verteilen“ (`hookRandom`) wird bei
   jedem Seitenaufruf neu gezogen, ohne Cookie; wer neu lädt, kann also einen
@@ -328,8 +366,10 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
   auch für Seiten, die nur auf `?h=` reagieren: der Cache muss die Query beachten.
 - `$downloadPage['hook']` nennt den gezeigten Aufhänger; das Core-Partial gibt ihn
   als `data-hook` an den Baustein, damit Aufruf und Eintragung zusammenpassen.
-  **Formulare an anderer Stelle** (Beitrag, Popup, Startseite) senden keinen und
-  zählen für den Standard, auch wenn die Adresse dort `?h=` trägt: diese Seiten
+  **Formulare an anderer Stelle** (Beitrag, Popup, Startseite) zählen für den
+  Aufhänger, den das Download-Feld nennt (siehe
+  [Download in Beiträgen und Abschnitten](DOWNLOADS.md#download-in-beiträgen-und-abschnitten)),
+  sonst für den Standard, auch wenn die Adresse dort `?h=` trägt: diese Seiten
   zeigen die Texte des Aufhängers nicht.
 - **Zahlen:** je Aufhänger Aufrufe, Eingetragen (mit Quote), Bestätigt und Ziel als
   Tagessummen, ohne Cookie und Besucherkennung. Ein Kontakt behält den Aufhänger
@@ -345,6 +385,25 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
   B-Zahlen zählen, auch die von vor der letzten Textänderung) und Aufrufe von
   Formularen außerhalb der eigenen Seite (Standard). Der Vergleich seit Teststart
   mit Signifikanz entfällt; Zahlen folgen dem gewählten Zeitraum.
+
+### Brückenseite
+
+Kalte Leser lesen oft erst etwas, bevor sie sich eintragen. Die Brückenseite ist
+eine Seite aus „Inhalt“ oder ein veröffentlichter Blogbeitrag (`bridge`: Schlüssel
+der Seite oder `post:<id>`; zur Wahl stehen je Blog die 200 neuesten Beiträge).
+
+- Der Link des Aufhängers zeigt dann auf die Brückenseite (`…?h=<Kennung>`).
+- Die Vorlage der Seite oder des Beitrags bindet `funnel-step.php` ein. Der
+  Baustein zeigt „Weiter zu …“ mit dem Link auf die Eintragungsseite des Funnels
+  (Inhaltsseite, sonst eigene Seite) samt `?h=` und den `utm_`-Parametern.
+- Gezählt werden Aufrufe (`bridgeViews`) und Weiterklicks (`bridgeClicks`, je
+  Seitenaufruf höchstens einer) je Aufhänger und Quelle, getrennt von den Aufrufen
+  des Formulars. Nur JavaScript zählt, ohne Cookie.
+- Ohne `?h=` gilt der erste Aufhänger, der diese Seite nutzt.
+- Eine Brückenseite gehört zu höchstens einem Funnel und ist nicht zugleich ein
+  Schritt. Ohne Eintragungsseite (Inhaltsseite oder eigene Seite) wird sie
+  abgelehnt. Fehlt das Ziel später oder ist der Funnel ein Entwurf, gibt der
+  Baustein nichts aus.
 
 ## Herkunft
 
@@ -362,6 +421,104 @@ nicht; gezählt wird am Tag der Buchung. Der Abgleich läuft nur über die Adres
 die der Besucher zweimal selbst angegeben hat, ohne Rücksicht auf Groß- und
 Kleinschreibung.
 
+## Danach, Verkettung und Wertleiter
+
+### Nach dem Follow-up
+
+Der Schritt „Danach“ (`after`: `kind`, `funnel`, `tag`) sagt, was nach der letzten
+E-Mail der Reihe passiert. Er greift in `mail:send`, sobald diese E-Mail
+eingereiht wird, nicht rückwirkend für schon beendete Reihen.
+
+- **Nichts** (`kind` leer, Standard).
+- **Nächster Funnel** (`funnel`): Vizyon legt den Kontakt beim anderen Funnel an,
+  ohne Formular und ohne neue Bestätigung, mit den Einwilligungstexten, die er
+  gesehen hat. Dessen Reihe startet frühestens am nächsten Tag. Verschickt dort
+  der Newsletter-Dienst, geht der Kontakt mit den Tags jenes Funnels an ihn.
+  Nur bestätigte Kontakte mit Newsletter-Einwilligung, die bei keinem Funnel
+  abgemeldet und nicht gesperrt sind. Jede Adresse kommt in jeden Funnel
+  höchstens einmal; ein Funnel ohne Reihe oder im Entwurf nimmt niemanden auf.
+  Beim Speichern wird ein Kreis abgelehnt. Der Abmeldelink eines so
+  verschobenen Kontakts meldet die Adresse bei allen Funnels ab.
+- **Laufende E-Mails** (`broadcast`, `tag`): Der Kontakt wird mit diesem Tag
+  (und den Tags des Funnels) noch einmal an den Newsletter-Dienst übertragen.
+  Rundmails verschickt nur der Dienst. Ist er nicht eingerichtet, bleibt der
+  Kontakt vorgemerkt, und der Schritt weist darauf hin. Ob Reach bei einem
+  vorhandenen Kontakt Tags ergänzt, ist nicht gegen die echte API geprüft
+  (siehe [Tags je Funnel](#tags-je-funnel)).
+- Endet die Reihe vorher (Buchung, Abmeldung, entfernte E-Mail), passiert
+  nichts. Verschickt der Newsletter-Dienst die Reihe, regelt er das Ende selbst;
+  Vizyon erfährt nicht davon.
+
+### Auf einen anderen Funnel zeigen
+
+Ziel, Angebot nach dem Eintragen und Dankeseite wählen statt einer Adresse einen
+Funnel derselben Sprache. Gespeichert wird `funnel:<Kennung>` in `url`; Besucher
+bekommen die erste Seite jenes Funnels (Inhaltsseite, sonst eigene Seite) mit
+`?utm_source=funnel-<Kennung des Absenders>`. Ist der andere Funnel gelöscht, im
+Entwurf oder ohne Seite, erscheint kein Button. Die Dankeseite führt immer zum
+Ziel; beide Felder ändern denselben Wert.
+
+**Übergänge** sind die Tagessummen des Zielfunnels mit dem Absender als Herkunft:
+Besucher, Eingetragene, Bestätigte und übernommene Kontakte (`handovers`, aus
+„Danach“). Übernommene zählen nicht in die Stufen und Quoten des Zielfunnels.
+Beide Funnels zeigen die Übergänge, der Zielfunnel als „aus Funnel …“.
+
+### Wertleiter
+
+Jeder Funnel hat eine Stufe `lead` (Standard), `entry`, `core` oder `premium` und
+optional einen Preis in Euro (Einstellungen → „Wertleiter“). Die Ansicht
+`#funnels/ladder` zeigt die Stufen von oben nach unten (Lead unten), die Funnels
+je Stufe, ihre Übergänge mit Zahlen und leere Stufen als Hinweis.
+
+`POST /api/v1/admin/funnels/{id}` nimmt dazu optional `ladder` (`stage`, `price`)
+und `after` (`kind`, `funnel`, `tag`); Fehler unter `ladder.*`, `after.*`,
+`goal.url`, `welcome.url`. `GET` liefert je Funnel `ladder`, `after`,
+`transitions` (`out`, `in`: `id`, `name`, `via`, `views`, `requests`,
+`confirmations`, `handovers`) und einmal `targets`. Daten: `cms_funnels.plan`,
+`cms_download_leads.handedFrom` und `afterTag`,
+`cms_download_funnel_days.handovers`.
+
+## Kosten und Umsatz
+
+Ob sich ein Funnel trägt, zeigt die Zeile „Ergebnis“ über der Kette
+(`#funnels/<id>/result`) und in der Liste die Spalten „Kosten“ und „Urteil“.
+
+- **Erfassen:** Kosten je Eintrag mit Betrag, Von, Bis, optional Quelle,
+  Aufhänger und Notiz (höchstens 200 je Funnel). Dazu der durchschnittliche
+  Auftragswert, die Abschlussquote (Gespräch zu Auftrag, in Prozent) und welches
+  Ziel zählt: gebuchter Termin (Standard) oder Klick zum Ziel. Gespeichert wird
+  getrennt von der Kette; Beträge in EUR.
+- **Zeitraum:** Von jedem Eintrag zählt der Anteil seiner Tage, der im gewählten
+  Zeitraum liegt. Tage sind UTC-Tage, beide Enden zählen mit.
+- **Zahlen:** Kosten je Kontakt (eingetragen), je bestätigtem Kontakt, je
+  Anfrage/Termin, je Kunde (CPA) und Umsatz je Kunde (AOV), insgesamt, je Quelle
+  und je Aufhänger. Je Quelle und Aufhänger zählen nur Einträge, die sie nennen.
+- **Urteil:** „Trägt sich“, wenn die Kosten je Kunde unter dem Umsatz je Kunde
+  liegen, sonst „Trägt sich nicht“. Unter 5 erreichten Zielen und 30 bestätigten
+  Kontakten heißt es „Zu wenig Daten“. Ohne Kosten oder ohne Auftragswert und
+  Quote gibt es kein Urteil. Richtwert: Kosten je Anfrage unter 100.
+- **Schätzung:** Kunden = erreichte Ziele × Quote, Umsatz = Kunden × Auftragswert;
+  so gekennzeichnet (`estimated`).
+- **Echte Umsätze:** Ein Funnel-Typ mit Aufträgen registriert einen
+  `RevenueSource` mit dem Container-Tag `funnel.revenue`. Er bekommt
+  `RevenueQuery` (Funnel, Von, Bis, Quellen, Aufhänger, Ziele) und liefert
+  `Revenue` (Zeilen je Quelle und Aufhänger mit Kunden und Umsatz in Cent) oder
+  `null`; die erste Antwort gilt.
+- **Entfernte Quellen und Aufhänger:** Ihre Kosten zählen wie ihre Zahlen für
+  „other“ beziehungsweise den ersten Aufhänger.
+
+`POST /api/v1/admin/funnels/{id}/economics?days=30` (Sitzung und CSRF) ersetzt
+alles: `revision`, `basis` (`booking`|`click`), `value` (Betrag oder leer),
+`rate` (0 bis 100 oder leer), `costs[]` (`id` optional, `source`, `hook`,
+`amount`, `from`, `to`, `note`). Antwort `days` und `economics`; `409
+funnel_conflict` bei veralteter `revision`, `422 invalid_economics` mit `fields`.
+Jeder Funnel in `GET /api/v1/admin/funnels` trägt `economics`: `currency`,
+`revision`, `estimated`, `settings`, `costs`, `summary` sowie `sources` und
+`hooks` (je Kennung). Eine Zeile hat `cost`, `contacts`, `confirmed`, `goals`,
+`customers`, `revenue`, `perContact`, `perConfirmed`, `perGoal`, `cpa`, `aov`,
+`verdict` (`pays`, `loses`, `few`, `nocost`, `novalue`) und `goalOk`.
+Migration `Version20270102120000` (Spalte `cms_funnels.economics`).
+
 ## Kontakte
 
 Die Liste der Kontakte (alle oder je Funnel) zeigt Herkunft, „Weitergeklickt“, „Termin gebucht“, die
@@ -372,17 +529,17 @@ Spalten.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`); `204`; 120 je Netzadresse und Stunde |
+| `POST /api/v1/downloads/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`) und `step` (`welcome`, `thanks`, `bridge`, `bridge-click`); `204`; 120 je Netzadresse und Stunde |
 | `POST /api/v1/downloads/{id}/requests` | zusätzlich `origin` optional: `source`, `campaign`, `entryPath`, `hook` (Kennung eines Aufhängers) |
 | `POST /api/v1/downloads/{id}/welcome` | Klick auf das Angebot nach dem Eintragen zählen; Herkunft wie bei `views`; `204` |
 | `GET /api/v1/downloads/links/{token}` | zusätzlich `nextStep` (`heading`, `text`, `label`, `url`) oder `null` |
 | `POST /api/v1/downloads/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
 | `GET /api/v1/downloads/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
 | `POST /api/v1/downloads/unsubscribe/{token}` | abmelden |
-| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365 |
+| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365; je Funnel `bridgeChoices`, Aufhänger im Schritt `optin` mit `channelText`, `temperature`, `bridge`, `url` (Brückenseite, sonst Formular) und `formUrl`; `hookStats` auch mit `bridgeViews`, `bridgeClicks` |
 | `GET /go/{offer}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
 | `POST /api/v1/admin/funnels/{id}?days=30` | Funnel speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
-| `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `subject`, `body`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. Ohne `hooks` gehen `page.heading` und `page.intro` an den ersten Aufhänger |
+| `POST /api/v1/admin/downloads[/{id}]` | zusätzlich `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `email`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. Ohne `hooks` gehen `page.heading` und `page.intro` an den ersten Aufhänger |
 
 Fehler der Felder kommen als `nextStep.<feld>`, `series.enabled`, `series.mails`
 und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
@@ -390,6 +547,10 @@ und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
 
 ## Daten
 
+- `cms_emails` (Migration `Version20270102090000`, übernimmt die bisherigen
+  Texte): wiederverwendbare E-Mails. `series.mails[]` und Entwürfe speichern
+  `{day, email}`.
+- `cms_download_offers.pages`: Seitenschlüssel je Schritt.
 - `cms_download_offers`: `nextStep`, `series`, `welcome` (JSON), `newsletterOnly`,
   `newsletterFollowUp`, `reachTags`.
 - `cms_newsletter_reports`: Stand des letzten Abrufs (`automation`, `mail`, `tag`).
@@ -415,6 +576,14 @@ Rechtsberatung.
 
 ## Tests
 
+- `tests/funnel-chaining.php` (in `test:funnels`) und `tests/funnel-chaining-ui.mjs`:
+  „Danach“, Schutz vor Kreis und doppeltem Eintritt, Buttons zu Funnels,
+  Übergänge, laufende E-Mails, Wertleiter, alter Hash.
+- `tests/funnel-economics.php` (in `test:funnels`) und `tests/funnel-economics-ui.mjs`:
+  Kosten, Schätzung, Urteil, Schnittstelle für echte Umsätze, Seitenfeld.
+
+- `tests/funnel-pages.php`, `tests/emails.php`, `tests/email-migration.php`,
+  `tests/emails-ui.mjs`: Seiten aus „Inhalt“, E-Mails und Übernahme.
 - `composer test:downloads` enthält `tests/download-funnel.php`: nächster
   Schritt, Herkunft, Aufrufzähler, Aufhänger, Reihe mit Abmeldung und Ende
   nach Buchung, Ziel Termin, Zahlen je Schritt und ihre Rechnung; `tests/funnel-graph.php`
@@ -433,3 +602,7 @@ Rechtsberatung.
 - `npm test`: `tests/download-funnel-ui.mjs` (Baustein, Link- und Abmeldeseite),
   `tests/funnel-model.mjs` (Kette, Zahlen, Hinweise, Speicherform) und
   `tests/funnel-ui.mjs` (Liste, Kette, Seitenfeld, „Versand“, Speichern).
+
+## Verkaufs-Funnel
+
+Verkaufsseite, Bestellung mit Zusatzangebot, Upsell, Downsell und Dankeseite mit Bezahlung: [SALES.md](SALES.md).

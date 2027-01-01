@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Mail\Model;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 
-/** One address a sending service reported; only its hash is kept, so the list holds no readable addresses. */
+/** One address a sending service reported: its hash and a shortened hint ("an…@example.org"), never the full address. */
 #[ORM\Entity]
 #[ORM\Table(name: 'cms_mail_suppressions')]
 class MailSuppression
@@ -21,10 +21,15 @@ class MailSuppression
     #[ORM\Column(type: 'datetime_immutable')]
     private DateTimeImmutable $reportedAt;
 
+    #[ORM\Column(length: 120, options: ['default' => ''])]
+    private string $hint = '';
+
     /** Starts the entry from the first report about an address. */
     public function __construct(DeliveryEvent $event, DateTimeImmutable $now)
     {
         $this->addressHash = self::hash($event->email);
+        [$local, $domain] = [...explode('@', mb_strtolower(trim($event->email)), 2), ''];
+        $this->hint = mb_substr(mb_substr($local, 0, 2) . '…@' . $domain, 0, 120);
         $this->report($event, $now);
     }
 
@@ -40,6 +45,12 @@ class MailSuppression
 
     /** Returns the kind of the latest report. */
     public function kind(): string { return $this->kind; }
+
+    /** Entry for the dashboard; older entries have no hint. */
+    public function view(): array
+    {
+        return ['hash' => $this->addressHash, 'hint' => $this->hint, 'kind' => $this->kind, 'reason' => $this->reason, 'reportedAt' => $this->reportedAt->format(DATE_ATOM)];
+    }
 
     /** Hash an address is stored and looked up under. */
     public static function hash(string $email): string { return hash('sha256', mb_strtolower(trim($email))); }

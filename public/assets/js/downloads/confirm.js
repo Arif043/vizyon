@@ -19,13 +19,13 @@ export class DownloadConfirm {
         this.retry = () => this.load();
         await this.run('Wird geladen …', async () => {
             const offer = await this.api.request(this.path());
-            this.wording(offer.newsletterOnly === true);
+            this.wording(offer.newsletterOnly === true, offer.application === true);
             this.get('title').textContent = offer.title; this.get('facts').textContent = offer.file ? fileFacts(offer.file) : '';
             this.file = offer.file; this.step = offer.nextStep || null; this.get('next').hidden = true; this.get('details').hidden = false;
         });
     }
     /** Heading, explanation and button of a sign-up speak of no file. */
-    wording(signUp) {
+    wording(signUp, application = false) {
         this.signUp = signUp;
         // Websites with their own copy of the template may lack these two elements.
         const fill = (name, text) => { const element = this.get(name); if (element) element.textContent = text; };
@@ -33,6 +33,11 @@ export class DownloadConfirm {
         fill('explain', signUp ? 'Mit dem Klick bestätigst du deine E-Mail-Adresse und deine Anmeldung.' : 'Mit dem Download bestätigst du deine E-Mail-Adresse.');
         this.get('download').textContent = signUp ? 'Anmeldung bestätigen' : 'Datei herunterladen';
         this.get('done').textContent = signUp ? 'Danke, deine E-Mail-Adresse ist bestätigt. Du bist angemeldet.' : 'Danke, deine E-Mail-Adresse ist bestätigt. Der Download hat begonnen.';
+        if (!application) return;
+        fill('heading', 'Deine E-Mail-Adresse');
+        fill('explain', 'Mit dem Klick bestätigst du deine E-Mail-Adresse.');
+        this.get('download').textContent = 'E-Mail bestätigen';
+        this.get('done').textContent = 'Danke, deine E-Mail-Adresse ist bestätigt.';
     }
     async download() {
         this.retry = () => this.download();
@@ -80,7 +85,10 @@ function saveFile(blob, name) {
 
 if (typeof document !== 'undefined' && document.querySelector) {
     const root = document.querySelector('[data-download-confirm]');
-    if (root) {
+    // A thank-you block on a content page stays hidden for visitors who did not come through the e-mail link.
+    if (root && (root.dataset.optional === undefined || location.hash.length > 1)) {
+        root.hidden = false;
+        if (root.dataset.offer) sendSignal(`${root.dataset.basePath || ''}/api/v1/downloads/${root.dataset.offer}/views`, { step: 'thanks' });
         const page = new DownloadConfirm(root, location.hash.slice(1)); page.load();
         // A second link opened in the same tab changes only the fragment, so the page loads that link anew.
         window.addEventListener('hashchange', () => { page.token = location.hash.slice(1); page.reset(); page.load(); });

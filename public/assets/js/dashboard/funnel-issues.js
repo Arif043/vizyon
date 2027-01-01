@@ -6,11 +6,16 @@ import { handedOver, mails, nodeOf, ofType, offersGoal, serviceName } from './fu
 /** The panel that holds a server error "<step>.<field>", or "" for an error of the whole funnel. */
 export function panelOf(key) {
     const id = key.split('.')[0];
+    if (id === 'sale') return salePanel(key.split('.')[1] ?? '');
     if (id === 'followUp') return 'shipping';
+    if (id === 'ladder') return 'ladder';
+    if (key.startsWith('optin.hook')) return 'hooks';
     if (id === 'other' || /^s[a-f0-9]{8}$/.test(id)) return 'sources';
     if (/^(m\d+|l[a-f0-9]+|reach|r\d)$/.test(id)) return 'followup';
-    return { optin: 'form', welcome: 'signup', confirm: 'signup', thanks: 'thanks', goal: 'goal' }[id] ?? '';
+    return { optin: 'form', welcome: 'signup', confirm: 'signup', thanks: 'thanks', goal: 'goal', after: 'after', apply: 'apply', prepare: 'prepare' }[id] ?? '';
 }
+
+const salePanel = field => field.match(/^(upsell|downsell|sales|thanks)/)?.[1].replace('sales', 'form') ?? 'order';
 
 /** What keeps the handover from working, plus the server's messages for these fields. */
 export function followUpIssues(funnel, errors = {}) {
@@ -53,10 +58,20 @@ function sources(funnel) {
 
 function hooks(funnel) {
     return hooksOf(funnel).slice(1).filter(hook => blank(hook.heading) && blank(hook.intro))
-        .flatMap(hook => found('form', `Aufhänger „${hook.name}“ hat keine eigenen Texte und zeigt die des ersten.`));
+        .flatMap(hook => found('hooks', `Aufhänger „${hook.name}“ hat keine eigenen Texte und zeigt die des ersten.`));
+}
+
+function sale({ sale: settings }) {
+    const list = [];
+    if (!settings.product) list.push(...found('order', 'Noch kein Produkt gewählt: Niemand kann bestellen.'));
+    if (!settings.payment.ready) list.push(...found('order', 'Zahlungen sind nicht eingerichtet.'));
+    if (!settings.termsUrl || !settings.revocationUrl || !settings.privacyUrl) list.push(...found('order', 'Bei den Pflichtangaben fehlen Links (AGB, Widerruf, Datenschutz).'));
+    return list;
 }
 
 function goal(funnel) {
+    if (funnel.sale) return sale(funnel);
+    if (funnel.application) return funnel.application.questions.length ? [] : found('apply', 'Die Bewerbung hat noch keine Frage.');
     const node = nodeOf(funnel, 'goal');
     if (offersGoal(funnel)) return blank(node?.settings?.url) ? found('goal', 'Beim Ziel fehlt die Adresse.') : [];
     if (!blank(node?.settings?.url)) return found('thanks', 'Das Ziel ist noch nicht aktiv: Auf der Dankeseite fehlen Überschrift und Button.');
@@ -67,7 +82,7 @@ function followUp(funnel) {
     const { sent, drafts } = mails(funnel);
     const list = [];
     if (!handedOver(funnel)) {
-        if (sent.some(mail => blank(mail.subject))) list.push(...found('followup', 'Bei einer E-Mail fehlt der Betreff.'));
+        if (sent.some(mail => blank(mail.email))) list.push(...found('followup', 'Bei einem Schritt ist keine E-Mail gewählt.'));
         if (drafts.length) list.push(...found('followup', `${drafts.length === 1 ? '1 Entwurf wird' : `${drafts.length} Entwürfe werden`} nicht gesendet.`));
         if (sent.length && funnel.followUp && !funnel.followUp.consent) list.push(...found('followup', 'Ohne Newsletter-Einwilligung beim Angebot bekommt niemand die E-Mails.'));
     }

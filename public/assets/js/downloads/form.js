@@ -73,11 +73,12 @@ export class OfferForm {
         this.button = node('button', this.buttonText(), 'button button-primary'); this.button.type = 'submit';
         this.status = node('p', '', 'download-offer-hint'); this.status.setAttribute('role', 'status');
         actions.append(this.button, this.status);
-        const notice = this.signUp ? 'Erst damit ist deine Anmeldung bestätigt.' : 'Erst damit startet der Download.';
+        const notice = this.offer.application ? 'Bitte bestätige deine E-Mail-Adresse.' : this.signUp ? 'Erst damit ist deine Anmeldung bestätigt.' : 'Erst damit startet der Download.';
         if (!this.byButton) actions.append(node('p', `Du bekommst eine E-Mail mit einem Link. ${notice}`, 'download-offer-hint'));
         return actions;
     }
     buttonText() {
+        if (this.offer.application) return 'Eintragen';
         if (this.signUp) return this.byButton ? 'Kostenlos anmelden' : 'Zum Newsletter anmelden';
         return this.byButton ? 'Kostenlos anfordern' : this.offer.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern';
     }
@@ -118,8 +119,10 @@ export class OfferForm {
         const payload = { email: this.email.value.trim(), consent: true, newsletter: this.byButton || !!this.newsletter?.checked, requestId: this.requestId, website: this.trap.value, origin: this.origin() };
         try {
             const answer = await this.api.request(`/api/v1/downloads/${this.offer.id}/requests`, payload);
-            this.requestId = null; this.thank(answer?.welcome); this.form.hidden = true; this.done.hidden = false; this.done.focus();
-            this.doneText.textContent = `Wir haben einen Link an ${payload.email} geschickt. Öffne die E-Mail und tippe auf den Link, dann ${this.signUp ? 'bist du angemeldet' : 'startet der Download'}. Keine E-Mail da? Bitte auch im Spam-Ordner nachsehen.`;
+            this.requestId = null;
+            if (answer?.redirect) { location.assign(answer.redirect); return; }
+            this.thank(answer?.welcome); this.form.hidden = true; this.done.hidden = false; this.done.focus();
+            this.doneText.textContent = `Wir haben einen Link an ${payload.email} geschickt. Öffne die E-Mail und tippe auf den Link, dann ${this.offer.application ? 'ist deine Adresse bestätigt' : this.signUp ? 'bist du angemeldet' : 'startet der Download'}. Keine E-Mail da? Bitte auch im Spam-Ordner nachsehen.`;
         } catch (error) { this.fail(error); }
         finally { this.busy(false); }
     }

@@ -35,6 +35,14 @@ final class MailTexts
             'fields' => ['subject' => ['{title}'], 'body' => ['{title}'], 'newsletter' => [], 'closing' => ['{until}']]],
         'newsletter.confirm' => ['label' => 'Newsletter-Bestätigung', 'hint' => 'An Besucher, die sich ohne Datei zum Newsletter anmelden. Der Bestätigungslink folgt automatisch auf den Text.',
             'fields' => ['subject' => ['{title}'], 'body' => ['{title}'], 'closing' => ['{until}']]],
+        'application.confirm' => ['label' => 'Bewerbungs-Funnel: Bestätigung', 'hint' => 'An Besucher, die sich auf der Seite mit der Fallstudie eintragen. Der Bestätigungslink folgt automatisch auf den Text.',
+            'fields' => ['subject' => ['{title}'], 'body' => ['{title}'], 'closing' => ['{until}']]],
+        'application.notify' => ['label' => 'Benachrichtigung: neue Bewerbung', 'hint' => 'An die Benachrichtigungsadresse unter „Termine“. Kontaktdaten und Antworten folgen automatisch unter dem Text.',
+            'fields' => ['subject' => ['{title}', '{name}'], 'body' => ['{title}', '{name}']]],
+        'sale.confirm' => ['label' => 'Verkaufs-Funnel: Bestellbestätigung', 'hint' => 'An Käufer nach bestätigter Zahlung. Positionen, Summe, Zugangslink und die Links zu AGB, Widerruf und Datenschutz folgen automatisch. Diese E-Mail braucht keine Newsletter-Einwilligung und ist keine Rechnung.',
+            'fields' => ['subject' => ['{title}', '{name}'], 'body' => ['{title}', '{name}'], 'closing' => []]],
+        'sale.notify' => ['label' => 'Benachrichtigung: neue Bestellung', 'hint' => 'An die Benachrichtigungsadresse unter „Termine“, mit den Positionen.',
+            'fields' => ['subject' => ['{title}', '{name}'], 'body' => ['{title}', '{name}']]],
         'download.followup' => ['label' => 'Follow-up-Reihe: Fußzeile', 'hint' => 'Steht unter jeder E-Mail einer Follow-up-Reihe (Downloads). Der Abmeldelink folgt automatisch. Ergänze hier Anschrift und Impressum.',
             'fields' => ['footer' => ['{title}']]],
     ];
@@ -48,6 +56,10 @@ final class MailTexts
 
     private const DEFAULTS = [
         'de' => [
+            'application.confirm' => ['subject' => 'Bitte bestätige deine E-Mail-Adresse: {title}', 'body' => "Hallo,\n\nbitte bestätige deine E-Mail-Adresse über diesen Link. Danach kannst du dich bewerben:", 'closing' => "Der Link gilt bis {until}. Wenn du das nicht warst, ignoriere diese E-Mail."],
+            'sale.confirm' => ['subject' => 'Deine Bestellung: {title}', 'body' => "Hallo {name},\n\nvielen Dank für deine Bestellung. Wir haben deine Zahlung erhalten:", 'closing' => 'Bei Fragen antworte einfach auf diese E-Mail.'],
+            'sale.notify' => ['subject' => 'Neue Bestellung: {title}', 'body' => '{name} hat bestellt.'],
+            'application.notify' => ['subject' => 'Neue Bewerbung: {name}', 'body' => 'Es gibt eine neue Bewerbung für „{title}“.'],
             'appointment.confirmation' => ['subject' => 'Terminbestätigung: {service} am {date}', 'body' => "Hallo {name},\ndein Termin ist bestätigt."],
             'appointment.reminder' => ['subject' => 'Erinnerung: {service} am {date}', 'body' => "Hallo {name},\nwir erinnern dich an deinen Termin."],
             'appointment.customer_cancelled' => ['subject' => 'Termin abgesagt: {service} am {date}', 'body' => "Hallo {name},\ndein Termin wurde wie gewünscht abgesagt."],
@@ -66,6 +78,10 @@ final class MailTexts
             'download.followup' => ['footer' => 'Du bekommst diese E-Mail, weil du „{title}“ angefordert und weiteren E-Mails zugestimmt hast. Mit diesem Link meldest du dich ab:'],
         ],
         'en' => [
+            'application.confirm' => ['subject' => 'Please confirm your e-mail address: {title}', 'body' => "Hello,\n\nplease confirm your e-mail address with this link. Then you can apply:", 'closing' => "The link works until {until}. If this was not you, ignore this e-mail."],
+            'sale.confirm' => ['subject' => 'Your order: {title}', 'body' => "Hello {name},\n\nthank you for your order. We have received your payment:", 'closing' => 'If you have questions, just reply to this e-mail.'],
+            'sale.notify' => ['subject' => 'New order: {title}', 'body' => '{name} placed an order.'],
+            'application.notify' => ['subject' => 'New application: {name}', 'body' => 'There is a new application for “{title}”.'],
             'appointment.confirmation' => ['subject' => 'Appointment confirmed: {service} on {date}', 'body' => "Hello {name},\nyour appointment is confirmed."],
             'appointment.reminder' => ['subject' => 'Reminder: {service} on {date}', 'body' => "Hello {name},\nthis is a reminder of your appointment."],
             'appointment.customer_cancelled' => ['subject' => 'Appointment cancelled: {service} on {date}', 'body' => "Hello {name},\nyour appointment has been cancelled as requested."],

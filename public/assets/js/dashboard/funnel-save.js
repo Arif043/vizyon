@@ -42,7 +42,7 @@ export class FunnelSave {
         const owner = view.owner;
         try {
             const answer = (await owner.api.request(`/api/v1/admin/funnels/${draft.id}?days=${owner.days}`, serialize(draft))).funnel;
-            const saved = { ...answer, newsletter: draft.newsletter };
+            const saved = { ...answer, newsletter: draft.newsletter, emails: draft.emails, targets: draft.targets };
             this.#message = 'Gespeichert.';
             this.busy = false;
             view.saved(saved);

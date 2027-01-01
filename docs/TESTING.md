@@ -115,3 +115,17 @@ try {
   `$test->app->getContainer()->extend(FunnelCounter::class)->setConcrete(new FunnelCounter($test->manager, $clock->closure()));`
 - `TestApp` startet über `ApplicationFactory`, nicht über `bootstrap.php`: Letzteres lädt
   `vendor/autoload.php` neben sich, das es im installierten Paket nicht gibt.
+
+- `composer test:emails`: wiederverwendbare E-Mails, Vorschau, Versand und Sperrliste;
+  `tests/funnel-pages.php` (in `test:funnels`): Seiten aus „Inhalt“ als Schritte;
+  `tests/email-migration.php` (in `test:download-migration`): Übernahme der Texte.
+- `tests/funnel-bridges.php` (in `test:funnels`): Aufhänger draußen (Text, Temperatur,
+  Brückenseite mit Prüfung und Zählern) und Download-Feld mit Aufhänger.
+- `tests/funnel-chaining.php` (in `test:funnels`) und `tests/funnel-chaining-ui.mjs`:
+  „Danach“, Funnels als Ziel, Übergänge, Wertleiter.
+- `tests/funnel-economics.php` (in `test:funnels`) und `tests/funnel-economics-ui.mjs`:
+  Kosten je Zeitraum, Schätzung, Urteil, Schnittstelle für echte Umsätze, Seitenfeld.
+
+Bewerbungs-Funnel: `tests/application-funnel.php` (in `test:funnels`) und `tests/application-ui.mjs` (in `npm test`).
+
+`tests/sale-funnel.php` und `tests/stripe-checkout.php` (in `composer test:funnels`) prüfen den Verkaufs-Funnel mit `FakePaymentGateway` und den Stripe-Adapter ohne Netz. `TestApp` ersetzt `PaymentGateway` durch das Testdoppel.

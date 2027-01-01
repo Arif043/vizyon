@@ -9,6 +9,7 @@ use Psr\Http\Message\UploadedFileInterface;
 use Throwable;
 use Vizyon\Feature\Auth\Model\User;
 use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer, OfferInput, StoredFile};
+use Vizyon\Feature\Email\Model\Email;
 use Vizyon\Feature\Funnel\Model\Funnel;
 use Vizyon\Feature\Mail\Service\NewsletterGateway;
 use Vizyon\Feature\Media\Model\Media;
@@ -40,7 +41,8 @@ final class OfferService
     {
         if (!$actor->can('managePosts') && !$actor->can('manageWebsite')) throw new ApiException(403, 'downloads_forbidden', 'Dein Zugang darf keine Downloads auswählen.');
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy([], ['title' => 'ASC']);
-        return ['offers' => array_map(static fn (DownloadOffer $offer) => ['id' => $offer->id(), 'title' => $offer->title(), 'locale' => $offer->locale(), 'published' => $offer->published(), 'newsletterOnly' => $offer->newsletterOnly()], $offers)];
+        return ['offers' => array_map(static fn (DownloadOffer $offer) => ['id' => $offer->id(), 'title' => $offer->title(), 'locale' => $offer->locale(), 'published' => $offer->published(), 'newsletterOnly' => $offer->newsletterOnly(),
+            'hooks' => array_map(static fn (array $hook) => ['id' => $hook['id'], 'name' => $hook['name']], $offer->hooks())], $offers)];
     }
 
     /** Creates an offer (a file is required) or updates one; a new file or preview replaces the old one. */
@@ -48,8 +50,9 @@ final class OfferService
     {
         $this->access->require($actor);
         $offer = $id === null ? null : $this->find($id, OfferInput::version($input));
-        $values = OfferInput::read($input, $this->access->context()['locales'], $offer?->newsletterOnly());
+        $values = OfferInput::read($input, $this->access->context()['locales'], $offer?->newsletterOnly(), $offer?->isApplication() ?? false, $offer?->isSale() ?? false);
         $this->checkPage($offer, $values);
+        $this->checkSeries($values);
         $this->checkFile($offer, $values['newsletterOnly'], $upload !== null);
         $preview = $previewUpload === null ? null : $this->preview($previewUpload);
         try {
@@ -68,6 +71,16 @@ final class OfferService
         if (is_string($replaced)) $this->files->delete($replaced);
         $this->purge($oldPreview);
         return $this->overview($actor);
+    }
+
+    /** Every e-mail of a series must exist. */
+    private function checkSeries(array $values): void
+    {
+        foreach ($values['series']['mails'] ?? [] as $index => $mail) {
+            if ($this->manager->find(Email::class, $mail['email']) !== null) continue;
+            $message = 'Diese E-Mail gibt es nicht mehr.';
+            throw new ApiException(422, 'invalid_download', $message, ["series.mails.$index.email" => $message]);
+        }
     }
 
     /** A new file offer needs a file; a newsletter sign-up takes none. */

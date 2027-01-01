@@ -10,7 +10,7 @@ const node = (id, type, settings = {}) => ({ id, type, title: id, x: 0, y: 0, se
 const service = { name: 'Hostinger Reach', configured: true, tags: true };
 const funnel = () => ({ id: 'a'.repeat(32), version: 3, followUp: { sender: 'vizyon', tags: [], consent: true }, newsletter: { service, automations: [], mails: [] },
     nodes: [node('other', 'source', { kind: 'other' }), node('optin', 'optin'), node('welcome', 'welcome'), node('confirm', 'confirm'), node('thanks', 'thanks', { heading: 'H', label: 'L' }),
-        node('goal', 'goal', { url: '/termin' }), node('m0', 'mail', { day: 0, subject: 'Eins', body: 'a' }), node('m1', 'mail', { day: 2, subject: 'Zwei', body: 'b' }), node('m2', 'mail', { day: 0, subject: 'Lose', body: '' })],
+        node('goal', 'goal', { url: '/termin' }), node('m0', 'mail', { day: 0, email: 'Eins' }), node('m1', 'mail', { day: 2, email: 'Zwei' }), node('m2', 'mail', { day: 0, email: 'Lose' })],
     edges: [['other', 'optin'], ['optin', 'welcome'], ['optin', 'confirm'], ['confirm', 'thanks'], ['thanks', 'goal'], ['thanks', 'm0'], ['m0', 'm1']].map(([from, to]) => ({ from, to })),
     stats: { other: { other: 100, optin: 100, confirm: 8, thanks: 6, goal: 1 }, s1: { s1: 100, optin: 100, confirm: 12, thanks: 9 } } });
 
@@ -27,9 +27,9 @@ test('numbers per source and in total, with the weakest transition', () => {
 test('e-mails are the chain behind the thank-you page; drafts stay unconnected', () => {
     const data = funnel();
     const { sent, drafts } = model.mails(data);
-    assert.deepEqual([sent.map(mail => mail.subject), drafts.map(mail => mail.subject)], [['Eins', 'Zwei'], ['Lose']]);
+    assert.deepEqual([sent.map(mail => mail.email), drafts.map(mail => mail.email)], [['Eins', 'Zwei'], ['Lose']]);
     const moved = model.moveMail(sent, 1, -1);
-    assert.deepEqual(moved.map(mail => [mail.day, mail.subject]), [[0, 'Zwei'], [2, 'Eins']], 'Days stay in ascending order.');
+    assert.deepEqual(moved.map(mail => [mail.day, mail.email]), [[0, 'Zwei'], [2, 'Eins']], 'Days stay in ascending order.');
     assert.equal(model.nextDay(sent), 4);
     model.putMails(data, [...moved, drafts[0]], []);
     assert.deepEqual(data.edges.filter(edge => /^m/.test(edge.to)).map(edge => `${edge.from}>${edge.to}`), ['thanks>m0', 'm0>m1', 'm1>m2']);
@@ -65,7 +65,7 @@ test('problems name the panel that solves them', () => {
     assert.deepEqual(['s1a2b3c4d.target', 'optin.heading', 'm1.day', 'reach.automation', 'goal.url', 'followUp.tags', 'graph'].map(panelOf),
         ['sources', 'form', 'followup', 'followup', 'goal', 'shipping', '']);
     const data = funnel(); model.addLink(data, () => 0.1);
-    const found = issues(data, { 'm1.subject': 'Bitte ausfüllen.' });
+    const found = issues(data, { 'm1.email': 'Bitte ausfüllen.' });
     assert.deepEqual(found.map(item => item.step), ['followup', 'followup', 'followup']);
     assert.match(found.map(item => item.text).join(' '), /1 Entwurf wird nicht gesendet.*fehlt das Ziel/);
     data.followUp.consent = false; assert.match(issues(data).map(item => item.text).join(' '), /niemand die E-Mails/);

@@ -9,7 +9,7 @@ use Vizyon\Feature\Auth\Service\AuthService;
 use Vizyon\Feature\Funnel\Service\FunnelService;
 use Vizyon\Shared\Http\JsonResponder;
 
-/** Maps dashboard requests to the funnels: the list with numbers and saving one diagram. */
+/** Maps dashboard requests to the funnels: the list with numbers, saving one diagram and its costs. */
 final class FunnelAdminController
 {
     /** Receives identity, the use cases and JSON presentation. */
@@ -25,5 +25,11 @@ final class FunnelAdminController
     public function save(Request $request, Response $response, array $args): Response
     {
         return $this->json->respond($response, ['data' => $this->funnels->save($this->auth->requireUser(), $args['id'], $request->getParsedBody(), $request->getQueryParams())]);
+    }
+
+    /** Saves value and costs of one funnel. */
+    public function spend(Request $request, Response $response, array $args): Response
+    {
+        return $this->json->respond($response, ['data' => $this->funnels->spend($this->auth->requireUser(), $args['id'], $request->getParsedBody(), $request->getQueryParams())]);
     }
 }

@@ -37,7 +37,10 @@ Ein eigenständiges Frontend verbindet sich mit dem CMS und stellt Inhalte dar.
 | [POPUPS.md](POPUPS.md) | Popup-Vorlagen, Kampagnenverwaltung, Zielseiten und zeitgesteuerte Veröffentlichung |
 | [APPOINTMENTS.md](APPOINTMENTS.md) | Terminbuchung durch Besucher: fester Wochenplan mit Slots, Sperren, Benachrichtigung, Kalender-Abo und E-Mail-Versand |
 | [DOWNLOADS.md](DOWNLOADS.md) | Dateien als Lead-Magnet: frei oder per Double-Opt-in, Website-Baustein, API und Kontakte mit CSV-Export |
+| [EMAILS.md](EMAILS.md) | Bereich „E-Mails“: wiederverwendbare E-Mails, Systemtexte, Versand und Sperrliste |
 | [FUNNELS.md](FUNNELS.md) | Funnels als Diagramm: Quellen, Lead-Magnet, Eintragungsseite, Dankeseite mit Angebot, Follow-up-E-Mails, Aufhänger und Zahlen je Schritt |
+| [APPLICATIONS.md](APPLICATIONS.md) | Bewerbungs-Funnel |
+| [SALES.md](SALES.md) | Verkaufs-Funnel mit Zahlung |
 | [MULTILINGUAL.md](MULTILINGUAL.md) | Aktive Sprachen, CMS-Inhaltssprache und automatische URL-Präfixe |
 | [WEBSITE-ROUTING.md](WEBSITE-ROUTING.md) | Gemeinsamer Document Root, `/admin`, Website-Templates und HTTP-Redirects |
 | [PRIVATE-PACKAGE.md](PRIVATE-PACKAGE.md) | Privater Composer-Core, Website-Starter und Build/Deployment |

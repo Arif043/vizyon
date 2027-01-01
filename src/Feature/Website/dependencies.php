@@ -28,7 +28,8 @@ return static function (Container $container): void {
             fn (array $pages) => $container->get(WebsiteRouterFactory::class)->create($pages),
             fn () => $container->get(CmsReader::class)->general(), $basePath, $container->get('settings')['website_origin'],
             fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class),
-            fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale), $container->get(WebsiteDownloadRouter::class));
+            fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale), $container->get(WebsiteDownloadRouter::class),
+            fn (string $key, string $locale, string $hook) => $container->get(\Vizyon\Feature\Funnel\Service\FunnelPages::class)->onPage($key, $locale, $hook));
     });
     $container->addShared(\Vizyon\Feature\Website\Service\SitemapService::class, fn () => new \Vizyon\Feature\Website\Service\SitemapService(
         $container->get(WebsiteService::class), fn () => $container->get(CmsReader::class)->general(),

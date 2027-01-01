@@ -45,15 +45,17 @@ $funnel = static fn (int $days = 30): array => $data(authRequest($app, 'GET', "/
 
 try {
     $csrf = downloadAdmin($app);
+    $mails = downloadMails($app, $mails, $csrf); $offer['series']['mails'] = $mails;
     $fails(downloadUpload($app, $url, [...$offer, 'nextStep' => [...$step, 'url' => 'javascript:alert(1)']], $csrf, ['a.pdf', downloadPdf()]), 422, 'Next steps lead to a path or an https address only.', 'nextStep.url');
     $fails(downloadUpload($app, $url, [...$offer, 'nextStep' => [...$step, 'url' => '//evil.example']], $csrf, ['a.pdf', downloadPdf()]), 422, 'Protocol-relative targets are refused.', 'nextStep.url');
     $fails(downloadUpload($app, $url, [...$offer, 'nextStep' => [...$step, 'label' => '']], $csrf, ['a.pdf', downloadPdf()]), 422, 'A switched-on next step needs a button label.', 'nextStep.label');
     $fails(downloadUpload($app, $url, [...$offer, 'newsletterText' => ''], $csrf, ['a.pdf', downloadPdf()]), 422, 'A series needs the consent to further e-mails.', 'series.enabled');
     $fails(downloadUpload($app, $url, [...$offer, 'series' => ['enabled' => true, 'mails' => []]], $csrf, ['a.pdf', downloadPdf()]), 422, 'A switched-on series needs an e-mail.', 'series.mails');
     $fails(downloadUpload($app, $url, [...$offer, 'series' => ['enabled' => true, 'mails' => [$mails[1], $mails[0]]]], $csrf, ['a.pdf', downloadPdf()]), 422, 'Series days ascend.', 'series.mails.1.day');
-    $fails(downloadUpload($app, $url, [...$offer, 'series' => ['enabled' => true, 'mails' => [[...$mails[0], 'body' => 'Hallo {name}']]]], $csrf, ['a.pdf', downloadPdf()]), 422, 'Unknown placeholders are refused.', 'series.mails.0.body');
+    $fails(downloadUpload($app, $url, [...$offer, 'series' => ['enabled' => true, 'mails' => [[...$mails[0], 'email' => str_repeat('0', 32)]]]], $csrf, ['a.pdf', downloadPdf()]), 422, 'A series refers to existing e-mails.', 'series.mails.0.email');
+    $fails(authRequest($app, 'POST', '/api/v1/admin/emails', ['subject' => 'Hallo {name}', 'body' => 'x'], $csrf), 422, 'Unknown placeholders are refused.', 'subject');
     $saved = $data(downloadUpload($app, $url, $offer, $csrf, ['liste.pdf', downloadPdf()]))['offers'][0]; $id = $saved['id'];
-    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] === $hooks && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
+    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] == array_map(static fn (array $hook) => [...$hook, 'channelText' => '', 'temperature' => '', 'bridge' => ''], $hooks) && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
     $public = json_decode(downloadRaw($app, 'GET', '/api/v1/downloads?locale=de-DE')[2], true)['data']['offers'][0];
     authCheck($public['nextStep'] === null && !isset($public['series']), 'Gated offers show the next step only behind the e-mail link; the series never leaves the server.');
 
@@ -129,7 +131,8 @@ try {
 
     $report = $funnel(); $row = $report['funnels'][0];
     authCheck($report['days'] === 30 && $row['id'] === $id && $row['stats'] === ['other' => ['other' => 6, 'optin' => 6, 'welcome' => 0, 'confirm' => 4, 'thanks' => 4, 'goal' => 1, 'm0' => 3, 'm1' => 1]] && $row['booked'] === ['other' => 1], 'Without own sources every step counts under "other", once per contact: ' . json_encode([$row['stats'], $row['booked']]));
-    authCheck($row['hookStats'] === ['other' => [$one => ['views' => 4, 'requests' => 3, 'confirmations' => 3, 'nextSteps' => 0], $two => ['views' => 2, 'requests' => 1, 'confirmations' => 1, 'nextSteps' => 1]]],
+    $counts = static fn (int ...$n): array => array_combine(['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'], [...$n, 0, 0]);
+    authCheck($row['hookStats'] === ['other' => [$one => $counts(4, 3, 3, 0), $two => $counts(2, 1, 1, 1)]],
         'Every step counts for the hook of the contact; views with unknown hooks count for the standard one: ' . json_encode($row['hookStats']));
     $fails(authRequest($app, 'GET', '/api/v1/admin/funnels?days=13'), 422, 'Only the offered periods are reported.');
 

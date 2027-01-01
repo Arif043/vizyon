@@ -17,7 +17,9 @@ use Vizyon\Feature\Media\Model\Media;
 #[ORM\Index(name: 'cms_download_offer_page', columns: ['locale', 'pagePath'])]
 final class DownloadOffer
 {
+    use DownloadOfferApplication;
     use DownloadOfferHooks;
+    use DownloadOfferSale;
     use DownloadOfferViews;
 
     #[ORM\Id, ORM\Column(length: 32)]
@@ -75,6 +77,9 @@ final class DownloadOffer
     /** The follow-up e-mails (SeriesInput), kept while switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $series = null;
+    /** Content pages chosen for steps of the funnel: {optin, welcome, thanks} with page keys. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $pages = null;
     #[ORM\Column(length: 200)]
     private string $fileName;
     #[ORM\Column(length: 120)]
@@ -97,6 +102,8 @@ final class DownloadOffer
     {
         $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now();
         $this->newsletterOnly = $values['newsletterOnly'];
+        $this->application = ($values['isApplication'] ?? false) ? \Vizyon\Feature\Application\Model\ApplicationSettings::defaults() : null;
+        $this->sale = ($values['isSale'] ?? false) ? \Vizyon\Feature\Sale\Model\SaleSettings::defaults() : null;
         $this->assign($file ?? new StoredFile('', '', '', 0));
         $this->update($values);
     }
@@ -114,7 +121,7 @@ final class DownloadOffer
     /** Applies validated page, next step and series; a part that is null or missing stays as it is. */
     public function funnel(array $values): void
     {
-        foreach (['nextStep', 'series', 'welcome'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
+        foreach (['nextStep', 'series', 'welcome', 'pages', 'application', 'sale'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
         if (($values['page'] ?? null) !== null) { $this->page = $values['page']; $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; }
         $this->applyHooks($values);
         if (($values['followUp'] ?? null) !== null) $this->followUp($values['followUp']);
@@ -154,15 +161,14 @@ final class DownloadOffer
     public function welcome(): ?array { return WelcomeInput::visible($this->welcome); }
     /** True for a newsletter sign-up without a file. */
     public function newsletterOnly(): bool { return $this->newsletterOnly; }
+    /** Ids of the e-mails of the stored series, sent or not. @return list<string> */
+    public function seriesEmails(): array { return array_column($this->series['mails'] ?? [], 'email'); }
     /** Returns the follow-up series that Vizyon sends, or null; always null while the newsletter service sends. */
     public function series(): ?array { return $this->newsletterFollowUp ? null : SeriesInput::active($this->series); }
     /** True when the newsletter service sends the follow-up e-mails. */
     public function newsletterFollowUp(): bool { return $this->newsletterFollowUp; }
-    /** Returns the stable identifier. */
     public function id(): string { return $this->id; }
-    /** Returns the title shown to visitors. */
     public function title(): string { return $this->title; }
-    /** Returns the website language of the offer and of its e-mails. */
     public function locale(): string { return $this->locale; }
     /** True when visitors must confirm an e-mail address first. */
     public function requiresEmail(): bool { return $this->requiresEmail; }
@@ -176,7 +182,8 @@ final class DownloadOffer
     public function reachTags(): array { return $this->reachTags === '' ? [] : explode("\n", $this->reachTags); }
     /** Returns the prefix-free path of the own page, or '' without one. */
     public function pagePath(): string { return $this->pagePath; }
-    /** Returns the optimistic concurrency token. */
+    /** Returns the content page chosen for a step, or ''. */
+    public function stepPage(string $step): string { return (string) ($this->pages[$step] ?? ''); }
     public function version(): int { return $this->version; }
     /** Returns the privacy notice and the optional newsletter consent as shown in the form. */
     public function consent(): array { return ['consentText' => $this->consentText, 'newsletterText' => $this->newsletterText]; }

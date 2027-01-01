@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Download\Service;
 
 use Vizyon\Feature\Download\Model\DownloadLead;
+use Vizyon\Feature\Email\Model\Email;
 use Vizyon\Feature\General\Service\MailTextService;
 use Vizyon\Feature\Mail\Model\MailMessage;
 
@@ -20,15 +21,31 @@ final class SeriesMails
         return $this->origin . $this->basePath . '/downloads/unsubscribe#' . $token;
     }
 
-    /** Builds one e-mail of the series (`day`, `subject`, `body`); `{title}` becomes the offer's title. */
-    public function message(DownloadLead $lead, array $mail, string $token): MailMessage
+    /** Builds one e-mail of the series; `{title}` becomes the offer's title and the action link is measured. */
+    public function message(DownloadLead $lead, Email $email, string $token): MailMessage
     {
-        $values = ['{title}' => $lead->offerTitle()];
-        $footer = strtr($this->texts->texts($lead->locale())['download.followup']['footer'], $values);
-        $body = strtr($mail['body'], $values); $link = $this->link($token);
-        $subject = mb_substr(str_replace(["\r", "\n"], ' ', strtr($mail['subject'], $values)), 0, 255);
-        $html = self::paragraphs($body) . '<hr><p><small>' . nl2br(self::escape($footer), false) . '<br>' . self::anchor($link) . '</small></p>';
-        return new MailMessage('download.followup', $lead->email(), '', $subject, "{$body}\n\n-- \n{$footer}\n{$link}\n", $html);
+        $link = $email->link() === '' ? '' : "{$this->origin}{$this->basePath}/go/{$lead->offer()->id()}/{$email->linkId()}";
+        $parts = $this->render($email->view(), $lead->offerTitle(), $link, $this->link($token), $lead->locale());
+        return new MailMessage('download.followup', $lead->email(), '', $parts['subject'], $parts['text'], $parts['html']);
+    }
+
+    /** Subject, text and HTML of an e-mail as a contact gets it; the link stays unmeasured. */
+    public function preview(array $email, string $title): array
+    {
+        $link = str_starts_with($email['link'], '/') ? $this->origin . $this->basePath . $email['link'] : $email['link'];
+        return $this->render($email, $title, $link, $this->link('…'), 'de-DE');
+    }
+
+    /** `{link}` is the action link; without the placeholder it follows the text. */
+    private function render(array $email, string $title, string $action, string $unsubscribe, string $locale): array
+    {
+        $footer = strtr($this->texts->texts($locale)['download.followup']['footer'], ['{title}' => $title]);
+        $body = $email['body'];
+        if ($action !== '' && !str_contains($body, '{link}')) $body .= "\n\n{link}";
+        $body = strtr($body, ['{title}' => $title, '{link}' => $action]);
+        $subject = mb_substr(str_replace(["\r", "\n"], ' ', strtr($email['subject'], ['{title}' => $title, '{link}' => $action])), 0, 255);
+        $html = self::paragraphs($body) . '<hr><p><small>' . nl2br(self::escape($footer), false) . '<br>' . self::anchor($unsubscribe) . '</small></p>';
+        return ['subject' => $subject, 'text' => "{$body}\n\n-- \n{$footer}\n{$unsubscribe}\n", 'html' => $html];
     }
 
     /** One paragraph per blank-line block, single line breaks kept; http(s) addresses become links, nothing else is HTML. */

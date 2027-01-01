@@ -33,6 +33,16 @@ final class Funnel
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $reach = null;
 
+    /** Value of a customer and what was spent: {basis, value, rate, costs, revision}; money in cents. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $economics = null;
+
+    /** Step on the value ladder and what follows the e-mail series (FunnelPlan). */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $plan = null;
+
+    public const NO_ECONOMICS = ['basis' => 'booking', 'value' => null, 'rate' => null, 'costs' => [], 'revision' => 0];
+
     /** A funnel belongs to exactly one download offer. */
     public function __construct(string $offerId)
     {
@@ -50,6 +60,21 @@ final class Funnel
     {
         $this->links = array_values($links); $this->reach = $reach;
     }
+
+    /** Replaces value and costs with validated values and counts the change. */
+    public function spend(array $economics): void
+    {
+        $this->economics = [...$economics, 'revision' => $this->economics()['revision'] + 1];
+    }
+
+    /** Replaces the step on the ladder and what follows the series with validated values. */
+    public function arrange(array $plan): void { $this->plan = $plan; }
+
+    /** Returns stage, price and what follows the series. */
+    public function plan(): array { return [...FunnelPlan::EMPTY, ...$this->plan ?? []]; }
+
+    /** Returns value, rate, basis and cost entries. */
+    public function economics(): array { return [...self::NO_ECONOMICS, ...$this->economics ?? []]; }
 
     /** Returns the tracked links. @return list<array{id: string, title: string, target: string}> */
     public function links(): array { return $this->links ?? []; }

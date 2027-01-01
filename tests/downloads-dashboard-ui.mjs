@@ -12,20 +12,20 @@ const funnelApi = data => ({ basePath: '/cms', request: async path => {
 } });
 
 test('dashboard routes and the mail warning', async () => {
-    assert.deepEqual(downloadRoute('#downloads'), { view: 'list' }); assert.deepEqual(downloadRoute('#downloads/files'), { view: 'list' });
-    assert.deepEqual(downloadRoute('#downloads/new'), { view: 'new' });
-    assert.deepEqual(downloadRoute('#downloads/new/file'), { view: 'form', mode: 'new', kind: 'file' });
-    assert.deepEqual(downloadRoute(`#downloads/free/${free.id}`), { view: 'form', mode: 'free', id: free.id });
-    assert.deepEqual(downloadRoute(`#downloads/${gated.id}`), { view: 'funnel', id: gated.id, section: '', step: '' });
-    assert.deepEqual(downloadRoute(`#downloads/${gated.id}/followup`), { view: 'funnel', id: gated.id, section: '', step: 'followup' });
-    assert.deepEqual(downloadRoute(`#downloads/${gated.id}/settings`), { view: 'funnel', id: gated.id, section: 'offer', step: '' });
-    assert.deepEqual(downloadRoute(`#downloads/${gated.id}/settings/shipping`), { view: 'funnel', id: gated.id, section: 'shipping', step: '' });
-    assert.deepEqual(downloadRoute(`#downloads/${gated.id}/contacts`), { view: 'contacts', id: gated.id });
-    assert.deepEqual(downloadRoute('#downloads/contacts'), { view: 'contacts', id: '' });
+    assert.deepEqual(downloadRoute('#funnels'), { view: 'list' }); assert.deepEqual(downloadRoute('#funnels/files'), { view: 'list' });
+    assert.deepEqual(downloadRoute('#funnels/new'), { view: 'new' });
+    assert.deepEqual(downloadRoute('#funnels/new/file'), { view: 'form', mode: 'new', kind: 'file' });
+    assert.deepEqual(downloadRoute(`#funnels/free/${free.id}`), { view: 'form', mode: 'free', id: free.id });
+    assert.deepEqual(downloadRoute(`#funnels/${gated.id}`), { view: 'funnel', id: gated.id, section: '', step: '' });
+    assert.deepEqual(downloadRoute(`#funnels/${gated.id}/followup`), { view: 'funnel', id: gated.id, section: '', step: 'followup' });
+    assert.deepEqual(downloadRoute(`#funnels/${gated.id}/settings`), { view: 'funnel', id: gated.id, section: 'offer', step: '' });
+    assert.deepEqual(downloadRoute(`#funnels/${gated.id}/settings/shipping`), { view: 'funnel', id: gated.id, section: 'shipping', step: '' });
+    assert.deepEqual(downloadRoute(`#funnels/${gated.id}/contacts`), { view: 'contacts', id: gated.id });
+    assert.deepEqual(downloadRoute('#funnels/contacts'), { view: 'contacts', id: '' });
     const area = root('x'); const offer = { ...gated, requiresEmail: false, published: true, locale: 'de-DE', downloads: 3, version: 2 };
     const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: false, origin: true }, extensions: ['pdf'], maxBytes: 52428800 };
     const ui = new Downloads(area.node, { request: async () => data });
-    await ui.load(`#downloads/free/${gated.id}`);
+    await ui.load(`#funnels/free/${gated.id}`);
     assert.equal(area.nodes['download-editor'].hidden, false); assert.equal(area.nodes['download-list'].hidden, true);
     assert.equal(area.nodes['download-heading'].value, 'Checkliste'); assert.equal(area.nodes['download-access-free'].checked, true);
     assert.match(area.nodes['download-mail-warning'].textContent, /SMTP/); assert.equal(area.nodes['download-mail-warning'].hidden, false);
@@ -36,7 +36,7 @@ test('a new offer without a file is stopped before any request', async () => {
     const area = root('x'); const calls = [];
     const data = { offers: [], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
     const ui = new Downloads(area.node, { request: async (path, payload) => { calls.push(payload); return data; } });
-    await ui.load('#downloads/new/file'); assert.equal(area.nodes['download-save'].textContent, 'Funnel anlegen');
+    await ui.load('#funnels/new/file'); assert.equal(area.nodes['download-save'].textContent, 'Funnel anlegen');
     area.nodes['download-file'].files = []; ui.offers.save();
     assert.equal(calls.length, 1); assert.equal(area.nodes['download-file-error'].hidden, false);
     area.nodes['download-file'].files = [{ name: 'liste.pdf', size: 2048 }]; ui.offers.selected();
@@ -59,7 +59,7 @@ test('the dashboard edits the newsletter exchange as a third access mode', async
     const area = root('x'); const offer = { ...gated, newsletterExchange: true, published: true, locale: 'de-DE', downloads: 0, version: 1 };
     const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
     const ui = new Downloads(area.node, funnelApi(data));
-    await ui.load(`#downloads/${gated.id}/settings`);
+    await ui.load(`#funnels/${gated.id}/settings`);
     assert.equal(area.nodes['download-access-newsletter'].checked, true);
     assert.match(area.nodes['download-newsletterText-label'].textContent, /Pflichtfeld/);
     const payload = ui.offers.payload(); assert.equal(payload.requiresEmail, true); assert.equal(payload.newsletterExchange, true);
@@ -69,7 +69,7 @@ test( 'the funnel settings never touch tags, follow-ups or the next step', async
     const area = root('x'); const offer = { ...gated, reachTags: ['Thema KI'], published: true, locale: 'de-DE', downloads: 0, version: 1 };
     const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
     const ui = new Downloads(area.node, funnelApi(data));
-    await ui.load(`#downloads/${gated.id}/settings`);
+    await ui.load(`#funnels/${gated.id}/settings`);
     const payload = ui.offers.payload();
     for (const key of ['reachTags', 'nextStep', 'series', 'welcome']) assert.equal(key in payload, false, key);
 });
@@ -78,7 +78,7 @@ test('the dashboard shows, replaces and removes the preview image of an offer', 
     const area = root('x'); const offer = { ...gated, preview: { path: '/media/' + 'd'.repeat(32) + '/file', width: 400, height: 300, alt: 'Cover' }, previewAlt: 'Cover', published: true, locale: 'de-DE', downloads: 0, version: 1 };
     const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
     const ui = new Downloads(area.node, funnelApi(data));
-    await ui.load(`#downloads/${gated.id}/settings`);
+    await ui.load(`#funnels/${gated.id}/settings`);
     assert.equal(area.nodes['download-preview-image'].hidden, false); assert.equal(area.nodes['download-preview-image'].src, `/cms/media/${'d'.repeat(32)}/file`);
     assert.equal(area.nodes['download-previewAlt'].value, 'Cover'); assert.equal(area.nodes['download-preview-remove'].hidden, false);
     area.nodes['download-preview-remove'].events.click();
@@ -88,7 +88,7 @@ test('the dashboard shows, replaces and removes the preview image of an offer', 
 
 test('switching to the newsletter exchange swaps only the untouched default privacy text', async () => {
     const area = root('x'); const data = { offers: [], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024 };
-    const ui = new Downloads(area.node, { request: async () => data }); await ui.load('#downloads/new/file');
+    const ui = new Downloads(area.node, { request: async () => data }); await ui.load('#funnels/new/file');
     const consent = area.nodes['download-consentText']; assert.match(consent.value, /nur, um dir den Download-Link/);
     area.nodes['download-access-email'].checked = false; area.nodes['download-access-newsletter'].checked = true; ui.offers.access();
     assert.match(consent.value, /Download-Link und unseren Newsletter/); assert.doesNotMatch(consent.value, /nur, um/);
@@ -103,7 +103,7 @@ test('the dashboard edits the own page of an offer, keeps its texts when switche
     const offer = { ...gated, page, published: false, locale: 'de-DE', downloads: 0, version: 1 };
     const data = { offers: [offer], locales: ['de-DE'], defaultLocale: 'de-DE', mail: { configured: true, origin: true }, extensions: ['pdf'], maxBytes: 1024, pages: { available: false } };
     const ui = new Downloads(area.node, funnelApi(data));
-    await ui.load(`#downloads/${gated.id}/settings`);
+    await ui.load(`#funnels/${gated.id}/settings`);
     assert.equal(area.nodes['download-page-enabled'].checked, true); assert.equal(area.nodes['download-page-fields'].hidden, false);
     assert.equal(area.nodes['download-page-contents'].value, 'A\nB'); assert.equal(area.nodes['download-page-unavailable'].hidden, false);
     assert.match(area.nodes['download-embed'].textContent, /Eigene Seite: \/checkliste \(erscheint nach dem Veröffentlichen\)/);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\Version20261231090000;
+use App\Migrations\{Version20261231090000, Version20270102100000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -39,6 +39,7 @@ $schema = new Schema(); $migration = new Version20261231090000($connection, new 
 $before = clone $schema; $migration->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The migration must resume safely.');
+$hint = new Version20270102100000($connection, new NullLogger()); $hint->up($schema); $hint->up($schema);
 
 $directory = sys_get_temp_dir() . '/vizyon-mail-feedback-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 $sent = []; $app = downloadApp($directory, $sent);

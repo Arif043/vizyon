@@ -60,6 +60,6 @@ test('the link page of a sign-up confirms without saving a file', async () => {
 
 test('the chain shows clicks after signing up as a share of those who signed up', () => {
     const funnel = { nodes: [{ id: 'welcome', type: 'welcome', settings: { url: '/a' } }], edges: [], stats: { other: { optin: 100, confirm: 20, welcome: 5 } } };
-    assert.equal(chainSteps(funnel)[2].lines[0], '5 Klicks auf das Angebot (25 %)');
-    assert.deepEqual(downloadRoute('#downloads/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
+    assert.equal(chainSteps(funnel)[3].lines[0], '5 Klicks auf das Angebot (25 %)');
+    assert.deepEqual(downloadRoute('#funnels/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
 });

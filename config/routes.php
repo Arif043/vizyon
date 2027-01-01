@@ -18,6 +18,9 @@ return static function (App $app): void {
     (require dirname(__DIR__) . '/src/Feature/Appointment/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Download/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Funnel/routes.php')($app);
+    (require dirname(__DIR__) . '/src/Feature/Application/routes.php')($app);
+    (require dirname(__DIR__) . '/src/Feature/Sale/routes.php')($app);
+    (require dirname(__DIR__) . '/src/Feature/Email/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Statistics/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Preview/routes.php')($app);
     (require dirname(__DIR__) . '/src/Feature/Visual/routes.php')($app);

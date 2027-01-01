@@ -28,6 +28,8 @@ final class FunnelEvents
         $offer = $this->public->offer($id);
         if (!$this->limiter->view($address)) return;
         $origin = LeadOrigin::read($input);
-        $this->counter->count($offer->id(), $offer->hookId($origin['hook']), 'views', null, $this->sources->match($offer->id(), $origin));
+        // Content pages used as another step (also the bridge page of a hook and its way on) count for their own step.
+        $step = ['welcome' => 'welcomeViews', 'thanks' => 'thanksViews', 'bridge' => 'bridgeViews', 'bridge-click' => 'bridgeClicks', 'apply' => 'applicationViews', 'prepare' => 'prepareViews', 'order' => 'orderViews'][is_array($input) && is_string($input['step'] ?? null) ? $input['step'] : ''] ?? 'views';
+        $this->counter->count($offer->id(), $offer->hookId($origin['hook']), $step, null, $this->sources->match($offer->id(), $origin));
     }
 }

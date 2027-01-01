@@ -34,6 +34,7 @@ return [
     'media_directory' => $storageDirectory . '/media',
     'ffmpeg_binary' => getenv('FFMPEG_BINARY') ?: (is_executable('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : '/usr/bin/ffmpeg'),
     'ffprobe_binary' => getenv('FFPROBE_BINARY') ?: (is_executable('/opt/homebrew/bin/ffprobe') ? '/opt/homebrew/bin/ffprobe' : '/usr/bin/ffprobe'),
+    'stripe' => ['secret' => getenv('STRIPE_SECRET_KEY') ?: '', 'webhook' => getenv('STRIPE_WEBHOOK_SECRET') ?: ''],
     'reach' => [
         'token' => getenv('REACH_API_TOKEN') ?: '',
         'profile' => getenv('REACH_PROFILE_UUID') ?: '',

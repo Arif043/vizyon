@@ -30,7 +30,7 @@ export function mails(funnel) {
         sent.push(next.to);
         from = next.to;
     }
-    const settings = id => ({ day: 0, subject: '', body: '', ...nodeOf(funnel, id).settings });
+    const settings = id => ({ day: 0, email: '', ...nodeOf(funnel, id).settings });
     return { sent: sent.map(settings), drafts: ofType(funnel, 'mail').filter(node => !sent.includes(node.id)).map(node => settings(node.id)) };
 }
 
@@ -46,12 +46,12 @@ export function putMails(funnel, sent, drafts) {
 /** The day a new e-mail at the end of the series gets. */
 export const nextDay = sent => (sent.length ? Math.min(90, Number(sent.at(-1).day || 0) + 2) : 0);
 
-/** Moves subject and text one place; the days of the series stay where they are, so they remain ascending. */
+/** Moves the e-mail one place; the days of the series stay where they are, so they remain ascending. */
 export function moveMail(sent, index, by) {
     const other = index + by;
     if (!sent[index] || !sent[other]) return sent;
     const copy = sent.map(mail => ({ ...mail }));
-    for (const key of ['subject', 'body']) [copy[index][key], copy[other][key]] = [sent[other][key], sent[index][key]];
+    [copy[index].email, copy[other].email] = [sent[other].email, sent[index].email];
     return copy;
 }
 
@@ -109,9 +109,17 @@ export function serialize(funnel) {
         version: funnel.version,
         nodes: nodes.map(({ id, type, title, x = 0, y = 0, settings }) => ({ id, type, title, x, y, settings: settings ?? {} })),
         edges: funnel.edges.filter(edge => known.has(edge.from) && known.has(edge.to)).map(({ from, to }) => ({ from, to })),
+        ...(funnel.application ? { application: applicationSettings(funnel.application) } : {}),
+        ...(funnel.sale ? { sale: saleSettings(funnel.sale) } : {}),
+        ...(funnel.ladder ? { ladder: funnel.ladder } : {}),
+        ...(funnel.after ? { after: funnel.after } : {}),
         ...(funnel.followUp ? { followUp: { sender: funnel.followUp.sender, tags: funnel.followUp.tags } } : {}),
     };
 }
+
+/** The application settings without what only the server reports. */
+const applicationSettings = ({ won, services, appointments, ...settings }) => settings;
+const saleSettings = ({ products, files, payment, ...settings }) => settings;
 
 const step = (id, type, title, settings) => ({ id, type, title, x: 0, y: 0, settings: { ...settings }, fixed: false });
 

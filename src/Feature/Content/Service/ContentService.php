@@ -15,7 +15,8 @@ use Doctrine\ORM\{EntityManagerInterface, OptimisticLockException};
 final class ContentService
 {
     /** Receives project definitions and Doctrine persistence through DI. */
-    public function __construct(private ContentCatalog $catalog, private EntityManagerInterface $manager, private GeneralService $general) {}
+    public function __construct(private ContentCatalog $catalog, private EntityManagerInterface $manager, private GeneralService $general,
+        private ?\Closure $funnelUsage = null) {}
 
     /** Lists configured pages in config order, with one query for localized drafts. */
     public function overview(User $actor, ?string $requestedLocale): array
@@ -24,10 +25,11 @@ final class ContentService
         $settings = $this->general->get();
         $locale = $this->locale($requestedLocale, false);
         $drafts = !$this->canEdit($actor) || $locale === null || $catalog['pages'] === [] ? [] : $this->manager->getRepository(PageDraft::class)->forLocale($locale);
+        $funnels = $this->funnelUsage === null || $locale === null || !$this->canEdit($actor) ? [] : ($this->funnelUsage)($locale);
         $pages = [];
         foreach ($catalog['pages'] as $key => $page) {
             $summary = PageView::summary($key, $page, $drafts[$key] ?? null, $locale, $settings->titleFor(null));
-            if ($this->canEdit($actor) || $summary['postsEnabled']) $pages[] = $summary;
+            if ($this->canEdit($actor) || $summary['postsEnabled']) $pages[] = [...$summary, 'funnels' => $funnels[$key] ?? []];
         }
         return ['configured' => $catalog['configured'], 'schemaHash' => $catalog['hash'], 'revision' => $catalog['revision'],
             'locale' => $locale, 'canEdit' => $this->canEdit($actor), 'pages' => $pages];
@@ -42,6 +44,7 @@ final class ContentService
         $draft = $this->canEdit($actor) ? $this->manager->find(PageDraft::class, PageDraft::identity($key, $locale)) : null;
         $data = ['schemaHash' => $catalog['hash'], 'revision' => $catalog['revision'], 'canEdit' => $this->canEdit($actor) && (!isset($page['paths']) || isset($page['paths'][$locale])),
             ...PageView::detail($key, $page, $draft, $locale, $this->general->get()->titleFor(null))];
+        $data['funnels'] = $this->funnelUsage === null || !$this->canEdit($actor) ? [] : (($this->funnelUsage)($locale)[$key] ?? []);
         $data['canEditPosts'] = $actor->can('managePosts') && $data['languageAvailable'];
         $data['restricted'] = !$this->canEdit($actor);
         if ($data['restricted'] && !$data['blog']) throw new ApiException(403, 'content_forbidden', 'Deine Gruppe hat nur Zugriff auf Blog-Themen und Kommentare.');

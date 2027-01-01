@@ -26,7 +26,7 @@ final class PublicDownloads
             throw new ApiException(422, 'invalid_locale', 'Bitte eine gültige Sprache angeben.');
         }
         $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['locale' => $locale, 'published' => true], ['createdAt' => 'DESC']);
-        return array_map(static fn (DownloadOffer $offer) => $offer->publicView(), $offers);
+        return array_values(array_map(static fn (DownloadOffer $offer) => $offer->publicView(), array_filter($offers, static fn (DownloadOffer $offer) => !$offer->isSale())));
     }
 
     /** The own page of a published offer at a prefix-free path, or null; unknown paths stay 404 before installation and migration. */
@@ -35,7 +35,7 @@ final class PublicDownloads
         if ($path === '') return null;
         try { $offer = $this->manager->getRepository(DownloadOffer::class)->findOneBy(['locale' => $locale, 'pagePath' => $path, 'published' => true]); }
         catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return null; }
-        if ($offer === null) return null;
+        if ($offer === null || $offer->isSale()) return null; // A sales funnel has its own sales page.
         return $offer->pageView($hook === '' && $offer->hookRandom() ? $this->draw(array_column($offer->hooks(), 'id')) : $hook);
     }
 
@@ -44,7 +44,7 @@ final class PublicDownloads
     {
         try { $offers = $this->manager->getRepository(DownloadOffer::class)->findBy(['locale' => $locale, 'published' => true], ['createdAt' => 'DESC']); }
         catch (DBALException $error) { error_log('Download pages unavailable: ' . $error->getMessage()); return []; }
-        return array_values(array_map(static fn (DownloadOffer $offer) => $offer->pageView(), array_filter($offers, static fn (DownloadOffer $offer) => $offer->pagePath() !== '')));
+        return array_values(array_map(static fn (DownloadOffer $offer) => $offer->pageView(), array_filter($offers, static fn (DownloadOffer $offer) => $offer->pagePath() !== '' && !$offer->isSale())));
     }
 
     /** @param list<string> $ids */

@@ -5,6 +5,19 @@ import { SAMPLE } from './funnel-flow.js';
 /** Most hooks of one funnel. */
 export const MAX_HOOKS = 10;
 
+/** How well the readers of a hook know the sender: value, short name and one sentence of help. */
+export const TEMPERATURES = [
+    ['', 'Temperatur offen', 'Wähle, wie gut dich die Leser dieses Aufhängers kennen.'],
+    ['hot', 'Heiß', 'Kennt dich schon, etwa deine E-Mail-Liste: Sprich persönlich, wie mit einem Bekannten, und biete direkt an.'],
+    ['warm', 'Warm', 'Folgt jemandem, der dich empfiehlt, oder kennt das Thema: Knüpfe an diese Empfehlung an und erzähle, was du selbst erlebt hast.'],
+    ['cold', 'Kalt', 'Kennt dich noch nicht: Beginne beim Problem oder Wunsch statt beim Angebot. Oft hilft eine Brückenseite davor.'],
+];
+
+/** The short name of a temperature, "Temperatur offen" without one. */
+export const temperatureName = value => (TEMPERATURES.find(([key]) => key === (value ?? '')) ?? TEMPERATURES[0])[1];
+
+const COUNTS = ['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'];
+
 /** The hooks in their order; the first is the standard hook. */
 export const hooksOf = funnel => nodeOf(funnel, 'optin')?.settings?.hooks ?? [];
 
@@ -17,7 +30,7 @@ const put = (funnel, hooks) => {
 export function addHook(funnel, random = Math.random) {
     const hooks = hooksOf(funnel);
     if (hooks.length >= MAX_HOOKS) return null;
-    const hook = { id: Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0'), name: `Aufhänger ${hooks.length + 1}`, heading: '', intro: '', url: '', fresh: true };
+    const hook = { id: Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0'), name: `Aufhänger ${hooks.length + 1}`, heading: '', intro: '', channelText: '', temperature: '', bridge: '', url: '', fresh: true };
     put(funnel, [...hooks, hook]);
     return hook;
 }
@@ -39,13 +52,13 @@ export function moveHook(funnel, index, by) {
 
 /** Views, sign-ups with rate, confirmations and goal clicks per hook, for all sources or one. Unknown ids count for the first. */
 export function hookNumbers(funnel, source = '') {
-    const rows = hooksOf(funnel).map(hook => ({ hook, views: 0, requests: 0, confirmations: 0, nextSteps: 0, rate: null }));
+    const rows = hooksOf(funnel).map(hook => ({ hook, ...Object.fromEntries(COUNTS.map(key => [key, 0])), rate: null }));
     for (const [origin, perHook] of Object.entries(funnel.hookStats ?? {})) {
         if (source && origin !== source) continue;
         for (const [id, counts] of Object.entries(perHook)) {
             const row = rows.find(item => item.hook.id === id) ?? rows[0];
             if (!row) continue;
-            for (const key of ['views', 'requests', 'confirmations', 'nextSteps']) row[key] += counts[key] ?? 0;
+            for (const key of COUNTS) row[key] += counts[key] ?? 0;
         }
     }
     for (const row of rows) row.rate = row.views > 0 ? Math.round(Math.min(row.requests, row.views) / row.views * 1000) / 10 : null;

@@ -19,7 +19,7 @@ final class WebsiteService
     public function __construct(private array $pages, private Closure $createRouter,
         private Closure $readGeneral, private string $basePath, private string $origin = '',
         private ?Closure $readContent = null, private ?WebsiteBlogRouter $blogs = null, private ?Closure $readPosts = null,
-        private ?WebsiteDownloadRouter $downloads = null)
+        private ?WebsiteDownloadRouter $downloads = null, private ?Closure $readFunnelStep = null)
     {
         if ($origin !== '' && (!preg_match('~\Ahttps?://[^/?#]+\z~', $origin) || filter_var($origin, FILTER_VALIDATE_URL) === false
             || isset(parse_url($origin)['user']) || isset(parse_url($origin)['pass']))) throw new InvalidArgumentException('WEBSITE_ORIGIN must contain only the trusted HTTP(S) origin.');
@@ -39,7 +39,13 @@ final class WebsiteService
     {
         if ($this->pages === [] || WebsitePath::reserved($path)) return null;
         $this->router = ($this->createRouter)($this->pages);
-        try { return $this->router->resolve($path) ?? $this->blogs?->resolve($this->router, $path) ?? $this->downloads?->resolve($this->router, $path, is_string($query['h'] ?? null) ? $query['h'] : ''); }
+        $hook = is_string($query['h'] ?? null) ? $query['h'] : '';
+        try {
+            $match = $this->router->resolve($path);
+            $match ??= $this->blogs?->resolve($this->router, $path);
+            if ($match !== null && $hook !== '') $match['hook'] = $hook;
+            return $match ?? $this->downloads?->resolve($this->router, $path, $hook);
+        }
         catch (InvalidArgumentException) { return null; }
     }
 
@@ -131,8 +137,18 @@ final class WebsiteService
             ...$head, 'websiteRouter' => $this->router,
             'routingSettings' => $this->router->configuration(),
             ...$this->postList($match, $page, $post),
+            ...$this->funnelStep($match, $post),
         ]];
     }
+    /** A page that is a step of a funnel gets `funnelStep` for templates/website/funnel-step.php. */
+    private function funnelStep(array $match, ?array $post): array
+    {
+        // A blog post can be the bridge page of a hook; it is asked for as "post:<id>".
+        $key = $post === null ? $match['pageKey'] : 'post:' . ($post['id'] ?? '');
+        $step = $this->readFunnelStep === null ? null : ($this->readFunnelStep)($key, $match['locale'], $match['hook'] ?? '');
+        return $step === null ? [] : ['funnelStep' => $step];
+    }
+
     /** The own page of a download offer: its texts as title and description, rendered by `website/download-page`. */
     private function downloadPage(array $match, array $general): array
     {

@@ -6,8 +6,10 @@ namespace Vizyon\Feature\Download\Model;
 
 /**
  * The hooks of a funnel: the entry messages an offer is tested with. An ordered list of
- * {id, name, heading, intro}; the first one is the standard hook. Heading and introduction are shown on the opt-in
- * page; empty texts of a later hook fall back to those of the standard hook.
+ * {id, name, heading, intro, channelText, temperature, bridge}; the first one is the standard hook. Heading and
+ * introduction are shown on the opt-in page; empty texts of a later hook fall back to those of the standard hook.
+ * channelText is the message used outside (ad, post, e-mail), temperature how well its readers know the sender and
+ * bridge a content page or blog post ("post:<id>") that warms them up before the form.
  */
 final class Hooks
 {
@@ -15,10 +17,16 @@ final class Hooks
     public const MAX = 10;
     private const NAME = 80;
 
+    /** How well the readers of a hook know the sender; "" when not chosen. */
+    public const TEMPERATURES = ['', 'hot', 'warm', 'cold'];
+
+    /** The settings for the way from outside, with their empty values. */
+    public const OUTSIDE = ['channelText' => '', 'temperature' => '', 'bridge' => ''];
+
     /** A new hook with its own stable id. */
     public static function create(string $name, string $heading = '', string $intro = ''): array
     {
-        return ['id' => bin2hex(random_bytes(4)), 'name' => $name, 'heading' => $heading, 'intro' => $intro];
+        return ['id' => bin2hex(random_bytes(4)), 'name' => $name, 'heading' => $heading, 'intro' => $intro, ...self::OUTSIDE];
     }
 
     /** True for a value that has the shape of a hook id. */
@@ -54,6 +62,22 @@ final class Hooks
             OfferPageInput::text($item['heading'] ?? '', true, 160, "{$field}.heading", $errors),
             OfferPageInput::text($item['intro'] ?? '', true, 1000, "{$field}.intro", $errors));
         if (self::isId($item['id'] ?? null)) $hook['id'] = $item['id'];
-        return $hook;
+        // What a client does not send is left out, so the stored value stays (see DownloadOfferHooks).
+        return [...array_diff_key($hook, self::OUTSIDE), ...self::outside($item, $field, $errors)];
+    }
+
+    private static function outside(array $item, string $field, array &$errors): array
+    {
+        $values = [];
+        if (array_key_exists('channelText', $item)) $values['channelText'] = OfferPageInput::text($item['channelText'], true, 2000, "{$field}.channelText", $errors);
+        if (array_key_exists('temperature', $item)) {
+            $values['temperature'] = in_array($item['temperature'], self::TEMPERATURES, true) ? $item['temperature'] : '';
+            if ($values['temperature'] !== $item['temperature']) $errors["{$field}.temperature"] = 'Bitte heiß, warm oder kalt wählen.';
+        }
+        if (array_key_exists('bridge', $item)) {
+            $values['bridge'] = is_string($item['bridge']) && preg_match('/\A(|[a-z][a-z0-9_]{0,79}|post:[a-zA-Z0-9]{1,40})\z/', $item['bridge']) ? $item['bridge'] : '';
+            if ($values['bridge'] !== $item['bridge']) $errors["{$field}.bridge"] = 'Diese Seite gibt es nicht. Bitte neu wählen.';
+        }
+        return $values;
     }
 }

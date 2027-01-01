@@ -17,6 +17,7 @@ final class TestSettings
         foreach ($paths as $setting => $path) $settings[$setting] = $directory . $path;
         return [...$settings, 'website_origin' => 'https://example.test', 'database_url' => 'sqlite:///:memory:',
             'database_read_url' => '', 'table_prefix' => '', 'reach' => ['token' => '', 'profile' => '', 'tags' => []],
+            'stripe' => ['secret' => '', 'webhook' => ''],
             'mail' => ['host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'starttls',
                 'from' => '', 'from_name' => '']];
     }

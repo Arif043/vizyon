@@ -71,7 +71,7 @@ diesem Arbeitsverzeichnis einbindet. Es gehört nicht zum Release-Paket.
 
 Ausprobieren: `/checkliste?utm_source=linkedin` öffnen, eintragen, den Link in
 Mailpit anklicken und die Datei laden. Die Zahlen stehen danach unter
-`/admin#downloads`. Befehle von Vizyon laufen im Website-Projekt:
+`/admin#funnels`. Befehle von Vizyon laufen im Website-Projekt:
 
 ```sh
 docker compose exec -w /app/docker/site app php /app/bin/vizyon mail:send
@@ -133,3 +133,5 @@ VIZYON_HTTP_PORT=9000 VIZYON_MAILPIT_PORT=9025 docker compose up -d
 
 Variablen: `VIZYON_HTTP_PORT`, `VIZYON_DB_PORT`, `VIZYON_SMTP_PORT`,
 `VIZYON_MAILPIT_PORT`. Dauerhaft in eine `.env` neben `compose.yaml` schreiben.
+
+Die Testinstanz hat keine Stripe-Schlüssel: Bestellungen im Verkaufs-Funnel „Website-Audit“ laufen über eine gekennzeichnete Testseite ([SALES.md](SALES.md)).

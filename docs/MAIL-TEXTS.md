@@ -1,6 +1,6 @@
 # E-Mail-Texte
 
-Administratoren bearbeiten unter **Allgemein → E-Mail-Texte** Betreff und Text der
+Administratoren bearbeiten unter **E-Mails → Systemtexte** (`#emails/system`) Betreff und Text der
 Mails, die das CMS verschickt. So entscheidet jede Website selbst, ob sie Besucher
 duzt oder siezt, und wie die Mails klingen. Speichern wirkt sofort für alle neuen
 Mails; bereits im Ausgang wartende Mails bleiben unverändert.
@@ -23,6 +23,9 @@ Das CMS fügt selbst hinzu, was nicht bearbeitbar ist: Termindaten (Termin, Wann
 Ort, bei Benachrichtigungen auch Kontaktdaten), die Begründung einer Absage, den
 Bestätigungslink des Downloads und die Kalenderdatei. Datum und Uhrzeit stehen in
 der Zeitzone der Website (Allgemein → Sprache und Darstellung).
+
+Dazu im Bewerbungs-Funnel ([APPLICATIONS.md](APPLICATIONS.md)): `application.confirm` (Bestätigung auf der
+Fallstudienseite) und `application.notify` (neue Bewerbung an die Benachrichtigungsadresse, immer Deutsch).
 
 ## Sprachen und Standardtexte
 
@@ -50,3 +53,5 @@ Leerzeilen, einfache Zeilenumbrüche bleiben erhalten.
 
 Die Abweichungen liegen als JSON in `cms_website_settings.mail_texts`
 (Migration `Version20261216090000`, additiv).
+
+Verkaufs-Funnel: `sale.confirm` (Bestellbestätigung an Käufer) und `sale.notify` (Benachrichtigung), siehe [SALES.md](SALES.md).

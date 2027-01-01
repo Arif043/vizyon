@@ -28,7 +28,7 @@ export class PublicDownloads {
     }
     render(offers) {
         const { offer: chosen, kind } = this.root.dataset; const signUps = kind === 'newsletter';
-        const shown = offers.filter(offer => (chosen ? offer.id === chosen : !!offer.newsletterOnly === signUps));
+        const shown = offers.filter(offer => (chosen ? offer.id === chosen : !offer.application && !!offer.newsletterOnly === signUps));
         this.get('empty').hidden = shown.length > 0; this.get('list').hidden = shown.length === 0;
         this.get('list').replaceChildren(...shown.map(offer => this.item(offer)));
     }

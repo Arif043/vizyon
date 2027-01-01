@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Migrations\Version20261231100000;
+use App\Migrations\{Version20261231100000, Version20270102120000, Version20270102130000};
 use Doctrine\DBAL\{DriverManager, Schema\Schema};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -19,7 +19,9 @@ $schema = new Schema(); $funnelTable = $schema->createTable('cms_funnels'); $fun
 foreach (['layout', 'sources', 'loose'] as $column) $funnelTable->addColumn($column, 'json');
 $funnelTable->setPrimaryKey(['offerId']);
 $migration = new Version20261231100000($connection, new NullLogger()); $migration->up($schema);
-$before = clone $schema; $migration->up($schema);
+$money = new Version20270102120000($connection, new NullLogger()); $money->up($schema);
+$plan = new Version20270102130000($connection, new NullLogger()); $plan->up($schema);
+$before = clone $schema; $migration->up($schema); $money->up($schema); $plan->up($schema);
 $comparator = $connection->createSchemaManager()->createComparator();
 authCheck($comparator->compareSchemas($before, $schema)->isEmpty(), 'The migration must resume safely.');
 

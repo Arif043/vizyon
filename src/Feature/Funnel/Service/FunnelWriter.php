@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Funnel\Service;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Vizyon\Feature\Application\Model\ApplicationSettings;
 use Vizyon\Feature\Download\Model\DownloadOffer;
+use Vizyon\Feature\Email\Model\Email;
 use Vizyon\Feature\Funnel\Model\{Funnel, FunnelExtraInput, FunnelGraphInput, FunnelRules, FunnelSettings};
+use Vizyon\Feature\Sale\Model\SaleSettings;
+use Vizyon\Feature\Sale\Service\Catalog;
 use Vizyon\Shared\Http\ApiException;
 
 /**
@@ -15,8 +20,8 @@ use Vizyon\Shared\Http\ApiException;
  */
 final class FunnelWriter
 {
-    /** Receives the rules for who sends the follow-ups. */
-    public function __construct(private FunnelHandover $handover) {}
+    /** Receives the rules for who sends the follow-ups, the e-mails and the content pages. */
+    public function __construct(private FunnelHandover $handover, private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelPlans $plans, private Catalog $catalog) {}
 
     /** Validates the diagram and writes it into the offer and the funnel; problems come back per step. */
     public function apply(DownloadOffer $offer, Funnel $funnel, mixed $input): void
@@ -29,10 +34,21 @@ final class FunnelWriter
         $values = $this->offer($offer, $nodes, $chain, FunnelRules::offers($nodes, $edges), $errors);
         $values['followUp'] = $this->handover->read($offer, $input, $errors);
         $sources = $this->sources($nodes, $errors);
+        $this->emails(array_intersect_key($mails, array_flip($chain)), $errors);
+        $application = $offer->isApplication() && is_array($input['application'] ?? null) ? $input['application'] : null;
+        if ($application !== null) $values['application'] = ApplicationSettings::read($application, $errors);
+        if ($offer->isSale() && is_array($input['sale'] ?? null)) $values['sale'] = SaleSettings::read($input['sale'], $this->catalog->ids(), $errors);
+        $values['pages'] = $this->pages->read($offer, [...$this->chosenPages($nodes), ...array_intersect_key((array) ($application['pages'] ?? []), ['apply' => 1, 'prepare' => 1])], $errors);
+        $this->bridges->check($offer, $values['hooks'] ?? [], $values['pages'], $errors);
         $tracked = FunnelExtraInput::read($extra, $funnel->links(), $errors);
+        $view = $offer->view();
+        $plan = $this->plans->read($offer, $funnel, $input, ['goal.url' => [$values['nextStep']['url'], $view['nextStep']['url']],
+            'welcome.url' => [$values['welcome']['url'] ?? '', $view['welcome']['url']]], $errors);
         if ($errors !== []) throw $this->invalid($errors);
-        $drafts = array_map(static fn (array $node) => FunnelSettings::draft($node['settings']), array_values(array_diff_key($mails, array_flip($chain))));
+        $drafts = array_values(array_filter(array_map(static fn (array $node) => FunnelSettings::draft($node['settings']), array_values(array_diff_key($mails, array_flip($chain)))),
+            fn (array $draft) => $this->exists($draft['email'])));
         $offer->funnel($values);
+        $funnel->arrange($plan);
         $funnel->track($tracked['links'], $tracked['reach']);
         $funnel->store($this->layout($nodes, $chain) + $tracked['layout'], $sources, ['mails' => $drafts, 'goal' => isset($nodes['goal']), 'goalTitle' => $nodes['goal']['title'] ?? '']);
     }
@@ -50,6 +66,28 @@ final class FunnelWriter
             ...FunnelSettings::hooks($nodes['optin']['settings'], $errors),
             'nextStep' => FunnelSettings::nextStep($nodes['thanks']['settings'], $nodes['goal']['settings'] ?? null, $linked, $errors),
             'series' => FunnelSettings::series($sent, ($view['series']['stopOnBooking'] ?? true) !== false, $errors)];
+    }
+
+    /** Every e-mail of the series must exist. */
+    private function emails(array $mails, array &$errors): void
+    {
+        foreach ($mails as $id => $node) {
+            $email = $node['settings']['email'] ?? '';
+            if (($email !== '' || !isset($errors["$id.email"])) && !$this->exists($email)) $errors["$id.email"] = 'Bitte eine vorhandene E-Mail wählen.';
+        }
+    }
+
+    private function exists(mixed $email): bool
+    {
+        return is_string($email) && $email !== '' && $this->manager->find(Email::class, $email) !== null;
+    }
+
+    /** The pages the client sends; a step without the setting keeps its page. */
+    private function chosenPages(array $nodes): array
+    {
+        $chosen = [];
+        foreach (array_keys(FunnelPages::STEPS) as $step) if (isset($nodes[$step]['settings']['page'])) $chosen[$step] = $nodes[$step]['settings']['page'];
+        return $chosen;
     }
 
     /** @return list<array> the sources beside "other", each target only once. */

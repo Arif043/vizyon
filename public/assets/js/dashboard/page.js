@@ -1,6 +1,6 @@
 import { AuthApi } from '../auth/api.js';
-import { areaFromHash as requestedArea, renderArea, resolveArea, applyAccess, editorAreas, navArea } from './areas.js';
-import { revealWhenReady } from './loading-notice.js';
+import { areaFromHash as requestedArea, renderArea, applyAccess, editorAreas, navArea, currentHash } from './areas.js';
+import { installRouting } from './page-routing.js';
 import { BlogsOverview } from './blogs.js';
 import { installPageNavigation } from '../page-navigation.js';
 import { UserManagement } from './users.js'; import { initials } from './user-row.js';
@@ -22,7 +22,8 @@ import { snackbar } from './snackbar.js';
 import { RobotsSettings } from './robots.js';
 import { LlmsSettings } from './llms.js';
 import { MailTextsSettings } from './mail-texts.js';
-import { PasswordChange } from './password-change.js'; import { SettingsPager } from './settings-pager.js';
+import { PasswordChange } from './password-change.js'; import { SettingsPager, guardPageLink } from './settings-pager.js';
+import { Emails } from './emails.js';
 /** Reveals protected overview data only after authentication. */
 export function startDashboard(root) {
     snackbar.mount(root.querySelector('#cms-snackbar'));
@@ -49,6 +50,11 @@ export function startDashboard(root) {
     const blogs = new BlogsOverview(get('blogs-overview'), api);
     const campaigns = new Campaigns(get('campaigns'), api, locale => contentLanguage.select(locale));
     const appointments = new Appointments(get('appointments'), api); const downloads = new Downloads(get('downloads'), api);
+    const emails = new Emails(get('emails'), api, () => { downloads.cache = null; });
+    guardPageLink(get('mail-texts-open'));
+    // The system texts moved from "Allgemein" to "E-Mails"; old links keep working.
+    const moved = () => { if (location.hash === '#general/mail-texts') history.replaceState(null, '', '#emails/system'); };
+    moved();
     const pager = new SettingsPager(get('general-settings')), loadGeneral = () => { customGeneral.load(); pager.sync(location.hash); };
     let busy = false, leaving = false, retry = load;
     const states = ['dashboard-loading', 'dashboard-error', 'dashboard-guest', 'dashboard-content'];
@@ -72,7 +78,7 @@ export function startDashboard(root) {
         content.reset();
         customGeneral.reset();
         statistics.reset(); blogs.clear();
-        campaigns.reset(); appointments.reset(); downloads.reset();
+        campaigns.reset(); appointments.reset(); downloads.reset(); emails.reset();
         get('user-management').hidden = true;
         general.setAccess(false);
         general.close(true);
@@ -138,8 +144,9 @@ export function startDashboard(root) {
         if (areaFromHash(location.hash) === 'statistics') statistics.load();
         if (areaFromHash(location.hash) === 'blogs') blogs.load();
         if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash);
-        if (areaFromHash(location.hash) === 'downloads') downloads.load(location.hash);
+        if (areaFromHash(location.hash) === 'funnels') downloads.load(currentHash(location.hash));
         if (root.dataset.area === 'appointments') appointments.load(location.hash);
+        if (areaFromHash(location.hash) === 'emails') emails.load(location.hash);
         if (data.user.admin && areaFromHash(location.hash) === 'users') users.load();
     }
     async function load() {
@@ -154,88 +161,15 @@ export function startDashboard(root) {
         }, load);
     }
     async function logout() {
-        if (!await customGeneral.allowLeave() || !await content.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave()) return;
+        if (!await customGeneral.allowLeave() || !await content.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave() || !await emails.allowLeave()) return;
         await run(async () => {
             await api.request('/api/v1/auth/logout', {});
             guest();
         }, logout);
     }
-    root.addEventListener('click', async event => {
-        const link = event.target.closest('a[data-area]');
-        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        if (root.dataset.adminAccess === 'false' && !editorAreas.includes(link.dataset.area)) return;
-        if (!await customGeneral.allowLeave() || !await campaigns.allowLeave() || !await appointments.allowLeave() || !await downloads.allowLeave()) return;
-        if (link.dataset.area !== 'content' && !await content.allowLeave()) return;
-        const hash = `#${link.dataset.area}`;
-        if (location.hash !== hash) history.pushState(null, '', hash);
-        enter(hash, true);
-    }, { signal: controller.signal });
-    // Areas that, like Inhalt, stay hidden behind the previous area until their first view is ready.
-    const heldAreas = ['popups', 'downloads', 'appointments', 'statistics', 'users'];
-    let entry = 0;
-    /** Shows and loads the area of `hash`; entering Inhalt or a held area keeps the previous area on screen until it is ready. */
-    function enter(hash, focus) {
-        const area = areaFromHash(hash), shown = resolveArea(root, area), token = ++entry;
-        const entering = shown !== root.dataset.area, held = entering && heldAreas.includes(shown);
-        const show = () => { if (token === entry) renderArea(root, area, focus, navArea(hash, area)); };
-        if (shown !== 'content') content.suspend();
-        if (shown !== 'popups') campaigns.suspend();
-        if (shown !== 'downloads') downloads.suspend();
-        if (shown !== 'appointments') appointments.suspend();
-        if (shown !== 'statistics') statistics.reset();
-        if (shown !== 'blogs') blogs.reset();
-        if (!held && !(entering && shown === 'content')) show();
-        // Like Inhalt, a loaded area only switches its view when its own link is clicked again; nothing loads anew.
-        const loaded = !entering;
-        const loads = {
-            general: () => loadGeneral(),
-            content: () => content.load(hash, false, entering ? show : null),
-            users: () => loaded || get('user-management').hidden ? null : users.load(),
-            popups: () => loaded && campaigns.data && hash === campaigns.hash ? null : campaigns.load(hash),
-            downloads: () => loaded && downloads.data ? downloads.show(hash) : downloads.load(hash),
-            appointments: () => loaded && appointments.data ? appointments.show(hash) : appointments.load(hash),
-            statistics: () => loaded ? null : statistics.load(), blogs: () => blogs.load(),
-        };
-        const pending = loads[shown]?.();
-        if (held) revealWhenReady(pending, show, () => token === entry);
-    }
-    let restoring = false;
-    const restoreArea = async () => {
-        if (restoring) return;
-        restoring = true;
-        try {
-            if (root.dataset.adminAccess === 'false' && !editorAreas.includes(requestedArea(location.hash))) history.replaceState(null, '', '#content');
-            if (areaFromHash(location.hash) !== 'popups' && !await campaigns.allowLeave()) {
-                history.replaceState(null, '', campaigns.hash || '#popups'); renderArea(root, 'popups', true); return;
-            }
-            if (areaFromHash(location.hash) !== 'downloads' && !await downloads.allowLeave()) {
-                history.replaceState(null, '', downloads.hash); renderArea(root, 'downloads', true); return;
-            }
-            if (areaFromHash(location.hash) !== 'appointments' && !await appointments.allowLeave()) {
-                history.replaceState(null, '', appointments.hash); renderArea(root, 'appointments', true); return;
-            }
-            if (areaFromHash(location.hash) !== 'general' && !await customGeneral.allowLeave()) {
-                history.replaceState(null, '', '#general'); renderArea(root, 'general', true); return;
-            }
-            if (areaFromHash(location.hash) !== 'content' && !await content.allowLeave()) {
-                history.replaceState(null, '', content.hash || '#content');
-                renderArea(root, 'content', true, navArea(content.hash || '#content', 'content')); return;
-            }
-            const area = areaFromHash(location.hash);
-            enter(location.hash, !['content', 'popups', 'appointments', 'downloads'].includes(area) || root.dataset.area !== area);
-        } finally { restoring = false; }
-    };
-    root.addEventListener('contentlanguagechange', () => {
-        if (areaFromHash(location.hash) === 'popups') campaigns.load(location.hash);
-        if (areaFromHash(location.hash) === 'content') content.load(location.hash);
-        if (areaFromHash(location.hash) === 'general') customGeneral.load();
-        if (areaFromHash(location.hash) === 'blogs') blogs.load();
-    }, { signal: controller.signal });
-    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving || appointments.dirty || appointments.saving || downloads.dirty || downloads.saving)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
-    window.addEventListener('popstate', restoreArea, { signal: controller.signal });
-    window.addEventListener('hashchange', restoreArea, { signal: controller.signal });
-    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); appointments.reset(); downloads.reset(); }, { once: true });
+    installRouting({ root, get, signal: controller.signal, areaFromHash, loadGeneral, moved, users, blogs, campaigns, appointments, downloads, emails, content, customGeneral, statistics });
+    window.addEventListener('beforeunload', event => { if (!leaving && (content.dirty || content.saving || content.visual?.dirty || content.visual?.saving || customGeneral.dirty || customGeneral.saving || campaigns.dirty || campaigns.saving || appointments.dirty || appointments.saving || downloads.dirty || downloads.saving || emails.dirty || emails.busy)) { event.preventDefault(); event.returnValue = ''; } }, { signal: controller.signal });
+    root.addEventListener('pageleave', () => { leaving = true; api.onSessionExpired = null; general.close(true); snackbar.destroy(); controller.abort(); passwords.setUser(null); userCreation.setAccess(false); apiTokens.setAccess(false); customGeneral.reset(); campaigns.reset(); appointments.reset(); downloads.reset(); emails.reset(); }, { once: true });
     get('dashboard-retry').addEventListener('click', () => retry());
     get('logout').addEventListener('click', logout);
     renderArea(root, areaFromHash(location.hash), false, navArea(location.hash, areaFromHash(location.hash)));

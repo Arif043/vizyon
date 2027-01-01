@@ -22,6 +22,7 @@ $privacyUrl = $urlOf('privacy');
 </header>
 <main id="inhalt" class="site-main">
 <?php require __DIR__ . '/pages/' . $body . '.php'; ?>
+<?php require $vizyon . '/funnel-step.php'; ?>
 </main>
 <footer class="site-footer">
     <p>Klarwerk ist eine erfundene Firma, die Beispiel-Website des Docker-Setups von Vizyon.</p>

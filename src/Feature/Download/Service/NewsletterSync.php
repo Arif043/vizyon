@@ -27,7 +27,7 @@ final class NewsletterSync implements MailTask
         $added = 0; $rejected = 0; $paused = '';
         foreach ($this->due() as $lead) {
             try {
-                $this->reach->subscribe($lead->email(), ($lead->offer()?->newsletterOnly() ? 'Newsletter: ' : 'Download: ') . $lead->offerTitle(), $lead->offer()?->reachTags() ?? []);
+                $this->reach->subscribe($lead->email(), ($lead->offer()?->newsletterOnly() ? 'Newsletter: ' : 'Download: ') . $lead->offerTitle(), array_values(array_filter([...$lead->offer()?->reachTags() ?? [], $lead->afterTag()])));
                 $lead->reachSynced($this->now()); $added++;
             } catch (NewsletterFailed $failure) {
                 if (!$failure->contact) { $paused = ' Paused: ' . $failure->getMessage(); break; }

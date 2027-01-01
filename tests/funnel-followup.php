@@ -37,6 +37,7 @@ $series = static function () use ($container, $later): string {
 
 try {
     $csrf = downloadAdmin($app);
+    $offer['series']['mails'] = downloadMails($app, $mails, $csrf);
     $id = $data(downloadUpload($app, $downloads, $offer, $csrf))['offers'][0]['id'];
     $save = static function (?array $followUp) use ($app, $url, $id, $csrf, $funnel): array {
         $now = $funnel($id);

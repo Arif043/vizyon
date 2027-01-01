@@ -38,6 +38,7 @@
         <header class="content-heading">
             <h2 id="content-title" tabindex="-1"></h2>
             <p id="content-path" class="muted"></p>
+            <div id="content-funnels" hidden></div>
             <p id="content-language" class="general-hint"></p>
         </header>
         <p id="content-readonly" class="cms-notice" hidden>Deine Gruppe kann Inhalte ansehen, aber nicht bearbeiten.</p>

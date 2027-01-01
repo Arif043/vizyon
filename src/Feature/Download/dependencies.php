@@ -39,13 +39,14 @@ return static function (Container $container): void {
     $container->addShared(LeadFeedback::class)->addArguments([EntityManagerInterface::class, FunnelCounter::class])->addTag('mail.feedback');
     $container->addShared(Unsubscribes::class)->addArguments([EntityManagerInterface::class, FunnelCounter::class]);
     $container->addShared(DownloadRequests::class)->addArguments([EntityManagerInterface::class, PublicDownloads::class, DownloadAccess::class,
-        DownloadMails::class, MailOutbox::class, DownloadRateLimiter::class, FunnelCounter::class, SeriesPlan::class, FunnelSources::class]);
+        DownloadMails::class, MailOutbox::class, DownloadRateLimiter::class, FunnelCounter::class, SeriesPlan::class, FunnelSources::class, \Vizyon\Feature\Funnel\Service\FunnelPages::class]);
     $container->addShared(DownloadRetention::class)->addArguments([EntityManagerInterface::class, MailOutbox::class])->addTag('mail.tasks');
     $container->addShared(NewsletterSync::class)->addArguments([EntityManagerInterface::class, NewsletterGateway::class])->addTag('mail.tasks');
     // Goals run before the series, so a contact who booked gets no further e-mail of a series that stops on bookings.
     $container->addShared(FunnelGoals::class)->addArguments([EntityManagerInterface::class, FunnelCounter::class])->addTag('mail.tasks');
-    $container->addShared(FollowUpSeries::class)->addArguments([EntityManagerInterface::class, SeriesPlan::class, SeriesMails::class, MailOutbox::class,
-        FunnelCounter::class, DownloadAccess::class])->addTag('mail.tasks');
+    $container->addShared(FollowUpSeries::class, fn () => new FollowUpSeries($container->get(EntityManagerInterface::class), $container->get(SeriesPlan::class),
+        $container->get(SeriesMails::class), $container->get(MailOutbox::class), $container->get(FunnelCounter::class), $container->get(DownloadAccess::class),
+        null, $container->get(\Vizyon\Feature\Funnel\Service\FunnelAfter::class)))->addTag('mail.tasks');
     $container->addShared(\Vizyon\Feature\Download\Middleware\VisitorHeaders::class);
     $container->addShared(DownloadAdminController::class)->addArguments([AuthService::class, OfferService::class, LeadService::class, JsonResponder::class]);
     $container->addShared(FunnelPublicController::class, fn () => new FunnelPublicController($container->get(FunnelEvents::class), $container->get(DownloadRequests::class),

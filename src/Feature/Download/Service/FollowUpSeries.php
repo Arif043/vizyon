@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer};
+use Vizyon\Feature\Email\Model\Email;
 use Vizyon\Feature\Mail\Model\MailMessage;
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTask};
 
@@ -23,7 +24,7 @@ final class FollowUpSeries implements MailTask
 
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private SeriesPlan $plan, private SeriesMails $mails, private MailOutbox $outbox,
-        private FunnelCounter $counter, private DownloadAccess $access, private ?Closure $clock = null) {}
+        private FunnelCounter $counter, private DownloadAccess $access, private ?Closure $clock = null, private ?SeriesEnd $end = null) {}
 
     /** Queues the due e-mails, sends them and reports the counts. */
     public function run(): string
@@ -51,10 +52,13 @@ final class FollowUpSeries implements MailTask
     {
         $offer = $lead->offer(); $series = $offer?->published() === true ? $offer->series() : null;
         $step = $lead->series()['step']; $token = $this->plan->token($lead);
-        if ($series === null || $token === null || !isset($series['mails'][$step])) return null;
-        $lead->seriesSent($this->plan->next($series, $step + 1, $now));
+        $email = isset($series['mails'][$step]) ? $this->manager->find(Email::class, $series['mails'][$step]['email']) : null;
+        if ($email === null || $token === null) return null;
+        $following = $this->plan->next($series, $step + 1, $now); $lead->seriesSent($following);
         $this->counter->count($offer->id(), $lead->hook(), 'mails', null, $lead->originKey());
-        return $this->mails->message($lead, $series['mails'][$step], $token);
+        $message = $this->mails->message($lead, $email, $token);
+        if ($following === null) $this->end?->completed($lead, $now);
+        return $message;
     }
 
     /** @return list<DownloadLead> */

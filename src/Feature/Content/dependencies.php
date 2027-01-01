@@ -19,7 +19,8 @@ return static function (Container $container): void {
     $container->addShared(\Vizyon\Api\CmsReader::class, fn () => $container->get(\Vizyon\Feature\Content\Service\CmsReadService::class));
     $container->addShared(\Vizyon\Api\PreviewReader::class, fn () => $container->get(\Vizyon\Feature\Content\Service\CmsReadService::class));
     $container->addShared(ContentCatalog::class, fn () => new ContentCatalog($container->get('settings')['content_config']));
-    $container->addShared(ContentService::class)->addArguments([ContentCatalog::class, EntityManagerInterface::class, GeneralService::class]);
+    $container->addShared(ContentService::class, fn () => new ContentService($container->get(ContentCatalog::class), $container->get(EntityManagerInterface::class),
+        $container->get(GeneralService::class), fn (string $locale): array => $container->get(\Vizyon\Feature\Funnel\Service\FunnelPages::class)->usage($locale)));
     $container->addShared(ContentPrune::class)->addArguments([EntityManagerInterface::class, ContentCatalog::class]);
     $container->addShared(MediaRules::class, fn () => new MediaRules($container->get(MediaStorage::class), $container->get('settings')['ffprobe_binary']));
     $container->addShared(SectionMedia::class)->addArguments([MediaService::class, VideoOptimizer::class, MediaStorage::class, MediaRules::class]);

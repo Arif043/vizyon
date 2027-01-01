@@ -80,6 +80,13 @@ class OutboxMail
     /** Last transport error without credentials. */
     public function lastError(): ?string { return $this->lastError; }
 
+    /** State of the e-mail for the dashboard; no body, no token links. */
+    public function overview(): array
+    {
+        return ['id' => $this->id, 'purpose' => $this->purpose, 'recipient' => $this->recipient, 'subject' => $this->subject, 'status' => $this->status,
+            'attempts' => $this->attempts, 'error' => $this->lastError, 'createdAt' => $this->createdAt->format(DATE_ATOM), 'sentAt' => $this->sentAt?->format(DATE_ATOM)];
+    }
+
     /** Rebuilds the validated message for the transport. */
     public function message(): MailMessage
     {

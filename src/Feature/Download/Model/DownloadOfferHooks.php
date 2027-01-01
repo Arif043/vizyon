@@ -16,10 +16,11 @@ trait DownloadOfferHooks
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $hookRandom = false;
 
-    /** Returns at least the standard hook. @return list<array{id: string, name: string, heading: string, intro: string}> */
+    /** Returns at least the standard hook. @return list<array{id: string, name: string, heading: string, intro: string, channelText: string, temperature: string, bridge: string}> */
     public function hooks(): array
     {
-        return $this->hooks ?? [['id' => '00000000', 'name' => 'Standard', 'heading' => $this->page['heading'] ?? '', 'intro' => $this->page['intro'] ?? '']];
+        $hooks = $this->hooks ?? [['id' => '00000000', 'name' => 'Standard', 'heading' => $this->page['heading'] ?? '', 'intro' => $this->page['intro'] ?? '']];
+        return array_map(static fn (array $hook): array => [...Hooks::OUTSIDE, ...$hook], $hooks);
     }
 
     /** True when visitors without a hook link are spread over all hooks. */
@@ -38,7 +39,8 @@ trait DownloadOfferHooks
         if (($values['hooks'] ?? null) === null && ($values['page'] ?? null) !== null) {
             [$hooks[0]['heading'], $hooks[0]['intro']] = [$values['page']['heading'], $values['page']['intro']];
         }
-        $this->hooks = $hooks;
+        $stored = array_column($this->hooks ?? [], null, 'id');
+        $this->hooks = array_map(static fn (array $hook): array => [...Hooks::OUTSIDE, ...($stored[$hook['id']] ?? []), ...$hook], $hooks);
         $this->hookRandom = $values['hookRandom'] ?? $this->hookRandom;
         $this->page = [...($this->page ?? OfferPageInput::empty()), 'heading' => $hooks[0]['heading'], 'intro' => $hooks[0]['intro']];
     }

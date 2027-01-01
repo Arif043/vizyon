@@ -682,7 +682,7 @@ ankündigen. Fokus bei Aktualisierungen erhalten.
 
 Im Funnel: Eine Adresse zum Kopieren steht als markierbarer Text über dem Button „Adresse kopieren“ mit Statusmeldung. Zahlen, die sich nicht je Quelle trennen lassen, zeigen „nicht je Quelle“ statt 0.
 
-### Bereich „Funnels“ (`#downloads`, `funnel.css`)
+### Bereich „Funnels“ (`#funnels`, `funnel.css`)
 
 Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
 
@@ -717,6 +717,11 @@ Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
 - Reihenfolge der E-Mails ändert man mit „Nach oben“ und „Nach unten“, ohne
   Ziehen.
 
+Ergebnis: eine Zeile über der Kette (`funnel-verdict`) mit Urteil als Marke und
+einem Satz zur Begründung, verlinkt auf das Seitenfeld „Ergebnis“ (Kennzahlen im
+Raster, Vergleich je Quelle und Aufhänger, Formular mit eigenem Speichern-Button).
+Das Urteil steht immer als Wort da, nie nur als Farbe.
+
 ## Barrierefreiheit und Bewegung
 
 Alle Funktionen sind per Tastatur bedienbar. `:focus-visible` erhält eine Kontur
@@ -733,3 +738,10 @@ Animationen und sanftes Scrollen. Statusfeedback bleibt sichtbar.
 
 Bei 320, 375, 768, 1024 und 1440 CSS-Pixeln sowie 200 % Textvergrößerung prüfen:
 Lesbarkeit, Umbruch, Touch-Ziele, Fokus, alle Datenzustände und Farbkontraste prüfen.
+
+## Bereich „E-Mails“
+
+Unterbereiche als Tabs (`.appointment-tabs`): E-Mails, Systemtexte, Versand,
+Newsletter-Dienst. Listenzeilen (`.emails-row`) sind ganze Links oder Karten mit
+einer Aktion. Beim Bearbeiten nennt die Seite, wo die E-Mail verwendet wird;
+„Löschen“ ist dann gesperrt. Die Systemtexte öffnen als Dialog.

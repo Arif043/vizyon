@@ -15,11 +15,13 @@ final class OfferInput
     public const TAG_LENGTH = 50;
 
     /** Returns clean values or throws 422 with one message per field. */
-    public static function read(mixed $input, array $locales, ?bool $kind = null): array
+    public static function read(mixed $input, array $locales, ?bool $kind = null, bool $application = false, bool $sale = false): array
     {
         if (!is_array($input)) throw new ApiException(422, 'invalid_download', 'Die Angaben konnten nicht gelesen werden.');
         $values = []; $errors = [];
-        $input = self::kind($input, $kind, $errors);
+        $values['isApplication'] = $kind === null ? ($input['application'] ?? false) === true : $application;
+        $values['isSale'] = $kind === null ? ($input['sale'] ?? false) === true && !$values['isApplication'] : $sale;
+        $input = self::kind($input, $kind, $values['isApplication'] || $values['isSale'], $errors);
         $values['newsletterOnly'] = $input['newsletterOnly'];
         foreach (self::LIMITS as $field => [$minimum, $maximum]) {
             $values[$field] = self::text($input[$field] ?? '', $field !== 'title', $minimum, $maximum, $errors, $field);
@@ -59,12 +61,13 @@ final class OfferInput
      * The kind is chosen when the offer is created (`$stored` is null then) and never changes. A sign-up without a
      * file always asks for the address and the newsletter consent.
      */
-    private static function kind(array $input, ?bool $stored, array &$errors): array
+    private static function kind(array $input, ?bool $stored, bool $application, array &$errors): array
     {
+        if ($application) $input['newsletterOnly'] = true; // No file; the newsletter consent stays optional.
         $wanted = array_key_exists('newsletterOnly', $input) ? $input['newsletterOnly'] === true : ($stored ?? false);
         if ($stored !== null && $wanted !== $stored) $errors['newsletterOnly'] = 'Die Art lässt sich nachträglich nicht ändern.';
         $input['newsletterOnly'] = $stored ?? $wanted;
-        return $input['newsletterOnly'] ? [...$input, 'requiresEmail' => true, 'newsletterExchange' => true] : $input;
+        return $input['newsletterOnly'] ? [...$input, 'requiresEmail' => true, 'newsletterExchange' => !$application] : $input;
     }
 
     /** A newsletter exchange needs the e-mail form and the sign-up text visitors agree to. */

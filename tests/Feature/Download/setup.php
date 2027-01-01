@@ -60,3 +60,13 @@ function downloadPdf(): string
 {
     return "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
 }
+
+/** Creates reusable e-mails and returns the series entries that refer to them. */
+function downloadMails(App $app, array $mails, array $headers): array
+{
+    return array_map(static function (array $mail) use ($app, $headers): array {
+        [$status, $body] = authRequest($app, 'POST', '/api/v1/admin/emails', ['subject' => $mail['subject'], 'body' => $mail['body'], 'link' => $mail['link'] ?? ''], $headers);
+        authCheck($status === 200, 'E-mail is created: ' . json_encode($body));
+        return ['day' => $mail['day'], 'email' => $body['data']['id']];
+    }, $mails);
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Download\Model;
 
 use Vizyon\Feature\Appointment\Model\Utc;
+use Vizyon\Feature\Funnel\Model\FunnelTarget;
 
 /** How a download offer is shown to the dashboard, to visitors and to the website template. */
 trait DownloadOfferViews
@@ -21,9 +22,9 @@ trait DownloadOfferViews
     /** Visitor view: texts, file name and size, never the storage name or counters. */
     public function publicView(): array
     {
-        return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail, 'newsletterOnly' => $this->newsletterOnly,
+        return ['id' => $this->id, 'title' => $this->title, 'description' => $this->description, 'requiresEmail' => $this->requiresEmail, 'newsletterOnly' => $this->newsletterOnly, 'application' => $this->isApplication(), 'sale' => $this->isSale(),
             'newsletterExchange' => $this->newsletterExchange, 'signUpByButton' => $this->signUpByButton(), 'preview' => $this->previewView(),
-            'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'nextStep' => $this->requiresEmail ? null : $this->nextStep(),
+            'consentText' => $this->consentText, 'newsletterText' => $this->newsletterText, 'nextStep' => $this->requiresEmail || FunnelTarget::offerId($this->nextStep()['url'] ?? '') !== '' ? null : $this->nextStep(),
             'file' => $this->newsletterOnly ? null : ['name' => $this->fileName, 'type' => $this->mimeType, 'size' => $this->fileSize]];
     }
 

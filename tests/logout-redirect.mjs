@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../public/assets/js/dashboard/page.js', import.meta.url), 'utf8');
-const logout = source.slice(source.indexOf('    async function logout() {'), source.indexOf("    root.addEventListener('click'"));
-const createLogout = new Function('customGeneral', 'content', 'campaigns', 'appointments', 'downloads', 'run', 'api', 'guest', 'window', `${logout}\nreturn logout;`);
+const logout = source.slice(source.indexOf('    async function logout() {'), source.indexOf('    installRouting('));
+const createLogout = new Function('customGeneral', 'content', 'campaigns', 'appointments', 'downloads', 'emails', 'run', 'api', 'guest', 'window', `${logout}\nreturn logout;`);
 
 function fixture({ basePath = '', failure = false, allow = true } = {}) {
     const events = [], errors = [];
@@ -16,7 +16,7 @@ function fixture({ basePath = '', failure = false, allow = true } = {}) {
     const run = async operation => { try { await operation(); } catch (error) { errors.push(error.message); } };
     const browser = { location: { replace: path => events.push(['redirect', path]) } };
     // guest() now owns both cleanup and redirect for logout and session expiry.
-    const action = createLogout(guard, guard, guard, guard, guard, run, api,
+    const action = createLogout(guard, guard, guard, guard, guard, guard, run, api,
         () => { events.push(['clear-protected-content']); browser.location.replace(`${basePath}/admin/login`); }, browser);
     return { action, events, errors };
 }

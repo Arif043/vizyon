@@ -20,6 +20,9 @@ use Vizyon\Feature\Appointment\Model\Utc;
 #[ORM\UniqueConstraint(name: 'cms_download_lead_unsubscribe', columns: ['unsubscribeHash'])]
 final class DownloadLead
 {
+    use DownloadLeadApplication;
+    use DownloadLeadHandover, DownloadLeadSale;
+
     /** How long an e-mail link works. */
     public const LINK_DAYS = 7;
 
@@ -131,7 +134,7 @@ final class DownloadLead
     /** True when a series may start: newsletter consent, confirmed, not unsubscribed and never started before. */
     public function awaitsSeries(): bool
     {
-        return $this->newsletter && $this->confirmedAt !== null && $this->unsubscribedAt === null && $this->seriesStep === 0 && $this->seriesNextAt === null && $this->unsubscribeSeed === null;
+        return $this->newsletter && $this->appliedAt === null && $this->confirmedAt !== null && $this->unsubscribedAt === null && $this->seriesStep === 0 && $this->seriesNextAt === null && $this->unsubscribeSeed === null;
     }
     /** Starts the series: the first e-mail is due at the given moment; seed and hash belong to the unsubscribe link. */
     public function startSeries(DateTimeImmutable $due, string $seed, string $hash): void
@@ -158,13 +161,10 @@ final class DownloadLead
     public function usable(DateTimeImmutable $now): bool { return $now < $this->expiresAt() && $this->offer?->published() === true; }
     /** Returns the offer, or null after it was deleted. */
     public function offer(): ?DownloadOffer { return $this->offer; }
-    /** Returns the recipient address. */
     public function email(): string { return $this->email; }
     /** Returns the offer title, kept after the offer was deleted. */
     public function offerTitle(): string { return $this->offerTitle; }
-    /** Returns the language of the e-mail. */
     public function locale(): string { return $this->locale; }
-    /** Returns the moment of the confirmation, or null. */
     public function confirmedAt(): ?DateTimeImmutable { return $this->confirmedAt === null ? null : Utc::of($this->confirmedAt); }
     /** Returns the id of the contact's first hook. */
     public function hook(): string { return $this->hook; }

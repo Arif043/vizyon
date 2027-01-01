@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Download\Model;
 
 /**
- * Validates the optional follow-up series of a download offer: a few plain-text e-mails sent on fixed days after
- * the address was confirmed, only to contacts who agreed to further e-mails. `{title}` stands for the offer's title.
+ * Validates the optional follow-up series of a download offer: references to reusable e-mails sent on fixed days after
+ * the address was confirmed, only to contacts who agreed to further e-mails.
  */
 final class SeriesInput
 {
-    /** Most e-mails of one series, the latest day and the text limits. */
+    /** Most e-mails of one series and the latest day. */
     public const MAILS = 10;
     public const LAST_DAY = 90;
-    public const SUBJECT = 200;
-    public const BODY = 5000;
 
     /** Returns the clean series or notes errors under "series.<field>" and "series.mails.<index>.<field>". */
     public static function read(mixed $input, array &$errors): array
@@ -42,28 +40,15 @@ final class SeriesInput
         return $series !== null && ($series['enabled'] ?? false) && ($series['mails'] ?? []) !== [] ? $series : null;
     }
 
-    /** One e-mail: its day after the confirmation (later than the one before), a subject and a text. */
+    /** One e-mail: its day after the confirmation (later than the one before) and the id of a reusable e-mail. */
     private static function mail(mixed $mail, int $index, array $earlier, array &$errors): array
     {
         $key = "series.mails.$index"; $mail = is_array($mail) ? $mail : [];
         $day = $mail['day'] ?? null; $previous = $earlier === [] ? -1 : $earlier[count($earlier) - 1]['day'];
         if (!is_int($day) || $day < 0 || $day > self::LAST_DAY) { $errors["$key.day"] = 'Bitte einen Tag von 0 bis ' . self::LAST_DAY . ' eingeben.'; $day = 0; }
         elseif ($day <= $previous) $errors["$key.day"] = 'Der Tag muss nach dem der E-Mail davor liegen.';
-        return ['day' => $day, 'subject' => self::text($mail['subject'] ?? '', false, self::SUBJECT, "$key.subject", $errors),
-            'body' => self::text($mail['body'] ?? '', true, self::BODY, "$key.body", $errors)];
-    }
-
-    private static function text(mixed $value, bool $multiline, int $maximum, string $key, array &$errors): string
-    {
-        $pattern = $multiline ? '/[\x00-\x09\x0B-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/';
-        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || preg_match($pattern, str_replace("\r\n", "\n", $value))) {
-            $errors[$key] = 'Bitte nur Text ohne Steuerzeichen eingeben.';
-            return '';
-        }
-        $value = trim(str_replace("\r\n", "\n", $value));
-        if ($value === '') $errors[$key] = 'Bitte ausfüllen.';
-        elseif (mb_strlen($value) > $maximum) $errors[$key] = "Höchstens {$maximum} Zeichen.";
-        elseif (preg_match('/\{(?!title\})[a-zA-Z]+\}/', $value)) $errors[$key] = 'Unbekannter Platzhalter. Es gibt nur {title}.';
-        return $value;
+        $email = $mail['email'] ?? null;
+        if (!is_string($email) || preg_match('/\A[a-f0-9]{32}\z/', $email) !== 1) { $errors["$key.email"] = 'Bitte eine E-Mail wählen.'; $email = ''; }
+        return ['day' => $day, 'email' => $email];
     }
 }

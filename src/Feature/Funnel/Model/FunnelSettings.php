@@ -48,20 +48,19 @@ final class FunnelSettings
         return $series;
     }
 
-    /** An e-mail as the series expects it; a day typed as text counts as a number. */
+    /** An e-mail as the series expects it: a day (typed text counts as a number) and the id of a reusable e-mail. */
     public static function mail(array $settings): array
     {
         $day = $settings['day'] ?? 0;
         if (is_string($day) && preg_match('/\A\d{1,3}\z/', trim($day))) $day = (int) trim($day);
-        return ['day' => $day === '' ? 0 : $day, 'subject' => $settings['subject'] ?? '', 'body' => $settings['body'] ?? ''];
+        return ['day' => $day === '' ? 0 : $day, 'email' => $settings['email'] ?? ''];
     }
 
-    /** An unconnected e-mail is kept as typed, only cleaned and cut, so unfinished drafts survive a save. */
+    /** An unconnected e-mail keeps its reference and a day within the limits. */
     public static function draft(array $settings): array
     {
-        $mail = self::mail($settings); $body = is_string($mail['body']) && mb_check_encoding($mail['body'], 'UTF-8') ? $mail['body'] : '';
-        return ['day' => is_int($mail['day']) ? max(0, min(SeriesInput::LAST_DAY, $mail['day'])) : 0, 'subject' => FunnelGraphInput::line($mail['subject'], SeriesInput::SUBJECT),
-            'body' => mb_substr(trim((string) preg_replace('/[\x00-\x09\x0B-\x1F\x7F]+/', ' ', str_replace("\r\n", "\n", $body))), 0, SeriesInput::BODY)];
+        $mail = self::mail($settings);
+        return ['day' => is_int($mail['day']) ? max(0, min(SeriesInput::LAST_DAY, $mail['day'])) : 0, 'email' => is_string($mail['email']) ? $mail['email'] : ''];
     }
 
     /** A source that is counted on its own: a campaign link (utm_source) or a page of the website. */

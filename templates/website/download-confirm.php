@@ -15,22 +15,8 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <script type="module" src="<?= $escape($assetsPath) ?>/js/downloads/confirm.js"></script>
 </head>
 <body class="download-confirm-page">
-<main class="download-offers" data-download-confirm data-base-path="<?= $escape($basePath) ?>" aria-labelledby="download-confirm-heading">
-    <h1 id="download-confirm-heading" data-download="heading">Bestätigung</h1>
-    <p data-download="loading" role="status">Wird geladen …</p>
-    <div data-download="error" class="download-offers-error" role="alert" tabindex="-1" hidden>
-        <p data-download="error-message"></p>
-        <button data-download="retry" class="button button-secondary" type="button">Erneut versuchen</button>
-    </div>
-    <div data-download="details" class="download-offer" hidden>
-        <h2 data-download="title"></h2>
-        <p data-download="facts" class="download-offer-hint"></p>
-        <p data-download="explain">Mit dem Klick bestätigst du deine E-Mail-Adresse.</p>
-        <button data-download="download" class="button button-primary" type="button">Datei herunterladen</button>
-        <p data-download="done" class="download-offer-success" tabindex="-1" hidden>Danke, deine E-Mail-Adresse ist bestätigt. Der Download hat begonnen.</p>
-    </div>
-    <div data-download="next" hidden></div>
-    <noscript><p>Zum Bestätigen bitte JavaScript aktivieren.</p></noscript>
+<main class="download-offers" data-download-confirm data-base-path="<?= $escape($basePath) ?>" aria-labelledby="funnel-step-title">
+    <?php require __DIR__ . '/funnel-confirm.php'; ?>
 </main>
 </body>
 </html>

@@ -20,7 +20,7 @@ export class ContactList {
     open(offer = '', title = '') {
         if (offer !== this.offer) { this.offer = offer; this.offset = 0; }
         this.get('contacts-title').textContent = offer ? `Kontakte: ${title}` : 'Alle Kontakte';
-        this.get('contacts-back').setAttribute('href', offer ? `#downloads/${offer}` : '#downloads');
+        this.get('contacts-back').setAttribute('href', offer ? `#funnels/${offer}` : '#funnels');
         this.get('contacts-back-label').textContent = offer ? 'Zurück zum Funnel' : 'Alle Funnels';
         return this.load();
     }

@@ -78,13 +78,13 @@ async function dashboard({ user = null, setupAvailable = false, basePath = '', o
         render() {} select() {} sync() {} allowLeave() { return allowLeave; }
         dirty = true; saving = true;
     }
-    const dependencies = { requestedArea: () => 'content', editorAreas: ['content', 'blogs', 'appointments'], navArea: (hash, key) => key, renderArea() {}, applyAccess() {}, installPageNavigation() {},
+    const dependencies = { requestedArea: () => 'content', editorAreas: ['content', 'blogs', 'appointments'], navArea: (hash, key) => key, renderArea() {}, guardPageLink() {}, applyAccess() {}, installRouting() {}, installPageNavigation() {},
         snackbar: { mount() {}, enable() {}, destroy() { disposed = true; } },
         initials: name => String(name).slice(0, 2).toUpperCase(),
         AuthApi: class extends AuthApi { constructor(...args) { super(...args); api = this; } } };
     for (const name of ['UserManagement', 'UserCreation', 'ApiTokens', 'GeneralSettings', 'SeoSettings', 'SocialProfiles',
         'Presentation', 'ContentLanguage', 'ContentBrowser', 'Statistics', 'AppointmentStatistics', 'BlogsOverview', 'GeneralContent', 'Campaigns', 'Appointments', 'Downloads', 'MobileNavigation',
-        'RobotsSettings', 'LlmsSettings', 'MailTextsSettings', 'PasswordChange', 'SettingsPager']) dependencies[name] = Component;
+        'RobotsSettings', 'LlmsSettings', 'MailTextsSettings', 'PasswordChange', 'SettingsPager', 'Emails']) dependencies[name] = Component;
     const key = `__expiryFixture${sequence++}`;
     globalThis[key] = dependencies;
     const source = pageSource.replace(/^import .*;\n/gm, '').replace('export function startDashboard',

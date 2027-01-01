@@ -1,6 +1,6 @@
 <?php declare(strict_types=1); ?>
 <section id="download-contacts" aria-labelledby="download-contacts-title" hidden>
-    <a id="download-contacts-back" class="funnel-back" href="#downloads" data-download-link><?= $backIcon ?><span id="download-contacts-back-label">Alle Funnels</span></a>
+    <a id="download-contacts-back" class="funnel-back" href="#funnels" data-download-link><?= $backIcon ?><span id="download-contacts-back-label">Alle Funnels</span></a>
     <h2 id="download-contacts-title" tabindex="-1">Alle Kontakte</h2>
     <div class="download-contacts-toolbar">
         <div class="campaign-field"><label for="download-filter">Anzeigen</label>

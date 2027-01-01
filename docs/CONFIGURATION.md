@@ -265,3 +265,12 @@ Schema-Imports. Größen-/Tiefenlimits gelten bereits beim Laden. Beispiele
 überschreiben weder Standardtitel/Favicon/allgemeines SEO noch bestehende APIs.
 
 Die [Schema-Prüfung](examples/README.md) ersetzt keine Semantikprüfung und aktiviert nichts.
+
+## Zahlungen (Verkaufs-Funnel)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Geheimer Schlüssel von Stripe. Leer: keine Zahlungen; nur mit `APP_ENV=development` ersetzt eine Testseite den Anbieter. |
+| `STRIPE_WEBHOOK_SECRET` | Signaturschlüssel des Webhook-Endpunkts `/api/v1/payments/webhook`. |
+
+Einrichtung und Grenzen: [SALES.md](SALES.md).

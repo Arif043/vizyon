@@ -21,7 +21,7 @@ $downloadField = static function (string $key, string $label, string $help, stri
     <?php require __DIR__ . '/funnels.php'; ?>
     <section id="download-editor" aria-labelledby="download-title" hidden>
                 <form id="download-form" class="campaign-form" data-mode="free" novalidate>
-                    <a class="funnel-back download-back" href="#downloads" data-download-link><?= $backIcon ?>Alle Funnels</a>
+                    <a class="funnel-back download-back" href="#funnels" data-download-link><?= $backIcon ?>Alle Funnels</a>
                     <header class="campaign-header"><h2 id="download-title" tabindex="-1">Angebot</h2></header>
                     <fieldset class="campaign-section" data-part="file" data-file-only>
                         <legend>Datei</legend>

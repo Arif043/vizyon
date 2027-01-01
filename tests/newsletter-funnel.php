@@ -49,7 +49,7 @@ try {
     $nodes['welcome']['settings'] = $welcome; $source = 's0a1b2c3d';
     $nodes[$source] = ['id' => $source, 'type' => 'source', 'title' => 'LinkedIn', 'x' => 40, 'y' => 230, 'settings' => ['kind' => 'link', 'target' => 'linkedin']];
     $saved = $data($save($nodes, [...$diagram['edges'], ['from' => $source, 'to' => 'optin']]))['funnel'];
-    authCheck(array_column($saved['nodes'], null, 'id')['welcome']['settings'] === $welcome && $stored($id)['welcome'] === $welcome, 'The offer after signing up is stored with the funnel.');
+    authCheck(array_column($saved['nodes'], null, 'id')['welcome']['settings'] === [...$welcome, 'page' => '', 'pagePath' => ''] && $stored($id)['welcome'] === $welcome, 'The offer after signing up is stored with the funnel.');
     unset($nodes['welcome']);
     $data($save($nodes, [['from' => 'other', 'to' => 'optin'], ['from' => $source, 'to' => 'optin']]));
     authCheck($stored($id)['welcome'] === $welcome, 'A client without the step keeps what is stored.');

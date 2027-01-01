@@ -35,6 +35,15 @@ final class Suppressions
         return count($events);
     }
 
+    /** Takes an entry off the list; false when there is none. */
+    public function remove(string $hash): bool
+    {
+        $entry = $this->manager->find(MailSuppression::class, $hash);
+        if ($entry === null) return false;
+        $this->manager->remove($entry); $this->manager->flush();
+        return true;
+    }
+
     /** True when the address bounced for good, so no e-mail may be sent to it any more. */
     public function blocked(string $email): bool
     {

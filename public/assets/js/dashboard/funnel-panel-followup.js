@@ -1,6 +1,7 @@
 /** Panel of the follow-up: Vizyon's series with drafts, or the automation of the newsletter service, and the links. */
 import { button, el, field, number } from './funnel-dom.js';
 import { totals, transition } from './funnel-flow.js';
+import { addPart, duplicateButton, emailChoices, emailOf } from './funnel-panel-email.js';
 import { handedOver, mails, MAX_MAILS, moveMail, nextDay, putMails } from './funnel-model.js';
 import { linksPart } from './funnel-panel-links.js';
 import { servicePart } from './funnel-panel-service.js';
@@ -16,29 +17,41 @@ function series(ctx) {
     const write = (list, rest = drafts, redraw = true) => ctx.edit(() => putMails(ctx.funnel, list, rest), redraw);
     const list = el('ol', 'funnel-items');
     list.append(...sent.map((mail, index) => item(ctx, sent, drafts, index, write)));
-    const add = button('E-Mail hinzufügen', 'button button-secondary', () => write([...sent, { day: nextDay(sent), subject: '', body: '' }]));
-    add.disabled = sent.length + drafts.length >= MAX_MAILS;
-    return [el('p', 'general-hint', 'Vizyon sendet die E-Mails in dieser Reihenfolge an Kontakte mit Newsletter-Einwilligung. {title} wird durch den Namen ersetzt.'),
-        ...(sent.length ? [list] : [el('p', 'cms-notice', 'Noch keine E-Mail in der Reihe.')]), add, ...draftPart(sent, drafts, write)];
+    const add = email => write([...sent, { day: nextDay(sent), email }]);
+    return [el('p', 'general-hint', 'Vizyon sendet die E-Mails in dieser Reihenfolge an Kontakte mit Newsletter-Einwilligung. Wer eine E-Mail ändert, ändert sie überall, wo sie verwendet wird. Für eine eigene Fassung: duplizieren.'),
+        ...(sent.length ? [list] : [el('p', 'cms-notice', 'Noch keine E-Mail in der Reihe.')]),
+        ...addPart(ctx, sent.length + drafts.length >= MAX_MAILS, add), ...draftPart(ctx, sent, drafts, write)];
 }
 
 function item(ctx, sent, drafts, index, write) {
     const mail = sent[index];
     const entry = el('li', 'funnel-item');
     const errors = key => ctx.errors[`m${index}.${key}`];
+    const email = emailOf(ctx.funnel, mail.email);
     const box = el('details', 'funnel-details');
-    box.open = !mail.subject || ['day', 'subject', 'body'].some(errors);
-    box.append(el('summary', '', `Tag ${mail.day}: ${mail.subject || 'ohne Betreff'}`));
-    const change = (key, value) => {
-        mail[key] = key === 'day' && value !== '' ? Math.max(0, Math.min(90, Math.round(Number(value)) || 0)) : value;
-        write(sent, drafts, false);
-    };
-    for (const [key, label, kind] of [['day', 'Tage nach der Bestätigung', 'number'], ['subject', 'Betreff', 'text'], ['body', 'Text', 'long']]) {
-        box.append(field(`funnel-field-m${index}-${key}`, label, { kind, value: mail[key], error: errors(key), change: value => change(key, value) }));
-    }
+    box.open = !email || ['day', 'email'].some(errors);
+    box.append(el('summary', '', `Tag ${mail.day}: ${email?.subject ?? 'keine E-Mail gewählt'}`));
+    const change = (key, value, redraw) => { mail[key] = value; write(sent, drafts, redraw); };
+    box.append(field(`funnel-field-m${index}-day`, 'Tage nach der Bestätigung', {
+        kind: 'number', value: mail.day, error: errors('day'),
+        change: value => change('day', value === '' ? '' : Math.max(0, Math.min(90, Math.round(Number(value)) || 0)), false),
+    }), field(`funnel-field-m${index}-email`, 'E-Mail', {
+        kind: 'select', value: mail.email, error: errors('email'), choices: emailChoices(ctx.funnel, 'Bitte wählen'),
+        change: value => change('email', value, true),
+    }));
+    if (email) box.append(...emailPart(ctx, email, id => change('email', id, true)));
     box.append(actions(sent, index, write));
     entry.append(el('p', 'general-hint', numbers(ctx, index)), box);
     return entry;
+}
+
+function emailPart(ctx, email, use) {
+    const row = el('div', 'funnel-actions');
+    const edit = el('a', 'button button-secondary', 'E-Mail bearbeiten');
+    edit.setAttribute('href', `#emails/${email.id}`);
+    row.append(edit, duplicateButton(ctx, email.id, use));
+    const clicks = ctx.funnel.mailClicks?.[email.id];
+    return [el('p', 'general-hint', email.link ? `Gemessener Link: ${email.link}${clicks ? ` · ${number(clicks)} Klicks` : ''}` : `Betreff: ${email.subject}`), row];
 }
 
 function numbers(ctx, index) {
@@ -62,7 +75,7 @@ function actions(sent, index, write) {
     return row;
 }
 
-function draftPart(sent, drafts, write) {
+function draftPart(ctx, sent, drafts, write) {
     if (!drafts.length) return [];
     const list = el('ul', 'funnel-items');
     list.append(...drafts.map((mail, index) => {
@@ -72,7 +85,7 @@ function draftPart(sent, drafts, write) {
         adopt.disabled = sent.length >= MAX_MAILS;
         const row = el('div', 'funnel-actions');
         row.append(adopt, button('Entwurf löschen', 'button button-secondary', () => write(sent, rest)));
-        entry.append(el('strong', '', mail.subject || 'Neue E-Mail'), row);
+        entry.append(el('strong', '', emailOf(ctx.funnel, mail.email)?.name ?? 'Keine E-Mail'), row);
         return entry;
     }));
     return [el('h4', '', 'Entwürfe'), el('p', 'general-hint', 'Entwürfe werden nicht gesendet.'), list];

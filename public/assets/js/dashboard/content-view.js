@@ -53,7 +53,7 @@ export class ContentView {
             const name = document.createElement('span'); name.className = 'content-page-name'; name.textContent = page.label;
             const info = document.createElement('span'); info.className = 'general-hint';
             info.textContent = this.restricted ? `${page.path || 'Kein Pfad in dieser Sprache'} · Blog`
-                : `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte`;
+                : `${page.path || 'Kein Pfad in dieser Sprache'} · ${page.sectionCount} Abschnitte${page.funnels?.length ? ' · im Funnel' : ''}`;
             if (page.key === this.active) link.setAttribute('aria-current', 'page');
             link.append(name, info); item.append(link); this.get('pages').append(item);
         }
@@ -65,6 +65,7 @@ export class ContentView {
         this.get('current').textContent = this.get('title').textContent = data.label;
         this.get('path').textContent = data.path || 'Kein Website-Pfad für diese Sprache konfiguriert.';
         this.get('language').textContent = `Inhaltssprache: ${data.locale}`;
+        this.funnels(data.funnels ?? []);
         this.get('visual-open').hidden = !(data.canEdit && data.path && data.sections.length);
         this.get('sections').replaceChildren();
         for (const section of data.sections) {
@@ -80,6 +81,19 @@ export class ContentView {
         }
         this.get('sections-empty').hidden = data.sections.length !== 0;
         this.get('posts').hidden = !data.blog;
+    }
+    /** Which funnels use this page, each linking to the step. */
+    funnels(used) {
+        const box = this.get('funnels');
+        if (!box) return;
+        box.hidden = used.length === 0;
+        const steps = { optin: 'form', welcome: 'signup', thanks: 'thanks' };
+        box.replaceChildren(...used.flatMap(entry => {
+            const link = document.createElement('a'); link.className = 'content-page-link';
+            link.href = `#funnels/${entry.id}/${steps[entry.step]}`;
+            link.textContent = `Im Funnel „${entry.name}“ als ${entry.label}`;
+            return [link];
+        }));
     }
     section(data, key) {
         const section = data.sections.find(item => item.key === key);

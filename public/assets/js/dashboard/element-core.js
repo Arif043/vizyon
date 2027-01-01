@@ -53,7 +53,7 @@ export function elementError(definition, value) {
     if (rules.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Bitte eine gültige E-Mail-Adresse eingeben.';
     if (rules.format === 'phone' && (!/^\+?[0-9 ()/\-]+$/.test(value) || !/\d/.test(value))) return 'Bitte eine gültige Telefonnummer eingeben.';
     if (rules.format === 'color' && !/^#[\da-f]{6}$/i.test(value)) return 'Bitte eine Farbe im Format #RRGGBB eingeben.';
-    if (rules.format === 'download' && !/^[a-f0-9]{32}$/.test(value)) return 'Bitte eine Datei aus der Liste wählen.';
+    if (rules.format === 'download' && !/^[a-f0-9]{32}(:[a-f0-9]{8})?$/.test(value)) return 'Bitte eine Datei aus der Liste wählen.';
     return '';
 }
 

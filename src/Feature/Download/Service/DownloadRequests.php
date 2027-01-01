@@ -9,7 +9,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Download\Model\{DownloadLead, DownloadOffer, RequestInput};
-use Vizyon\Feature\Funnel\Service\FunnelSources;
+use Vizyon\Feature\Funnel\Service\{FunnelPages, FunnelSources};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\Http\ApiException;
 
@@ -22,15 +22,19 @@ final class DownloadRequests
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private PublicDownloads $public, private DownloadAccess $access,
         private DownloadMails $mails, private MailOutbox $outbox, private DownloadRateLimiter $limiter, private FunnelCounter $counter,
-        private SeriesPlan $series, private FunnelSources $sources, private ?Closure $clock = null) {}
+        private SeriesPlan $series, private FunnelSources $sources, private FunnelPages $pages, private ?Closure $clock = null) {}
 
     /** Validates the form, limits abuse and sends the confirmation e-mail; a repeated requestId sends nothing new. */
     public function request(string $id, mixed $input, string $address): array
     {
         $offer = $this->public->offer($id);
+        if ($offer->isSale()) throw new ApiException(404, 'download_not_found', 'Dieses Angebot gibt es nur zu kaufen.');
         if (!$offer->requiresEmail()) throw new ApiException(422, 'download_free', 'Diese Datei kann direkt heruntergeladen werden.');
-        $values = RequestInput::read($input, $offer->consent()['newsletterText'] !== '', $offer->newsletterExchange(), $offer->newsletterOnly());
-        $sent = ['sent' => true, ...($offer->welcome() === null ? [] : ['welcome' => $offer->welcome()])];
+        $values = RequestInput::read($input, $offer->consent()['newsletterText'] !== '', $offer->newsletterExchange(), $offer->newsletterOnly() && !$offer->isApplication());
+        $welcome = $this->pages->welcome($offer);
+        $sent = ['sent' => true, ...($welcome === null ? [] : ['welcome' => $welcome])];
+        $next = $this->pages->stepPath($offer, 'welcome');
+        if ($next !== '') $sent['redirect'] = $next;
         if ($values['bot']) return $sent;
         if (!$this->access->mailReady()) throw new ApiException(503, 'download_mail_unavailable', 'Der Versand per E-Mail ist gerade nicht möglich. Bitte später erneut versuchen.');
         $this->limiter->address($address);
@@ -46,7 +50,7 @@ final class DownloadRequests
     public function view(string $token): array
     {
         $lead = $this->lead($token); $offer = $lead->offer();
-        return ['title' => $offer->title(), 'newsletterOnly' => $offer->newsletterOnly(), 'file' => $offer->publicView()['file'], 'expiresAt' => $lead->expiresAt()->format(DATE_ATOM), 'nextStep' => $offer->nextStep()];
+        return ['title' => $offer->title(), 'newsletterOnly' => $offer->newsletterOnly(), 'file' => $offer->publicView()['file'], 'expiresAt' => $lead->expiresAt()->format(DATE_ATOM), 'nextStep' => $this->pages->thanks($offer), 'application' => $offer->isApplication()];
     }
 
     /** Confirms the address on the first use and returns the file, or null for a sign-up without one. */
@@ -62,7 +66,7 @@ final class DownloadRequests
     public function nextStep(string $token): array
     {
         $lead = $this->lead($token); $offer = $lead->offer();
-        if ($offer->nextStep() === null || !$lead->takeNextStep($this->now())) return ['counted' => false];
+        if ($this->pages->thanks($offer) === null || !$lead->takeNextStep($this->now())) return ['counted' => false];
         $this->manager->flush(); $this->counter->count($offer->id(), $lead->hook(), 'nextSteps', null, $lead->originKey());
         return ['counted' => true];
     }
@@ -76,7 +80,7 @@ final class DownloadRequests
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $lead->request($offer->consent(), $values['newsletter'], hash('sha256', $token), $values['requestId'], $this->now());
         $this->manager->persist($lead);
-        $mail = $this->outbox->queue($this->mails->confirmation($lead, $offer->title(), $token, $offer->newsletterOnly()));
+        $mail = $this->outbox->queue($this->mails->confirmation($lead, $offer->title(), $token, $offer->isApplication() ? 'application.confirm' : ($offer->newsletterOnly() ? 'newsletter.confirm' : 'download.confirm'), $this->pages->stepPath($offer, 'thanks')));
         $this->manager->flush();
         return [$mail, $known === null, $lead];
     }

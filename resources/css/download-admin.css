@@ -22,3 +22,4 @@
 .download-preview-image { display: block; width: auto; max-width: min(100%, 16rem); height: auto; max-height: 16rem; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
 .download-preview-image[hidden] { display: none; }
 #download-preview-remove[hidden] { display: none; }
+#download-form[data-kind="application"] [data-file-only], #download-form[data-kind="application"] label.campaign-choice:has(input[name="download-access"]) { display: none; }

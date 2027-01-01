@@ -26,7 +26,7 @@ final class DownloadRetention implements MailTask
         $now = $this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now', new DateTimeZone('UTC'));
         // Removed through the unit of work, so contacts loaded elsewhere in this process never point at deleted rows.
         $leads = $this->manager->createQueryBuilder()->select('l')->from(DownloadLead::class, 'l')
-            ->where('l.confirmedAt IS NULL')->andWhere('l.expiresAt <= :now')->setMaxResults(self::BATCH)
+            ->where('l.confirmedAt IS NULL')->andWhere('l.purchasedAt IS NULL')->andWhere('l.expiresAt <= :now')->setMaxResults(self::BATCH)
             ->setParameter('now', $now, 'datetime_immutable')->getQuery()->getResult();
         foreach ($leads as $lead) $this->manager->remove($lead);
         $this->manager->flush(); $leads = count($leads);

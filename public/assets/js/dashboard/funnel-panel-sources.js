@@ -1,6 +1,7 @@
 /** Panel of the sources: numbers, add, change, remove and tracing one of them through the chain. */
 import { button, el, field, number } from './funnel-dom.js';
 import { MAX_SOURCES, addSource, ofType, removeStep } from './funnel-model.js';
+import { wayLines } from './funnel-targets.js';
 
 const KINDS = [['link', 'Kampagnenlink'], ['page', 'Seite oder Blogbeitrag']];
 const TARGETS = { link: 'Wert von utm_source im Link, z. B. linkedin', page: 'Pfad der Seite, z. B. /blog/mein-beitrag' };
@@ -12,7 +13,7 @@ export function sourcesPanel(ctx) {
     list.append(...sources.map(node => item(ctx, node)));
     const add = button('Quelle hinzufügen', 'button button-secondary', () => ctx.edit(() => addSource(ctx.funnel), true));
     add.disabled = sources.length > MAX_SOURCES;
-    return [el('p', 'general-hint', 'Besucher zählen zu einer Quelle, wenn ihr Link oder ihre Einstiegsseite passt. Gezählt wird ohne Cookies.'), list, add];
+    return [el('p', 'general-hint', 'Besucher zählen zu einer Quelle, wenn ihr Link oder ihre Einstiegsseite passt. Gezählt wird ohne Cookies.'), list, add, ...wayLines(ctx.funnel, 'in').map(text => el('p', 'general-hint', text))];
 }
 
 function item(ctx, node) {

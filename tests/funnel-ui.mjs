@@ -26,24 +26,25 @@ const node = (id, type, settings = {}, title = id) => ({ id, type, title, x: 0, 
 const service = { name: 'Hostinger Reach', configured: true, tags: true };
 const funnel = (followUp = {}, newsletter = {}) => ({ id: 'a'.repeat(32), name: 'Checkliste', version: 1, published: false, newsletterOnly: false,
     nodes: [node('other', 'source', { kind: 'other' }, 'Direkt'), node('optin', 'optin', { hooks: [{ id: 'aaaaaaa1', name: 'Standard', heading: '', intro: '', url: '' }] }), node('welcome', 'welcome', {}), node('confirm', 'confirm'), node('thanks', 'thanks', { heading: 'H', label: 'L' }),
-        node('m0', 'mail', { day: 0, subject: 'Eins', body: 'a' }), node('m1', 'mail', { day: 2, subject: 'Zwei', body: 'b' })],
+        node('m0', 'mail', { day: 0, email: 'Eins' }), node('m1', 'mail', { day: 2, email: 'Zwei' })],
+    emails: ['Eins', 'Zwei'].map(id => ({ id, name: id, subject: id, body: 'a', link: '' })),
     edges: [['other', 'optin'], ['optin', 'confirm'], ['confirm', 'thanks'], ['thanks', 'm0'], ['m0', 'm1']].map(([from, to]) => ({ from, to })),
     stats: { other: { other: 100, optin: 100, confirm: 8, thanks: 6, m0: 6, m1: 5 } }, booked: {}, clicks: {},
     followUp: { sender: 'vizyon', tags: [], consent: true, ...followUp }, newsletter: { service, tags: ['Kunden'], automations: [], mails: [], ...newsletter } });
 const context = data => { const ctx = { funnel: data, errors: {}, source: '', edits: 0, edit: change => { ctx.edits++; change(); }, trace: id => { ctx.traced = id; } }; return ctx; };
 const panel = (build, ctx) => { const root = element(); root.append(...build(ctx)); return root; };
 
-test('the chain has its six steps in order, rates between them and the weakest step marked with a reason', () => {
+test('the chain has its eight steps in order, rates between them and the weakest step marked with a reason', () => {
     const steps = chainSteps(funnel());
-    assert.deepEqual(steps.map(step => step.key), ['sources', 'form', 'signup', 'thanks', 'goal', 'followup']);
-    assert.equal(steps[1].weak, 'Engpass: Nur 8 % tragen sich ein (Richtwert 20 %).');
-    assert.equal(steps[2].between.rate, 8); assert.equal(steps[2].weakBefore, true);
-    assert.match(steps[2].lines[0], /Noch kein Angebot nach dem Eintragen/);
-    assert.equal(steps[4].figure, '–'); assert.match(steps[4].lines[0], /Noch kein Ziel/);
-    assert.equal(steps[5].badge, 'Vizyon'); assert.equal(steps[5].figure, '2 E-Mails');
+    assert.deepEqual(steps.map(step => step.key), ['sources', 'hooks', 'form', 'signup', 'thanks', 'goal', 'followup', 'after']);
+    assert.equal(steps[2].weak, 'Engpass: Nur 8 % tragen sich ein (Richtwert 20 %).');
+    assert.equal(steps[3].between.rate, 8); assert.equal(steps[3].weakBefore, true);
+    assert.match(steps[3].lines[0], /Noch kein Angebot nach dem Eintragen/);
+    assert.equal(steps[5].figure, '–'); assert.match(steps[5].lines[0], /Noch kein Ziel/);
+    assert.equal(steps[6].badge, 'Vizyon'); assert.equal(steps[6].figure, '2 E-Mails');
     const list = element(); renderChain(list, funnel(), { selected: 'form' });
     const card = all(list).find(item => item.attributes['aria-current']);
-    assert.equal(card.attributes.href, `#downloads/${'a'.repeat(32)}/form`);
+    assert.equal(card.attributes.href, `#funnels/${'a'.repeat(32)}/form`);
     assert.match(text(list), /8 % gehen weiter, 92 springen ab/);
 });
 
@@ -51,8 +52,8 @@ test('a traced source limits every number and links are not split by source', ()
     const data = funnel(); data.nodes.push(node('s1', 'source', { kind: 'link', target: 'x' }, 'LinkedIn'), node('l1', 'link', { target: '/a' }));
     data.stats.s1 = { s1: 7, optin: 7, confirm: 3 }; data.clicks = { l1: 4 };
     assert.equal(chainSteps(data, 's1')[0].figure, '7 Besucher');
-    assert.match(chainSteps(data, 's1')[5].lines.at(-1), /nicht je Quelle/);
-    assert.match(chainSteps(data)[5].lines.at(-1), /Links in E-Mail: 1 · 4 Klicks/);
+    assert.match(chainSteps(data, 's1')[6].lines.at(-1), /nicht je Quelle/);
+    assert.match(chainSteps(data)[6].lines.at(-1), /Links in E-Mail: 1 · 4 Klicks/);
     const ctx = context(data); byText(panel(sourcesPanel, ctx), 'Nachverfolgen').events.click(); assert.equal(ctx.traced, 'other');
 });
 
@@ -70,8 +71,10 @@ test('e-mails move, are removed and added by buttons', () => {
     const data = funnel(); const ctx = context(data);
     let view = panel(followUpPanel, ctx);
     all(view).find(item => item.attributes['aria-label'] === 'E-Mail 2 nach oben schieben').events.click();
-    assert.deepEqual(data.nodes.filter(item => item.type === 'mail').map(item => item.settings.subject), ['Zwei', 'Eins']);
-    byText(panel(followUpPanel, ctx), 'E-Mail hinzufügen').events.click();
+    assert.deepEqual(data.nodes.filter(item => item.type === 'mail').map(item => item.settings.email), ['Zwei', 'Eins']);
+    view = panel(followUpPanel, ctx);
+    const pick = byId(view, 'funnel-field-email-existing'); pick.value = 'Eins'; pick.events.change();
+    byText(view, 'In die Reihe aufnehmen').events.click();
     assert.equal(data.nodes.filter(item => item.type === 'mail').length, 3);
     byText(panel(followUpPanel, ctx), 'Entfernen').events.click();
     assert.equal(data.nodes.filter(item => item.type === 'mail').length, 2);
@@ -110,7 +113,7 @@ test('a panel saves the draft, keeps it on field errors and drops it on discard'
         return { funnel: { ...funnel(), version: 2 } };
     } } };
     const view = new FunnelDetail(root, owner);
-    view.show({ id: funnel().id, section: '', step: 'form' }, funnel());
+    view.show({ id: funnel().id, section: '', step: 'hooks' }, funnel());
     const box = nodes['#funnel-panel'];
     const input = byId(box, 'funnel-field-hook-aaaaaaa1-heading'); input.value = 'Neu'; input.events.input();
     assert.equal(view.dirty, true);

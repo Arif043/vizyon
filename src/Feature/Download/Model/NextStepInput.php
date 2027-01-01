@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Vizyon\Feature\Download\Model;
 
+use Vizyon\Feature\Funnel\Model\FunnelTarget;
+
 /**
  * Validates the optional next step of a download offer: the one offer visitors see right after the download
  * (thank-you page), for example a first appointment. All texts are plain text; the target is a path of the
- * website or an https address.
+ * website, an https address or another funnel (FunnelTarget).
  */
 final class NextStepInput
 {
@@ -46,6 +48,7 @@ final class NextStepInput
     {
         $url = is_string($value) ? trim($value) : '';
         if ($url === '' && !$enabled) return '';
+        if (FunnelTarget::offerId($url) !== '') return $url;
         $path = preg_match('~\A/(?!/)[^\s\x00-\x1F\x7F\\\\]*\z~', $url) === 1;
         $absolute = preg_match('~\Ahttps://[^\s\x00-\x1F\x7F\\\\]+\z~i', $url) === 1 && filter_var($url, FILTER_VALIDATE_URL) !== false;
         if (strlen($url) > self::URL_LENGTH || (!$path && !$absolute)) {
