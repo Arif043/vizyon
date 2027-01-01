@@ -8,6 +8,7 @@ use Vizyon\Feature\Auth\Middleware\{CsrfMiddleware, SessionMiddleware};
 use Vizyon\Feature\Download\Middleware\VisitorHeaders;
 use Vizyon\Feature\Funnel\Controller\FunnelAdminController as Admin;
 use Vizyon\Feature\Funnel\Controller\FunnelLinkController as Link;
+use Vizyon\Feature\Funnel\Controller\FunnelPageController as Pages;
 use Vizyon\Feature\Funnel\Controller\FunnelStoreController as Store;
 use Vizyon\Shared\Http\ApiExceptionMiddleware;
 
@@ -25,6 +26,9 @@ return static function (App $app): void {
         $routes->get('/contacts/export', [Store::class, 'export']);
         $routes->post('/contacts/{contact:[1-9][0-9]{0,9}}/delete', [Store::class, 'deleteContact'])->add(CsrfMiddleware::class);
         $routes->post('/{id:[a-f0-9]{32}}', [Admin::class, 'save'])->add(CsrfMiddleware::class);
+        $page = '/{id:[a-f0-9]{32}}/pages/{role:optin|bridge|thanks|sales|upsell|downsell|apply}';
+        $routes->post($page, [Pages::class, 'save'])->add(CsrfMiddleware::class);
+        $routes->post("{$page}/delete", [Pages::class, 'delete'])->add(CsrfMiddleware::class);
         $routes->post('/{id:[a-f0-9]{32}}/economics', [Admin::class, 'spend'])->add(CsrfMiddleware::class);
     })->add(ApiExceptionMiddleware::class)->add(SessionMiddleware::class);
     // Tracked links in e-mails: no session, no cookie, never cached.

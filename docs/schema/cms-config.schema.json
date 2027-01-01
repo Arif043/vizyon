@@ -10,6 +10,7 @@
     "general": { "$ref": "#/$defs/elements", "propertyNames": { "not": { "enum": ["default_title", "favicon", "seo", "social_profiles", "presentation"] } } },
     "content": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/page" } },
     "popups": { "type": "object", "maxProperties": 50, "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } },
+    "funnelTemplates": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/funnelTemplate" } },
     "appointments": { "type": "object", "additionalProperties": false, "required": ["enabled"], "properties": { "enabled": { "type": "boolean" } } }
   },
   "$defs": {
@@ -28,7 +29,6 @@
         "seo": { "allOf": [{ "$ref": "#/$defs/element" }, { "properties": { "type": { "const": "container" }, "repeatable": { "const": false } } }] },
         "posts": { "$ref": "#/$defs/posts" },
         "blog": { "$ref": "#/$defs/blog" },
-        "funnel": { "$ref": "#/$defs/funnel" },
         "sections": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/section" } }
       }
     },
@@ -39,10 +39,14 @@
         "commentsEnabled": { "type": "boolean", "deprecated": true, "description": "Legacy key, ignored. Comment policy is managed per post in the CMS." }, "elements": { "$ref": "#/$defs/elements" }
       }
     },
-    "funnel": {
-      "type": "object", "additionalProperties": false, "required": ["label", "elements"],
-      "description": "Funnel template: each hook of a funnel fills in these elements when this page is the sign-up page. Images, videos and image series are uploaded with the funnel, like blog elements.",
-      "properties": { "label": { "$ref": "#/$defs/label" }, "elements": { "$ref": "#/$defs/elements", "minProperties": 1 } }
+    "funnelTemplate": {
+      "type": "object", "additionalProperties": false, "required": ["label", "for", "elements"],
+      "description": "Template of a funnel page: the fields an editor fills in per page. Media are uploaded with the funnel, like blog elements. `order` of the elements may be omitted.",
+      "properties": {
+        "label": { "$ref": "#/$defs/label" },
+        "for": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["optin", "bridge", "thanks", "sales", "offer", "apply"] } },
+        "elements": { "$ref": "#/$defs/elements", "minProperties": 1 }
+      }
     },
     "posts": {
       "type": "object", "additionalProperties": false, "required": ["enabled"],

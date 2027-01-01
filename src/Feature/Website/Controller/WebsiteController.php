@@ -26,7 +26,11 @@ final class WebsiteController
             $target = $this->settings['base_path'] . $match['canonicalPath'] . ($query === '' ? '' : '?' . $query);
             return $response->withStatus(301)->withHeader('Location', $target);
         }
+        if (isset($match['station']['redirect'])) {
+            return $response->withStatus(303)->withHeader('Location', $match['station']['redirect'])->withHeader('Cache-Control', 'no-store');
+        }
         $response = $this->pages->render($response, $match);
+        if ($request->getQueryParams()['o'] ?? null) $response = $response->withHeader('Cache-Control', 'no-store')->withHeader('Referrer-Policy', 'same-origin');
         return $response->hasHeader('Cache-Control') ? $response : $response->withHeader('Cache-Control', 'public, no-cache');
     }
 }

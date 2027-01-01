@@ -16,13 +16,14 @@ require __DIR__ . '/Feature/Funnel/setup.php';
 $directory = sys_get_temp_dir() . '/vizyon-funnel-funnel-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", '<?php echo "home";');
-file_put_contents("$directory/templates/website/funnel-page.php", '<?php echo "<h1>", $escape($funnelPage["page"]["heading"]), "</h1><p>", $escape($funnelPage["page"]["intro"]), "</p><i>", $escape($funnelPage["hook"]), "</i>";');
+mkdir("$directory/templates/website/funnel"); file_put_contents("$directory/templates/website/funnel/optin.php",
+    '<?php echo "<h1>", $escape($page["values"]["heading"]), "</h1><p>", $escape($page["values"]["intro"]), "</p><i>", $escape($funnel["hook"]), "</i>";');
 $sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer(); $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$container->extend('funnel.pages')->setConcrete(true);
 $container->extend(PhpRenderer::class)->setConcrete(new PhpRenderer(dirname(__DIR__) . '/templates', "$directory/templates"));
 [$one, $two] = ['aaaaaaa1', 'bbbbbbb2']; $pick = $one;
-$container->extend(PublicFunnels::class)->setConcrete(new PublicFunnels($manager, $container->get(DownloadFiles::class), function () use (&$pick) { return $pick; }));
+$container->extend(Vizyon\Feature\Funnel\Service\PublicPages::class)->setConcrete(new Vizyon\Feature\Funnel\Service\PublicPages($manager,
+    $container->get(Vizyon\Feature\Funnel\Service\FunnelPages::class), function () use (&$pick) { return $pick; }));
 $clock = new DateTimeImmutable('now', new DateTimeZone('UTC')); $time = function () use (&$clock) { return $clock; };
 $counter = $container->get(FunnelCounter::class);
 $series = new FollowUpSeries($manager, $container->get(SeriesPlan::class), $container->get(SeriesMails::class), $container->get(MailOutbox::class), $counter, $container->get(FunnelAccess::class), $time);
@@ -36,11 +37,10 @@ $get = static function (string $path) use ($app): string { return (string) $app-
 $step = ['enabled' => true, 'heading' => 'Sollen wir uns deinen Ablauf ansehen?', 'text' => '30 Minuten, kostenlos.', 'label' => 'Erstgespräch buchen', 'url' => '/termin'];
 $mails = [['day' => 0, 'subject' => 'Deine Checkliste: {title}', 'body' => "Hi,\n\nso nutzt du „{title}“ am besten.\nMehr: https://shop.example/blog?a=1&b=2. Oder „https://shop.example/a“."],
     ['day' => 2, 'subject' => 'Der häufigste Fehler', 'body' => 'Ein Konflikt, den du kennst.'], ['day' => 5, 'subject' => 'Sollen wir sprechen?', 'body' => 'Buche ein Erstgespräch.']];
-$page = ['enabled' => true, 'path' => '/checkliste', 'eyebrow' => '', 'heading' => 'Automatisieren: ja oder nein?', 'intro' => 'Die Checkliste.', 'contents' => '', 'facts' => '',
-    'title' => '', 'description' => ''];
-$hooks = [['id' => $one, 'name' => 'Standard', 'heading' => $page['heading'], 'intro' => $page['intro']], ['id' => $two, 'name' => 'Woche', 'heading' => 'Welche Aufgabe frisst deine Woche?', 'intro' => '']];
+$values = ['heading' => 'Automatisieren: ja oder nein?', 'intro' => 'Die Checkliste.'];
+$hooks = [['id' => $one, 'name' => 'Standard'], ['id' => $two, 'name' => 'Woche']];
 $draft = ['version' => 0, 'title' => 'Checkliste', 'description' => 'Eine Seite.', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
-    'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte weitere E-Mails zur Checkliste.', 'page' => $page, 'hooks' => $hooks, 'hookRandom' => true,
+    'consentText' => 'Wir senden dir den Link.', 'newsletterText' => 'Ja, ich möchte weitere E-Mails zur Checkliste.', 'hooks' => $hooks, 'hookRandom' => true,
     'nextStep' => $step, 'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => $mails]];
 $funnel = static fn (int $days = 30): array => $data(authRequest($app, 'GET', "/api/v1/admin/funnels?days=$days"));
 
@@ -56,7 +56,10 @@ try {
     $fails(funnelUpload($app, $url, [...$draft, 'series' => ['enabled' => true, 'mails' => [[...$mails[0], 'email' => str_repeat('0', 32)]]]], $csrf, ['a.pdf', samplePdf()]), 422, 'A series refers to existing e-mails.', 'series.mails.0.email');
     $fails(authRequest($app, 'POST', '/api/v1/admin/emails', ['subject' => 'Hallo {name}', 'body' => 'x'], $csrf), 422, 'Unknown placeholders are refused.', 'subject');
     $saved = $data(funnelUpload($app, $url, $draft, $csrf, ['liste.pdf', samplePdf()]))['funnels'][0]; $id = $saved['id'];
-    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] == array_map(static fn (array $hook) => [...$hook, 'channelText' => '', 'temperature' => '', 'bridge' => ''], $hooks) && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
+    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] == array_map(static fn (array $hook) => [...$hook, 'channelText' => '', 'temperature' => '', 'bridge' => false], $hooks) && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
+    $entry = funnelEntry($app, $id);
+    authCheck(array_column($entry['pages'], 'path', 'role') === ['optin' => '/checkliste', 'thanks' => '/checkliste-danke'], 'A new funnel gets its pages with suggested addresses: ' . json_encode($entry['pages']));
+    $data(funnelPageSave($app, $csrf, $id, 'optin', ['values' => $values, 'variants' => [$two => ['heading' => 'Welche Aufgabe frisst deine Woche?']]]));
     $public = json_decode(funnelRaw($app, 'GET', '/api/v1/funnels?locale=de-DE')[2], true)['data']['funnels'][0];
     authCheck($public['nextStep'] === null && !isset($public['series']), 'Gated offers show the next step only behind the e-mail link; the series never leaves the server.');
 
@@ -88,7 +91,7 @@ try {
     authCheck($series->run() === 'Follow-up: 1 e-mails queued, 0 series ended.' && count($sent) === $before + 1, 'Only the confirmed contact with consent gets the first e-mail; Ben did not agree, Cleo did not confirm.');
     $first = end($sent);
     authCheck($first->purpose === 'funnel.followup' && $first->recipient === 'anna@example.org' && $first->subject === 'Deine Checkliste: Checkliste' && str_contains($first->text, 'so nutzt du „Checkliste“'), 'The e-mail fills {title}.');
-    authCheck(preg_match('~https://shop\.example/downloads/unsubscribe#([A-Za-z0-9_-]{43})~', $first->text, $match) === 1 && str_contains($first->text, 'weiteren E-Mails zugestimmt'), 'Every series e-mail ends with the footer and the unsubscribe link.');
+    authCheck(preg_match('~https://shop\.example/funnels/unsubscribe#([A-Za-z0-9_-]{43})~', $first->text, $match) === 1 && str_contains($first->text, 'weiteren E-Mails zugestimmt'), 'Every series e-mail ends with the footer and the unsubscribe link.');
     authCheck(str_contains((string) $first->html, '<a href="https://shop.example/blog?a=1&amp;b=2">https://shop.example/blog?a=1&amp;b=2</a>.') && !str_contains((string) $first->html, '<script')
         && str_contains((string) $first->html, '„<a href="https://shop.example/a">https://shop.example/a</a>“'), 'Addresses become links without quotes around them, everything else stays text.');
     $unsubscribe = "/api/v1/funnels/unsubscribe/{$match[1]}";

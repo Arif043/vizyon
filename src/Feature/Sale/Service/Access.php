@@ -22,7 +22,7 @@ final class Access
         $root = $this->paid($token);
         $funnel = $this->manager->find(Funnel::class, $root->funnelId());
         return ['title' => $root->funnelTitle(), 'number' => $root->id(), 'test' => $root->test(), 'items' => $this->items($root),
-            'text' => $funnel?->sale()['thanksText'] ?? '', 'next' => $funnel === null ? null : $this->pages->thanks($funnel)];
+            'next' => $funnel === null ? null : $this->pages->thanks($funnel)];
     }
 
     /** Path, name and type of the file of the n-th line of the thank-you page. */

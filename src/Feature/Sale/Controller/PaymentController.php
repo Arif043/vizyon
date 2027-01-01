@@ -9,7 +9,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Vizyon\Feature\Payment\Service\{PaymentGateway, SimulatedPayments};
 use Vizyon\Feature\Sale\Model\Order;
-use Vizyon\Feature\Sale\Service\{OrderTokens, Payments};
+use Vizyon\Feature\Sale\Service\{Journey, OrderTokens, Payments};
 use Vizyon\Shared\Http\{ApiException, JsonResponder};
 
 /** The gateway's webhook, and the marked test payment page of a simulated gateway. */
@@ -17,7 +17,7 @@ final class PaymentController
 {
     /** Receives the gateway, the order updates, persistence, order addresses, JSON and page rendering. */
     public function __construct(private PaymentGateway $gateway, private Payments $payments, private EntityManagerInterface $manager,
-        private OrderTokens $tokens, private JsonResponder $json, private SaleView $view) {}
+        private OrderTokens $tokens, private JsonResponder $json, private SaleView $view, private Journey $journey) {}
 
     /** Only a correctly signed body changes anything. */
     public function webhook(Request $request, Response $response): Response
@@ -43,11 +43,12 @@ final class PaymentController
         $root = $order->parentId() === null ? $order : $this->manager->find(Order::class, $order->parentId());
         $token = $this->tokens->of($root);
         if ((((array) $request->getParsedBody())['answer'] ?? '') !== 'pay') {
-            return $this->view->to($response, $order->kind() === 'main' ? "/order/{$order->funnelId()}" : "/order/{$token}/{$order->kind()}");
+            $path = $this->journey->path($token, $order->kind() === 'main' ? 'sales' : $order->kind());
+            return $response->withStatus(303)->withHeader('Location', $path)->withHeader('Cache-Control', 'no-store');
         }
         if (!$this->gateway instanceof SimulatedPayments) throw new ApiException(404, 'test_payment_not_found', 'Diese Testzahlung gibt es nicht (mehr).');
         $this->payments->apply($this->gateway->paid($args['reference'], $order->cents(), $order->currency()));
-        return $this->view->to($response, "/order/{$token}/next" . ($order->kind() === 'main' ? '' : "?after={$order->kind()}"));
+        return $this->view->to($response, "/api/v1/orders/{$token}/next" . ($order->kind() === 'main' ? '' : "?after={$order->kind()}"));
     }
 
     private function order(string $reference): Order

@@ -70,3 +70,19 @@ function funnelMails(App $app, array $mails, array $headers): array
         return ['day' => $mail['day'], 'email' => $body['data']['id']];
     }, $mails);
 }
+
+/** The funnel as the overview lists it. */
+function funnelEntry(App $app, string $id, int $days = 30): array
+{
+    [$status, $body] = authRequest($app, 'GET', "/api/v1/admin/funnels?days=$days");
+    authCheck($status === 200, 'The overview loads: ' . json_encode($body));
+    return array_column($body['data']['funnels'], null, 'id')[$id];
+}
+
+/** Saves one page of a funnel for its current version and returns status and body. */
+function funnelPageSave(App $app, array $headers, string $id, string $role, array $input, ?array $file = null): array
+{
+    $input = ['version' => funnelEntry($app, $id)['version'], ...$input];
+    $path = "/api/v1/admin/funnels/{$id}/pages/{$role}";
+    return $file === null ? authRequest($app, 'POST', $path, $input, $headers) : funnelUpload($app, $path, $input, $headers, $file);
+}

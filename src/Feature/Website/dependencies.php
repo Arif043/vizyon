@@ -6,8 +6,8 @@ use Vizyon\Api\CmsReader;
 use Vizyon\Feature\Localization\Service\WebsiteRouterFactory;
 use Vizyon\Feature\Website\Controller\WebsiteController;
 use Vizyon\Feature\Website\Service\{WebsitePageView, WebsiteService};
-use Vizyon\Feature\Website\Service\{WebsiteBlogRouter, WebsiteFunnelRouter};
-use Vizyon\Feature\Funnel\Service\PublicFunnels;
+use Vizyon\Feature\Website\Service\{FunnelTemplateData, WebsiteBlogRouter, WebsiteFunnelRouter};
+use Vizyon\Feature\Funnel\Service\PublicPages;
 use Vizyon\Feature\Content\Service\ContentCatalog;
 use Vizyon\Shared\View\PhpRenderer;
 use League\Container\Container;
@@ -15,9 +15,19 @@ use League\Container\Container;
 return static function (Container $container): void {
     $container->addShared(WebsiteBlogRouter::class, fn () => new WebsiteBlogRouter($container->get(ContentCatalog::class),
         fn (string $key, string $locale, string $slug) => $container->get(CmsReader::class)->post($key, $locale, $slug)));
-    $container->addShared(WebsiteFunnelRouter::class, fn () => new WebsiteFunnelRouter($container->get('funnel.pages'),
-        fn (string $locale, string $path, string $hook) => $container->get(PublicFunnels::class)->page($locale, $path, $hook),
-        fn (string $locale) => $container->get(PublicFunnels::class)->pages($locale)));
+    $container->addShared(WebsiteFunnelRouter::class, fn () => new WebsiteFunnelRouter(
+        // Without a database an unknown path stays a 404 instead of failing.
+        function (string $locale, string $path, string $hook) use ($container): ?array {
+            try { return $container->get(PublicPages::class)->page($locale, $path, $hook); }
+            catch (\Throwable $error) { error_log('Funnel pages unavailable: ' . $error->getMessage()); return null; }
+        },
+        fn (string $locale) => $container->get(PublicPages::class)->pages($locale)));
+    // Sales stations need the order form and the order; the sale feature supplies them.
+    $container->addShared(FunnelTemplateData::class, fn () => new FunnelTemplateData(
+        [$container->get('settings')['website_templates'], dirname(__DIR__, 3) . '/templates'],
+        $container->get('settings')['assets_path'],
+        fn (array $page, array $query) => in_array($page['role'], ['sales', 'thanks', 'upsell', 'downsell'], true) && $page['funnel']['sale']
+            ? $container->get(\Vizyon\Feature\Sale\Service\SaleStations::class)->data($page['funnelId'], $page['role'], $query) : []));
     $container->addShared('website.pages', function () use ($container): array {
         $file = $container->get('settings')['website_config'];
         return is_file($file) ? require $file : [];
@@ -29,7 +39,7 @@ return static function (Container $container): void {
             fn () => $container->get(CmsReader::class)->general(), $basePath, $container->get('settings')['website_origin'],
             fn (string $key, string $locale) => $container->get(CmsReader::class)->page($key, $locale) ?? [], $container->get(WebsiteBlogRouter::class),
             fn (string $key, string $locale) => $container->get(CmsReader::class)->posts($key, $locale), $container->get(WebsiteFunnelRouter::class),
-            fn (string $key, string $locale, string $hook) => $container->get(\Vizyon\Feature\Funnel\Service\FunnelPages::class)->onPage($key, $locale, $hook));
+            $container->get(FunnelTemplateData::class));
     });
     $container->addShared(\Vizyon\Feature\Website\Service\SitemapService::class, fn () => new \Vizyon\Feature\Website\Service\SitemapService(
         $container->get(WebsiteService::class), fn () => $container->get(CmsReader::class)->general(),

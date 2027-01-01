@@ -6,11 +6,9 @@ namespace Vizyon\Feature\Funnel\Model;
 
 /**
  * The hooks of a funnel: the entry messages a funnel is tested with. An ordered list of
- * {id, name, heading, intro, channelText, temperature, bridge}; the first one is the standard hook. Heading and
- * introduction are shown on the opt-in page; empty texts of a later hook fall back to those of the standard hook.
- * channelText is the message used outside (ad, post, e-mail), temperature how well its readers know the sender and
- * bridge a content page or blog post ("post:<id>") that warms them up before the form. With a funnel template
- * (FunnelTemplate) a hook also keeps its further contents under `content.<pageKey>`.
+ * {id, name, channelText, temperature, bridge}; the first one is the standard hook. What a hook shows differently on a
+ * page is stored with the page (FunnelPage::variants). channelText is the message used outside (ad, post, e-mail),
+ * temperature how well its readers know the sender and bridge whether its link leads over the bridge page first.
  */
 final class Hooks
 {
@@ -22,12 +20,12 @@ final class Hooks
     public const TEMPERATURES = ['', 'hot', 'warm', 'cold'];
 
     /** The settings for the way from outside, with their empty values. */
-    public const OUTSIDE = ['channelText' => '', 'temperature' => '', 'bridge' => ''];
+    public const OUTSIDE = ['channelText' => '', 'temperature' => '', 'bridge' => false];
 
     /** A new hook with its own stable id. */
-    public static function create(string $name, string $heading = '', string $intro = ''): array
+    public static function create(string $name): array
     {
-        return ['id' => bin2hex(random_bytes(4)), 'name' => $name, 'heading' => $heading, 'intro' => $intro, ...self::OUTSIDE];
+        return ['id' => bin2hex(random_bytes(4)), 'name' => $name, ...self::OUTSIDE];
     }
 
     /** True for a value that has the shape of a hook id. */
@@ -58,27 +56,22 @@ final class Hooks
 
     private static function one(array $item, int $index, string $field, array &$errors): array
     {
-        $name = FunnelPageInput::text($item['name'] ?? '', false, self::NAME, "{$field}.name", $errors);
-        $hook = self::create($name !== '' ? $name : ($index === 0 ? 'Standard' : 'Aufhänger ' . ($index + 1)),
-            FunnelPageInput::text($item['heading'] ?? '', true, 160, "{$field}.heading", $errors),
-            FunnelPageInput::text($item['intro'] ?? '', true, 1000, "{$field}.intro", $errors));
-        if (self::isId($item['id'] ?? null)) $hook['id'] = $item['id'];
+        $name = PlainText::read($item['name'] ?? '', false, self::NAME, "{$field}.name", $errors);
+        $hook = ['id' => self::isId($item['id'] ?? null) ? $item['id'] : bin2hex(random_bytes(4)),
+            'name' => $name !== '' ? $name : ($index === 0 ? 'Standard' : 'Aufhänger ' . ($index + 1))];
         // What a client does not send is left out, so the stored value stays (see FunnelHooks).
-        return [...array_diff_key($hook, self::OUTSIDE), ...self::outside($item, $field, $errors)];
+        return [...$hook, ...self::outside($item, $field, $errors)];
     }
 
     private static function outside(array $item, string $field, array &$errors): array
     {
         $values = [];
-        if (array_key_exists('channelText', $item)) $values['channelText'] = FunnelPageInput::text($item['channelText'], true, 2000, "{$field}.channelText", $errors);
+        if (array_key_exists('channelText', $item)) $values['channelText'] = PlainText::read($item['channelText'], true, 2000, "{$field}.channelText", $errors);
         if (array_key_exists('temperature', $item)) {
             $values['temperature'] = in_array($item['temperature'], self::TEMPERATURES, true) ? $item['temperature'] : '';
             if ($values['temperature'] !== $item['temperature']) $errors["{$field}.temperature"] = 'Bitte heiß, warm oder kalt wählen.';
         }
-        if (array_key_exists('bridge', $item)) {
-            $values['bridge'] = is_string($item['bridge']) && preg_match('/\A(|[a-z][a-z0-9_]{0,79}|post:[a-zA-Z0-9]{1,40})\z/', $item['bridge']) ? $item['bridge'] : '';
-            if ($values['bridge'] !== $item['bridge']) $errors["{$field}.bridge"] = 'Diese Seite gibt es nicht. Bitte neu wählen.';
-        }
+        if (array_key_exists('bridge', $item)) $values['bridge'] = $item['bridge'] === true;
         return $values;
     }
 }

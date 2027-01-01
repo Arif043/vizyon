@@ -2,7 +2,7 @@
 
 Dieses Dokument beschreibt die Dateien: Ablage, Auslieferung und freie Downloads.
 Alles, was ein Funnel ist (Zugang gegen E-Mail-Adresse oder Newsletter, Kontakte,
-Double-Opt-in, eigene Seite, Reach), steht in [FUNNELS.md](FUNNELS.md).
+Double-Opt-in, Seiten, Reach), steht in [FUNNELS.md](FUNNELS.md).
 `src/Feature/Download/` kennt nur Dateien; ein freier Download ist technisch ein
 Funnel mit `requiresEmail: false` (Entität `Funnel`, Tabelle `cms_funnels`) und
 wird über dieselben Verwaltungsrouten gepflegt.
@@ -36,7 +36,7 @@ und `$escape`. Optional:
 Der Baustein zeigt Laden, Fehler mit „Erneut versuchen“, Leer und die Liste.
 Freie Dateien bekommen einen direkten Link, die anderen das Formular.
 
-Der Mail-Link führt auf `/downloads/confirm#<token>`. Das Token steht im
+Der Mail-Link führt auf die Dankeseite des Funnels (`<Adresse>#<token>`). Das Token steht im
 Fragment und erreicht so weder Server-Logs noch Referrer. Die Seite lädt nur die
 Angaben zur Datei; erst ein Klick auf „Datei herunterladen“ lädt sie per POST.
 Mail-Scanner, die Links vorab öffnen, bestätigen damit nichts.

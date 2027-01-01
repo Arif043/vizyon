@@ -1,79 +1,83 @@
-/** Saving the draft of a funnel: button, feedback, unsaved notice and field errors. */
+/** Saves what changed of the open Baustein: its page, the funnel's draft and its form, one after the other. */
 import { uploadPayload } from './element-values.js';
-import { button, el } from './funnel-dom.js';
 import { serialize } from './funnel-model.js';
 import { snackbar } from './snackbar.js';
 
 export class FunnelSave {
-    #view; #message = ''; #failed = false;
+    #view;
 
     /** Whether a save is on its way. */
     busy = false;
 
-    /** Bind to the funnel view. */
     constructor(view) {
         this.#view = view;
     }
 
-    /** Save button, unsaved notice and the last result, at the end of a panel. */
-    actions() {
-        const view = this.#view;
-        const row = el('div', 'campaign-actions');
-        const save = button('Speichern', 'button button-primary', () => this.save());
-        save.disabled = this.busy;
-        const note = el('p', 'general-hint', 'Ungespeicherte Änderungen.');
-        note.id = 'funnel-dirty';
-        note.hidden = !view.dirty;
-        const result = el('p', this.#failed ? 'field-error' : 'general-hint', this.#message);
-        result.id = 'funnel-result';
-        result.tabIndex = -1;
-        result.setAttribute('role', this.#failed ? 'alert' : 'status');
-        row.append(save, note, result);
-        this.#message = '';
-        this.#failed = false;
-        return [row];
-    }
-
-    /** Sends the draft; field errors land on their controls, other problems beside the button. */
+    /** True when something was stored. Field errors land on their controls, other problems beside the button. */
     async save() {
         const view = this.#view;
-        const draft = view.draft;
-        if (this.busy || !draft) return;
-        const owner = view.owner;
+        if (this.busy || !view.draft) return false;
+        const saved = { count: 0 };
+        let stage = 'page';
+        this.busy = true;
+        view.working('Wird gespeichert …');
         try {
-            const body = uploadPayload(serialize(draft));
-            this.busy = true;
-            const uploading = body instanceof FormData;
-            if (uploading) this.#uploading();
-            const answer = (await owner.api.request(`/api/v1/admin/funnels/${draft.id}?days=${owner.days}`, body, {}, uploading ? 300000 : undefined)).funnel;
-            const saved = { ...answer, newsletter: draft.newsletter, emails: draft.emails, targets: draft.targets };
-            this.#message = 'Gespeichert.';
-            this.#idle();
-            view.saved(saved);
-            owner.stored(saved);
+            if (view.editor.dirty) await this.#page(saved);
+            stage = 'draft';
+            if (view.dirty) await this.#draft(saved);
+            stage = 'form';
+            if (view.form.dirty) await this.#form(saved);
+            this.busy = false;
+            await view.refresh();
+            view.report('Gespeichert.');
             snackbar.show('Funnel gespeichert.');
+            return true;
         } catch (error) {
-            this.#idle();
-            if (error.code === 'invalid_csrf_token') await owner.api.session().catch(() => {});
-            const reload = error.status === 409 ? ' Lade die Seite neu, um den aktuellen Stand zu sehen.' : '';
-            this.#message = `${error.message || 'Speichern fehlgeschlagen.'}${reload}`;
-            this.#failed = true;
-            view.rejected(error.fields ?? {});
-            view.get('result')?.focus?.();
+            this.busy = false;
+            await this.#failed(error, stage, saved.count);
+            return false;
         }
     }
 
-    /** Says what happens and locks the panel, so nothing typed during a long upload gets lost. */
-    #uploading() {
-        this.#message = 'Dateien werden hochgeladen und verarbeitet. Das kann einen Moment dauern.';
-        this.#view.draw();
-        const panel = this.#view.get('panel');
-        if (panel) panel.inert = true;
+    async #send(path, body) {
+        const upload = body instanceof FormData;
+        return this.#view.owner.api.request(`/api/v1/admin/funnels/${path}`, body, {}, upload ? 300000 : undefined);
     }
 
-    #idle() {
-        this.busy = false;
-        const panel = this.#view.get('panel');
-        if (panel) panel.inert = false;
+    async #page(saved) {
+        const view = this.#view;
+        const answer = await this.#send(`${view.draft.id}/pages/${view.editor.role}?days=${view.owner.days}`, view.editor.payload(view.version));
+        view.stored(answer.funnel.version);
+        view.editor.dirty = false;
+        saved.count += 1;
+    }
+
+    async #draft(saved) {
+        const view = this.#view;
+        const body = uploadPayload(serialize({ ...view.draft, version: view.version }));
+        const answer = await this.#send(`${view.draft.id}?days=${view.owner.days}`, body);
+        view.stored(answer.funnel.version);
+        view.dirty = false;
+        saved.count += 1;
+    }
+
+    async #form(saved) {
+        const view = this.#view;
+        const data = await this.#send(`settings/${view.draft.id}`, view.form.payload(view.version));
+        view.stored(data.funnels.find(funnel => funnel.id === view.draft.id).version);
+        view.form.dirty = false;
+        saved.count += 1;
+    }
+
+    async #failed(error, stage, count) {
+        const view = this.#view;
+        if (error.code === 'invalid_csrf_token') await view.owner.api.session().catch(() => {});
+        if (count) await view.refresh();
+        const fields = error.fields ?? {};
+        if (stage === 'page') view.editor.errors(fields);
+        else if (stage === 'draft') view.rejected(fields);
+        else view.form.errors(fields);
+        const reload = error.status === 409 ? ' Lade die Seite neu, um den aktuellen Stand zu sehen.' : '';
+        view.report(`${fields.published || error.message || 'Speichern fehlgeschlagen.'}${reload}`, true);
     }
 }

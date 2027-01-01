@@ -8,14 +8,13 @@ use Psr\Http\Message\{ResponseInterface as Response, ServerRequestInterface as R
 use Vizyon\Feature\Download\Controller\FileResponse;
 use Vizyon\Feature\Funnel\Service\{ContactRequests, PublicFunnels};
 use Vizyon\Shared\Http\{ApiException, ClientAddress, JsonResponder};
-use Vizyon\Shared\View\PhpRenderer;
 
 /** Sessionless visitor endpoints: list funnels, request an e-mail link, download through it. */
 final class SignUpController
 {
-    /** Receives the public use cases, address resolution, rendering and the base and asset paths. */
+    /** Receives the public use cases and address resolution. */
     public function __construct(private PublicFunnels $public, private ContactRequests $requests, private JsonResponder $json,
-        private ClientAddress $addresses, private PhpRenderer $view, private array $settings) {}
+        private ClientAddress $addresses) {}
 
     /** Lists the published funnels of one language. */
     public function funnels(Request $request, Response $response): Response
@@ -43,13 +42,6 @@ final class SignUpController
     {
         $file = $this->requests->redeem($args['token']);
         return $file === null ? $this->respond($response, ['confirmed' => true]) : FileResponse::send($response, $file);
-    }
-
-    /** Renders the page behind the e-mail link; the token stays in the URL fragment. */
-    public function page(Request $request, Response $response): Response
-    {
-        return $this->view->render($response, 'website/funnel-confirm-page', [
-            'basePath' => $this->settings['base_path'], 'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path']]);
     }
 
     private function respond(Response $response, array $data, int $status = 200): Response

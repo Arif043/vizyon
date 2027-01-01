@@ -2,6 +2,7 @@ import { showLoading, hideLoading } from './loading-notice.js';
 import { dialogs } from './action-dialog.js';
 import { snackbar } from './snackbar.js';
 import { FunnelForm } from './funnel-form.js';
+import { FunnelCreate } from './funnel-create.js';
 import { ContactList } from './funnel-contacts.js';
 import { FunnelDetail } from './funnels.js';
 import { funnelRoute } from './funnel-routes.js';
@@ -15,7 +16,7 @@ export class FunnelArea {
         this.root = root; this.api = api; this.generation = 0; this.saving = false; this.data = null; this.hash = '#funnels';
         this.days = 30; this.cache = null;
         this.get = key => root.querySelector(`#funnel-${key}`);
-        this.editor = new FunnelForm(this); this.contacts = new ContactList(this); this.funnels = new FunnelDetail(this.get('detail'), this);
+        this.editor = new FunnelForm(this); this.creator = new FunnelCreate(this); this.contacts = new ContactList(this); this.funnels = new FunnelDetail(this.get('detail'), this);
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('reload').addEventListener('click', async () => { if (await this.allowLeave()) this.load(this.hash); });
         root.addEventListener('click', event => this.navigate(event));
@@ -69,7 +70,7 @@ export class FunnelArea {
             const data = await this.api.request(`/api/v1/admin/funnels?days=${days}`);
             const funnels = data.funnels.map(funnel => ({ ...funnel, newsletter: data.newsletter, emails: data.emails, targets: data.targets }));
             if (generation !== this.generation) return null;
-            this.finish(); return this.cache = { days, funnels };
+            this.finish(); return this.cache = { days, funnels, templates: data.templates };
         } catch (error) {
             if (generation === this.generation) { this.finish(); this.retry = () => this.show(this.hash); this.error(error); }
             return null;
@@ -77,10 +78,11 @@ export class FunnelArea {
     }
     /** Another period for the open funnel; a draft keeps its values. */
     period(days) { this.days = days; return renderViews(this, funnelRoute(this.hash)); }
-    /** Takes a saved funnel into the cache and refreshes the funnels, whose versions moved. */
-    async stored(funnel) {
-        if (this.cache) this.cache.funnels = this.cache.funnels.map(other => (other.id === funnel.id ? funnel : other));
-        try { this.data = await this.api.request('/api/v1/admin/funnels/settings'); } catch { this.data = null; }
+    /** Loads both views of the funnels anew after a save and draws the route again. */
+    async refresh() {
+        const data = await this.api.request('/api/v1/admin/funnels/settings');
+        this.data = data; this.cache = null;
+        await renderViews(this, funnelRoute(this.hash));
     }
     /** Keeps the cached list in step with saved costs. */
     spent(id, economics) {
@@ -100,7 +102,7 @@ export class FunnelArea {
         try {
             const data = await this.api.request(`/api/v1/admin/funnels/settings${path}`, payload, {}, 120000);
             if (generation !== this.generation) return;
-            this.editor.dirty = false; options.fields?.({}); this.data = data; this.cache = null;
+            this.editor.dirty = false; this.funnels.discard(); options.fields?.({}); this.data = data; this.cache = null;
             const next = options.next?.(data) ?? this.hash; history.replaceState(null, '', next);
             this.finish(); await this.show(next);
             this.get('success').textContent = message; this.get('success').hidden = false; snackbar.show(message, this.get('success'));

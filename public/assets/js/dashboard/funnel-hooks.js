@@ -30,7 +30,7 @@ const put = (funnel, hooks) => {
 export function addHook(funnel, random = Math.random) {
     const hooks = hooksOf(funnel);
     if (hooks.length >= MAX_HOOKS) return null;
-    const hook = { id: Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0'), name: `Aufhänger ${hooks.length + 1}`, heading: '', intro: '', channelText: '', temperature: '', bridge: '', url: '', fresh: true };
+    const hook = { id: Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0'), name: `Aufhänger ${hooks.length + 1}`, channelText: '', temperature: '', bridge: false, url: '', fresh: true };
     put(funnel, [...hooks, hook]);
     return hook;
 }

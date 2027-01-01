@@ -44,7 +44,6 @@ final class FunnelInput
         $values['reachTags'] = array_key_exists('reachTags', $input) ? self::tags($input['reachTags'], $errors, 'reachTags') : null; // Older clients do not send it.
         $values['previewAlt'] = array_key_exists('previewAlt', $input) ? self::text($input['previewAlt'], false, 0, 200, $errors, 'previewAlt') : null;
         $values['removePreview'] = ($input['removePreview'] ?? false) === true;
-        $values['page'] = array_key_exists('page', $input) ? FunnelPageInput::read($input['page'], $errors) : null; // Older clients do not send it.
         $values['nextStep'] = array_key_exists('nextStep', $input) ? NextStepInput::read($input['nextStep'], $errors) : null; // Older clients do not send it.
         $values['series'] = array_key_exists('series', $input) ? SeriesInput::read($input['series'], $errors) : null;
         $values['welcome'] = array_key_exists('welcome', $input) ? WelcomeInput::read($input['welcome'], $errors) : null;

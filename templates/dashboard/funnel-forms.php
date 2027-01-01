@@ -20,10 +20,11 @@ $funnelField = static function (string $key, string $label, string $help, string
     <?php require __DIR__ . '/funnel-list.php'; ?>
     <?php require __DIR__ . '/funnels.php'; ?>
     <section id="funnel-editor" aria-labelledby="funnel-title" hidden>
+        <div id="funnel-home">
                 <form id="funnel-form" class="campaign-form" data-mode="free" novalidate>
                     <a class="funnel-back funnel-editor-back" href="#funnels" data-funnel-link><?= $backIcon ?>Alle Funnels</a>
                     <header class="campaign-header"><h2 id="funnel-title" tabindex="-1">Angebot</h2></header>
-                    <fieldset class="campaign-section" data-part="file" data-file-only>
+                    <fieldset id="funnel-part-file" class="campaign-section" data-part="file" data-file-only>
                         <legend>Datei</legend>
                         <p id="funnel-current" class="general-hint"></p>
                         <div class="media-actions"><span class="media-file-picker">
@@ -34,7 +35,7 @@ $funnelField = static function (string $key, string $label, string $help, string
                         <p id="funnel-file-help" class="general-hint"></p>
                         <p id="funnel-file-error" class="field-error" hidden></p>
                     </fieldset>
-                    <fieldset class="campaign-section" data-part="preview">
+                    <fieldset id="funnel-part-preview" class="campaign-section" data-part="preview">
                         <legend>Vorschaubild (optional)</legend>
                         <img id="funnel-preview-image" class="funnel-preview-image" alt="" hidden>
                         <p id="funnel-preview-current" class="general-hint"></p>
@@ -47,13 +48,13 @@ $funnelField = static function (string $key, string $label, string $help, string
                         <p id="funnel-preview-error" class="field-error" hidden></p>
                         <?= $funnelField('previewAlt', 'Alternativtext (optional)', 'Beschreibt das Bild für Menschen, die es nicht sehen, z. B. „Erste Seite der Checkliste“. Leer lassen, wenn das Bild nur schmückt.', 'input', 'maxlength="200"') ?>
                     </fieldset>
-                    <fieldset class="campaign-section" data-part="content">
+                    <fieldset id="funnel-part-content" class="campaign-section" data-part="content">
                         <legend>Auf der Website</legend>
                         <?= $funnelField('heading', 'Titel · Pflichtfeld', 'Zum Beispiel „Checkliste für den Umzug“. Steht über dem Formular.', 'input', 'maxlength="120" required aria-required="true"', 'Zum Beispiel „Newsletter für Selbstständige“. Steht über dem Formular.') ?>
                         <?= $funnelField('description', 'Beschreibung (optional)', 'Ein, zwei Sätze, was in der Datei steht.', 'textarea', 'maxlength="1000"', 'Ein, zwei Sätze, was im Newsletter steht.') ?>
                         <div class="campaign-field"><label for="funnel-locale">Sprache</label><select id="funnel-locale" aria-describedby="funnel-locale-error"></select><p id="funnel-locale-error" class="field-error" hidden></p></div>
                     </fieldset>
-                    <fieldset class="campaign-section" data-part="access">
+                    <fieldset id="funnel-part-access" class="campaign-section" data-part="access">
                         <legend><?= $byKind('Zugang und Einwilligung', 'Anmeldung') ?></legend>
                         <label class="campaign-choice" data-part="kind" data-file-only><input type="radio" name="funnel-access" id="funnel-access-email" value="email"><span>Gegen E-Mail-Adresse <span class="general-hint">Besucher bekommen einen Link per E-Mail (Double-Opt-in). Erst der Download über diesen Link bestätigt die Adresse.</span></span></label>
                         <label class="campaign-choice" data-part="kind" data-file-only><input type="radio" name="funnel-access" id="funnel-access-newsletter" value="newsletter"><span>Gegen Newsletter-Anmeldung <span class="general-hint">Die Datei ist das Dankeschön für die Anmeldung. Ein Pflicht-Häkchen für den Newsletter, bestätigt über den Link per E-Mail. Rechtlich eine Grauzone (Kopplungsverbot); sicherer ist „Gegen E-Mail-Adresse“ mit freiwilligem Newsletter-Häkchen.</span></span></label>
@@ -64,33 +65,16 @@ $funnelField = static function (string $key, string $label, string $help, string
                             <?= $funnelField('newsletterText', 'Newsletter-Einwilligung (optional)', 'Erscheint als eigenes, freiwilliges Häkchen. Leer lassen, wenn du keinen Newsletter anbietest. Gültig erst nach Bestätigung der Adresse.', 'textarea', 'maxlength="500"') ?>
                         </div>
                     </fieldset>
-                    <fieldset class="campaign-section" data-part="page">
-                        <legend>Eigene Seite (optional)</legend>
-                        <p id="funnel-page-unavailable" class="general-hint" hidden><?= $byKind('Die Website hat keine Vorlage für eigene Funnel-Seiten (templates/website/funnel-page.php). Bis sie eine bekommt, erscheint die Datei nur im Download-Baustein.', 'Die Website hat keine Vorlage für eigene Seiten (templates/website/funnel-page.php). Bis sie eine bekommt, erscheint die Anmeldung nur im Baustein.') ?></p>
-                        <label class="campaign-choice"><input id="funnel-page-enabled" type="checkbox" aria-describedby="funnel-page-enabled-error"><span>Eigene Seite auf der Website <span class="general-hint"><?= $byKind('Eine Landingpage nur für diese Datei, mit Formular. Sie erscheint, solange die Datei veröffentlicht ist.', 'Eine Landingpage nur für diese Anmeldung. Sie erscheint, solange die Anmeldung veröffentlicht ist.') ?></span></span></label>
-                        <p id="funnel-page-enabled-error" class="field-error" hidden></p>
-                        <p id="funnel-embed" class="general-hint"></p>
-                        <div id="funnel-page-fields" hidden>
-                            <?= $funnelField('page-path', 'Pfad · Pflichtfeld', 'Zum Beispiel /checkliste-umzug: Kleinbuchstaben, Ziffern und Bindestriche. Seiten und Beiträge der Website haben Vorrang.', 'input', 'maxlength="160" autocomplete="off" spellcheck="false"') ?>
-                            <?= $funnelField('page-eyebrow', 'Kleine Überschrift (optional)', 'Steht über der Überschrift, z. B. „Kostenlose Checkliste“.', 'input', 'maxlength="60"') ?>
-                            <div data-free-only><?= $funnelField('page-heading', 'Überschrift (optional)', 'Leer: der Titel der Datei. Ein Zeilenumbruch teilt sie, wenn die Website das vorsieht.', 'textarea', 'maxlength="160" rows="2"', 'Leer: der Titel. Ein Zeilenumbruch teilt sie, wenn die Website das vorsieht.') ?></div>
-                            <div data-free-only><?= $funnelField('page-intro', 'Einleitung (optional)', 'Leer: die Beschreibung der Datei.', 'textarea', 'maxlength="1000"', 'Leer: die Beschreibung.') ?></div>
-                            <?= $funnelField('page-contents', 'Das steckt drin (optional)', 'Ein Punkt pro Zeile, höchstens 12.', 'textarea', 'maxlength="2000" rows="5"') ?>
-                            <?= $funnelField('page-facts', 'Hinweis (optional)', 'Zum Beispiel „5 Seiten zum Ausfüllen, am Bildschirm oder ausgedruckt.“', 'input', 'maxlength="200"') ?>
-                            <?= $funnelField('page-title', 'Seitentitel für Suchmaschinen (optional)', 'Steht im Browser-Tab und bei Google. Leer: der Titel der Datei.', 'input', 'maxlength="120"', 'Steht im Browser-Tab und bei Google. Leer: der Titel.') ?>
-                            <?= $funnelField('page-description', 'Seitenbeschreibung für Suchmaschinen (optional)', 'Ein, zwei Sätze für Google und beim Teilen. Leer: die allgemeine Beschreibung der Website.', 'textarea', 'maxlength="300"') ?>
-                        </div>
-                    </fieldset>
-                    <fieldset class="campaign-section" data-part="publish">
+                    <fieldset id="funnel-part-publish" class="campaign-section" data-part="publish">
                         <legend>Veröffentlichung</legend>
                         <label class="campaign-choice"><input id="funnel-published" type="checkbox"><span>Auf der Website anbieten <span class="general-hint"><?= $byKind('Nur veröffentlichte Dateien erscheinen im Download-Baustein und lassen sich herunterladen.', 'Nur veröffentlichte Anmeldungen erscheinen auf der Website.') ?></span></span></label>
                     </fieldset>
-                    <div class="campaign-actions">
+                    <div id="funnel-part-actions" class="campaign-actions">
                         <button id="funnel-save" class="button button-primary" type="submit">Speichern</button>
                         <button id="funnel-delete" class="button button-secondary appointment-delete" type="button" hidden>Datei löschen</button>
-                        <p id="funnel-form-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen.</p>
                     </div>
                 </form>
+        </div>
     </section>
     <?php require __DIR__ . '/funnel-contacts.php'; ?>
 </div>

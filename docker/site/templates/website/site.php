@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
-/** Layout of the example website: header, the page body from pages/<key>.php (pages/post.php for a post) and footer. */
+/** Layout of the example website: header, the page body from pages/<key>.php (pages/post.php for a post) and footer.
+ * A funnel template sets $body itself and includes this layout. */
 $nav = ['home' => 'Start', 'guide' => 'Ratgeber', 'booking' => 'Termin'];
 $urlOf = static fn (string $key): string => $basePath . $websiteRouter->url($key, $locale);
-$body = !empty($blogPost) ? 'post' : (in_array($pageKey, ['home', 'guide', 'booking', 'landing'], true) ? $pageKey : 'text');
+$body ??= !empty($blogPost) ? 'post' : (in_array($pageKey, ['home', 'guide', 'booking'], true) ? $pageKey : 'text');
 $privacyUrl = $urlOf('privacy');
 ?>
 <!doctype html>
@@ -22,10 +23,6 @@ $privacyUrl = $urlOf('privacy');
 </header>
 <main id="inhalt" class="site-main">
 <?php require __DIR__ . '/pages/' . $body . '.php'; ?>
-<div id="formular">
-<?php require $vizyon . '/funnel-step.php'; ?>
-</div>
-<?php if ($pageKey === 'landing' && ($proof = $content->text('proof', 'text'))): ?><p class="site-muted"><?= $escape($proof) ?></p><?php endif; ?>
 </main>
 <footer class="site-footer">
     <p>Klarwerk ist eine erfundene Firma, die Beispiel-Website des Docker-Setups von Vizyon.</p>

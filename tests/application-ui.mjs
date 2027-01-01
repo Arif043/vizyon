@@ -1,10 +1,10 @@
+import { bausteine } from '../public/assets/js/dashboard/funnel-path.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { element, find, root } from './Feature/Funnel/dom.mjs';
 
 globalThis.document.activeElement = null;
 const { ApplicationForm } = await import('../public/assets/js/applications/public.js');
-const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { stations } = await import('../public/assets/js/dashboard/funnel-stations.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 const { APPLICATION_PANELS } = await import('../public/assets/js/dashboard/funnel-panel-application.js');
@@ -39,15 +39,17 @@ test('a funnel without an application shows the empty state', async () => {
     assert.equal(area.get('empty').hidden, false);
 });
 
-const funnel = () => ({ id, name: 'Projekt', version: 1, nodes: [{ id: 'optin', type: 'optin', title: '', settings: { hooks: [{ id: 'aaaaaaa1', name: 'Standard' }] } }], edges: [], stats: { other: { applied: 2, qualified: 1, apply: 10 } }, booked: { other: 1 }, clicks: {},
+const funnel = () => ({ id, name: 'Projekt', version: 1, pages: [{ role: 'apply', path: '/bewerbung', missing: [] }], nodes: [{ id: 'optin', type: 'optin', title: '', settings: { hooks: [{ id: 'aaaaaaa1', name: 'Standard' }] } }], edges: [], stats: { other: { applied: 2, qualified: 1, apply: 10 } }, booked: { other: 1 }, clicks: {},
     application: { questions: [{ id: 'aaaa0001', label: 'Budget', kind: 'number', required: true, options: [], fit: [], min: 2000, max: null }], won: { other: 1 }, services: [], appointments: true, unfitBooks: false, service: 0, pages: {} } });
 
 test('an application funnel counts applications up to the won ones and has its own rows', () => {
     const list = stations(funnel());
     assert.deepEqual(list.map(item => item.key), ['visitors', 'confirm', 'thanks', 'applied', 'qualified', 'booked', 'won']);
     assert.deepEqual(list.slice(3).map(item => item.count), [2, 1, 1, 1]);
-    const rows = groups(funnel()).flatMap(group => group.rows.map(row => row.key));
-    assert.deepEqual(rows, ['hooks', 'form', 'signup', 'thanks', 'apply', 'prepare', 'call', 'followup', 'after']);
+    const path = bausteine(funnel());
+    assert.deepEqual(path.map(item => item.key), ['hooks', 'optin', 'confirm', 'apply', 'followup', 'goal']);
+    assert.equal(path[1].name, 'Fallstudie mit Formular');
+    assert.deepEqual([path[5].figure.key, path[5].figure.count], ['won', 1]);
     assert.equal(funnelRoute(`#funnels/${id}/apply`).step, 'apply');
 });
 

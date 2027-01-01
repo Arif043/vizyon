@@ -34,7 +34,7 @@ final class FakePaymentGateway implements SimulatedPayments
         if ($this->failing) throw new RuntimeException('The test gateway refuses.');
         $this->requests[] = $request;
         $reference = 'test_' . bin2hex(random_bytes(12));
-        return new Checkout($reference, "{$this->url}/pay/test/{$reference}");
+        return new Checkout($reference, "{$this->url}/api/v1/payments/test/{$reference}");
     }
 
     /** Accepts a JSON body {type, reference, paymentId, cents, currency} with the fixed test signature. */

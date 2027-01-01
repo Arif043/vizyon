@@ -25,16 +25,14 @@ return static function (App $app): void {
     $app->group('', function (RouteCollectorProxy $routes): void {
         $funnel = '{id:[a-f0-9]{32}}';
         $token = '{token:[1-9][0-9]{0,9}\.[A-Za-z0-9_-]{43}}';
-        $routes->get("/buy/{$funnel}", [Visitor::class, 'sales']);
-        $routes->get("/order/{$funnel}", [Visitor::class, 'form']);
-        $routes->post("/order/{$funnel}", [Visitor::class, 'order']);
-        $routes->get("/order/{$token}/next", [Buyer::class, 'next']);
-        $routes->get("/order/{$token}/thanks", [Buyer::class, 'thanks']);
-        $routes->get("/order/{$token}/file/{index:[0-9]{1,2}}", [Buyer::class, 'file']);
-        $routes->get("/order/{$token}/{step:upsell|downsell}", [Buyer::class, 'offer']);
-        $routes->post("/order/{$token}/{step:upsell|downsell}", [Buyer::class, 'answer']);
-        $routes->get('/pay/test/{reference:test_[a-f0-9]{24}}', [Payment::class, 'testPage']);
-        $routes->post('/pay/test/{reference:test_[a-f0-9]{24}}', [Payment::class, 'testPay']);
+        $orders = "/api/v1/orders/{$token}";
+        $routes->post("/api/v1/funnels/{$funnel}/order", [Visitor::class, 'order']);
+        $routes->get("{$orders}/next", [Buyer::class, 'next']);
+        $routes->get("{$orders}/thanks", [Buyer::class, 'thanks']);
+        $routes->get("{$orders}/file/{index:[0-9]{1,2}}", [Buyer::class, 'file']);
+        $routes->post("{$orders}/{step:upsell|downsell}", [Buyer::class, 'answer']);
+        $routes->get('/api/v1/payments/test/{reference:test_[a-f0-9]{24}}', [Payment::class, 'testPage']);
+        $routes->post('/api/v1/payments/test/{reference:test_[a-f0-9]{24}}', [Payment::class, 'testPay']);
         $routes->post('/api/v1/payments/webhook', [Payment::class, 'webhook']);
     })->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
 };

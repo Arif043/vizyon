@@ -17,20 +17,16 @@ use Vizyon\Feature\General\Service\GeneralService;
 use Vizyon\Feature\Media\Service\{MediaCleanup, MediaService, MediaStorage};
 use Vizyon\Feature\Mail\Service\{MailOutbox, MailTransport, NewsletterGateway};
 use Vizyon\Shared\Http\{ClientAddress, JsonResponder};
-use Vizyon\Feature\Website\Service\{WebsiteFunnelRouter, WebsiteService};
 use Vizyon\Shared\View\PhpRenderer;
 
 return static function (Container $container): void {
     $settings = static fn (string $key) => $container->get('settings')[$key];
     $container->addShared(FunnelAccess::class, fn () => new FunnelAccess($container->get(GeneralService::class), $container->get(MailTransport::class), $settings('website_origin')));
-    $container->addShared(ConfirmationMails::class, fn () => new ConfirmationMails($settings('website_origin'), $settings('base_path'), $container->get(\Vizyon\Feature\General\Service\MailTextService::class)));
+    $container->addShared(ConfirmationMails::class, fn () => new ConfirmationMails($settings('website_origin'), $container->get(\Vizyon\Feature\General\Service\MailTextService::class)));
     $container->addShared(VisitorLimiter::class, fn () => new VisitorLimiter($settings('visitor_limits_directory')));
-    // Own pages of funnels exist once the website has the template website/funnel-page.
-    $container->addShared('funnel.pages', fn (): bool => is_file($settings('website_templates') . '/' . WebsiteFunnelRouter::TEMPLATE . '.php'));
     $container->addShared(FunnelStore::class, fn () => new FunnelStore($container->get(EntityManagerInterface::class), $container->get(FunnelAccess::class),
         $container->get(DownloadFiles::class), $container->get(NewsletterGateway::class), $container->get(MediaService::class), $container->get(MediaStorage::class),
-        $container->get(MediaCleanup::class), $container->get(FunnelKinds::class), $container->get('funnel.pages'),
-        fn (string $path, string $locale): bool => $container->get(WebsiteService::class)->owns($path, $locale)));
+        $container->get(MediaCleanup::class), $container->get(FunnelKinds::class), $container->get(\Vizyon\Feature\Funnel\Service\FunnelPages::class)));
     // The e-mail feature knows nothing about funnels; these answer its three questions.
     $container->addShared(MailingAccess::class, fn () => $container->get(FunnelAccess::class));
     $container->addShared(EmailPreview::class, fn () => $container->get(SeriesMails::class));
@@ -57,7 +53,5 @@ return static function (Container $container): void {
     $container->addShared(FunnelStoreController::class)->addArguments([AuthService::class, FunnelStore::class, Contacts::class, JsonResponder::class]);
     $container->addShared(FunnelPublicController::class, fn () => new FunnelPublicController($container->get(FunnelEvents::class), $container->get(ContactRequests::class),
         $container->get(Unsubscribes::class), $container->get(JsonResponder::class), $container->get(ClientAddress::class), $container->get(PhpRenderer::class), $container->get('settings')));
-    $container->addShared(SignUpController::class, fn () => new SignUpController($container->get(PublicFunnels::class),
-        $container->get(ContactRequests::class), $container->get(JsonResponder::class), $container->get(ClientAddress::class),
-        $container->get(PhpRenderer::class), $container->get('settings')));
+    $container->addShared(SignUpController::class)->addArguments([PublicFunnels::class, ContactRequests::class, JsonResponder::class, ClientAddress::class]);
 };

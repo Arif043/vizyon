@@ -6,7 +6,7 @@ namespace Vizyon\Feature\Sale\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Funnel\Model\Funnel;
-use Vizyon\Feature\Funnel\Service\FunnelCounter;
+use Vizyon\Feature\Funnel\Service\{FunnelCounter, FunnelPages};
 use Vizyon\Feature\Sale\Model\{Order, Product};
 use Vizyon\Shared\Http\ApiException;
 
@@ -15,7 +15,7 @@ final class Journey
 {
     /** Receives persistence, products, order addresses, checkouts and counters. */
     public function __construct(private EntityManagerInterface $manager, private Catalog $catalog, private OrderTokens $tokens,
-        private Checkouts $checkouts, private FunnelCounter $counter) {}
+        private Checkouts $checkouts, private FunnelCounter $counter, private FunnelPages $pages) {}
 
     /**
      * Where the buyer goes after returning from the payment page: "upsell", "downsell", "thanks", or "wait" while
@@ -38,8 +38,7 @@ final class Journey
         if ($product === null) return null;
         $funnel = $this->funnel($root);
         if ($count) $this->counter->count($funnel->id(), $root->hook(), "{$step}Views", null, $root->originKey());
-        return ['heading' => $funnel->sale()["{$step}Heading"], 'text' => $funnel->sale()["{$step}Text"], 'product' => $product->view(),
-            'button' => $funnel->sale()['orderButton'], 'funnel' => $funnel, 'test' => $root->test()];
+        return ['product' => $product->view(), 'sale' => $funnel->sale(), 'test' => $root->test()];
     }
 
     /** Accepts (returns the payment address) or declines (returns null) an upsell or downsell. */
@@ -59,11 +58,20 @@ final class Journey
         return $step === 'upsell' && $this->offered($this->tokens->order($token), 'downsell') !== null ? 'downsell' : 'thanks';
     }
 
+    /** The address of the page of a step of a buyer's funnel, with the base path; "" without one. */
+    public function path(string $token, string $step): string
+    {
+        $funnel = $this->manager->find(Funnel::class, $this->tokens->order($token)->funnelId());
+        $path = $funnel === null ? '' : $this->pages->publicPath($funnel, $step);
+        return $path === '' ? '' : "{$path}?o={$token}";
+    }
+
     private function offered(Order $root, string $step): ?Product
     {
         if (!$root->paid() || $root->kind() !== 'main' || $this->bought($root, $step)) return null;
         if ($step === 'downsell' ? !$root->upsellDeclined() : $root->upsellDeclined()) return null;
-        return $this->catalog->product($this->funnel($root), "{$step}Product");
+        $funnel = $this->funnel($root);
+        return $this->pages->localPath($funnel, $step) === '' ? null : $this->catalog->product($funnel, "{$step}Product");
     }
 
     private function bought(Order $root, string $kind): bool

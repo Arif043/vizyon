@@ -60,17 +60,20 @@ try {
     authCheck($save([...$sale, 'product' => 999])[0] === 422, 'Unknown products are refused.');
     $data($save($sale));
     authCheck(authRequest($app, 'POST', "$admin/products/$audit/delete", [], $csrf)[0] === 409, 'A product in a funnel stays.');
+    $sales = '/de/website-audit';
+    authCheck(array_column(funnelEntry($app, $id)['pages'], 'path', 'role') === ['sales' => '/website-audit', 'thanks' => '/website-audit-danke'], 'A sales funnel gets a sales and a thank-you page.');
+    $data(funnelPageSave($app, $csrf, $id, 'upsell', ['path' => '/extra', 'values' => ['heading' => 'Noch etwas dazu']]));
+    $data(funnelPageSave($app, $csrf, $id, 'downsell', ['path' => '/kleiner', 'values' => ['heading' => 'Dann vielleicht das']]));
     authCheck(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => 'x@example.org', 'consent' => true, 'website' => ''])[0] === 404, 'A sales funnel cannot be signed up for free.');
 
-    [$status, , $html] = $page("/buy/$id");
-    authCheck($status === 200 && str_contains($html, '49,00') && str_contains($html, 'TESTZAHLUNG') === false, 'There is a built-in sales page.');
-    [, , $html] = $page("/order/$id");
+    [$status, , $html] = $page($sales);
+    authCheck($status === 200 && str_contains($html, '49,00') && str_contains($html, 'name="bump"'), 'There is a built-in sales page with the order form.');
     authCheck(str_contains($html, 'Zahlungspflichtig bestellen') && str_contains($html, 'name="bump"') && str_contains($html, 'TESTZAHLUNG') && !str_contains($html, 'type="number"'), 'The order form shows bump, button and test mark.');
-    [$status, , $html] = $form("/order/$id", ['name' => 'Anna', 'email' => 'anna@example.org']);
+    [$status, , $html] = $form("/api/v1/funnels/$id/order", ['name' => 'Anna', 'email' => 'anna@example.org']);
     authCheck($status === 422 && str_contains($html, 'Bitte bestätige'), 'The waiver box is required when set.');
     $fields = ['name' => 'Anna Beispiel', 'email' => 'anna@example.org', 'waiver' => '1', 'bump' => '1', 'website' => ''];
-    [$status, $location] = $form("/order/$id", $fields);
-    authCheck($status === 303 && str_contains($location, '/pay/test/test_'), 'The order leads to the payment page.');
+    [$status, $location] = $form("/api/v1/funnels/$id/order", $fields);
+    authCheck($status === 303 && str_contains($location, '/api/v1/payments/test/test_'), 'The order leads to the payment page.');
     $request = end($gateway->requests);
     authCheck(array_sum(array_column($request->lines, 'cents')) === 5800, 'Product and bump are collected.');
     $reference = basename($location); $next = $path($request->successUrl);
@@ -91,22 +94,24 @@ try {
     authCheck($manager->getRepository(Contact::class)->findOneBy(['email' => 'anna@example.org']) !== null, 'Buyers are not removed as unconfirmed.');
 
     [$status, $location] = $page($next);
-    authCheck($status === 303 && str_ends_with($location, '/upsell'), 'After payment comes the upsell.');
-    $upsell = $location; $downsell = str_replace('/upsell', '/downsell', $upsell);
-    authCheck($page($downsell)[0] === 303, 'The downsell is closed before the upsell is declined.');
-    authCheck(str_contains($page($upsell)[2], 'Nein danke'), 'The upsell has a clear no.');
-    authCheck($form($upsell, ['answer' => 'no'])[1] === $downsell, 'Declining leads to the downsell.');
+    $token = basename(dirname($next));
+    authCheck($status === 303 && $location === "/de/extra?o=$token", "After payment comes the upsell: $location");
+    authCheck(str_contains($page($location)[2], 'Nein danke') && str_contains($page($location)[2], 'Noch etwas dazu'), 'The upsell has its texts and a clear no.');
+    $upsell = "/api/v1/orders/$token/upsell"; $downsell = "/api/v1/orders/$token/downsell";
+    authCheck(!str_contains($page("/de/kleiner?o=$token")[2], 'value="yes"'), 'The downsell is closed before the upsell is declined.');
+    authCheck($form($upsell, ['answer' => 'no'])[1] === "/de/kleiner?o=$token", 'Declining leads to the downsell.');
     [$status, $location] = $form($downsell, ['answer' => 'yes']);
     $second = basename($location);
     $data($webhook(['type' => 'paid', 'reference' => $second, 'paymentId' => 'pi_2', 'cents' => 5900, 'currency' => 'EUR']));
-    $thanks = str_replace('/downsell', '/thanks', $downsell);
+    [$status, $thanks] = $page("/api/v1/orders/$token/thanks");
+    authCheck($status === 303 && $thanks === "/de/website-audit-danke?o=$token", "The mail link leads to the thank-you page: $thanks");
     [$status, , $html] = $page($thanks);
     authCheck($status === 200 && str_contains($html, 'Kurzberatung') && str_contains($html, '/file/0'), 'The thank-you page lists all bought lines.');
-    [$status, , $body] = $page(str_replace('/thanks', '/file/0', $thanks));
+    [$status, , $body] = $page("/api/v1/orders/$token/file/0");
     authCheck($status === 200 && str_starts_with($body, '%PDF'), 'The bought file is delivered.');
-    authCheck($page(substr($thanks, 0, -8) . 'x/thanks')[0] === 404, 'A changed address gives no access.');
+    authCheck($page("/api/v1/orders/{$token}x/thanks")[0] === 404, 'A changed address gives no access.');
 
-    $form("/order/$id", [...$fields, 'email' => 'ben@example.org', 'bump' => null, 'newsletter' => '1']);
+    $form("/api/v1/funnels/$id/order", [...$fields, 'email' => 'ben@example.org', 'bump' => null, 'newsletter' => '1']);
     $orders = $data(authRequest($app, 'GET', "$admin/orders?funnel=$id"))['orders'];
     authCheck(count($orders) === 3 && $orders[0]['status'] === 'open' && $orders[0]['newsletter'] === true, 'The list has open and paid orders.');
     $view = $funnel();
@@ -119,7 +124,7 @@ try {
     authCheck($status === 200 && str_contains($csv, 'erstattet') === false && str_contains($csv, 'refunded'), 'The export lists the orders.');
 
     $gateway->failing = true;
-    authCheck($form("/order/$id", [...$fields, 'email' => 'cleo@example.org'])[0] === 502, 'An unreachable provider is reported.');
+    authCheck($form("/api/v1/funnels/$id/order", [...$fields, 'email' => 'cleo@example.org'])[0] === 502, 'An unreachable provider is reported.');
     echo "sale-funnel: OK\n";
 } finally {
     exec('rm -rf ' . escapeshellarg($directory));

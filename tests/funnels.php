@@ -56,7 +56,7 @@ try {
     authCheck($data(authRequest($app, 'POST', $requests, $visitor), 202)['sent'] === true && count($sent) === 1, 'A request sends one e-mail.');
     authCheck(authRequest($app, 'POST', $requests, $visitor)[0] === 202 && count($sent) === 1, 'A repeated requestId sends nothing new.');
     $mail = $sent[0]; authCheck($mail->recipient === 'anna@example.org' && $mail->purpose === 'funnel.confirm' && str_contains($mail->subject, 'Checkliste Umzug'), 'The e-mail goes to the normalized address.');
-    authCheck(preg_match('~https://shop\.example/downloads/confirm#([A-Za-z0-9_-]{43})~', $mail->text, $match) === 1 && str_contains((string) $mail->html, $match[0]), 'The link carries the token in the fragment.');
+    authCheck(preg_match('~https://shop\.example/(?:[a-z0-9-]+/)*[a-z0-9-]+#([A-Za-z0-9_-]{43})~', $mail->text, $match) === 1 && str_contains((string) $mail->html, $match[0]), 'The link carries the token in the fragment.');
     $link = "/api/v1/funnels/links/{$match[1]}";
 
     $app->getContainer()->get(EntityManagerInterface::class)->clear();

@@ -32,8 +32,6 @@ final class ContactRequests
         $values = RequestInput::read($input, $funnel->consent()['newsletterText'] !== '', $funnel->newsletterExchange(), $funnel->newsletterOnly() && !$funnel->isApplication());
         $welcome = $this->pages->welcome($funnel);
         $sent = ['sent' => true, ...($welcome === null ? [] : ['welcome' => $welcome])];
-        $next = $this->pages->stepPath($funnel, 'welcome');
-        if ($next !== '') $sent['redirect'] = $next;
         if ($values['bot']) return $sent;
         if (!$this->access->mailReady()) throw new ApiException(503, 'funnel_mail_unavailable', 'Der Versand per E-Mail ist gerade nicht möglich. Bitte später erneut versuchen.');
         $this->limiter->address($address);
@@ -79,7 +77,7 @@ final class ContactRequests
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $contact->request($funnel->consent(), $values['newsletter'], hash('sha256', $token), $values['requestId'], $this->now());
         $this->manager->persist($contact);
-        $mail = $this->outbox->queue($this->mails->confirmation($contact, $funnel->title(), $token, $funnel->isApplication() ? 'application.confirm' : ($funnel->newsletterOnly() ? 'newsletter.confirm' : 'funnel.confirm'), $this->pages->stepPath($funnel, 'thanks')));
+        $mail = $this->outbox->queue($this->mails->confirmation($contact, $funnel->title(), $token, $funnel->isApplication() ? 'application.confirm' : ($funnel->newsletterOnly() ? 'newsletter.confirm' : 'funnel.confirm'), $this->pages->publicPath($funnel, 'thanks')));
         $this->manager->flush();
         return [$mail, $known === null, $contact];
     }

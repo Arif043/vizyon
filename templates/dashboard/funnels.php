@@ -1,11 +1,13 @@
-<?php declare(strict_types=1);
-$gearIcon = '<svg class="cms-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
-?>
-<section id="funnel-detail" class="funnels" aria-labelledby="funnel-name" hidden>
+<?php declare(strict_types=1); ?>
+<section id="funnel-detail" class="funnels" aria-labelledby="funnel-title-label" hidden>
     <a class="funnel-back" href="#funnels" data-funnel-link><?= $backIcon ?>Alle Funnels</a>
     <header class="funnel-header">
-        <div class="funnel-title"><h2 id="funnel-name" tabindex="-1"></h2><span id="funnel-state" class="campaign-state" data-status="draft" hidden>Entwurf</span></div>
+        <div class="funnel-title">
+            <label id="funnel-title-label" for="funnel-title-input" class="sr-only">Name des Funnels</label>
+            <input id="funnel-title-input" class="funnel-title-input" type="text" maxlength="120" autocomplete="off">
+        </div>
         <div class="funnel-header-actions">
+            <label class="funnel-switch" for="funnel-publish"><input id="funnel-publish" type="checkbox" role="switch"><span>Veröffentlicht</span></label>
             <label for="funnel-period" class="sr-only">Zeitraum</label>
             <select id="funnel-period">
                 <option value="7">Letzte 7 Tage</option>
@@ -14,33 +16,25 @@ $gearIcon = '<svg class="cms-icon" viewBox="0 0 24 24" fill="none" stroke="curre
                 <option value="365">Letzte 12 Monate</option>
             </select>
             <a id="funnel-contacts" class="button button-secondary" href="#funnels/contacts" data-funnel-link>Kontakte</a>
-            <a id="funnel-gear" class="button button-secondary" href="#funnels" data-funnel-link><?= $gearIcon ?>Einstellungen</a>
+            <details class="funnel-menu">
+                <summary class="button button-secondary">Mehr</summary>
+                <button id="funnel-remove" type="button" class="button button-secondary appointment-delete">Funnel löschen</button>
+            </details>
         </div>
     </header>
-    <div id="funnel-overview">
-        <p id="funnel-traced" class="funnel-traced" role="status" hidden><span id="funnel-traced-name"></span> <button type="button" id="funnel-untrace" class="button button-secondary">Alle Quellen anzeigen</button></p>
-        <div id="funnel-layout" class="funnel-layout">
-            <div class="funnel-main">
-                <section class="funnel-funnel" aria-labelledby="funnel-stations-title">
-                    <h3 id="funnel-stations-title">Trichter</h3>
-                    <ol id="funnel-stations" class="funnel-stations"></ol>
-                    <div id="funnel-next" class="funnel-next" role="status"></div>
-                    <div id="funnel-costs" class="funnel-costs" hidden></div>
-                </section>
-                <div id="funnel-groups" class="funnel-groups"></div>
+    <p id="funnel-traced" class="funnel-traced" role="status" hidden><span id="funnel-traced-name"></span> <button type="button" id="funnel-untrace" class="button button-secondary">Alle Quellen anzeigen</button></p>
+    <div class="funnel-board">
+        <nav aria-label="Bausteine des Funnels"><ol id="funnel-path" class="funnel-path"></ol></nav>
+        <section class="funnel-panel" aria-labelledby="funnel-block-title">
+            <h3 id="funnel-block-title" tabindex="-1"></h3>
+            <div id="funnel-panel"></div>
+            <div id="funnel-form-slot"></div>
+            <div class="campaign-actions">
+                <button id="funnel-save-baustein" type="button" class="button button-primary">Speichern</button>
+                <button id="funnel-drop" type="button" class="button button-secondary" hidden>Baustein entfernen</button>
+                <p id="funnel-dirty" class="general-hint" role="status" hidden>Ungespeicherte Änderungen.</p>
+                <p id="funnel-result" class="general-hint" role="status"></p>
             </div>
-            <div id="funnel-side" class="funnel-side" hidden>
-                <section id="funnel-panel" class="funnel-panel" aria-labelledby="funnel-panel-title" hidden></section>
-            </div>
-        </div>
-    </div>
-    <div id="funnel-settings" hidden>
-        <nav class="appointment-tabs" aria-label="Einstellungen des Funnels">
-            <a id="funnel-tab-offer" href="#funnels" data-funnel-link>Angebot</a>
-            <a id="funnel-tab-page" href="#funnels" data-funnel-link>Formular und Seite</a>
-            <a id="funnel-tab-shipping" href="#funnels" data-funnel-link>Versand</a>
-            <a id="funnel-tab-ladder" href="#funnels" data-funnel-link>Wertleiter</a>
-        </nav>
-        <section id="funnel-shipping" class="funnel-panel" aria-labelledby="funnel-panel-title" hidden></section>
+        </section>
     </div>
 </section>

@@ -1,6 +1,5 @@
-/** Panels of the visitor pages: sign-up form, page after signing up, thank-you page and goal. */
+/** Offers without an own page: right after signing up, on the thank-you page and the goal behind its button. */
 import { el, field } from './funnel-dom.js';
-import { templateOf } from './funnel-template.js';
 import { nodeOf, setGoal, syncGoal } from './funnel-model.js';
 import { funnelName, targetFields, targetId, wayLines } from './funnel-targets.js';
 
@@ -16,43 +15,13 @@ export function setting(ctx, id, key, label, kind = 'text', hint = '') {
     });
 }
 
-/** Which page of "Inhalt" shows this step; without one Vizyon's built-in page or block is used. */
-export function pagePart(ctx, id) {
-    const node = nodeOf(ctx.funnel, id);
-    const choices = ctx.funnel.pageChoices ?? [];
-    const select = field(`funnel-field-${id}-page`, 'Seite wählen', {
-        kind: 'select', value: node.settings?.page ?? '', error: ctx.errors[`${id}.page`],
-        choices: [['', 'Eingebaute Seite'], ...choices.map(page => [page.key, `${page.funnel && id === 'optin' ? `Vorlage: ${page.funnel.label}` : page.label} (${page.path})`])],
-        hint: 'Eine Seite aus „Inhalt“. Das Website-Template muss den Funnel-Baustein einbinden.',
-        change: value => ctx.edit(() => { node.settings = { ...node.settings, page: value }; }, true),
-    });
-    const page = choices.find(choice => choice.key === node.settings?.page);
-    if (!page) return [select];
-    const edit = el('a', 'button button-secondary', 'Seite bearbeiten');
-    edit.setAttribute('href', `#content/${page.key}`);
-    return [select, el('p', 'general-hint', `Pfad: ${page.path}`), edit];
-}
-
-/** The address of the opt-in page and its content page. */
-export function formPanel(ctx) {
-    const path = nodeOf(ctx.funnel, 'optin').settings.path;
-    const address = path ? `Eigene Seite: ${path}` : 'Noch keine eigene Seite. Die Texte gelten nur für sie; Pfad anlegen unter Einstellungen, „Formular und Seite“.';
-    const own = nodeOf(ctx.funnel, 'optin').settings.page ? [] : [el('p', 'general-hint', address)];
-    return [...pagePart(ctx, 'optin'), ...own,
-        el('p', 'general-hint', templateOf(ctx.funnel)
-            ? `Die Vorlage „${templateOf(ctx.funnel).label}“ bestimmt, welche Inhalte jeder Aufhänger füllt (Schritt „Aufhänger“).`
-            : 'Überschrift und Einleitung der Seite kommen vom Aufhänger, über den die Besucher da sind (Schritt „Aufhänger“).')];
-}
-
 /** The offer shown right after the form was sent. */
 export function signupPanel(ctx) {
     if (!nodeOf(ctx.funnel, 'welcome')) return [];
     return [el('p', 'general-hint', 'Erscheint direkt nach dem Absenden, unter dem Hinweis auf die Bestätigungs-E-Mail. Alle Felder leer: nur der Hinweis.'),
-        ...pagePart(ctx, 'welcome'),
         setting(ctx, 'welcome', 'heading', 'Überschrift'), setting(ctx, 'welcome', 'text', 'Text', 'long'),
         setting(ctx, 'welcome', 'label', 'Beschriftung des Buttons'), ...welcomeTarget(ctx),
-        ...wayLines(ctx.funnel, 'out', ['welcome']).map(text => el('p', 'general-hint', text)),
-        el('p', 'general-hint', 'Den Text der Bestätigungs-E-Mail änderst du unter E-Mails bei den Systemtexten.')];
+        ...wayLines(ctx.funnel, 'out', ['welcome']).map(text => el('p', 'general-hint', text))];
 }
 
 function welcomeTarget(ctx) {
@@ -67,13 +36,11 @@ function goalTarget(ctx, id) {
         change: url => setGoal(ctx.funnel, 'url', url) });
 }
 
-/** Texts of the thank-you page. */
+/** The button below the texts of the thank-you page. */
 export function thanksPanel(ctx) {
-    const when = ctx.funnel.newsletterOnly ? 'der Bestätigung' : 'dem Download';
-    return [el('p', 'general-hint', `Erscheint direkt nach ${when}. Der Button führt zum Ziel.`),
+    return [el('p', 'general-hint', 'Ein Button auf der Dankeseite führt zum Ziel. Ohne Überschrift und Beschriftung erscheint er nicht.'),
         ...goalTarget(ctx, 'funnel-field-thanks-target'),
-        ...pagePart(ctx, 'thanks'),
-        setting(ctx, 'thanks', 'heading', 'Überschrift'), setting(ctx, 'thanks', 'text', 'Text', 'long'),
+        setting(ctx, 'thanks', 'heading', 'Überschrift über dem Button'), setting(ctx, 'thanks', 'text', 'Text', 'long'),
         setting(ctx, 'thanks', 'label', 'Beschriftung des Buttons')];
 }
 

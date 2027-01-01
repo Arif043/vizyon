@@ -7,7 +7,7 @@ namespace Vizyon\Feature\Funnel\Model;
 
 /**
  * Turns the settings of the steps into the validated parts of a funnel and names every problem by its
- * step: "optin.hooks.0.heading", "goal.url", "m1.subject", "s1a2b3c4d.target".
+ * step: "optin.hooks.0.name", "goal.url", "m1.subject", "s1a2b3c4d.target".
  */
 final class FunnelSettings
 {

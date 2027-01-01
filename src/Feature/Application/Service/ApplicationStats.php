@@ -35,6 +35,6 @@ final class ApplicationStats
             $won[$source] = ($won[$source] ?? 0) + 1;
         }
         $services = $this->appointments->enabled() ? array_map(static fn (array $type) => ['id' => $type['id'], 'name' => $type['name']], $this->appointments->services($funnel->locale())) : [];
-        return [...$funnel->application(), 'pages' => ['apply' => $funnel->stepPage('apply'), 'prepare' => $funnel->stepPage('prepare')], 'won' => $won, 'services' => $services, 'appointments' => $this->appointments->enabled()];
+        return [...$funnel->application(), 'won' => $won, 'services' => $services, 'appointments' => $this->appointments->enabled()];
     }
 }

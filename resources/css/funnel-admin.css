@@ -1,8 +1,4 @@
 /* Funnel form and contact list of "Funnels": reuses the forms of Popups. The form shows only the parts of its mode. */
-#funnel-form[data-mode="new"] :is([data-part="preview"], [data-part="page"], [data-part="publish"], [data-part="kind"]) { display: none; }
-#funnel-form[data-mode="offer"] [data-part="page"] { display: none; }
-#funnel-form[data-mode="page"] :is([data-part="file"], [data-part="preview"], [data-part="content"], [data-part="access"], [data-part="publish"]) { display: none; }
-#funnel-form:not([data-mode="free"]) [data-free-only] { display: none; }
 #funnel-consent-fields { display: grid; gap: var(--space-4); }
 #funnel-consent-fields[hidden] { display: none; }
 #funnel-form textarea, #funnel-locale { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }

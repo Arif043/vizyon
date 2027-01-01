@@ -20,7 +20,7 @@ final class UnsubscribeToken
     /** Recomputes the token of a seed. */
     public static function derive(string $key, string $seed): string
     {
-        return rtrim(strtr(base64_encode(hash_hmac('sha256', 'download-unsubscribe:' . $seed, $key, true)), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode(hash_hmac('sha256', 'funnel-unsubscribe:' . $seed, $key, true)), '+/', '-_'), '=');
     }
 
     /** Hashes a token for lookup; null for anything that cannot be a token. */

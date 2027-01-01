@@ -22,7 +22,7 @@ const row = (verdict, extra = {}) => ({ cost: 600, contacts: 40, confirmed: 30, 
     perConfirmed: 20, perGoal: 60, cpa: 300, aov: 1000, verdict, goalOk: true, ...extra });
 const economics = (verdict = 'pays', revision = 1) => ({ currency: 'EUR', revision, estimated: true, settings: { basis: 'booking', value: 1000, rate: 20 },
     costs: [], summary: row(verdict), sources: { other: row(verdict) }, hooks: { aaaaaaa1: row('few') } });
-const funnel = () => ({ id: 'a'.repeat(32), name: 'Checkliste', version: 1, published: true,
+const funnel = () => ({ pages: [], id: 'a'.repeat(32), name: 'Checkliste', version: 1, published: true,
     nodes: [{ id: 'other', type: 'source', title: 'Direkt', settings: {} }, { id: 'optin', type: 'optin', settings: { hooks: [{ id: 'aaaaaaa1', name: 'Standard' }] } }],
     edges: [], stats: {}, booked: {}, clicks: {}, hookStats: {}, followUp: { sender: 'vizyon', tags: [] }, newsletter: { service: {}, automations: [], mails: [] }, emails: [], economics: economics() });
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -39,13 +39,13 @@ test('the verdict names cost per customer against revenue per customer and marks
 test('the result panel shows the numbers and saves costs apart from the chain', async () => {
     const nodes = {}; const root = element(); root.querySelector = selector => nodes[selector] ??= element();
     let fail = true; const sent = []; const spent = [];
-    const owner = { days: 30, period() {}, spent: (id, value) => spent.push(value), api: { request: async (path, payload) => {
+    const owner = { days: 30, editor: { parts() {}, dirty: false }, period() {}, spent: (id, value) => spent.push(value), api: { request: async (path, payload) => {
         sent.push([path, structuredClone(payload)]);
         if (fail) throw Object.assign(new Error('Bitte prüfen.'), { status: 422, fields: { 'costs.0.amount': 'Zu klein.' } });
         return { economics: { ...economics('loses', 2), costs: [{ ...payload.costs[0], id: 'b'.repeat(16), amount: 5 }] } };
     } } };
     const view = new FunnelDetail(root, owner);
-    view.show({ id: funnel().id, section: '', step: 'result' }, funnel());
+    view.show({ id: funnel().id, section: '', step: 'goal' }, funnel(), {}, {});
     const box = nodes['#funnel-panel'];
     assert.match(text(box), /Schätzung.*Je Quelle.*Direkt.*Je Aufhänger.*Noch keine Kosten/s);
     assert.equal(byText(box, 'Speichern'), undefined);

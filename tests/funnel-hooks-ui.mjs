@@ -13,7 +13,6 @@ const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, moveHook, removeHook
 const { hooksPart } = await import('../public/assets/js/dashboard/funnel-panel-hooks.js');
 const { funnelChoices } = await import('../public/assets/js/dashboard/funnel-choices.js');
 const { forward } = await import('../public/assets/js/funnels/funnel-page.js');
-const { hookRows } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { issues } = await import('../public/assets/js/dashboard/funnel-issues.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 
@@ -62,41 +61,40 @@ test('hooks are added up to the cap, moved, removed and sent with the draft', ()
 });
 
 test('the panel edits, reorders by buttons, copies addresses and switches the distribution', async () => {
-    const data = funnel(); const copied = [];
+    const data = funnel(); const copied = []; const deviated = [];
     Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async value => copied.push(value) } }, configurable: true });
-    const view = panel(data);
+    const view = panel(data, { deviate: id => deviated.push(id) });
     await byLabel(view, 'Adresse kopieren von „Standard“').events.click();
     assert.deepEqual(copied, ['https://shop.example/c?h=aaaaaaa1']); assert.match(text(view), /Kopiert\./);
     assert.match(text(view), /Keine Adresse/);
+    all(view).find(item => item.textContent === 'Abweichungen auf der Seite bearbeiten').events.click();
+    assert.deepEqual(deviated, ['bbbbbbb2']);
     const box = all(view).find(item => item.id === 'funnel-hook-random'); box.checked = true; box.events.change();
     assert.equal(data.nodes[0].settings.hookRandom, true);
-    const input = all(view).find(item => item.id === 'funnel-field-hook-bbbbbbb2-heading'); input.value = 'Neu'; input.events.input();
-    assert.equal(hooksOf(data)[1].heading, 'Neu');
     byLabel(view, '„Postfach“ nach oben schieben').events.click();
     assert.equal(hooksOf(data)[0].id, 'bbbbbbb2');
     byLabel(panel(data), '„Standard“ entfernen').events.click();
     assert.equal(hooksOf(data).length, 1);
 });
 
-test('every hook row names temperature and sources, and a hook without texts is a hint', () => {
-    const data = funnel(); Object.assign(hooksOf(data)[1], { temperature: 'cold', bridge: 'artikel' });
-    const rows = hookRows(data);
-    assert.deepEqual(rows.map(row => row.detail), ['Temperatur offen', 'Kalt · über Brückenseite']);
-    assert.deepEqual(rows.map(row => [row.note, row.extra]), [['Direkt 100 · Direkt 5', '11 eingetragen'], ['Direkt 40 · Direkt 10', '20 eingetragen']]);
-    hooksOf(data)[1].heading = '';
-    const hint = issues(data).find(item => /„Postfach“ hat keine eigenen Texte/.test(item.text));
+test('a hook that shows nothing different from the page is a hint', () => {
+    const data = funnel(); data.pages = [{ role: 'optin', path: '/c', missing: [], variants: {} }];
+    const hint = issues(data).find(item => /„Postfach“ weicht nirgends ab/.test(item.text));
     assert.equal(hint.step, 'hooks');
+    data.pages[0].variants = { bbbbbbb2: { heading: 'Anders' } };
+    assert.equal(issues(data).some(item => /weicht nirgends ab/.test(item.text)), false);
 });
 
 test('channel text, temperature and bridge page are edited and shown with the bridge numbers', async () => {
-    const data = funnel(); data.bridgeChoices = [{ key: 'post:7', label: 'Beitrag: Drei Fehler', path: '/ratgeber/drei' }];
+    const data = funnel(); data.pages = [{ role: 'bridge', path: '/drei', missing: [] }];
     data.hookStats.other.aaaaaaa1 = { ...counts(100, 10), bridgeViews: 30, bridgeClicks: 12 };
     const view = panel(data);
     const byId = id => all(view).find(item => item.id === `funnel-field-hook-bbbbbbb2-${id}`);
-    for (const [key, value] of [['channelText', 'Lies das'], ['temperature', 'cold'], ['bridge', 'post:7']]) {
+    for (const [key, value] of [['channelText', 'Lies das'], ['temperature', 'cold']]) {
         byId(key).value = value; (byId(key).events.input ?? byId(key).events.change)();
     }
-    assert.deepEqual([hooksOf(data)[1].channelText, hooksOf(data)[1].temperature, hooksOf(data)[1].bridge], ['Lies das', 'cold', 'post:7']);
+    const through = byId('bridge'); through.checked = true; through.events.change();
+    assert.deepEqual([hooksOf(data)[1].channelText, hooksOf(data)[1].temperature, hooksOf(data)[1].bridge], ['Lies das', 'cold', true]);
     assert.match(text(view), /Brückenseite: 30 Aufrufe, 12 weiter/);
     assert.match(text(panel(data)), /Beginne beim Problem/);
     await byLabel(panel(data), 'Text kopieren von „Postfach“').events.click();

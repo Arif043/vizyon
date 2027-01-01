@@ -21,11 +21,11 @@ final class FunnelAdminController
         return $this->json->respond($response, ['data' => $this->funnels->overview($this->auth->requireUser(), $request->getQueryParams())]);
     }
 
-    /** Saves the diagram of one funnel; with images or videos the body is multipart with `payload` and the files. */
+    /** Saves the diagram of one funnel. */
     public function save(Request $request, Response $response, array $args): Response
     {
         return $this->json->respond($response, ['data' => $this->funnels->save($this->auth->requireUser(), $args['id'],
-            MultipartPayload::body($request, 'invalid_funnel', 'Funneldaten'), $request->getQueryParams(), $request->getUploadedFiles())]);
+            MultipartPayload::body($request, 'invalid_funnel', 'Funneldaten'), $request->getQueryParams())]);
     }
 
     /** Saves value and costs of one funnel. */

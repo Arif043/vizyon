@@ -49,7 +49,7 @@ try {
     $nodes['welcome']['settings'] = $welcome; $source = 's0a1b2c3d';
     $nodes[$source] = ['id' => $source, 'type' => 'source', 'title' => 'LinkedIn', 'x' => 40, 'y' => 230, 'settings' => ['kind' => 'link', 'target' => 'linkedin']];
     $saved = $data($save($nodes, [...$diagram['edges'], ['from' => $source, 'to' => 'optin']]))['funnel'];
-    authCheck(array_column($saved['nodes'], null, 'id')['welcome']['settings'] === [...$welcome, 'page' => '', 'pagePath' => ''] && $stored($id)['welcome'] === $welcome, 'The offer after signing up is stored with the funnel.');
+    authCheck(array_column($saved['nodes'], null, 'id')['welcome']['settings'] === $welcome && $stored($id)['welcome'] === $welcome, 'The offer after signing up is stored with the funnel.');
     unset($nodes['welcome']);
     $data($save($nodes, [['from' => 'other', 'to' => 'optin'], ['from' => $source, 'to' => 'optin']]));
     authCheck($stored($id)['welcome'] === $welcome, 'A client without the step keeps what is stored.');
@@ -59,7 +59,7 @@ try {
     $answer = $data(authRequest($app, 'POST', "$public/$id/requests", $form), 202);
     authCheck($answer === ['sent' => true, 'welcome' => $welcome], 'The offer is shown right after sending: ' . json_encode($answer));
     $mail = end($sent); preg_match('~#([A-Za-z0-9_-]{43})~', $mail->text, $match); $link = "$public/links/{$match[1]}";
-    authCheck(str_contains($mail->subject, 'Anmeldung') && !preg_match('/Datei|Download|herunter/i', $mail->subject . str_replace('/downloads/confirm', '', $mail->text)), 'The e-mail speaks of no file: ' . $mail->text);
+    authCheck(str_contains($mail->subject, 'Anmeldung') && !preg_match('/Datei|Download|herunter/i', $mail->subject . str_replace('-danke', '', $mail->text)), 'The e-mail speaks of no file: ' . $mail->text);
     $click = static fn (string $funnelId, array $origin): int => funnelRaw($app, 'POST', "$public/$funnelId/welcome", json_encode($origin))[0];
     authCheck($click($id, ['source' => 'linkedin']) === 204 && $click($id, []) === 204, 'Clicks are counted quietly.');
     $entry = $data(authRequest($app, 'GET', $link));

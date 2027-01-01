@@ -30,7 +30,7 @@ Das Projekt ist Feature First organisiert: `Auth` kapselt Authentifizierung und
 die erste Benutzeranlage; `System` enthält Statusrouten. Jedes Feature registriert
 seine Routen und DI-Abhängigkeiten lokal. Gemeinsame HTTP- und Doctrine-Infrastruktur
 liegt in `src/Shared/`; fachliche Regeln bleiben im jeweiligen Feature.
-`Funnel` besitzt alles, was ein Funnel ist (Entitäten `Funnel`, `FunnelSetup`, `Contact`, `FunnelDay`; Angebot, Kontakte, Zählung, Aufhänger,
+`Funnel` besitzt alles, was ein Funnel ist (Entitäten `Funnel`, `FunnelSetup`, `Contact`, `FunnelDay`, `FunnelPage`; Seiten und Vorlagen, Angebot, Kontakte, Zählung, Aufhänger,
 Follow-up-Reihe, Abmeldung); `Download` kennt nur Dateien (Ablage, Auslieferung,
 freie Downloads über die Schnittstelle `FreeDownloads`) und importiert weder
 `Funnel` noch `Application` oder `Sale`.

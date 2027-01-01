@@ -7,24 +7,21 @@ namespace Vizyon\Feature\Sale\Model;
 use Vizyon\Feature\Funnel\Model\FunnelGraphInput;
 
 /**
- * The steps of a sales funnel: products of order, order bump, upsell and downsell, the texts of their pages and the
- * mandatory fields of the order form. Errors are noted under "sale.*".
+ * The settings of a sales funnel: products of order, order bump, upsell and downsell and the mandatory fields of the
+ * order form; the texts of the pages belong to the funnel pages. Errors are noted under "sale.*".
  */
 final class SaleSettings
 {
     private const PRODUCTS = ['product', 'bumpProduct', 'upsellProduct', 'downsellProduct'];
     /** key => [longest length, multiline] */
-    private const TEXTS = ['salesHeading' => [160, false], 'salesText' => [5000, true], 'bumpText' => [300, true], 'upsellHeading' => [160, false],
-        'upsellText' => [3000, true], 'downsellHeading' => [160, false], 'downsellText' => [3000, true], 'thanksText' => [1000, true],
-        'orderButton' => [80, false], 'waiverText' => [600, true]];
+    private const TEXTS = ['bumpText' => [300, true], 'orderButton' => [80, false], 'waiverText' => [600, true]];
     private const LINKS = ['termsUrl', 'revocationUrl', 'privacyUrl'];
 
     /** Settings of a new sales funnel. */
     public static function defaults(): array
     {
         return [...array_fill_keys(self::PRODUCTS, 0), ...array_fill_keys(array_keys(self::TEXTS), ''), ...array_fill_keys(self::LINKS, ''),
-            'salesHeading' => 'Dein nächster Schritt', 'upsellHeading' => 'Noch ein Angebot für dich', 'downsellHeading' => 'Vielleicht passt das besser',
-            'thanksText' => 'Vielen Dank für deinen Kauf.', 'orderButton' => 'Zahlungspflichtig bestellen'];
+            'orderButton' => 'Zahlungspflichtig bestellen'];
     }
 
     /** Validates what the dashboard sends and returns the stored form. @param list<int> $products existing product ids */

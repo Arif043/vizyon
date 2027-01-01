@@ -7,28 +7,27 @@ namespace Vizyon\Feature\Funnel\Service;
 use Vizyon\Feature\General\Service\MailTextService;
 use Vizyon\Feature\Funnel\Model\Contact;
 use Vizyon\Feature\Mail\Model\MailMessage;
+use Vizyon\Shared\Http\ApiException;
 
 /** Writes the double opt-in e-mail; its link opens a page, so link scanners in mail programs confirm nothing. */
 final class ConfirmationMails
 {
     /** Builds links from WEBSITE_ORIGIN only, never from request headers. */
-    public function __construct(private string $origin, private string $basePath, private MailTextService $texts) {}
+    public function __construct(private string $origin, private MailTextService $texts) {}
 
-    /** Returns the built-in confirmation page for a token; the token sits in the fragment and never reaches server logs. */
-    public function link(string $token): string
-    {
-        return $this->origin . $this->basePath . '/downloads/confirm#' . $token;
-    }
-
-    /** Builds the e-mail from the editable texts of the funnel's language; the link expiry is shown in the website's time zone. */
-    public function confirmation(Contact $contact, string $title, string $token, string $kind = 'funnel.confirm', string $page = ''): MailMessage
+    /**
+     * Builds the e-mail from the editable texts of the funnel's language; the link expiry is shown in the website's time
+     * zone. The link opens the thank-you page `$page`; the token sits in the fragment and never reaches server logs.
+     */
+    public function confirmation(Contact $contact, string $title, string $token, string $kind, string $page): MailMessage
     {
         $text = $this->texts->texts($contact->locale())[$kind];
         $german = str_starts_with(strtolower($contact->locale()), 'de');
         $until = $contact->expiresAt()->setTimezone($this->texts->zone())->format($german ? 'd.m.Y, H:i' : 'Y-m-d H:i') . ($german ? ' Uhr' : '');
         $values = ['{title}' => $title, '{until}' => $until];
         $newsletter = $kind === 'funnel.confirm' && $contact->view()['newsletterRequested'] ? [$text['newsletter']] : [];
-        $link = $page === '' ? $this->link($token) : "{$this->origin}{$page}#{$token}";
+        if ($page === '') throw new ApiException(503, 'funnel_mail_unavailable', 'Der Bestätigungslink hat gerade kein Ziel. Bitte später erneut versuchen.');
+        $link = "{$this->origin}{$page}#{$token}";
         $parts = [strtr($text['body'], $values), $link, ...$newsletter, strtr($text['closing'], $values)];
         $subject = str_replace(["\r", "\n"], ' ', strtr($text['subject'], $values));
         return new MailMessage('funnel.confirm', $contact->email(), '', mb_substr($subject, 0, 255), implode("\n\n", $parts) . "\n", $this->html($parts));

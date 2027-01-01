@@ -3,15 +3,15 @@
  * Funnels for the website; expects $basePath, $locale and $escape.
  * Optional: $funnelId (a funnel id to show only that one), $funnelsHeading and $privacyUrl (linked under every form).
  * $funnelsKind = 'newsletter' shows newsletter sign-ups without a file instead of the funnels with a file.
- * On a funnel's own page the hook of $funnelPage is passed on, so views and requests count for the heading shown.
- * Forms anywhere else count for the hook named in $funnelId ("<funnel>:<hook>", as the download field stores it)
- * or in $funnelHookId, else for the standard hook.
+ * This embeds a sign-up form in any page or post; the pages of a funnel include it through their station block.
+ * A form counts for the hook named in $funnelId ("<funnel>:<hook>", as the download field stores it) or in
+ * $funnelHookId, else for the standard hook.
  * Needs css/funnels.css and the module js/funnels/public.js.
  */
 $funnelId ??= null; $privacyUrl ??= null;
-$funnelsSignUp = ($funnelsKind ?? null) === 'newsletter' || (is_array($funnelPage ?? null) && ($funnelPage['newsletterOnly'] ?? false));
+$funnelsSignUp = ($funnelsKind ?? null) === 'newsletter';
 $funnelsHeading ??= $funnelsSignUp ? 'Newsletter' : 'Downloads';
-$funnelHookId ??= is_array($funnelPage ?? null) ? ($funnelPage['hook'] ?? null) : null;
+$funnelHookId ??= null;
 // The download field of posts and sections stores "<funnel>" or "<funnel>:<hook>".
 [$chosenId, $hookId] = array_pad(explode(':', (string) $funnelId, 2), 2, null);
 $hookId ??= $funnelHookId;

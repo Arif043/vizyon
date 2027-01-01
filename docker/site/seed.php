@@ -61,6 +61,13 @@ $offer = static function (array $values, string $file) use ($request): string {
     throw new RuntimeException('The saved lead magnet is missing: ' . substr(json_encode($saved), 0, 300));
 };
 
+/** Saves one page of a funnel: template, address, contents and deviations per hook. */
+$page = static function (string $id, string $role, array $input, array $files = []) use ($request): void {
+    $current = array_column($request('GET', '/api/v1/admin/funnels?days=30')['funnels'], null, 'id')[$id]
+        ?? throw new RuntimeException('The funnel of the page is missing.');
+    $request('POST', "/api/v1/admin/funnels/$id/pages/$role?days=30", ['version' => $current['version'], ...$input], $files);
+};
+
 /** Rebuilds a funnel's diagram: sources, the offers after signing up and confirming, the goal and the follow-up e-mails. */
 $funnel = static function (string $id, array $sources, array $thanks, array $mails, array $welcome = []) use ($request): void {
     $current = null;
@@ -110,31 +117,29 @@ try {
     echo "Terminart Erstgespräch mit Terminen Montag bis Freitag.\n";
 
     $checklist = $offer(['title' => 'Checkliste Website-Start', 'description' => 'Zehn Punkte, die vor dem Start einer Website stehen sollten.',
-        'page' => ['enabled' => true, 'path' => '/checkliste', 'eyebrow' => 'Kostenlose Checkliste', 'heading' => 'Zehn Punkte vor dem Website-Start',
-            'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.',
-            'contents' => "Ziel und Angebot der Website\nDie fünf Seiten, die jede Website braucht\nWas vor dem Start rechtlich stehen muss",
-            'facts' => 'PDF, eine Seite', 'title' => 'Checkliste Website-Start · Klarwerk', 'description' => 'Zehn Punkte vor dem Website-Start, kostenlos als PDF.'],
-        // Two hooks: the first carries the texts of the page, the second has its own address.
-        'hooks' => [['name' => 'Zehn Punkte', 'heading' => 'Zehn Punkte vor dem Website-Start', 'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.',
-                'temperature' => 'warm', 'channelText' => "Kurz vor dem Website-Start? Meine Checkliste mit zehn Punkten liegt für dich bereit."],
-            ['name' => 'Keine Anfragen', 'heading' => 'Deine Website ist online, aber niemand meldet sich?', 'intro' => 'Prüfe mit zehn Punkten, woran es liegt.',
-                'temperature' => 'cold', 'channelText' => "Deine Website ist online, aber das Telefon bleibt still? Meist liegt es an drei Dingen."]]],
+        // Two hooks: the first shows the page as it is, the second deviates with its own texts.
+        'hooks' => [['name' => 'Zehn Punkte', 'temperature' => 'warm', 'channelText' => "Kurz vor dem Website-Start? Meine Checkliste mit zehn Punkten liegt für dich bereit."],
+            ['name' => 'Keine Anfragen', 'temperature' => 'cold', 'channelText' => "Deine Website ist online, aber das Telefon bleibt still? Meist liegt es an drei Dingen."]]],
         $pdf('checkliste-website-start.pdf', 'Checkliste Website-Start', ['1. Ziel der Website in einem Satz', '2. Ein Angebot je Seite',
             '3. Startseite, Angebot, Ueber uns, Kontakt, Impressum', '4. Texte in der Sprache der Kunden', '5. Ein klarer naechster Schritt je Seite',
             '6. Ladezeit unter zwei Sekunden', '7. Lesbar auf dem Handy', '8. Impressum und Datenschutz', '9. Eine Messung der Anfragen', '10. Ein Termin fuer die erste Ueberarbeitung']));
-    $template = $offer(['title' => 'Vorlage Angebots-E-Mail', 'description' => 'Eine E-Mail, mit der du ein Angebot nachfasst, ohne zu drängen.',
-        'page' => ['enabled' => true, 'path' => '/vorlage', 'eyebrow' => 'Kostenlose Vorlage', 'heading' => 'Angebote nachfassen, ohne zu drängen',
-            'intro' => 'Eine kurze E-Mail zum Kopieren: freundlich, klar und mit einem einzigen nächsten Schritt.',
-            'contents' => "Betreff, der geöffnet wird\nDrei Sätze, die genügen\nDer richtige Zeitpunkt",
-            'facts' => 'PDF, eine Seite', 'title' => 'Vorlage Angebots-E-Mail · Klarwerk', 'description' => 'Eine E-Mail zum Nachfassen von Angeboten, kostenlos als PDF.']],
+    $template = $offer(['title' => 'Vorlage Angebots-E-Mail', 'description' => 'Eine E-Mail, mit der du ein Angebot nachfasst, ohne zu drängen.'],
         $pdf('vorlage-angebots-e-mail.pdf', 'Vorlage Angebots-E-Mail', ['Betreff: Kurze Frage zu meinem Angebot', '', 'Hallo [Name],',
             'vor einer Woche habe ich dir mein Angebot geschickt.', 'Passt es so, oder soll ich etwas aendern?', 'Ein kurzes Ja oder Nein genuegt mir.', '', 'Viele Gruesse']));
+    $hooks = array_column(array_column($request('GET', '/api/v1/admin/funnels?days=30')['funnels'], null, 'id')[$checklist]['nodes'], null, 'id')['optin']['settings']['hooks'];
+    $page($checklist, 'optin', ['path' => '/checkliste', 'seoTitle' => 'Checkliste Website-Start · Klarwerk', 'seoDescription' => 'Zehn Punkte vor dem Website-Start, kostenlos als PDF.',
+        'values' => ['eyebrow' => 'Kostenlose Checkliste', 'heading' => 'Zehn Punkte vor dem Website-Start',
+            'intro' => 'Die Checkliste zeigt auf einer Seite, was vor dem Start stehen sollte, damit die Website Anfragen bringt.',
+            'contents' => "Ziel und Angebot der Website\nDie fünf Seiten, die jede Website braucht\nWas vor dem Start rechtlich stehen muss", 'facts' => 'PDF, eine Seite'],
+        'variants' => [$hooks[1]['id'] => ['heading' => 'Deine Website ist online, aber niemand meldet sich?', 'intro' => 'Prüfe mit zehn Punkten, woran es liegt.']]]);
+    $page($template, 'optin', ['path' => '/vorlage', 'seoTitle' => 'Vorlage Angebots-E-Mail · Klarwerk', 'seoDescription' => 'Eine E-Mail zum Nachfassen von Angeboten, kostenlos als PDF.',
+        'values' => ['eyebrow' => 'Kostenlose Vorlage', 'heading' => 'Angebote nachfassen, ohne zu drängen',
+            'intro' => 'Eine kurze E-Mail zum Kopieren: freundlich, klar und mit einem einzigen nächsten Schritt.',
+            'contents' => "Betreff, der geöffnet wird\nDrei Sätze, die genügen\nDer richtige Zeitpunkt", 'facts' => 'PDF, eine Seite']]);
     echo "Zwei Lead-Magnete mit eigener Seite: /checkliste und /vorlage.\n";
 
     $funnel($checklist, [['LinkedIn', 'link', 'linkedin'], ['Startseite', 'page', '/'], ['Ratgeber: Website-Start', 'page', '/ratgeber/drei-fehler-beim-website-start']],
-        ['heading' => 'Sollen wir deine Website gemeinsam durchgehen?', 'text' => 'Im Erstgespräch gehen wir die Checkliste an deiner Website durch. 30 Minuten, kostenlos.', 'label' => 'Erstgespräch buchen',
-            // The thank-you page is a page of "Inhalt".
-            'page' => 'thanks'],
+        ['heading' => 'Sollen wir deine Website gemeinsam durchgehen?', 'text' => 'Im Erstgespräch gehen wir die Checkliste an deiner Website durch. 30 Minuten, kostenlos.', 'label' => 'Erstgespräch buchen'],
         [[0, 'Deine Checkliste und der wichtigste Punkt', "Hallo,\n\ndanke für dein Interesse an „{title}“. Wenn du nur einen Punkt umsetzt, nimm Punkt 2: ein Angebot je Seite.\n\nViele Grüße\nKlarwerk"],
          [2, 'Der häufigste Fehler beim Website-Start', "Hallo,\n\ndie meisten Websites starten ohne klaren nächsten Schritt. Besucher lesen und gehen wieder.\n\nWenn du magst, sehen wir uns deine Seite gemeinsam an: {link}\n\nViele Grüße\nKlarwerk", '/termin']]);
     $funnel($template, [['Newsletter', 'link', 'newsletter']],
@@ -142,25 +147,22 @@ try {
         [[1, 'So setzt du die Vorlage ein', "Hallo,\n\nschick die E-Mail aus „{title}“ sieben Tage nach deinem Angebot, nicht früher.\n\nViele Grüße\nKlarwerk"]]);
     echo "Funnels eingerichtet: Quellen, Angebot auf der Dankeseite, Ziel /termin und Follow-up-E-Mails.\n";
 
-    (require __DIR__ . '/seed-newsletter.php')($request, $funnel);
-    (require __DIR__ . '/seed-application.php')($request);
-    (require __DIR__ . '/seed-sale.php')($request, $checklist);
+    (require __DIR__ . '/seed-newsletter.php')($request, $funnel, $page);
+    (require __DIR__ . '/seed-application.php')($request, $page);
+    (require __DIR__ . '/seed-sale.php')($request, $checklist, $page);
 
     $post = $request('POST', '/api/v1/posts?pageKey=guide&locale=de-DE', ['body' => "Viele Websites gehen online und bringen keine Anfragen. Meist liegt es an drei Dingen.\n\n"
         . "Erstens fehlt ein klares Angebot. Zweitens gibt es mehrere Ziele je Seite. Drittens fehlt der nächste Schritt.\n\nDie Checkliste unten hilft, alle drei zu vermeiden.",
         'elements' => ['title' => 'Drei Fehler beim Website-Start', 'excerpt' => 'Warum viele Websites keine Anfragen bringen.', 'download' => $checklist]]);
     echo 'Beitrag im Ratgeber: ' . ($post['post']['slug'] ?? $post['slug'] ?? '?') . "\n";
 
-    // Cold readers of the second hook read an article first: the post is its bridge page.
-    $bridge = $request('POST', '/api/v1/posts?pageKey=guide&locale=de-DE', ['body' => "Eine Website, die niemand anschreibt, hat selten ein Technikproblem.\n\n"
-        . "Meist fehlt ein Satz, der sagt, was Besucher davon haben, und ein Knopf, der zeigt, wie es weitergeht.",
-        'elements' => ['title' => 'Warum sich niemand meldet', 'excerpt' => 'Online und trotzdem still: woran es liegt.']]);
-    $hookId = (require __DIR__ . '/seed-bridge.php')($request, $checklist, 'post:' . ($bridge['post']['id'] ?? $bridge['id']));
+    // Cold readers of the second hook first see a bridge page that names the problem.
+    $hookId = (require __DIR__ . '/seed-bridge.php')($request, $checklist, $page);
 
     (require __DIR__ . '/seed-costs.php')($request, $checklist);
     (require __DIR__ . '/seed-chain.php')($request, $checklist, $template);
 
-    (require __DIR__ . '/seed-landing.php')($request, $offer, $pdf);
+    (require __DIR__ . '/seed-landing.php')($request, $offer, $pdf, $page);
 
     $home = $request('GET', '/api/v1/admin/content/home?locale=de-DE');
     $request('POST', '/api/v1/admin/content/home/sections/offer?locale=de-DE', ['version' => $home['values']['version'], 'schemaHash' => $home['schemaHash'],

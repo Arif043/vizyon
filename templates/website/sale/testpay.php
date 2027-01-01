@@ -8,7 +8,7 @@ $order = $data['order'];
 <?php foreach ($order['items'] as $item): ?><li><span><?= $escape($item['name']) ?> – <?= $money($item['cents']) ?></span></li><?php endforeach; ?>
 </ul>
 <p class="sale-price"><strong>Gesamt: <?= $money($order['cents']) ?></strong></p>
-<form class="sale-form" method="post" action="<?= $escape($basePath . '/pay/test/' . $data['reference']) ?>">
+<form class="sale-form" method="post" action="<?= $escape($basePath . '/api/v1/payments/test/' . $data['reference']) ?>">
     <button class="button button-primary" type="submit" name="answer" value="pay">Zahlung erfolgreich simulieren</button>
     <button class="button button-secondary" type="submit" name="answer" value="cancel">Abbrechen</button>
 </form>

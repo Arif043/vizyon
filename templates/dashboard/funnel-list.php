@@ -34,11 +34,24 @@
 <section id="funnel-new" aria-labelledby="funnel-new-title" hidden>
     <a class="funnel-back" href="#funnels" data-funnel-link><?= $backIcon ?>Alle Funnels</a>
     <h2 id="funnel-new-title" tabindex="-1">Neuer Funnel</h2>
-    <p>Womit gewinnst du die Adresse?</p>
-    <ul class="funnel-kinds">
-        <li><a class="funnel-card" href="#funnels/new/file" data-funnel-link><strong>Mit Datei (Lead-Magnet)</strong><span class="funnel-card-line">Besucher bekommen eine Datei gegen ihre E-Mail-Adresse.</span></a></li>
-        <li><a class="funnel-card" href="#funnels/new/newsletter" data-funnel-link><strong>Nur Newsletter-Anmeldung</strong><span class="funnel-card-line">Ohne Datei, nur die Anmeldung zum Newsletter.</span></a></li>
-        <li><a class="funnel-card" href="#funnels/new/application" data-funnel-link><strong>Bewerbung (Angebote über 2.000 Euro)</strong><span class="funnel-card-line">Fallstudie, Bewerbung mit deinen Fragen, Vorbereitung und Gespräch.</span></a></li>
-        <li><a class="funnel-card" href="#funnels/new/sale" data-funnel-link><strong>Verkauf</strong><span class="funnel-card-line">Verkaufsseite, Bestellung mit Zusatzangebot, Upsell, Downsell und Bezahlung.</span></a></li>
-    </ul>
+    <form id="funnel-create" class="campaign-form" novalidate>
+        <fieldset class="campaign-section">
+            <legend>Womit gewinnst du die Adresse?</legend>
+            <label class="campaign-choice"><input type="radio" name="funnel-kind" id="funnel-create-kind-file" value="file"><span>Mit Datei (Lead-Magnet) <span class="general-hint">Besucher bekommen eine Datei gegen ihre E-Mail-Adresse.</span></span></label>
+            <label class="campaign-choice"><input type="radio" name="funnel-kind" id="funnel-create-kind-newsletter" value="newsletter"><span>Nur Newsletter-Anmeldung <span class="general-hint">Ohne Datei, nur die Anmeldung zum Newsletter.</span></span></label>
+            <label class="campaign-choice"><input type="radio" name="funnel-kind" id="funnel-create-kind-application" value="application"><span>Bewerbung (Angebote über 2.000 Euro) <span class="general-hint">Fallstudie, Bewerbung mit deinen Fragen, Vorbereitung und Gespräch.</span></span></label>
+            <label class="campaign-choice"><input type="radio" name="funnel-kind" id="funnel-create-kind-sale" value="sale"><span>Verkauf <span class="general-hint">Verkaufsseite, Bestellung mit Zusatzangebot, Upsell, Downsell und Bezahlung.</span></span></label>
+        </fieldset>
+        <div class="campaign-field">
+            <label for="funnel-create-name">Name</label>
+            <input id="funnel-create-name" type="text" maxlength="120" autocomplete="off" aria-describedby="funnel-create-name-error">
+            <p id="funnel-create-name-error" class="field-error" hidden></p>
+        </div>
+        <div id="funnel-create-file-field" class="campaign-field">
+            <label for="funnel-create-file">Datei, die Besucher bekommen</label>
+            <input id="funnel-create-file" type="file" aria-describedby="funnel-create-file-error">
+            <p id="funnel-create-file-error" class="field-error" hidden></p>
+        </div>
+        <div class="campaign-actions"><button type="submit" class="button button-primary">Funnel anlegen</button></div>
+    </form>
 </section>

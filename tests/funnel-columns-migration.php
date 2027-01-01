@@ -94,8 +94,11 @@ foreach (['', 'web_'] as $prefix) {
     $manager = EntityManagerFactory::create(['database_url' => 'sqlite:///:memory:', 'table_prefix' => $prefix]);
     $classes = [Funnel::class, Contact::class, FunnelDay::class, FunnelLinkDay::class, FunnelSetup::class, \Vizyon\Feature\Application\Model\Application::class,
         \Vizyon\Feature\Sale\Model\Product::class, \Vizyon\Feature\Sale\Model\Order::class];
-    $mapped = (new SchemaTool($manager))->getSchemaFromMetadata(array_map($manager->getClassMetadata(...), $classes));
-    $schemas = $connection->createSchemaManager();
+    $mapped = (new SchemaTool($manager))->getSchemaFromMetadata(array_map($manager->getClassMetadata(...), [...$classes, \Vizyon\Feature\Funnel\Model\FunnelPage::class]));
+    $later = columnsDatabase($prefix); columnsMigrate($later, 'up');
+    $pages = new App\Migrations\Version20270108090000($later, new NullLogger()); $pages->up(new Schema());
+    foreach ($pages->getSql() as $query) $later->executeStatement($query->getStatement(), $query->getParameters(), $query->getTypes());
+    $schemas = $later->createSchemaManager();
     $diff = $schemas->createComparator()->compareSchemas($schemas->introspectSchema(), $mapped);
     authCheck($diff->getAlteredTables() === [] && $diff->getCreatedTables() === [], 'The renamed tables match the mapping.');
 

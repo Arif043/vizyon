@@ -35,7 +35,7 @@ final class SaleMails
         $values = ['{title}' => $order->funnelTitle(), '{name}' => $order->name()];
         $german = str_starts_with($order->locale(), 'de');
         $lines = [strtr($text['body'], $values), '', ...$this->lines($order, $german), ''];
-        if ($this->url !== '') array_push($lines, ($german ? 'Dein Zugang: ' : 'Your access: ') . "{$this->url}/order/{$this->tokens->of($root)}/thanks", '');
+        if ($this->url !== '') array_push($lines, ($german ? 'Dein Zugang: ' : 'Your access: ') . "{$this->url}/api/v1/orders/{$this->tokens->of($root)}/thanks", '');
         $consent = $order->consent();
         foreach ([[$german ? 'AGB' : 'Terms', 'terms'], [$german ? 'Widerruf' : 'Right of withdrawal', 'revocation'], [$german ? 'Datenschutz' : 'Privacy', 'privacy']] as [$label, $key]) {
             if (($consent[$key] ?? '') !== '') $lines[] = "$label: " . $this->absolute($consent[$key]);

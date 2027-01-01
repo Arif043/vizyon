@@ -26,7 +26,6 @@ return static function (App $app): void {
         $routes->post('/unsubscribe/{token:[A-Za-z0-9_-]{43}}', [Visits::class, 'unsubscribe']);
     };
     $app->group('/api/v1/funnels', $visitor)->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
-    // Addresses in sent e-mails.
-    $app->get('/downloads/confirm', [SignUp::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
-    $app->get('/downloads/unsubscribe', [Visits::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
+    // The one system address in sent e-mails; confirmations lead to the thank-you page of the funnel.
+    $app->get('/funnels/unsubscribe', [Visits::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
 };

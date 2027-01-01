@@ -12,7 +12,7 @@ globalThis.location = { hash: '' };
 
 const { PublicFunnels } = await import('../public/assets/js/funnels/public.js');
 const { FunnelConfirm } = await import('../public/assets/js/funnels/confirm.js');
-const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
+const { bausteine } = await import('../public/assets/js/dashboard/funnel-path.js');
 const { funnelRoute } = await import('../public/assets/js/dashboard/funnel-area.js');
 
 function root(data = {}) {
@@ -58,8 +58,9 @@ test('the link page of a sign-up confirms without saving a file', async () => {
     assert.equal(saved.length, 0); assert.equal(page.get('done').hidden, false); assert.equal(page.get('confirm').hidden, true);
 });
 
-test('the signup row counts the clicks on the offer after signing up', () => {
-    const funnel = { nodes: [{ id: 'welcome', type: 'welcome', settings: { url: '/a' } }], edges: [], stats: { other: { optin: 100, confirm: 20, welcome: 5 } } };
-    assert.equal(groups(funnel)[1].rows[1].note, '5 Klicks aufs Angebot');
-    assert.deepEqual(funnelRoute('#funnels/newsletter'), { view: 'form', mode: 'new', kind: 'newsletter' });
+test('the offer after signing up counts its clicks', () => {
+    const funnel = { pages: [], nodes: [{ id: 'welcome', type: 'welcome', settings: { url: '/a' } }], edges: [], stats: { other: { optin: 100, confirm: 20, welcome: 5 } } };
+    const welcome = bausteine(funnel).find(item => item.key === 'welcome');
+    assert.deepEqual([welcome.figure.label, welcome.figure.count], ['Klicks', 5]);
+    assert.deepEqual(funnelRoute('#funnels/new/newsletter'), { view: 'new', kind: 'newsletter' });
 });

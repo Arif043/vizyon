@@ -66,6 +66,5 @@ test('stage and price are edited and sent with the funnel; old hashes lead to th
     price.value = '49'; price.events.input();
     assert.deepEqual(serialize(data).ladder, { stage: 'lead', price: '49' });
     assert.deepEqual(funnelRoute('#funnels/ladder'), { view: 'ladder' });
-    assert.equal(funnelRoute(`#funnels/${id('a')}/after`).step, 'after');
-    assert.equal(funnelRoute(`#funnels/${id('a')}/settings/ladder`).section, 'ladder');
+    assert.equal(funnelRoute(`#funnels/${id('a')}/goal`).step, 'goal');
 });

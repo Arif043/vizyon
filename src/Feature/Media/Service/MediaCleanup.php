@@ -38,7 +38,7 @@ final class MediaCleanup
         }
         if ($this->manager->getRepository(\Vizyon\Feature\Funnel\Model\Funnel::class)->count(['preview' => $media]) > 0) return true;
         $owners = [[PageDraft::class, 'media'], [BlogPost::class, 'media'], [\Vizyon\Feature\General\Model\GeneralContent::class, 'media'],
-            [\Vizyon\Feature\Popup\Model\PopupCampaign::class, 'media'], [\Vizyon\Feature\Funnel\Model\Funnel::class, 'hookMedia']];
+            [\Vizyon\Feature\Popup\Model\PopupCampaign::class, 'media'], [\Vizyon\Feature\Funnel\Model\Funnel::class, 'pageMedia']];
         foreach ($owners as [$entity, $relation]) {
             if ((int) $this->manager->getRepository($entity)->createQueryBuilder('draft')
                 ->select('COUNT(draft.id)')->join('draft.' . $relation, 'media')->where('media.id = :id')

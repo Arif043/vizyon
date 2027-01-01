@@ -10,7 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Appointment\Service\PublicAppointments;
 use Vizyon\Feature\Application\Model\{Application, ApplicationInput};
 use Vizyon\Feature\Funnel\Model\{Contact, Funnel};
-use Vizyon\Feature\Funnel\Service\{FunnelCounter, FunnelPages, FunnelSources, PublicFunnels, VisitorLimiter};
+use Vizyon\Feature\Funnel\Service\{FunnelCounter, FunnelSources, PublicFunnels, VisitorLimiter};
 use Vizyon\Feature\Mail\Service\MailOutbox;
 use Vizyon\Shared\Http\ApiException;
 
@@ -20,9 +20,9 @@ use Vizyon\Shared\Http\ApiException;
  */
 final class Applications
 {
-    /** Receives persistence, the published funnels, abuse limits, counters, sources, pages, e-mails and appointments. */
+    /** Receives persistence, the published funnels, abuse limits, counters, sources, e-mails and appointments. */
     public function __construct(private EntityManagerInterface $manager, private PublicFunnels $public, private VisitorLimiter $limiter,
-        private FunnelCounter $counter, private FunnelSources $sources, private FunnelPages $pages, private ApplicationMails $mails,
+        private FunnelCounter $counter, private FunnelSources $sources, private ApplicationMails $mails,
         private MailOutbox $outbox, private PublicAppointments $appointments) {}
 
     /** What the form shows: title, privacy notice and questions without their rules. */
@@ -73,9 +73,8 @@ final class Applications
     {
         $settings = $funnel->application();
         if (!$fit && !$settings['unfitBooks']) return ['outcome' => 'rejected', 'heading' => $settings['rejectHeading'], 'text' => $settings['rejectText']];
-        $redirect = $this->pages->stepPath($funnel, 'prepare');
         return ['outcome' => 'prepare', 'heading' => $settings['prepareHeading'], 'text' => $settings['prepareText'], 'booking' => $this->appointments->enabled(),
-            'service' => $settings['service'], ...($redirect === '' ? [] : ['redirect' => $redirect])];
+            'service' => $settings['service']];
     }
 
     private function funnel(string $id): Funnel

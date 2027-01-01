@@ -9,7 +9,7 @@ use Vizyon\Feature\Appointment\Model\AppointmentDefinition;
 use Vizyon\Feature\Blog\Model\BlogDefinition;
 use Vizyon\Feature\Popup\Model\PopupDefinitions;
 use Vizyon\Feature\General\Model\PresentationSettings;
-use Vizyon\Feature\Funnel\Model\{FunnelTemplate, FunnelTemplateException};
+use Vizyon\Feature\Funnel\Model\{FunnelTemplateException, PageTemplates};
 use Vizyon\Feature\Localization\Service\WebsiteRouter;
 use Vizyon\Feature\Localization\Model\WebsitePagePaths;
 use Vizyon\Shared\Http\ApiException;
@@ -24,7 +24,7 @@ final class ContentCatalog
     /** Exposes a content hash for optimistic configuration-change checks. */
     public function read(): array
     {
-        if (!file_exists($this->file)) return ['configured' => false, 'hash' => null, 'revision' => null, 'general' => [], 'pages' => [], 'popups' => [], 'appointments' => ['enabled' => false]];
+        if (!file_exists($this->file)) return ['configured' => false, 'hash' => null, 'revision' => null, 'general' => [], 'pages' => [], 'popups' => [], 'funnelTemplates' => [], 'appointments' => ['enabled' => false]];
         try {
             $raw = @file_get_contents($this->file, false, null, 0, 1048577);
             if ($raw === false || strlen($raw) > 1048576) throw new \RuntimeException();
@@ -32,11 +32,12 @@ final class ContentCatalog
             $this->root($root);
             $pages = $root['content'];
             $this->ordered($pages);
-            foreach ($pages as $key => &$page) { $this->page($page); BlogDefinition::forPage($key, $page); FunnelTemplate::forPage($page); }
+            foreach ($pages as $key => &$page) { $this->page($page); BlogDefinition::forPage($key, $page); }
             unset($page);
             WebsitePagePaths::fromDefinitions($pages);
             new WebsiteRouter(['language' => 'de-DE', 'languages' => array_keys(PresentationSettings::options()['language'])], $pages);
             return ['configured' => true, 'hash' => hash('sha256', $raw), 'revision' => $root['revision'], 'general' => ElementDefinitions::map($root['general']), 'pages' => $pages, 'popups' => PopupDefinitions::map($root['popups'] ?? []),
+                'funnelTemplates' => PageTemplates::read($root['funnelTemplates'] ?? []),
                 'appointments' => AppointmentDefinition::fromConfig($root['appointments'] ?? null)];
         } catch (FunnelTemplateException $error) {
             throw new ApiException(503, 'content_config_invalid', "config/cms.json: {$error->getMessage()}");
@@ -50,7 +51,7 @@ final class ContentCatalog
         if (!is_array($root) || ($root['schemaVersion'] ?? null) !== 1 || !is_string($root['revision'] ?? null)
             || trim($root['revision']) === '' || strlen($root['revision']) > 120 || !is_array($root['general'] ?? null)
             || !is_array($root['content'] ?? null) || count($root['content']) > 1000
-            || array_diff(array_keys($root), ['schemaVersion', 'revision', 'general', 'content', 'popups', 'appointments'])) throw new \RuntimeException();
+            || array_diff(array_keys($root), ['schemaVersion', 'revision', 'general', 'content', 'popups', 'appointments', 'funnelTemplates'])) throw new \RuntimeException();
     }
 
     private function ordered(array &$map): void
@@ -68,7 +69,7 @@ final class ContentCatalog
 
     private function page(array &$page): void
     {
-        if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'blog', 'funnel', 'sections'])) throw new \RuntimeException();
+        if (!is_array($page['sections'] ?? null) || array_diff(array_keys($page), ['label', 'order', 'path', 'paths', 'title', 'seo', 'posts', 'blog', 'sections'])) throw new \RuntimeException();
         $this->ordered($page['sections']);
         foreach ($page['sections'] as &$section) {
             if (!is_array($section['elements'] ?? null)) throw new \RuntimeException();

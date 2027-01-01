@@ -57,10 +57,10 @@ try {
     $request = ['email' => 'anna@example.org', 'consent' => true, 'requestId' => str_repeat('b', 32), 'website' => ''];
     authCheck(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", $request)[0] === 202 && count($sent) === 1, 'The download mail goes out.');
     $mail = $sent[0];
-    authCheck($mail->subject === 'Ihr Download: Ratgeber' && str_starts_with($mail->text, "Guten Tag,\n\nSie haben „Ratgeber“ angefordert. Bitte bestätigen Sie:\n\nhttps://shop.example/downloads/confirm#"),
+    authCheck($mail->subject === 'Ihr Download: Ratgeber' && str_starts_with($mail->text, "Guten Tag,\n\nSie haben „Ratgeber“ angefordert. Bitte bestätigen Sie:\n\nhttps://shop.example/de/ratgeber-danke#"),
         'Subject and text come from the editor, followed by the link.');
     authCheck(preg_match('/Gültig bis \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} Uhr\./', $mail->text) === 1 && !str_contains($mail->text, 'UTC'), 'The expiry is local time, without "(UTC)".');
-    authCheck(str_contains((string) $mail->html, '<p>Guten Tag,</p><p>Sie haben „Ratgeber“') && str_contains((string) $mail->html, '<a href="https://shop.example/downloads/confirm#'),
+    authCheck(str_contains((string) $mail->html, '<p>Guten Tag,</p><p>Sie haben „Ratgeber“') && str_contains((string) $mail->html, '<a href="https://shop.example/de/ratgeber-danke#'),
         'The HTML part has a paragraph per block and the link.');
 
     // Booking mails take subject, text and cancel line from the editor; facts stay automatic.

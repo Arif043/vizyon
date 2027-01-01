@@ -57,14 +57,14 @@ diesem Arbeitsverzeichnis einbindet. Es gehört nicht zum Release-Paket.
 
 | Datei | Inhalt |
 | --- | --- |
-| `config/cms.json`, `config/website.php` | Seiten und ihre Felder: Start, Ratgeber, Termin, Impressum, Datenschutz |
+| `config/cms.json`, `config/website.php` | Seiten und ihre Felder: Start, Ratgeber, Termin, Impressum, Datenschutz; Funnel-Vorlage „Landingpage“ |
 | `templates/website/site.php`, `pages/` | Layout und Seiten |
-| `templates/website/funnel-page.php` | Eintragungsseite eines Lead-Magneten, ohne Menü |
+| `templates/website/funnel/` | Funnel-Vorlagen: Landingpage und Formularseite |
 | `public/css/site.css` | Gestaltung auf den Tokens von `theme.css` |
 | `content/` | Starttexte für `vizyon content:import` |
 | `seed.php` | Einrichtung mit Lead-Magneten und Funnels |
 
-| Funnel | Eintragungsseite | Quellen | Danach |
+| Funnel | Formularseite | Quellen | Danach |
 | --- | --- | --- | --- |
 | Checkliste Website-Start | `/checkliste` | LinkedIn (`?utm_source=linkedin`), Startseite, Ratgeber-Beitrag | Angebot Erstgespräch (`/termin`), E-Mails an Tag 0 und 2 |
 | Vorlage Angebots-E-Mail | `/vorlage` | Newsletter (`?utm_source=newsletter`) | Angebot Erstgespräch, E-Mail an Tag 1 |

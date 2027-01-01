@@ -1,8 +1,8 @@
 <?php declare(strict_types=1);
-/** Funnel template "Landingpage": the contents come from the hook of the funnel that uses this page, see docs/FUNNELS.md. */
-$values = $funnelHook['values'] ?? [];
+/** Body of the funnel template "Landingpage" (funnelTemplates.landing); the block of the station follows the hero. */
+$values = $page['values'];
 $benefits = array_filter([$values['benefit_one'] ?? null, $values['benefit_two'] ?? null, $values['benefit_three'] ?? null]);
-$cover = (new \Vizyon\Feature\Content\Model\MediaValueResolver($funnelHook['media'] ?? []))->image($values['cover'] ?? null);
+$cover = (new \Vizyon\Feature\Content\Model\MediaValueResolver($page['media']))->image($values['cover'] ?? null);
 ?>
 <section class="site-hero">
     <h1><?= nl2br($escape($values['heading'] ?? 'Landingpage')) ?></h1>
@@ -20,3 +20,4 @@ $cover = (new \Vizyon\Feature\Content\Model\MediaValueResolver($funnelHook['medi
     <?php endif; ?>
     <?php if (!empty($values['button'])): ?><a class="button button-primary" href="#formular"><?= $escape($values['button']) ?></a><?php endif; ?>
 </section>
+<?php require $funnelStation; ?>

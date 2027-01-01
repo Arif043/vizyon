@@ -9,7 +9,7 @@ use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use RuntimeException;
 use Vizyon\Feature\Funnel\Model\Funnel;
-use Vizyon\Feature\Funnel\Service\{FunnelCounter, FunnelSources, VisitorLimiter};
+use Vizyon\Feature\Funnel\Service\{FunnelCounter, FunnelPages, FunnelSources, VisitorLimiter};
 use Vizyon\Feature\Payment\Model\CheckoutRequest;
 use Vizyon\Feature\Payment\Service\PaymentGateway;
 use Vizyon\Feature\Sale\Model\{Order, Product};
@@ -20,7 +20,7 @@ final class Checkouts
 {
     /** Receives persistence, the gateway, products, order addresses, abuse limits, counters, sources and the public address. */
     public function __construct(private EntityManagerInterface $manager, private PaymentGateway $gateway, private Catalog $catalog,
-        private OrderTokens $tokens, private VisitorLimiter $limiter, private FunnelCounter $counter, private FunnelSources $sources, private string $url) {}
+        private OrderTokens $tokens, private VisitorLimiter $limiter, private FunnelCounter $counter, private FunnelSources $sources, private FunnelPages $pages, private string $url) {}
 
     /** The order of the form (OrderForm values); returns the address of the payment page. */
     public function order(Funnel $funnel, array $values, string $address): string
@@ -34,7 +34,7 @@ final class Checkouts
             'originKey' => $this->sources->match($funnel->id(), $values['origin']), 'hook' => $funnel->hookId($values['origin']['hook']),
             'consent' => $this->consent($funnel, $values)]);
         $token = $this->tokens->of($order);
-        $url = $this->pay($order, "{$this->url}/order/{$token}/next", "{$this->url}/order/{$funnel->id()}");
+        $url = $this->pay($order, "{$this->url}/api/v1/orders/{$token}/next", $this->url . $this->pages->localPath($funnel, 'sales'));
         $this->counter->count($funnel->id(), $order->hook(), 'orders', null, $order->originKey());
         return $url;
     }
@@ -45,7 +45,7 @@ final class Checkouts
         $order = $this->record($funnel, ['email' => $root->email(), 'name' => $root->name(), 'kind' => $kind, 'parentId' => $root->id(),
             'items' => [$product->line($kind)], 'originKey' => $root->originKey(), 'hook' => $root->hook(), 'consent' => $root->consent()]);
         $token = $this->tokens->of($root);
-        return $this->pay($order, "{$this->url}/order/{$token}/next?after={$kind}", "{$this->url}/order/{$token}/{$kind}");
+        return $this->pay($order, "{$this->url}/api/v1/orders/{$token}/next?after={$kind}", $this->url . $this->pages->localPath($funnel, $kind) . "?o={$token}");
     }
 
     private function record(Funnel $funnel, array $data): Order

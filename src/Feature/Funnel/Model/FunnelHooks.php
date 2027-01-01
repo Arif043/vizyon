@@ -6,21 +6,20 @@ namespace Vizyon\Feature\Funnel\Model;
 
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Vizyon\Feature\Content\Model\SectionDefaults;
 use Vizyon\Feature\Media\Model\Media;
 
-/** The hooks of a funnel (Hooks) and how visitors without a hook link are spread over them. */
+/** The hooks of a funnel (Hooks), how visitors without a hook link are spread over them, and the media of its pages. */
 trait FunnelHooks
 {
-    /** The ordered hooks; the first is the standard hook, whose texts are mirrored into the page. */
+    /** The ordered hooks; the first is the standard hook. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $hooks = null;
-    /** True when visitors of the own page without a hook link see a random hook. */
+    /** True when visitors without a hook link see a random hook. */
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $hookRandom = false;
 
     /**
-     * Images and videos used by the hook contents, of every template.
+     * Images and videos used by the pages of the funnel, deviations included.
      *
      * @var Collection<int, Media>
      */
@@ -28,25 +27,30 @@ trait FunnelHooks
     #[ORM\JoinTable(name: 'cms_funnel_media')]
     #[ORM\JoinColumn(name: 'funnel_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\InverseJoinColumn(name: 'media_id', referencedColumnName: 'id')]
-    private Collection $hookMedia;
+    private Collection $pageMedia;
 
-    /** The media owned by the hooks. @return list<Media> */
-    public function hookMedia(): array { return array_values($this->hookMedia->toArray()); }
+    /** The media owned by the pages. @return list<Media> */
+    public function pageMedia(): array { return array_values($this->pageMedia->toArray()); }
 
-    /** Adds new uploads and drops what no hook refers to anymore. @param list<Media> $added @return list<Media> the dropped media */
-    public function ownHookMedia(array $added): array
+    /**
+     * Adds new uploads and drops what no page refers to anymore.
+     *
+     * @param array<string, string> $used media ids the pages refer to
+     * @param list<Media> $added
+     * @return list<Media> the dropped media
+     */
+    public function ownPageMedia(array $used, array $added = []): array
     {
-        $used = SectionDefaults::mediaIds(array_column($this->hooks(), 'content'));
-        foreach ($added as $item) if (!$this->hookMedia->contains($item)) $this->hookMedia->add($item);
-        $dropped = array_values(array_filter($this->hookMedia(), static fn (Media $item): bool => !isset($used[$item->id()])));
-        foreach ($dropped as $item) $this->hookMedia->removeElement($item);
+        foreach ($added as $item) if (!$this->pageMedia->contains($item)) $this->pageMedia->add($item);
+        $dropped = array_values(array_filter($this->pageMedia(), static fn (Media $item): bool => !isset($used[$item->id()])));
+        foreach ($dropped as $item) $this->pageMedia->removeElement($item);
         return $dropped;
     }
 
-    /** Returns at least the standard hook. @return list<array{id: string, name: string, heading: string, intro: string, channelText: string, temperature: string, bridge: string}> */
+    /** Returns at least the standard hook. @return list<array{id: string, name: string, channelText: string, temperature: string, bridge: bool}> */
     public function hooks(): array
     {
-        $hooks = $this->hooks ?? [['id' => '00000000', 'name' => 'Standard', 'heading' => $this->page['heading'] ?? '', 'intro' => $this->page['intro'] ?? '']];
+        $hooks = $this->hooks ?? [['id' => '00000000', 'name' => 'Standard']];
         return array_map(static fn (array $hook): array => [...Hooks::OUTSIDE, ...$hook], $hooks);
     }
 
@@ -59,16 +63,12 @@ trait FunnelHooks
     /** The id a visit or contact counts for: the given hook if it exists, else the standard hook. */
     public function hookId(string $id): string { return $this->hook($id)['id']; }
 
-    /** Applies validated hooks, or else the texts of the page to the standard hook; what is not sent stays. */
+    /** Applies validated hooks; what is not sent stays. */
     private function applyHooks(array $values): void
     {
         $hooks = $values['hooks'] ?? $this->hooks ?? [Hooks::create('Standard')];
-        if (($values['hooks'] ?? null) === null && ($values['page'] ?? null) !== null) {
-            [$hooks[0]['heading'], $hooks[0]['intro']] = [$values['page']['heading'], $values['page']['intro']];
-        }
         $stored = array_column($this->hooks ?? [], null, 'id');
         $this->hooks = array_map(static fn (array $hook): array => [...Hooks::OUTSIDE, ...($stored[$hook['id']] ?? []), ...$hook], $hooks);
         $this->hookRandom = $values['hookRandom'] ?? $this->hookRandom;
-        $this->page = [...($this->page ?? FunnelPageInput::empty()), 'heading' => $hooks[0]['heading'], 'intro' => $hooks[0]['intro']];
     }
 }

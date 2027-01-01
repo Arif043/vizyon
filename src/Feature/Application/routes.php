@@ -21,5 +21,4 @@ return static function (App $app): void {
     // Applicants need no session or cookie; abuse is limited like the funnel form.
     $app->get('/api/v1/applications/{id:[a-f0-9]{32}}', [Visitor::class, 'form'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
     $app->post('/api/v1/applications/{id:[a-f0-9]{32}}', [Visitor::class, 'submit'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
-    $app->get('/apply/{id:[a-f0-9]{32}}', [Visitor::class, 'page'])->add(ApiExceptionMiddleware::class)->add(VisitorHeaders::class);
 };

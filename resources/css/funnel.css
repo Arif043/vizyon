@@ -3,14 +3,12 @@
 .funnel-back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); color: var(--color-text-muted); font-size: var(--font-size-small); text-decoration: none; }
 .funnel-back:hover { color: var(--color-primary); }
 .funnel-back svg { width: var(--icon-size); height: var(--icon-size); }
-.funnel-editor-back { justify-self: start; }
-#funnel-detail:not([hidden]) ~ #funnel-editor .funnel-editor-back { display: none; }
 .funnel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-4); }
 .funnel-header h2, .funnel-header h3 { margin: var(--space-0); overflow-wrap: anywhere; }
 .funnel-title, .funnel-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
 .funnel-header-actions select { min-height: var(--touch-target); max-width: 100%; padding: var(--space-2) var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
 
-.funnel-rows, .funnel-stations, .funnel-steps, .funnel-items, .funnel-kinds { margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.funnel-rows, .funnel-items { margin: var(--space-0); padding: var(--space-0); list-style: none; }
 .funnel-rows li + li { margin-block-start: var(--space-2); }
 .funnel-row { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); align-items: center; min-height: var(--touch-target); padding: var(--space-3); color: var(--color-text); text-decoration: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
 a.funnel-row:hover { background: var(--color-hover); }
@@ -31,14 +29,11 @@ a.funnel-row:hover { background: var(--color-hover); }
 .funnel-details summary { display: flex; align-items: center; min-height: var(--touch-target); cursor: pointer; overflow-wrap: anywhere; }
 .funnel-traced { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-.funnel-layout { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .funnel-card { display: grid; gap: var(--space-1); min-height: var(--touch-target); padding: var(--space-3) var(--space-4); color: var(--color-text); text-decoration: none; background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); overflow-wrap: anywhere; }
 .funnel-card:hover { background: var(--color-hover); }
 .funnel-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .funnel-card-line { color: var(--color-text-muted); font-size: var(--font-size-small); }
 
-.funnel-side { min-width: 0; }
-.funnel-side[hidden] { display: none; }
 .funnel-panel { display: grid; align-content: start; gap: var(--space-4); min-width: 0; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); overflow-wrap: anywhere; }
 .funnel-panel h3, .funnel-panel h4, .funnel-panel p { margin: var(--space-0); }
 .funnel-panel h3 { font-size: var(--font-size-h3); }
@@ -91,10 +86,6 @@ a.funnel-row:hover { background: var(--color-hover); }
     .funnel-row-head { display: grid; border-color: transparent; padding-block: var(--space-0); min-height: 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
     .funnel-row-name, .funnel-row-figure:nth-of-type(odd), .funnel-row-verdict { grid-column: auto; }
     .funnel-row-label { position: absolute; width: var(--border-width); height: var(--border-width); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-@media (min-width: 64rem) {
-    .funnel-layout[data-open] { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); }
-    .funnel-side { position: sticky; top: var(--space-4); max-height: calc(100dvh - var(--space-8)); overflow-y: auto; }
 }
 .funnel-question { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); }
 .funnel-applications { display: grid; gap: var(--space-3); min-width: 0; }

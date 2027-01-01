@@ -22,10 +22,10 @@ final class FunnelStore
 {
     /**
      * Receives persistence, access rules, the private file storage, Reach for the tag state and the media services for previews.
-     * Own pages need the website template (`$pages`); `$routeTaken(path, locale)` tells whether a page or post of the website owns a path.
+     * Every funnel with an e-mail address gets its website pages (FunnelPages).
      */
     public function __construct(private EntityManagerInterface $manager, private FunnelAccess $access, private DownloadFiles $files, private NewsletterGateway $reach,
-        private MediaService $media, private MediaStorage $storage, private MediaCleanup $cleanup, private FunnelKinds $kinds, private bool $pages = false, private ?\Closure $routeTaken = null) {}
+        private MediaService $media, private MediaStorage $storage, private MediaCleanup $cleanup, private FunnelKinds $kinds, private FunnelPages $pages) {}
 
     /** Lists all funnels, newest change first, with languages and the e-mail state. */
     public function overview(User $actor): array
@@ -34,7 +34,7 @@ final class FunnelStore
         $funnels = $this->manager->getRepository(Funnel::class)->findBy([], ['updatedAt' => 'DESC']);
         return [...$this->access->context(), 'funnels' => array_map(static fn (Funnel $funnel) => $funnel->view(), $funnels),
             'extensions' => DownloadFiles::extensions(), 'maxBytes' => DownloadFiles::MAX_BYTES,
-            'reach' => ['configured' => $this->reach->configured(), 'tags' => $this->reach->tagsAvailable()], 'pages' => ['available' => $this->pages]];
+            'reach' => ['configured' => $this->reach->configured(), 'tags' => $this->reach->tagsAvailable()]];
     }
 
     /** Title, language and state of every funnel for editors of posts and pages, without texts, files or counters. */
@@ -52,8 +52,9 @@ final class FunnelStore
         $this->access->require($actor);
         $funnel = $id === null ? null : $this->find($id, FunnelInput::version($input));
         $values = FunnelInput::read($input, $this->access->context()['locales'], $funnel?->newsletterOnly(), $funnel?->isApplication() ?? false, $funnel?->isSale() ?? false);
-        $this->checkPage($funnel, $values);
         $this->checkSeries($values);
+        // Refused before the transaction, so a publish attempt with gaps changes nothing at all.
+        if ($funnel !== null && $values['published'] && $this->pages->of($funnel) !== []) $this->pages->checkReady($funnel);
         $this->checkFile($funnel, $values['newsletterOnly'], $upload !== null);
         $preview = $previewUpload === null ? null : $this->preview($previewUpload);
         try {
@@ -108,11 +109,13 @@ final class FunnelStore
         $this->access->require($actor);
         $funnel = $this->find($id, FunnelInput::version($input));
         $storageName = $funnel->newsletterOnly() ? null : $funnel->file()->storageName; $preview = $funnel->preview();
-        $media = array_values(array_filter([$preview, ...$funnel->hookMedia()]));
+        $media = array_values(array_filter([$preview, ...$funnel->pageMedia()]));
         $this->manager->wrapInTransaction(function () use ($funnel, $media): void {
             foreach ($this->manager->getRepository(Contact::class)->findBy(['funnel' => $funnel]) as $contact) $contact->forgetFunnel();
             $setup = $this->manager->find(FunnelSetup::class, $funnel->id());
             if ($setup !== null) $this->manager->remove($setup);
+            foreach ($this->pages->of($funnel) as $page) $this->manager->remove($page);
+            $this->manager->flush();
             $this->manager->remove($funnel); $this->manager->flush();
             $this->release($media);
         });
@@ -135,7 +138,11 @@ final class FunnelStore
             $oldPreview = $funnel->replacePreview(null);
         }
         $this->manager->flush();
-        $freed = $funnel->ownHookMedia([]); // A hook removed here frees its images.
+        $this->pages->ensure($funnel);
+        $this->manager->flush();
+        $pages = $this->pages->follow($funnel);
+        if ($funnel->published()) $this->pages->checkReady($funnel);
+        $freed = $funnel->ownPageMedia(PageMedia::used($pages)); // A hook removed here frees its images.
         $this->release(array_values(array_filter([$oldPreview, ...$freed])));
         return [$replaced, $oldPreview, $freed];
     }
@@ -162,20 +169,6 @@ final class FunnelStore
     {
         if ($preview === null) return;
         try { $this->cleanup->purge($preview); } catch (Throwable $error) { error_log('Funnel preview cleanup: ' . $error->getMessage()); }
-    }
-
-    /** An own page needs a path that no other funnel of its language and no page or post of the website has. */
-    private function checkPage(?Funnel $funnel, array $values): void
-    {
-        if (!($values['page']['enabled'] ?? false)) return;
-        $path = $values['page']['path'];
-        $other = $this->manager->getRepository(Funnel::class)->findOneBy(['locale' => $values['locale'], 'pagePath' => $path]);
-        $message = match (true) {
-            $other !== null && $other !== $funnel => "Die Datei „{$other->title()}“ hat schon eine Seite unter diesem Pfad.",
-            $this->routeTaken !== null && ($this->routeTaken)($path, $values['locale']) => 'Unter diesem Pfad steht schon eine Seite der Website.',
-            default => null,
-        };
-        if ($message !== null) throw new ApiException(422, 'invalid_funnel', 'Bitte die markierten Felder prüfen.', ['page.path' => $message]);
     }
 
     private function find(string $id, int $version): Funnel

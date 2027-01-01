@@ -75,9 +75,10 @@ try {
     }
     foreach (['/missing', '/en/leistungen', '/de/admin', '/%2e%2e/foo'] as $path) {
         $response = $app->handle($requestFactory->createServerRequest('GET', $prefix . $path));
-        authCheck($response->getStatusCode() === 404, 'Unknown and invalid paths must not need the database.');
+        authCheck($response->getStatusCode() === 404, 'Unknown and invalid paths stay 404, even without a database.');
     }
-    authCheck($databaseCalls === 0, 'Routing and redirects must make zero ORM calls.');
+    authCheck($databaseCalls > 0, 'Only unknown paths look for a funnel page; without a database they stay 404.');
+    $databaseCalls = 0;
     $routes = $container->get(WebsiteService::class)->routes();
     authCheck(in_array(['pageKey' => 'services', 'locale' => 'en-GB', 'path' => '/en/services'], $routes, true) && $databaseCalls === 0,
         'Canonical language routes for the sitemap come from the snapshot without Doctrine (sitemap content: tests/sitemap.php).');

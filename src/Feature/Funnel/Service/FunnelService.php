@@ -19,9 +19,8 @@ final class FunnelService
 
     /** Receives persistence, the access rules, the diagram, its writer, the numbers and the sender rules. */
     public function __construct(private EntityManagerInterface $manager, private FunnelAccess $access, private FunnelGraph $graph,
-        private FunnelWriter $writer, private FunnelStats $stats, private NewsletterReportBook $reports, private FunnelHandover $handover, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelEconomics $economics,
-        private FunnelPlans $plans, private FunnelTransitions $transitions, private FunnelKinds $kinds,
-        private FunnelContents $contents) {}
+        private FunnelWriter $writer, private FunnelStats $stats, private NewsletterReportBook $reports, private FunnelHandover $handover, private FunnelPages $pages, private FunnelPageDescription $described, private FunnelEconomics $economics,
+        private FunnelPlans $plans, private FunnelTransitions $transitions, private FunnelKinds $kinds, private PageMedia $media) {}
 
     /** Returns every funnel with steps, connections and the numbers of the last `days` UTC days (7, 30, 90 or 365; 30 without a value). */
     public function overview(User $actor, array $query): array
@@ -30,40 +29,48 @@ final class FunnelService
         $days = $this->days($query); $loaded = $this->stats->load($days);
         $funnels = $this->manager->getRepository(Funnel::class)->findBy(['requiresEmail' => true], ['updatedAt' => 'DESC']);
         $ways = $this->transitions->of($funnels, $loaded);
-        return ['days' => $days, 'periods' => self::PERIODS, 'targets' => $this->plans->choices($funnels), 'newsletter' => [...$this->reports->view(), 'service' => $this->handover->service()],
+        return ['days' => $days, 'periods' => self::PERIODS, 'templates' => $this->pages->templates(), 'targets' => $this->plans->choices($funnels), 'newsletter' => [...$this->reports->view(), 'service' => $this->handover->service()],
             'emails' => array_map(static fn (Email $email) => $email->view(), $this->manager->getRepository(Email::class)->findBy([], ['name' => 'ASC'])),
             'funnels' => array_map(fn (Funnel $funnel) => $this->describe($funnel, $loaded, $ways[$funnel->id()]), $funnels)];
     }
 
-    /**
-     * Saves the diagram of one funnel for its current version and returns the funnel as it is stored now. `$files` are
-     * the uploads of hook contents; a refused or failed save keeps the old data and media.
-     */
-    public function save(User $actor, string $id, mixed $input, array $query, array $files = []): array
+    /** Saves the diagram of one funnel for its current version and returns the funnel as it is stored now. */
+    public function save(User $actor, string $id, mixed $input, array $query): array
     {
         $this->access->require($actor);
         $days = $this->days($query); $funnel = $this->byId($id);
         if ($funnel->version() !== (is_array($input) && is_int($input['version'] ?? null) ? $input['version'] : -1)) throw $this->conflict();
         $setup = $this->manager->find(FunnelSetup::class, $funnel->id()) ?? new FunnelSetup($funnel->id());
-        $this->store($funnel, $setup, $input, $this->contents->batch($files, $funnel));
+        $this->store($funnel, $setup, $input);
+        return $this->one($funnel, $days);
+    }
+
+    /** The funnel as the overview lists it, after one of its pages changed. */
+    public function fresh(User $actor, Funnel $funnel, array $query): array
+    {
+        $this->access->require($actor);
+        return $this->one($funnel, $this->days($query));
+    }
+
+    private function one(Funnel $funnel, int $days): array
+    {
         $loaded = $this->stats->load($days);
         $ways = $this->transitions->of($this->manager->getRepository(Funnel::class)->findBy(['requiresEmail' => true]), $loaded);
         return ['days' => $days, 'funnel' => $this->describe($funnel, $loaded, $ways[$funnel->id()])];
     }
 
-    private function store(Funnel $funnel, FunnelSetup $setup, mixed $input, FunnelContents $contents): void
+    private function store(Funnel $funnel, FunnelSetup $setup, mixed $input): void
     {
         try {
-            $this->writer->apply($funnel, $setup, $input, $contents); // Throws before anything changes, so a refused diagram leaves everything alone.
-            $freed = $this->manager->wrapInTransaction(function () use ($funnel, $setup, $contents): array {
-                $this->manager->persist($setup); $freed = $contents->store($funnel); $this->handover->settle($funnel);
-                return $freed;
+            $this->writer->apply($funnel, $setup, $input); // Throws before anything changes, so a refused diagram leaves everything alone.
+            $freed = $this->manager->wrapInTransaction(function () use ($funnel, $setup): array {
+                $this->manager->persist($setup); $this->manager->flush(); $this->handover->settle($funnel);
+                return $this->media->store($funnel, $this->pages->follow($funnel)); // Removed hooks take their deviations along.
             });
+            $this->media->purge($freed);
         } catch (Throwable $error) {
-            $contents->discard();
             throw $error instanceof OptimisticLockException ? $this->conflict() : $error;
         }
-        $contents->purge($freed);
     }
 
     private function conflict(): ApiException
@@ -102,9 +109,9 @@ final class FunnelService
         $mails = count(array_filter($graph['edges'], static fn (array $edge) => str_starts_with($edge['to'], 'm')));
         $plan = $stored?->plan() ?? FunnelPlan::EMPTY;
         $sources = [...array_column($stored?->sources() ?? [], 'id'), ...array_column($ways['in'], 'id')];
-        return ['id' => $funnel->id(), 'name' => $funnel->title(), 'version' => $funnel->version(), 'published' => $funnel->published(), 'locale' => $funnel->locale(), 'newsletterOnly' => $funnel->newsletterOnly(), ...$this->kinds->view($funnel, $loaded, $sources), 'followUp' => $this->handover->settings($funnel), 'media' => $this->contents->media($funnel), ...$graph,
+        return ['id' => $funnel->id(), 'name' => $funnel->title(), 'version' => $funnel->version(), 'published' => $funnel->published(), 'locale' => $funnel->locale(), 'newsletterOnly' => $funnel->newsletterOnly(), ...$this->kinds->view($funnel, $loaded, $sources), 'followUp' => $this->handover->settings($funnel), ...$this->described->of($funnel), ...$graph,
             'ladder' => ['stage' => $plan['stage'], 'price' => $plan['price']], 'after' => ['kind' => $plan['kind'], 'funnel' => $plan['funnel'], 'tag' => $plan['tag']], 'transitions' => $ways,
-            'pageChoices' => $this->pages->choices($funnel->locale()), 'bridgeChoices' => $this->bridges->choices($funnel->locale()), 'mailClicks' => $this->stats->mailClicks($loaded, $funnel->id(), $funnel->seriesEmails()),
+            'mailClicks' => $this->stats->mailClicks($loaded, $funnel->id(), $funnel->seriesEmails()),
             ...$this->stats->of($loaded, $funnel->id(), $sources, $mails),
             'clicks' => $this->stats->clicks($loaded, $funnel->id(), array_column($stored?->links() ?? [], 'id')),
             'economics' => $this->economics->of($funnel, $stored, $loaded),

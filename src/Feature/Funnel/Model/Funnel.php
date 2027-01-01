@@ -14,7 +14,6 @@ use Vizyon\Feature\{Download\Model\StoredFile, Media\Model\Media};
 #[ORM\Table(name: 'cms_funnels')]
 #[ORM\Index(name: 'cms_funnel_public', columns: ['locale', 'published'])]
 #[ORM\Index(name: 'cms_funnel_preview', columns: ['preview_id'])]
-#[ORM\Index(name: 'cms_funnel_page', columns: ['locale', 'pagePath'])]
 final class Funnel
 {
     use FunnelApplication;
@@ -62,12 +61,6 @@ final class Funnel
     private int $previewWidth = 0;
     #[ORM\Column(type: 'integer', options: ['default' => 0])]
     private int $previewHeight = 0;
-    /** Prefix-free path of the funnel's own website page; empty without a page. */
-    #[ORM\Column(length: 160, options: ['default' => ''])]
-    private string $pagePath = '';
-    /** Texts of the own page (FunnelPageInput), kept while the page is switched off. */
-    #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $page = null;
     /** The funnel shown right after the download (NextStepInput), kept while switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $nextStep = null;
@@ -77,9 +70,6 @@ final class Funnel
     /** The follow-up e-mails (SeriesInput), kept while switched off. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $series = null;
-    /** Content pages chosen for steps of the funnel: {optin, welcome, thanks} with page keys. */
-    #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $pages = null;
     #[ORM\Column(length: 200)]
     private string $fileName;
     #[ORM\Column(length: 120)]
@@ -100,7 +90,7 @@ final class Funnel
     /** A new funnel needs validated values from FunnelInput and a validated file; a newsletter sign-up has none. */
     public function __construct(?StoredFile $file, array $values)
     {
-        $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now(); $this->hookMedia = new \Doctrine\Common\Collections\ArrayCollection();
+        $this->id = bin2hex(random_bytes(16)); $this->createdAt = self::now(); $this->pageMedia = new \Doctrine\Common\Collections\ArrayCollection();
         $this->newsletterOnly = $values['newsletterOnly'];
         $this->application = $values['application'] ?? null;
         $this->sale = $values['sale'] ?? null;
@@ -118,11 +108,10 @@ final class Funnel
         $this->funnel($values);
     }
 
-    /** Applies validated page, next step and series; a part that is null or missing stays as it is. */
+    /** Applies validated next step, series and hooks; a part that is null or missing stays as it is. */
     public function funnel(array $values): void
     {
-        foreach (['nextStep', 'series', 'welcome', 'pages', 'application', 'sale'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
-        if (($values['page'] ?? null) !== null) { $this->page = $values['page']; $this->pagePath = $values['page']['enabled'] ? $values['page']['path'] : ''; }
+        foreach (['nextStep', 'series', 'welcome', 'application', 'sale'] as $key) if (($values[$key] ?? null) !== null) $this->$key = $values[$key];
         $this->applyHooks($values);
         if (($values['followUp'] ?? null) !== null) $this->followUp($values['followUp']);
         $this->updatedAt = self::now();
@@ -155,6 +144,8 @@ final class Funnel
     public function preview(): ?Media { return $this->preview; }
     /** Counts one delivered download. */
     public function countDownload(): void { $this->downloads++; }
+    /** Marks a change of one of the pages, so the version moves on. */
+    public function touch(): void { $this->updatedAt = self::now(); }
     /** Returns the switched-on next step for visitors, or null. */
     public function nextStep(): ?array { return NextStepInput::visible($this->nextStep); }
     /** Returns the funnel shown right after signing up, or null. */
@@ -180,10 +171,6 @@ final class Funnel
     public function published(): bool { return $this->published; }
     /** Returns the names of the Reach tags newsletter contacts of this funnel get. @return list<string> */
     public function reachTags(): array { return $this->reachTags === '' ? [] : explode("\n", $this->reachTags); }
-    /** Returns the prefix-free path of the own page, or '' without one. */
-    public function pagePath(): string { return $this->pagePath; }
-    /** Returns the content page chosen for a step, or ''. */
-    public function stepPage(string $step): string { return (string) ($this->pages[$step] ?? ''); }
     public function version(): int { return $this->version; }
     /** Returns the privacy notice and the optional newsletter consent as shown in the form. */
     public function consent(): array { return ['consentText' => $this->consentText, 'newsletterText' => $this->newsletterText]; }

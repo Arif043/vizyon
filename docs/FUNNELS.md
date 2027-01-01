@@ -2,8 +2,8 @@
 
 Ein Funnel führt Besucher Schritt für Schritt von einer Quelle zum Erstgespräch:
 Quelle, Eintragungsseite mit Lead-Magnet, Bestätigungs-E-Mail, Dankeseite mit
-Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als Trichter mit den Schritten
-in festen Gruppen und zählt sie je Quelle. Jede Datei, die es gegen eine
+Angebot, Ziel und Follow-up-E-Mails. Vizyon zeigt ihn als Pfad verbundener
+Bausteine und zählt jeden je Quelle. Jede Datei, die es gegen eine
 E-Mail-Adresse gibt, ist genau ein Funnel, ebenso jede reine
 Newsletter-Anmeldung ohne Datei ([unten](#newsletter-anmeldung-ohne-datei)). Grundlage ist
 [DOWNLOADS.md](DOWNLOADS.md) (Dateien); die Funnel-Logik liegt in `src/Feature/Funnel/`, die
@@ -15,11 +15,13 @@ Dateiablage in `src/Feature/Download/`, Migrationen `Version20261228090000` und
 
 Der Bereich liegt unter `/admin#funnels`.
 
+Die Schritt-Schnittstelle der API (Quellen, Texte nach dem Eintragen, Ziel, E-Mails) bleibt:
+
 | Schritt (Kennung in der API) | Kennung | Gehört zu | Einstellungen |
 | --- | --- | --- | --- |
 | Quelle | `other`, `s` + 8 Hex | Funnel | Art (`page`, `link`), Ziel, Titel |
 | Lead-Magnet | `magnet` | Datei | nur lesbar |
-| Eintragungsseite | `optin` | eigene Seite der Datei | `hooks[]` (`id`, `name`, `heading`, `intro`), `hookRandom`; `path` und je Hook `url` nur lesbar |
+| Formularseite | `optin` | Funnel | `hooks[]` (`id`, `name`, `channelText`, `temperature`, `bridge`), `hookRandom`; je Hook `url` und `formUrl` nur lesbar |
 | Nach dem Eintragen | `welcome` | Datei | `heading`, `text`, `label`, `url` |
 | Bestätigungs-E-Mail | `confirm` | E-Mail-Texte | keine |
 | Dankeseite mit Angebot | `thanks` | nächster Schritt | `heading`, `text`, `label` |
@@ -29,130 +31,96 @@ Der Bereich liegt unter `/admin#funnels`.
 | E-Mail aus Reach | `r0`, `r1`, … | aus den Schritten der Automation | nur lesbar (`mail`, `wait`) |
 | Link in E-Mail | `l` + 8 bis 16 Hex | Funnel | `title`, `target`; `url` nur lesbar |
 
+## Vorlage, Seite, Baustein
+
+- **Vorlage:** Felder und Design einer Seitenart. Sie kommt aus dem Code der Website (oder ist eingebaut).
+- **Seite:** Adresse und Inhalte. Sie gehört einem Funnel und entsteht im Dashboard (`cms_funnel_pages`).
+- **Baustein:** Station des Funnels mit ihrer Zahl.
+
 ## Die Funnel-Seite im Dashboard
 
-Von oben nach unten: Kopf (Name, Zeitraum, Kontakte, Einstellungen), die Karte
-„Trichter“ und drei Gruppen mit den Schritten.
+Alles steht auf einer Seite, ohne Einstellungsbereich und ohne Reiter.
 
-**Trichter.** Jede Station zählt Menschen, mit Balken (Anteil an den Besuchern),
-Zahl, Quote zur Station davor und Richtwert, wo es einen gibt. Unter dem
-Richtwert steht die Quote in Warnfarbe, sonst in Erfolgsfarbe; unter 30 Personen
-in der Station davor wird sie nicht bewertet (`funnel-stations.js`).
+- **Kopf:** Name (direkt bearbeitbar), Schalter „Veröffentlicht“, Zeitraum, Kontakte, Menü „Mehr“ mit „Funnel löschen“.
+- **Pfad:** Karten in fester Reihenfolge, je mit Symbol, Name, Zustand in einem Satz (Warnung, wenn etwas fehlt)
+  und Zahl mit Quote und Richtwert (unter 30 Personen ohne Urteil). Schmal untereinander, breit links neben den Feldern.
+- **Felder** des gewählten Bausteins (`#funnels/<id>/<baustein>`) mit einem „Speichern“ je Baustein.
 
-| Art | Stationen (Richtwert) |
-| --- | --- |
-| Datei, Newsletter | Besucher, Eingetragen (20 %), Bestätigt (60 %), Ziel (10 % Klicks; ein Terminziel zählt Buchungen und nennt die Klicks darunter) |
-| Bewerbung | Besucher, Eingetragen, Bestätigt, Beworben, Geeignet, Gebucht, Gewonnen |
-| Verkauf | Besucher, Bestellmaske geöffnet, Bezahlt (10–15 %, dazu 1–5 % der Besucher), Zusatzangebot (20 %), Upsell und Downsell (3–15 %), die letzten drei als Anteil der Käufer |
+| Baustein | Kennung | Inhalt | Seite |
+| --- | --- | --- | --- |
+| Aufhänger | `hooks` | Text draußen, Temperatur, Link, Quellen und Links, Zufallsverteilung | nein |
+| Brückenseite (optional) | `bridge` | | `bridge` |
+| Formular- bzw. Verkaufsseite | `optin`, `sales` | dazu Datei, Vorschaubild, Beschreibung, Zugang, Datenschutz bzw. Produkt | `optin`, `sales` |
+| Angebot direkt danach (optional) | `welcome` | `heading`, `text`, `label`, Ziel | nein |
+| Upsell, Downsell (optional) | `upsell`, `downsell` | Produkt | `upsell`, `downsell` |
+| Bestätigung | `confirm` | Button der Dankeseite, Hinweis zur Mail; Verkauf: Bestellungen | `thanks` |
+| Bewerbung | `apply` | Fragen, Vorbereitung, Gespräch | `apply` |
+| Follow-up | `followup` | Reihe, Versand, Reach-Tags | nein |
+| Ziel | `goal` | Ziel, „Danach“, Wertleiter, Kosten und Ergebnis | nein |
 
-Ein Terminziel ist ein Ziel mit Buchungen oder mit „termin“ in der Adresse, außer
-unter „Ergebnis“ zählt der Klick.
+Zwischen zwei Bausteinen fügt „+“ einen optionalen Schritt ein; „Baustein entfernen“ nimmt ihn wieder weg.
+**Neuer Funnel:** Art und Name wählen (Datei-Funnels mit Datei). Die Seiten entstehen mit Standardvorlagen und
+Adressen aus dem Namen; der Funnel ist ein Entwurf. Beim Veröffentlichen nennt die Meldung, was noch fehlt.
 
-**Nächster Schritt.** Ein Hinweis unter dem Trichter, in dieser Reihenfolge
-(`funnel-next.js`): was dem Funnel fehlt (weitere Hinweise aufklappbar), sonst die
-Station mit dem größten Rückstand im Verhältnis zu ihrem Richtwert mit einem
-Knopf zum Schritt, sonst „Noch zu wenig Besucher für ein Urteil“, sonst „Alle
-Schritte liegen im Richtwert.“ Darunter Kosten im Zeitraum, Urteil und der Link
-zum Ergebnis.
+Die Zahlen je Station rechnet `funnel-stations.js`, den Pfad `funnel-path.js`.
 
-**Gruppen.** Jede Zeile öffnet das Seitenfeld ihres Schritts
-(`#funnels/<id>/<schritt>`).
+- **E-Mails:** Die Reihe ist die Kette ab der Dankeseite; nicht verbundene E-Mails sind „Entwürfe“ und werden nicht
+  gesendet. „Nach oben/unten“ tauscht die E-Mail, die Tage bleiben aufsteigend an ihrem Platz.
+- **Ziel:** aktiv, sobald es eine Adresse hat und der Button der Dankeseite Überschrift und Beschriftung trägt.
+- **Ganz oder gar nicht:** Fehler kommen je Schritt als `<kennung>.<feld>`, etwa `m1.day`, `goal.url`.
+- **Gleichzeitiges Bearbeiten:** Jeder Funnel hat eine `version`; veraltet gibt `409 funnel_conflict`.
 
-| Gruppe | Zeilen |
-| --- | --- |
-| 1 · Besucher holen | je Aufhänger: Überschrift, Temperatur, Brückenseite, Quellen mit Besuchern, Eingetragene; „Aufhänger hinzufügen“, „Quellen und Links“ |
-| 2 · Eintragen | Formular-Seite, Angebot direkt danach, Bestätigungs-Mail und Dankeseite; Bewerbung: Fallstudie, Nach dem Eintragen, Dankeseite, Bewerbung, Vorbereitung; Verkauf: Verkaufsseite, Bestellung, Upsell, Downsell, Dankeseite |
-| 3 · Danach | Ziel (Bewerbung: Gespräche, Verkauf: Bestellungen), Follow-up, Danach |
+## Seiten und ihre Adressen
 
-Die API liefert weiterhin Schritte und Verbindungen; das Dashboard baut daraus
-die Seite. Positionen (`x`, `y`) werden gespeichert und zurückgesendet, aber
-nicht mehr benutzt.
-
-- **Die Datei bleibt die Wahrheit.** Speichern schreibt in die Datei: Texte der
-  Seiten, den nächsten Schritt und die Reihe. `cms_funnels` hält Quellen, Links,
-  Automation und Entwürfe.
-- **E-Mails:** Die Reihe ist die Kette ab der Dankeseite. E-Mails, die nicht
-  darin hängen, stehen im Follow-up als „Entwürfe“; sie werden nicht gesendet und
-  lassen sich in die Reihe aufnehmen oder löschen. „Nach oben/unten“ tauscht
-  die E-Mail, die Tage bleiben aufsteigend an ihrem Platz.
-- **E-Mail je Schritt:** vorhandene wählen oder neu anlegen. „E-Mail bearbeiten“
-  ändert sie überall, wo sie verwendet wird; „Duplizieren“ gibt dem Schritt eine
-  eigene Fassung.
-- **Ziel:** Es ist aktiv, sobald es eine Adresse hat und die Dankeseite
-  Überschrift und Button; ohne Adresse ist es aus.
-- **Nummern folgen der Kette.** Nach dem Speichern heißen die gesendeten
-  E-Mails `m0`, `m1`, …, Entwürfe folgen danach.
-- **Ganz oder gar nicht.** Ein Funnel mit einem Fehler ändert nichts. Fehler
-  kommen je Schritt als `<kennung>.<feld>`, etwa `m1.day`, `goal.url`,
-  `s1a2b3c4d.target`; Fehler des Aufbaus unter `graph`.
-- **Regeln der API** (`FunnelRules`): Quelle → Eintragungsseite, Lead-Magnet →
-  Eintragungsseite → Nach dem Eintragen und Bestätigungs-E-Mail →
-  Dankeseite → Ziel und E-Mail → E-Mail.
-- Pfad der Seite und Einwilligungstexte ändert man in den Einstellungen des
-  Funnels („Formular und Seite“, „Angebot“).
-
-## Seiten aus „Inhalt“
-
-Eintragungsseite, „Nach dem Eintragen“ und Dankeseite (`optin`, `welcome`,
-`thanks`) können eine Seite aus „Inhalt“ nutzen („Seite wählen“, Einstellung
-`page` mit dem Seitenschlüssel; leer = eingebaute Seite oder Baustein). Wählbar
-sind Seiten mit Pfad in der Sprache des Angebots. Eine Seite gehört je Sprache zu
-höchstens einem Schritt eines Funnels; Fehler: `<schritt>.page`.
-
-- Das Template der Seite bindet `templates/website/funnel-step.php` ein
-  (`require`, braucht `$funnelStep`, `$basePath`, `$locale`, `$escape`;
-  `css/funnels.css`). Ohne `$funnelStep` gibt es nichts aus.
-- Eintragungsseite: Aufhänger (`?h=`) und Formular. Nach dem Absenden führt das
-  Formular auf die Seite „Nach dem Eintragen“, der Bestätigungs-Link auf die
-  Dankeseite.
-- Aufrufe dieser Seiten zählen für den Schritt (`welcomeViews`, `thanksViews`
-  in `stats` als `welcomePage`, `thanksPage`).
-- „Inhalt“ nennt an der Seite, welcher Funnel sie nutzt. Nicht veröffentlichte
-  Angebote zeigen auf der Seite nichts.
+- **Adresse** frei, ohne Sprachpräfix, z. B. `/checkliste`: Kleinbuchstaben, Ziffern und Bindestriche, Abschnitte mit `/`,
+  höchstens 160 Zeichen, je Sprache eindeutig. Die Pfade des CMS (`/admin`, `/api`, `/assets`, `/media`, `/funnels` …) sind gesperrt.
+- **Vorrang:** Seiten aus `config/website.php` und Beiträge gehen vor; ein Konflikt beim Speichern ist ein Feldfehler an `path`.
+  Bei mehreren Sprachen steht das Präfix davor; ein Schrägstrich am Ende leitet mit 301 um.
+- **Sichtbar** sind Seiten veröffentlichter Funnels. Die Dankeseite ist immer erreichbar (Links in E-Mails),
+  jeder Funnel hat eine. In `sitemap.xml` stehen Formular-, Verkaufs-, Brücken- und Bewerbungsseiten.
+- **Feste Systemadresse** ist nur `/funnels/unsubscribe` (Abmelden). Der Bestätigungs-Link führt auf die Dankeseite des
+  Funnels, der Token steht im Fragment. Bezahl- und Bestellwege liegen unter `/api/v1/`.
+- **Suchmaschinen:** je Seite `seoTitle` (leer: Überschrift) und `seoDescription`.
 
 ## Funnel-Vorlagen
 
-Welche Inhalte ein Aufhänger auf der Eintragungsseite hat, bestimmt die gewählte Seite. Ohne Angabe sind es
-Überschrift (`heading`) und Einleitung (`intro`). Eine Seite in `config/cms.json` wird zur **Funnel-Vorlage**,
-wenn sie einen Block `funnel` trägt; `elements` folgt denselben Regeln wie `blog.elements`:
+Eingebaut ist je Station eine Vorlage („Standard: …“): `optin`, `bridge`, `thanks`, `sales`, `offer` (Upsell und
+Downsell), `apply`. Eine Website ergänzt oder ersetzt sie in `config/cms.json`; `elements` folgt den Regeln von `blog.elements`:
 
 ```json
-"landing": {
-  "label": "Landingpage", "order": 6, "path": "/landing",
-  "funnel": { "label": "Landingpage", "elements": {
-    "heading": { "type": "text", "label": "Überschrift", "order": 0, "required": true },
-    "intro": { "type": "text", "label": "Einleitung", "order": 1, "multiline": true },
-    "button": { "type": "text", "label": "Button-Text", "order": 2 }
-  } },
-  "sections": {}
+"funnelTemplates": {
+  "landing": { "label": "Landingpage", "for": ["optin"], "elements": {
+    "heading": { "type": "text", "label": "Überschrift", "required": true },
+    "intro": { "type": "text", "label": "Einleitung", "multiline": true },
+    "cover": { "type": "image", "label": "Titelbild" }
+  } }
 }
 ```
 
-Im Schritt „Formular“ erscheint die Seite als „Vorlage: Landingpage“. Danach zeigt jeder Aufhänger unter
-„Auf der Seite“ genau diese Felder. Das Website-Template liest die Werte des gezeigten Aufhängers
-(`?h=<id>`, sonst Standard oder Zufall) und bindet wie bisher den Funnel-Baustein für das Formular ein:
+### Vertrag mit der Website
+
+Das Template liegt unter `templates/website/funnel/<vorlage>.php`; fehlt es, rendert Vizyon die eingebaute Seite
+der Station. Eine Datei mit dem Stationsnamen (etwa `funnel/optin.php`) ersetzt die eingebaute. Es bekommt die
+üblichen Website-Variablen (`$pageKey` ist `vizyon_funnel_page`) und:
+
+| Variable | Inhalt |
+| --- | --- |
+| `$page` | `role`, `template`, `path`, `values`, `media` |
+| `$funnel` | öffentliche Sicht des Funnels (`id`, `title`, `description`, `preview`, …) und `hook` |
+| `$target` | Brückenseite: Adresse der nächsten Seite samt `?h=` |
+| `$funnelStation` | Baustein der Station (Formular, Bestätigung, Bestellung, Bewerbung, Weiter): `require $funnelStation;` |
+| `$funnelAssets` | Pfad der Vizyon-Assets (`css/funnels.css` nötig) |
 
 ```php
-<?php $values = $funnelHook['values'] ?? []; ?>
-<h1><?= $escape($values['heading'] ?? 'Kostenlos anfordern') ?></h1>
-<?php require $vizyon . '/funnel-step.php'; ?>
+<h1><?= nl2br($escape($page['values']['heading'] ?? '')) ?></h1>
+<?php require $funnelStation; ?>
 ```
 
-- Werte haben dieselbe Form wie bei Blogbeiträgen: Text, Zahl, Datum, `{url, label}` für Links, Container als
-  `{id, elements}` bzw. Liste davon; leer ist `null`. Fehlt einem Aufhänger ein Wert, gilt der des ersten.
-- Erlaubt sind alle Typen der Blog-Elemente, auch `image`, `video` und `image_series`, ebenso innerhalb von
-  Containern. Siehe [Bilder und Videos](#bilder-und-videos-in-vorlagen).
-- `heading` und `intro` (Typ `text`) sind dieselben Werte wie auf der eingebauten Seite, höchstens 160 bzw. 1000 Zeichen.
-- Nichts wird beim Wechsel gelöscht: Weitere Werte liegen je Vorlage unter `hooks[].content.<Seite>`; auch aus der
-  Config entfernte Elemente bleiben gespeichert. Wie bei Blogs lässt sich ein Aufhänger nicht speichern, solange
-  innerhalb eines Containers gespeicherte Elemente in der Config fehlen.
-- Speichern ist auch mit leeren Pflichtfeldern möglich; der Funnel weist darauf hin.
-- Ist die Eintragungsseite eine Vorlage, druckt `funnel-step.php` Überschrift und Einleitung nicht selbst.
-- Gilt für Datei-, Newsletter-, Bewerbungs- und Verkaufs-Funnel (alle wählen die erste Seite gleich). Die
-  Brückenseite, die Bewerbungs- und die späteren Seiten haben keine Vorlagen.
+Werte haben dieselbe Form wie Blog-Feldwerte. Formulare anderswo auf der Website binden weiter
+`website/funnels.php` mit `$funnelId` ein. Beispiel: `docker/site/templates/website/funnel/`.
 
-Beispiel im Docker-Setup: Seite `landing` (`/landing`), Template `pages/landing.php`, Beispiel-Funnel aus
-`docker/site/seed-landing.php`.
+- Eine veröffentlichte Seite braucht ihre Pflichtfelder.
+- Beim Wechsel der Vorlage bleiben Werte gleichnamiger Felder erhalten.
 
 ## Newsletter-Anmeldung ohne Datei
 
@@ -172,7 +140,7 @@ wird beim Anlegen festgelegt und lässt sich nicht ändern.
 - Auf der Website: das Partial `templates/website/funnels.php` mit
   `$funnelsKind = 'newsletter'` zeigt die Anmeldungen der Sprache, mit
   `$funnelId` eine bestimmte. Ohne beides listet der Download-Baustein
-  keine Anmeldungen. Die eigene Seite funktioniert wie bei Dateien.
+  keine Anmeldungen. Die Seiten funktionieren wie bei Dateien.
 
 ## Bewerbung
 
@@ -197,7 +165,7 @@ braucht der Schritt JavaScript.
 
 ## Wer die Follow-ups verschickt
 
-Je Funnel steht unter Einstellungen → „Versand“, wer die Follow-up-E-Mails verschickt. Der
+Je Funnel steht im Baustein „Follow-up“ unter „Versand“, wer die Follow-up-E-Mails verschickt. Der
 Anzeigename des Dienstes kommt aus `NewsletterGateway::name()`.
 
 - **Follow-up verschickt Vizyon** (Standard, auch für alle bestehenden
@@ -231,7 +199,7 @@ Kontakte starten: Auch dann werden bestätigte Newsletter-Kontakte übertragen.
 
 ## Tags je Funnel
 
-Unter Einstellungen → „Versand“, sichtbar, wenn der Dienst die Follow-ups
+Im Baustein „Follow-up“ unter „Versand“, sichtbar, wenn der Dienst die Follow-ups
 verschickt: bis zu 5 Namen mit je 50 Zeichen. Bestätigte Newsletter-Kontakte
 dieses Funnels bekommen sie zusätzlich zu `REACH_TAG_UUIDS`. Unbekannte Namen
 legt Reach beim Übertragen an (`POST …/profiles/{profile}/tags`, vorhandene
@@ -345,46 +313,7 @@ Newsletter-Text sollte klar sagen, dass man sich für den Newsletter anmeldet,
 was er enthält, dass die Datei das Dankeschön ist und dass Abmelden jederzeit
 geht. Das Dashboard weist bei der Auswahl darauf hin.
 
-## Eigene Seite
 
-Jede Datei kann eine eigene Seite auf der Website bekommen, eine Landingpage nur für
-sie (Abschnitt „Eigene Seite“ im Formular). Migration `Version20261217090000`.
-
-- **Pfad frei wählbar**, ohne Sprachpräfix, z. B. `/checkliste-umzug`: Kleinbuchstaben,
-  Ziffern und Bindestriche, Abschnitte mit `/`, höchstens 160 Zeichen. Nicht erlaubt sind
-  `/`, die Pfade des CMS (`/admin`, `/api`, `/assets`, `/media`, `/downloads` …) und
-  Pfade, unter denen schon eine Seite oder ein Beitrag der Website steht. Zwei Dateien
-  einer Sprache können sich keinen Pfad teilen. Bei mehreren Sprachen steht das Präfix
-  der Sprache der Datei davor (`/de/checkliste-umzug`).
-- **Reihenfolge:** Seiten aus `config/website.php` und Beiträge haben Vorrang, danach
-  kommen die Download-Seiten. Ein abschließender Schrägstrich leitet mit 301 auf den
-  Pfad ohne ihn um.
-- **Sichtbar**, solange die Datei veröffentlicht und die Seite eingeschaltet ist; sonst
-  404. Ausgeschaltet bleiben Pfad und Texte gespeichert.
-- **Texte (alle optional, Klartext):** kleine Überschrift (`eyebrow`, 60), Überschrift
-  (`heading`, 160, mehrzeilig; leer: Titel der Datei), Einleitung (`intro`, 1000; leer:
-  Beschreibung), „Das steckt drin“ (`contents`, ein Punkt pro Zeile, höchstens 12),
-  Hinweis (`facts`, 200), Seitentitel (`title`, 120; leer: Titel der Datei) und
-  Seitenbeschreibung (`description`, 300) für Suchmaschinen. Überschrift und
-  Einleitung sind die des ersten [Aufhängers](FUNNELS.md#aufhänger); weitere haben
-  eine eigene Adresse mit `?h=<Kennung>`.
-- **Sitemap:** veröffentlichte Download-Seiten stehen in `sitemap.xml`.
-
-### Vorlage der Website
-
-Die Seite rendert die Vorlage `templates/website/funnel-page.php` des
-Website-Projekts. Ohne sie gibt es keine Download-Seiten, und das Dashboard weist im
-Abschnitt darauf hin. Die Vorlage bekommt die üblichen Website-Variablen (`$locale`,
-`$basePath`, `$escape`, `$seoTitle`, `$headTags`, `$headLinks`, `$general`,
-`$generalContent`, `$websiteRouter` …, `$pageKey` ist `vizyon_funnel_page`) und
-`$funnelPage`: die öffentliche Sicht der Datei (`id`, `title`, `description`,
-`preview` …) plus `page` mit `path`, `title`, `description`, `eyebrow`, `heading`,
-`intro`, `contents` (Liste) und `facts`, Leerstellen schon mit Titel und Beschreibung
-gefüllt, dazu `hook` (Kennung des gezeigten Aufhängers). Das Formular bindet sie wie sonst ein:
-
-```php
-<?php $funnelId = $funnelPage['id']; require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/funnels.php'; ?>
-```
 
 ## Hostinger Reach (Newsletter)
 
@@ -422,7 +351,7 @@ durch Komma getrennt), z. B. „Thema KI-Automatisierung“. Newsletter-Kontakte
 dieser Datei bekommen sie in Reach zusätzlich zu `REACH_TAG_UUIDS`. So startet
 in Reach eine Automation über das Segment des Tags, etwa eine Themen-Reihe.
 
-- Die Tags stellt man nur in den Einstellungen des Funnels unter „Versand“ ein,
+- Die Tags stellt man nur im Baustein „Follow-up“ unter „Versand“ ein,
   mit Auswahl der schon vorhandenen, solange der Dienst die Follow-ups
   verschickt. Dort wird außerdem festgelegt, ob Vizyon oder der Dienst die
   Follow-ups verschickt: [FUNNELS.md](FUNNELS.md#wer-die-follow-ups-verschickt).
@@ -573,27 +502,27 @@ Der Aufhänger ist die Botschaft, mit der du auf das Angebot aufmerksam machst
 die Seite muss halten, was der Aufhänger versprochen hat. Quelle (woher) und
 Aufhänger (welche Botschaft) sind unabhängig voneinander.
 
-- Je Funnel 1 bis 10 Aufhänger in fester Reihenfolge: feste Kennung (8 Hex),
-  interner Name, `heading`, `intro`. Der erste ist der **Standard**. Bei späteren
-  gilt für leere Felder der Text des ersten, sonst Titel und Beschreibung.
-- **Eigene Adresse je Aufhänger:** Pfad der Seite mit `?h=<Kennung>`, kombinierbar
-  mit Kampagnen: `…/checkliste?h=1a2b3c4d&utm_source=linkedin`. „Adresse
-  kopieren“ braucht eine eigene Seite und `WEBSITE_ORIGIN`. Unbekannte Kennungen
-  zeigen ohne Fehler den Standard. Die Seite rendert die Texte auf dem Server.
+- Je Funnel 1 bis 10 Aufhänger in fester Reihenfolge: feste Kennung (8 Hex) und interner Name. Der erste ist der **Standard**.
+- **Abweichungen (A/B-Tests):** Inhalte stehen auf der Seite. Ein weiterer Aufhänger speichert je Seite nur, was
+  anders ist (`variants[<Kennung>]`); ein leeres Feld zeigt den Wert der Seite.
+- **Eigene Adresse je Aufhänger:** Adresse der Seite mit `?h=<Kennung>`, kombinierbar mit Kampagnen:
+  `…/checkliste?h=1a2b3c4d&utm_source=linkedin`. „Adresse kopieren“ braucht `WEBSITE_ORIGIN`. Unbekannte
+  Kennungen zeigen ohne Fehler den Standard. Die Seite rendert die Texte auf dem Server.
+
 - **Draußen:** Je Aufhänger stehen außerdem der **Text draußen** (`channelText`,
   höchstens 2000 Zeichen: Anzeige, Beitrag oder E-Mail, zum Kopieren), die
   **Temperatur** der Leser und optional eine **Brückenseite**. Temperaturen:
   `hot` (kennt dich schon, etwa die eigene Liste), `warm` (folgt jemandem, der
   dich empfiehlt, oder kennt das Thema), `cold` (kennt dich noch nicht; beim
   Problem beginnen), leer heißt offen. Vizyon verschickt oder postet den Text nicht.
-- **Im Dashboard** steht je Aufhänger eine Zeile unter „Besucher holen“ mit seinen
-  Quellen; im Seitenfeld stehen Temperatur und Zahlen, „Bearbeiten“ klappt auf.
+- **Im Dashboard** steht je Aufhänger eine Zeile im Baustein „Aufhänger“; „Abweichungen auf der Seite bearbeiten“ führt zu den Seitenfeldern.
+
 - **Ohne Aufhänger-Link** sieht man den Standard. Mit „Besucher ohne
   Aufhänger-Link zufällig auf alle Aufhänger verteilen“ (`hookRandom`) wird bei
   jedem Seitenaufruf neu gezogen, ohne Cookie; wer neu lädt, kann also einen
   anderen sehen. Solche Seiten dürfen nicht als Ganzes im Cache liegen. Das gilt
   auch für Seiten, die nur auf `?h=` reagieren: der Cache muss die Query beachten.
-- `$funnelPage['hook']` nennt den gezeigten Aufhänger; das Core-Partial gibt ihn
+- `$funnel['hook']` nennt den gezeigten Aufhänger; das Core-Partial gibt ihn
   als `data-hook` an den Baustein, damit Aufruf und Eintragung zusammenpassen.
   **Formulare an anderer Stelle** (Beitrag, Popup, Startseite) zählen für den
   Aufhänger, den das Download-Feld nennt (siehe
@@ -608,31 +537,15 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
 - **Entfernen:** Die bisherigen Zahlen zählen beim Auswerten für den jeweils ersten
   Aufhänger; entfernt man den ersten, erbt der nächste. Seine Adresse zeigt den
   Standard. Umsortieren ändert nur, wer Standard ist; die Zahlen wandern mit.
-- **Übernahme:** `headingB`/`introB` werden zum zweiten Aufhänger „Variante B“ mit
-  eingeschalteter Verteilung. Zähler und Kontakte der Variante B gehen an ihn,
-  alle anderen an den Standard. Nicht trennbar sind frühere Texte von B (alle
-  B-Zahlen zählen, auch die von vor der letzten Textänderung) und Aufrufe von
-  Formularen außerhalb der eigenen Seite (Standard). Der Vergleich seit Teststart
-  mit Signifikanz entfällt; Zahlen folgen dem gewählten Zeitraum.
-
 ### Brückenseite
 
-Kalte Leser lesen oft erst etwas, bevor sie sich eintragen. Die Brückenseite ist
-eine Seite aus „Inhalt“ oder ein veröffentlichter Blogbeitrag (`bridge`: Schlüssel
-der Seite oder `post:<id>`; zur Wahl stehen je Blog die 200 neuesten Beiträge).
+Kalte Leser lesen oft erst etwas, bevor sie sich eintragen. Die Brückenseite ist eine Seite des Funnels
+(Baustein „Brückenseite“, Vorlage für `bridge`).
 
-- Der Link des Aufhängers zeigt dann auf die Brückenseite (`…?h=<Kennung>`).
-- Die Vorlage der Seite oder des Beitrags bindet `funnel-step.php` ein. Der
-  Baustein zeigt „Weiter zu …“ mit dem Link auf die Eintragungsseite des Funnels
-  (Inhaltsseite, sonst eigene Seite) samt `?h=` und den `utm_`-Parametern.
-- Gezählt werden Aufrufe (`bridgeViews`) und Weiterklicks (`bridgeClicks`, je
-  Seitenaufruf höchstens einer) je Aufhänger und Quelle, getrennt von den Aufrufen
-  des Formulars. Nur JavaScript zählt, ohne Cookie.
-- Ohne `?h=` gilt der erste Aufhänger, der diese Seite nutzt.
-- Eine Brückenseite gehört zu höchstens einem Funnel und ist nicht zugleich ein
-  Schritt. Ohne Eintragungsseite (Inhaltsseite oder eigene Seite) wird sie
-  abgelehnt. Fehlt das Ziel später oder ist der Funnel ein Entwurf, gibt der
-  Baustein nichts aus.
+- Aufhänger mit „über Brückenseite“ (`bridge: true`) verlinken sie (`…?h=<Kennung>`).
+- Ihr Weiter-Knopf führt auf die Formular- bzw. Verkaufsseite samt `?h=` und den `utm_`-Parametern.
+- Gezählt werden Aufrufe (`bridgeViews`) und Weiterklicks (`bridgeClicks`, je Seitenaufruf höchstens einer) je
+  Aufhänger und Quelle. Nur JavaScript zählt, ohne Cookie.
 
 ## Herkunft
 
@@ -682,7 +595,7 @@ eingereiht wird, nicht rückwirkend für schon beendete Reihen.
 
 Ziel, Angebot nach dem Eintragen und Dankeseite wählen statt einer Adresse einen
 Funnel derselben Sprache. Gespeichert wird `funnel:<Kennung>` in `url`; Besucher
-bekommen die erste Seite jenes Funnels (Inhaltsseite, sonst eigene Seite) mit
+bekommen die Formular- bzw. Verkaufsseite jenes Funnels mit
 `?utm_source=funnel-<Kennung des Absenders>`. Ist der andere Funnel gelöscht, im
 Entwurf oder ohne Seite, erscheint kein Button. Die Dankeseite führt immer zum
 Ziel; beide Felder ändern denselben Wert.
@@ -695,7 +608,7 @@ Beide Funnels zeigen die Übergänge, der Zielfunnel als „aus Funnel …“.
 ### Wertleiter
 
 Jeder Funnel hat eine Stufe `lead` (Standard), `entry`, `core` oder `premium` und
-optional einen Preis in Euro (Einstellungen → „Wertleiter“). Die Ansicht
+optional einen Preis in Euro (Baustein „Ziel“ → „Wertleiter“). Die Ansicht
 `#funnels/ladder` zeigt die Stufen von oben nach unten (Lead unten), die Funnels
 je Stufe, ihre Übergänge mit Zahlen und leere Stufen als Hinweis.
 
@@ -709,7 +622,7 @@ und `after` (`kind`, `funnel`, `tag`); Fehler unter `ladder.*`, `after.*`,
 
 ## Kosten und Umsatz
 
-Ob sich ein Funnel trägt, zeigt die Kostenzeile im Trichter
+Ob sich ein Funnel trägt, zeigt die Kostenzeile im Baustein „Ziel“
 (`#funnels/<id>/result`) und in der Liste die Spalten „Kosten“ und „Urteil“.
 
 - **Erfassen:** Kosten je Eintrag mit Betrag, Von, Bis, optional Quelle,
@@ -772,15 +685,17 @@ Spalten.
 | `POST /api/v1/funnels/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
 | `GET /api/v1/funnels/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
 | `POST /api/v1/funnels/unsubscribe/{token}` | abmelden |
-| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365; je Funnel `bridgeChoices`, Aufhänger im Schritt `optin` mit `channelText`, `temperature`, `bridge`, `url` (Brückenseite, sonst Formular) und `formUrl`; `hookStats` auch mit `bridgeViews`, `bridgeClicks` |
+| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365; je Funnel `pages[]` (`role`, `template`, `path`, `url`, `values`, `variants`, `missing`) und `roles`, dazu `templates`; Aufhänger im Schritt `optin` mit `channelText`, `temperature`, `bridge`, `url` (Brückenseite, sonst Formular) und `formUrl`; `hookStats` auch mit `bridgeViews`, `bridgeClicks` |
 | `GET /go/{funnel}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
 | `POST /api/v1/admin/funnels/{id}?days=30` | Funnel speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
-| `GET /api/v1/admin/funnels/settings` | Einstellungen aller Funnels (Formular, Seite, Datei), Sprachen, Mail-Status, `pages.available` |
+| `GET /api/v1/admin/funnels/settings` | Einstellungen aller Funnels (Formular, Datei), Sprachen, Mail-Status |
+| `POST /api/v1/admin/funnels/{id}/pages/{role}` | Seite anlegen oder speichern: `version`, optional `template`, `path`, `values`, `variants`, `seoTitle`, `seoDescription`; JSON oder multipart (`payload`, `f0` …); Fehler `path`, `template`, `values.<Feld>`, `variants.<Aufhänger>.<Feld>` |
+| `POST /api/v1/admin/funnels/{id}/pages/{role}/delete` | optionale Seite (`bridge`, `upsell`, `downsell`) entfernen, mit `version` |
 | `GET /api/v1/admin/funnels/choices` | Titel, Sprache und Status für das Feld vom Format `download` (`managePosts` oder `manageWebsite`) |
 | `POST /api/v1/admin/funnels/settings/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/funnels/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`, `funnel` (ID eines Funnels, sonst `422 invalid_funnel`) |
 | `POST /api/v1/admin/funnels/contacts/{id}/delete` | Kontakt löschen (CSRF) |
-| `POST /api/v1/admin/funnels/settings[/{id}]` | Anlegen oder speichern; JSON oder multipart mit `payload`, `file`, `preview` (CSRF); `previewAlt`, `removePreview`, `newsletterExchange`, `signUpByButton`, `reachTags`, `page`, `newsletterOnly` (nur beim Anlegen), `welcome` optional;  `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `email`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. Ohne `hooks` gehen `page.heading` und `page.intro` an den ersten Aufhänger |
+| `POST /api/v1/admin/funnels/settings[/{id}]` | Anlegen oder speichern; JSON oder multipart mit `payload`, `file`, `preview` (CSRF); `previewAlt`, `removePreview`, `newsletterExchange`, `signUpByButton`, `reachTags`, `newsletterOnly` (nur beim Anlegen), `welcome` optional;  `nextStep` (`enabled`, `heading`, `text`, `label`, `url`), `series` (`enabled`, `stopOnBooking`, `mails[]` mit `day`, `email`) `hooks` (Liste wie oben, ohne `id` ist ein Aufhänger neu) und `hookRandom`; fehlt etwas davon, bleibt das Gespeicherte. |
 
 Die Verwaltungsrouten (`/api/v1/admin/funnels…`) nehmen statt Sitzung und CSRF auch ein
 [API-Token](API-TOKENS.md) (`Authorization: Bearer …`, nur über HTTPS) eines Administrators an.
@@ -795,7 +710,8 @@ und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
 - `cms_emails` (Migration `Version20270102090000`, übernimmt die bisherigen
   Texte): wiederverwendbare E-Mails. `series.mails[]` und Entwürfe speichern
   `{day, email}`.
-- `cms_funnels.pages`: Seitenschlüssel je Schritt.
+- `cms_funnel_pages` (Migration `Version20270108090000`): je Funnel und Station `template`, `path`, `field_values`,
+  `variants` (Abweichungen je Aufhänger), `seoTitle`, `seoDescription`.
 - `cms_funnels`: `nextStep`, `series`, `welcome` (JSON), `newsletterOnly`,
   `newsletterFollowUp`, `reachTags`.
 - `cms_newsletter_reports`: Stand des letzten Abrufs (`automation`, `mail`, `tag`).
@@ -828,7 +744,7 @@ Rechtsberatung.
   Kosten, Schätzung, Urteil, Schnittstelle für echte Umsätze, Seitenfeld.
 
 - `tests/funnel-pages.php`, `tests/emails.php`, `tests/email-migration.php`,
-  `tests/emails-ui.mjs`: Seiten aus „Inhalt“, E-Mails und Übernahme.
+  `tests/emails-ui.mjs`: Seiten der Funnels, E-Mails und Übernahme.
 - `composer test:funnel-signup` enthält `tests/funnel-signup.php`: nächster
   Schritt, Herkunft, Aufrufzähler, Aufhänger, Reihe mit Abmeldung und Ende
   nach Buchung, Ziel Termin, Zahlen je Schritt und ihre Rechnung; `tests/funnel-graph.php`
@@ -843,11 +759,13 @@ Rechtsberatung.
   Eintragen.
 - `tests/funnel-followup.php` (in `test:funnels`): Absender, Tags je Funnel und
   Tag-Abruf.
+- `tests/funnel-pages-migration.php`: Übernahme in `cms_funnel_pages`, Wiederholung, Rückbau.
 - `composer test:funnel-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
 - `npm test`: `tests/funnel-signup-ui.mjs` (Baustein, Link- und Abmeldeseite),
   `tests/funnel-model.mjs` (Zahlen, Hinweise, Speicherform),
-  `tests/funnel-next-ui.mjs` (Stationen, Richtwerte, nächster Schritt) und
-  `tests/funnel-ui.mjs` (Liste, Trichter, Gruppen, Seitenfeld, „Versand“, Speichern).
+  `tests/funnel-stations-ui.mjs` (Stationen, Richtwerte), `tests/funnel-page-ui.mjs`
+  (Bausteine und Speichern), `tests/funnel-page-values.mjs` und
+  `tests/funnel-ui.mjs` (Liste, Pfad, „Versand“).
 
 ### Bilder und Videos in Vorlagen
 
@@ -857,31 +775,23 @@ Regeln unter `validation`, Alternativtexte, Bild-Editor und optionale Mobile-Var
 Datenbank-Commit; scheitert etwas (422, 409, Fehler beim Speichern), bleiben alte Werte und Dateien erhalten
 und die neuen werden verworfen.
 
-**Speicherweg:** Es bleibt beim Funnel-Speichern (`POST /api/v1/admin/funnels/{id}`, mit `version`). Ohne neue
-Dateien ist der Body wie bisher JSON. Mit Dateien ist er `multipart/form-data`: das Feld `payload` enthält
-denselben JSON, die Dateien heißen `f0`, `f1`, …; im Payload steht an der Stelle des Bildes
-`{"upload": "f0", "alt": "…"}`. Gespeicherte Bilder bleiben als `{"mediaId": "…", "alt": "…"}`, `null` oder
-eine leere Serie entfernt sie, nicht Gesendetes bleibt. Eine `mediaId` ist nur gültig, wenn ein Aufhänger
-dieses Funnels sie schon nutzt. Fehler stehen unter `optin.hooks.<Nr>.values.<Element>`.
+**Speicherweg:** Seiten werden einzeln gespeichert (`POST /api/v1/admin/funnels/{id}/pages/{role}`, mit `version`).
+Mit Dateien ist der Body `multipart/form-data`: `payload` enthält das JSON, die Dateien heißen `f0`, `f1`, …; an
+der Stelle des Bildes steht `{"upload": "f0", "alt": "…"}`. Gespeicherte Bilder bleiben als `{"mediaId": "…"}`.
 
-**Besitz und Aufräumen:** `cms_funnel_media` hält je Angebot alle Medien, die in `hooks[].content`
-stehen, auch die anderer Vorlagen (nach einem Wechsel bleiben sie erhalten). Beim Ersetzen, beim Entfernen
-eines Wertes oder Aufhängers und beim Löschen des Funnels werden nur Medien gelöscht, auf die nirgends mehr
-verwiesen wird (`MediaCleanup`). Nach der Migration `Version20270105090000` (`vizyon migrations migrate`).
-Websites mit eigenem Lesezugang geben ihm `SELECT` auf die neue Tabelle, falls Rechte je Tabelle vergeben sind.
+**Besitz und Aufräumen:** `cms_funnel_media` hält je Funnel alle Medien seiner Seiten und Abweichungen. Ersetzen,
+Entfernen und Löschen räumen nur weg, worauf nirgends mehr verwiesen wird (`MediaCleanup`).
 
-**Website:** `$funnelHook['values']` hat dieselbe Form wie Blog-Feldwerte, `$funnelHook['media']` ist die
-dazugehörige Liste (`id`, `kind`, `url`) wie `media` eines Beitrags. Der Rückfall auf den ersten Aufhänger
-gilt auch für Medien:
+**Website:**
 
 ```php
-<?php $media = new \Vizyon\Feature\Content\Model\MediaValueResolver($funnelHook['media'] ?? []); ?>
-<?php if ($cover = $media->image($funnelHook['values']['cover'] ?? null)): ?>
+<?php $media = new \Vizyon\Feature\Content\Model\MediaValueResolver($page['media']); ?>
+<?php if ($cover = $media->image($page['values']['cover'] ?? null)): ?>
 <img src="<?= $escape($cover['src']) ?>" alt="<?= $escape($cover['alt']) ?>">
 <?php endif; ?>
 ```
 
-`tests/funnel-templates.php`, `tests/funnel-template-media.php` und `tests/funnel-templates.mjs` prüfen die [Funnel-Vorlagen](#funnel-vorlagen).
+`tests/funnel-templates.php`, `tests/funnel-template-media.php` und `tests/funnel-page-values.mjs` prüfen die [Funnel-Vorlagen](#funnel-vorlagen).
 
 ## Verkaufs-Funnel
 

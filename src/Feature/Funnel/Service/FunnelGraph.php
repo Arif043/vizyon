@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Funnel\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelSetup, SeriesInput};
+use Vizyon\Feature\Funnel\Model\{Funnel, FunnelSetup, PageRole, SeriesInput};
 use Vizyon\Feature\Email\Model\Email;
 
 /**
@@ -17,18 +17,17 @@ final class FunnelGraph
 {
     private const PLACES = ['magnet' => [400, 40], 'optin' => [400, 230], 'welcome' => [760, 420], 'confirm' => [760, 230], 'thanks' => [1120, 230], 'goal' => [1480, 100]];
 
-    /** Receives the builder of the link and automation steps, of the hook addresses, the e-mails, content and bridge pages. */
+    /** Receives the builder of the link and automation steps, of the hook addresses, the e-mails and the funnel pages. */
     public function __construct(private FunnelExtraSteps $extra, private HookAddresses $addresses,
-        private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges) {}
+        private EntityManagerInterface $manager, private FunnelPages $pages) {}
 
     /** Returns the steps and connections of a funnel; without a stored funnel everything gets its standard place. */
     public function view(Funnel $funnel, ?FunnelSetup $setup): array
     {
-        $view = $funnel->view(); $view['pages'] = [];
-        foreach (['optin', 'welcome', 'thanks', 'apply', 'prepare'] as $step) $view['pages'][$step] = ['page' => $funnel->stepPage($step), 'pagePath' => $this->pages->stepPath($funnel, $step)];
+        $view = $funnel->view();
         $layout = $setup?->layout() ?? []; $sent = SeriesInput::active($view['series'])['mails'] ?? [];
         $loose = $setup?->loose() ?? ['mails' => $sent === [] ? $view['series']['mails'] : [], 'goal' => false, 'goalTitle' => ''];
-        $nodes = [...$this->sources($setup?->sources() ?? []), ...$this->fixed($view), ...$this->goal($view['nextStep'], $loose), ...$this->mails($sent, $loose['mails'])];
+        $nodes = [...$this->sources($setup?->sources() ?? []), ...$this->fixed($funnel, $view), ...$this->goal($view['nextStep'], $loose), ...$this->mails($sent, $loose['mails'])];
         [$extraNodes, $extraEdges] = $this->extra->of($funnel->id(), $setup);
         $nodes = [...$nodes, ...$extraNodes];
         foreach ($nodes as &$node) [$node['x'], $node['y']] = [(int) ($layout[$node['id']]['x'] ?? $node['x']), (int) ($layout[$node['id']]['y'] ?? $node['y'])];
@@ -44,17 +43,14 @@ final class FunnelGraph
         return $nodes;
     }
 
-    private function fixed(array $view): array
+    private function fixed(Funnel $funnel, array $view): array
     {
-        $page = $view['page']; $step = $view['nextStep']; $path = $page['enabled'] ? $page['path'] : '';
-        // A content page for the form takes over the addresses of the hooks.
-        $chosen = $view['pages']['optin']['pagePath']; $hookPath = $chosen === '' ? $path : $chosen;
-        $file = $view['file']['name'] ?? null;
-        $settings = [...($file === null ? [] : ['magnet' => ['file' => $file]]), 'optin' => ['path' => $path, 'hooks' => $this->bridges->addresses($this->addresses->hooks($view, $hookPath, $chosen !== ''), $view['locale']), 'hookRandom' => $view['hookRandom']],
+        $step = $view['nextStep']; $file = $view['file']['name'] ?? null;
+        $hooks = $this->addresses->hooks($view, $this->pages->publicPath($funnel, PageRole::entry($funnel)), $this->pages->publicPath($funnel, 'bridge'));
+        $settings = [...($file === null ? [] : ['magnet' => ['file' => $file]]), 'optin' => ['hooks' => $hooks, 'hookRandom' => $view['hookRandom']],
             'welcome' => $view['welcome'], 'confirm' => [], 'thanks' => ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']]];
-        $titles = ['magnet' => $file, 'optin' => rtrim("Eintragungsseite {$path}"), 'welcome' => 'Sofort sichtbares Angebot', 'confirm' => 'Adresse bestätigen',
+        $titles = ['magnet' => $file, 'optin' => 'Eintragungsseite', 'welcome' => 'Sofort sichtbares Angebot', 'confirm' => 'Adresse bestätigen',
             'thanks' => $view['application'] ? 'Bestätigung und Bewerbung' : ($file === null ? 'Anmeldung und Angebot' : 'Download und Angebot')];
-        foreach (array_intersect_key($view['pages'], $settings) as $id => $chosenPage) $settings[$id] = [...$settings[$id], ...$chosenPage];
         return array_map(fn (string $id) => $this->node($id, $id, $titles[$id], self::PLACES[$id][0], self::PLACES[$id][1], $settings[$id], true), array_keys($settings));
     }
 

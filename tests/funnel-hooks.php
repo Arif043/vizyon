@@ -4,36 +4,34 @@ declare(strict_types=1);
 
 use Doctrine\ORM\EntityManagerInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
-use Vizyon\Feature\Download\Service\DownloadFiles;
-use Vizyon\Feature\Funnel\Service\PublicFunnels;
+use Vizyon\Feature\Funnel\Service\{FunnelPages, PublicPages};
 use Vizyon\Shared\View\PhpRenderer;
 
 /** Hooks of a funnel: own address per hook, fallback, distribution, numbers per hook and source, cap and removal. */
 require __DIR__ . '/Feature/Funnel/setup.php';
 
-$directory = sys_get_temp_dir() . '/vizyon-funnel-hooks-' . bin2hex(random_bytes(8)); mkdir("$directory/templates/website", 0700, true);
+$directory = sys_get_temp_dir() . '/vizyon-funnel-hooks-' . bin2hex(random_bytes(8)); mkdir("$directory/templates/website/funnel", 0700, true);
 file_put_contents("$directory/templates/website/home.php", '<?php echo "home";');
-file_put_contents("$directory/templates/website/funnel-page.php", '<?php echo "<h1>", $escape($funnelPage["page"]["heading"]), "</h1><p>", $escape($funnelPage["page"]["intro"]), "</p><i>", $escape($funnelPage["hook"]), "</i>";');
+file_put_contents("$directory/templates/website/funnel/optin.php", '<?php echo "<h1>", $escape($page["values"]["heading"]), "</h1>";');
 $sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer(); $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$container->extend('funnel.pages')->setConcrete(true);
 $container->extend(PhpRenderer::class)->setConcrete(new PhpRenderer(dirname(__DIR__) . '/templates', "$directory/templates"));
 $drawn = [];
-$container->extend(PublicFunnels::class)->setConcrete(new PublicFunnels($manager, $container->get(DownloadFiles::class), function (array $ids) use (&$drawn) { $drawn[] = $ids; return $ids[count($ids) - 1]; }));
+$container->extend(PublicPages::class)->setConcrete(new PublicPages($manager, $container->get(FunnelPages::class), function (array $ids) use (&$drawn) { $drawn[] = $ids; return $ids[count($ids) - 1]; }));
 
 $settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $get = static fn (string $path) => $app->handle((new ServerRequestFactory())->createServerRequest('GET', $path));
 $shows = static fn (string $path, string $heading) => authCheck(str_contains((string) $get($path)->getBody(), "<h1>$heading</h1>"), "$path shows „{$heading}“: " . $get($path)->getBody());
 $draft = ['version' => 0, 'title' => 'Checkliste', 'description' => 'Eine Seite.', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true,
-    'consentText' => 'Wir senden dir den Link.', 'newsletterText' => '', 'nextStep' => ['enabled' => true, 'heading' => 'Reden?', 'text' => '', 'label' => 'Buchen', 'url' => '/termin'],
-    'page' => ['enabled' => true, 'path' => '/checkliste', 'heading' => 'Zehn Punkte', 'intro' => 'Kurz.']];
+    'consentText' => 'Wir senden dir den Link.', 'newsletterText' => '', 'nextStep' => ['enabled' => true, 'heading' => 'Reden?', 'text' => '', 'label' => 'Buchen', 'url' => '/termin']];
 
 try {
     $csrf = funnelAdmin($app);
     $saved = $data(funnelUpload($app, $settingsUrl, $draft, $csrf, ['a.pdf', samplePdf()]))['funnels'][0]; $id = $saved['id'];
     $first = $saved['hooks'][0];
-    authCheck(count($saved['hooks']) === 1 && preg_match('/\A[a-f0-9]{8}\z/', $first['id']) === 1 && $first['heading'] === 'Zehn Punkte' && $first['name'] === 'Standard' && $saved['hookRandom'] === false, 'A new offer has its standard hook with the texts of the page.');
+    authCheck(count($saved['hooks']) === 1 && preg_match('/\A[a-f0-9]{8}\z/', $first['id']) === 1 && $first['name'] === 'Standard' && $saved['hookRandom'] === false, 'A new offer has its standard hook.');
+    $data(funnelPageSave($app, $csrf, $id, 'optin', ['values' => ['heading' => 'Zehn Punkte']]));
 
     $funnel = static fn (): array => array_column($data(authRequest($app, 'GET', $url))['funnels'], null, 'id')[$id];
     $save = static function (array $hooks, bool $random = false) use ($app, $url, $id, $csrf, $funnel): array {
@@ -43,16 +41,17 @@ try {
         $edges = [...$current['edges'], ['from' => 's0000aaaa', 'to' => 'optin']];
         return authRequest($app, 'POST', "$url/$id", ['version' => $current['version'], 'nodes' => array_values($nodes), 'edges' => array_values(array_unique($edges, SORT_REGULAR))], $csrf);
     };
-    $more = static fn (int $count): array => array_map(static fn (int $number) => ['name' => "H$number", 'heading' => "Titel $number", 'intro' => ''], range(1, $count));
+    $more = static fn (int $count): array => array_map(static fn (int $number) => ['name' => "H$number"], range(1, $count));
     $eleven = $save([$first, ...$more(10)]);
     authCheck($eleven[0] === 422 && isset($eleven[1]['error']['fields']['optin.hooks']), 'A funnel has at most ten hooks: ' . json_encode($eleven[1]));
-    $long = $save([$first, ['name' => 'Lang', 'heading' => str_repeat('x', 161), 'intro' => '']]);
-    authCheck($long[0] === 422 && isset($long[1]['error']['fields']['optin.hooks.1.heading']), 'Errors name the hook.');
+    $long = $save([$first, ['name' => str_repeat('x', 81)]]);
+    authCheck($long[0] === 422 && isset($long[1]['error']['fields']['optin.hooks.1.name']), 'Errors name the hook.');
     authCheck($save([])[0] === 422 && $save([$first, $first])[0] === 422, 'The list is never empty and ids are unique.');
 
-    $settings = array_column($data($save([$first, ['name' => 'Postfach', 'heading' => 'Zwei Kollegen, ein Postfach', 'intro' => 'Wer antwortet?']]))['funnel']['nodes'], null, 'id')['optin']['settings'];
+    $settings = array_column($data($save([$first, ['name' => 'Postfach']]))['funnel']['nodes'], null, 'id')['optin']['settings'];
     [$one, $two] = array_column($settings['hooks'], 'id');
     authCheck($one === $first['id'] && $settings['hooks'][1]['url'] === "https://shop.example/de/checkliste?h=$two" && $settings['hooks'][0]['url'] === "https://shop.example/de/checkliste?h=$one", 'Every hook has its own address: ' . json_encode($settings['hooks']));
+    $data(funnelPageSave($app, $csrf, $id, 'optin', ['variants' => [$two => ['heading' => 'Zwei Kollegen, ein Postfach']]]));
     $shows("/de/checkliste?h=$two", 'Zwei Kollegen, ein Postfach');
     $shows("/de/checkliste?utm_source=linkedin&h=$two", 'Zwei Kollegen, ein Postfach');
     $shows('/de/checkliste', 'Zehn Punkte');
@@ -92,8 +91,7 @@ try {
     authCheck(array_map('strval', array_keys($stats['other'])) === [$one] && $stats['other'][$one]['views'] === 2 && $stats['s0000aaaa'][$one]['requests'] === 1, 'Numbers of a removed hook count for the standard hook: ' . json_encode($stats));
     $shows("/de/checkliste?h=$two", 'Zehn Punkte');
 
-    $kept = $data(authRequest($app, 'POST', "$settingsUrl/$id", [...$draft, 'page' => [...$draft['page'], 'heading' => 'Neu'], 'version' => $funnel()['version']], $csrf))['funnels'][0];
-    authCheck($kept['hooks'][0]['id'] === $one && $kept['hooks'][0]['heading'] === 'Neu', 'The page texts of the offer form are those of the standard hook.');
+    $kept = $funnel();
     $many = authRequest($app, 'POST', "$settingsUrl/$id", [...$draft, 'hooks' => $more(11), 'version' => $kept['version']], $csrf);
     authCheck($many[0] === 422 && isset($many[1]['error']['fields']['hooks']), 'The offer API has the same cap.');
 } finally {

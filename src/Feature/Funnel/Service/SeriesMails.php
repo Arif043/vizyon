@@ -19,7 +19,7 @@ final class SeriesMails implements EmailPreview
     /** Returns the unsubscribe page for a token; the token sits in the fragment and never reaches server logs. */
     public function link(string $token): string
     {
-        return $this->origin . $this->basePath . '/downloads/unsubscribe#' . $token;
+        return $this->origin . $this->basePath . '/funnels/unsubscribe#' . $token;
     }
 
     /** Builds one e-mail of the series; `{title}` becomes the funnel's title and the action link is measured. */

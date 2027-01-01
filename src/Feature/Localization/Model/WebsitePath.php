@@ -11,6 +11,6 @@ final class WebsitePath
     public static function reserved(string $path): bool
     {
         return strcasecmp($path, '/llms.txt') === 0
-            || (bool) preg_match('~\A/(?:admin|api|assets|media|health|login|register)(?:/|\z)~i', $path);
+            || (bool) preg_match('~\A/(?:admin|api|assets|funnels|media|health|login|register)(?:/|\z)~i', $path);
     }
 }

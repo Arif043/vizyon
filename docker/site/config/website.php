@@ -8,7 +8,6 @@ return [
     'guide' => ['path' => '/ratgeber', 'template' => 'website/site', 'postTemplate' => 'website/site', 'listPosts' => true],
     'booking' => ['path' => '/termin', 'template' => 'website/site'],
     'thanks' => ['path' => '/danke', 'template' => 'website/site'],
-    'landing' => ['path' => '/landing', 'template' => 'website/site'],
     'imprint' => ['path' => '/impressum', 'template' => 'website/site'],
     'privacy' => ['path' => '/datenschutz', 'template' => 'website/site'],
 ];

@@ -11,9 +11,9 @@ Quellen → Aufhänger → Verkaufsseite → Bestellung (mit Zusatzangebot als H
 - **Anlegen:** „Neuer Funnel“ → „Verkauf“ (`#funnels/new/sale`, API: `sale: true` beim Anlegen). Die Art lässt sich nicht ändern.
 - **Produkte:** Name, Beschreibung, Preis (EUR, in Cent gespeichert), Steuerhinweis, optional die Datei eines Downloads.
   Ein Produkt, das in einem Funnel steckt, lässt sich nicht löschen. Bestellungen behalten ihre Positionen.
-- **Verkaufsseite:** eingebaut unter `/buy/<id>` oder eine Seite aus „Inhalt“ im Schritt `optin`
-  (`templates/website/funnel-step.php` zeigt Aufhänger und „Jetzt bestellen“).
-- **Bestellmaske** `/order/<id>`, **Upsell**, **Downsell** und **Dankeseite** sind eingebaute Seiten.
+- **Seiten:** Verkaufs-, Upsell-, Downsell- und Dankeseite sind [Funnel-Seiten](FUNNELS.md#seiten-und-ihre-adressen)
+  mit frei wählbarer Adresse und Vorlage (`sales`, `offer`, `thanks`).
+- **Bestellung** mit Zusatzangebot steht auf der Verkaufsseite (`require $funnelStation;`).
 - **Dankeseite:** gekaufte Positionen, Dateien, Text und der nächste Schritt des Funnels (Ziel oder anderer Funnel).
 
 ## Zahlung
@@ -71,17 +71,15 @@ Vizyon stellt Felder bereit und prüft nicht, ob sie rechtlich genügen.
 - Kein 1-Klick-Kauf: Upsell und Downsell sind je eine neue Bezahlung auf der Seite des Anbieters.
 - Nur Einmalzahlungen in EUR; keine Gutscheine, Mengen, Versandadressen oder Abos.
 - Erstattungen machst du beim Anbieter; Vizyon zeigt sie nur an. Der Zugang zu Dateien endet nur bei voller Erstattung.
-- Upsell, Downsell und Dankeseite verwenden keine Seiten aus „Inhalt“.
 - „Inhalte“ als Lieferung sind nur Dateien (oder ein Link im Text der Dankeseite).
 
 ## API
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `GET /buy/{id}` | eingebaute Verkaufsseite |
-| `GET`, `POST /order/{id}` | Bestellmaske; `POST` (Formular) leitet zur Bezahlseite |
-| `GET /order/{token}/next`, `/thanks`, `/file/{n}` | Rückkehr, Dankeseite, Datei |
-| `GET`, `POST /order/{token}/upsell`, `/downsell` | Angebot und Antwort (`answer` = `yes` oder `no`) |
+| `POST /api/v1/funnels/{id}/order` | Bestellung (Formular), leitet zur Bezahlseite |
+| `GET /api/v1/orders/{token}/next`, `/thanks`, `/file/{n}` | Rückkehr, Dankeseite, Datei |
+| `POST /api/v1/orders/{token}/upsell`, `/downsell` | Antwort auf das Angebot (`answer` = `yes` oder `no`) |
 | `POST /api/v1/payments/webhook` | Ereignisse des Anbieters, Kopfzeile `Stripe-Signature` |
 | `GET /api/v1/admin/sales/orders?funnel={id}` und `/export` | Bestellungen und CSV |
 | `POST /api/v1/admin/sales/products[/{nr}[/delete]]` | Produkte (`name`, `price` in Euro, `taxNote`, `description`, `fileFunnel`); Sitzung und CSRF |

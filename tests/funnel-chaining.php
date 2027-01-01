@@ -17,7 +17,6 @@ $sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer
 $service = new FakeNewsletter(true, true); $container->extend(NewsletterGateway::class)->setConcrete($service);
 $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$container->extend('funnel.pages')->setConcrete(true);
 $settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels'; $public = '/api/v1/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $fails = static function (array $response, string $field, string $message): void {
@@ -26,14 +25,13 @@ $fails = static function (array $response, string $field, string $message): void
 
 try {
     $csrf = funnelAdmin($app);
-    $create = static function (string $title, string $path) use ($app, $data, $settingsUrl, $csrf): string {
+    $create = static function (string $title) use ($app, $data, $settingsUrl, $csrf): string {
         $draft = ['version' => 0, 'title' => $title, 'description' => '', 'locale' => 'de-DE', 'newsletterOnly' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.',
-            'series' => ['enabled' => true, 'stopOnBooking' => false, 'mails' => funnelMails($app, [['day' => 0, 'subject' => "$title eins", 'body' => 'Hallo.']], $csrf)],
-            'page' => ['enabled' => true, 'path' => $path]];
+            'series' => ['enabled' => true, 'stopOnBooking' => false, 'mails' => funnelMails($app, [['day' => 0, 'subject' => "$title eins", 'body' => 'Hallo.']], $csrf)]];
         $records = $data(funnelUpload($app, $settingsUrl, $draft, $csrf))['funnels'];
         return array_column($records, 'id', 'title')[$title];
     };
-    $first = $create('Erster', '/erster'); $second = $create('Zweiter', '/zweiter');
+    $first = $create('Erster'); $second = $create('Zweiter');
     $funnel = static fn (string $id): array => array_column($data(authRequest($app, 'GET', "$url?days=30"))['funnels'], null, 'id')[$id];
     $save = static function (string $id, array $extra = [], ?Closure $change = null) use ($app, $url, $csrf, $funnel): array {
         $now = $funnel($id); $nodes = $now['nodes'];

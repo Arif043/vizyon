@@ -31,15 +31,16 @@ async function list(area, route, focus) {
 
 function chooser(area, route, focus) {
     visible(area, 'new');
+    area.creator.render(area.data, route.kind);
     if (focus) area.get('new-title').focus();
 }
 
 function form(area, route, focus) {
     const funnel = area.data.funnels.find(item => item.id === route.id);
     if (route.id && !funnel) return missing(area);
-    if (funnel?.requiresEmail && route.mode === 'free') return redirect(area, `#funnels/${funnel.id}/settings`);
+    if (funnel?.requiresEmail) return redirect(area, `#funnels/${funnel.id}`);
     visible(area, 'editor');
-    area.editor.render(area.data, { mode: route.mode, funnel: funnel ?? null, signUp: funnel?.newsletterOnly ?? ['newsletter', 'application', 'sale'].includes(route.kind), application: funnel?.application ?? route.kind === 'application', sale: funnel?.sale ?? route.kind === 'sale' });
+    area.editor.render(area.data, { funnel: funnel ?? null });
     if (focus) area.get('title').focus();
 }
 
@@ -56,13 +57,10 @@ async function funnel(area, route, focus) {
     if (!cache) return;
     const found = cache.funnels.find(item => item.id === route.id);
     if (!found) return missing(area);
-    const editing = route.section === 'offer' || route.section === 'page';
-    visible(area, 'detail', ...(editing ? ['editor'] : []));
-    area.funnels.show(route, found);
-    if (editing) area.editor.render(area.data, { mode: route.section, funnel, signUp: funnel.newsletterOnly === true, application: funnel.application === true, sale: funnel.sale === true });
-    else area.editor.dirty = false;
+    visible(area, 'detail');
+    area.funnels.show(route, found, funnel, cache.templates);
     area.contacts.count(route.id, area.funnels.get('contacts'));
-    if (focus) area.funnels.get(route.step ? 'panel-title' : 'name')?.focus();
+    if (focus) area.funnels.get(route.step ? 'block-title' : 'title-input')?.focus();
 }
 
 function redirect(area, hash) {

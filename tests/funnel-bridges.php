@@ -2,22 +2,15 @@
 
 declare(strict_types=1);
 
-use Doctrine\ORM\EntityManagerInterface;
-use Vizyon\Feature\Blog\Model\{BlogPost, BlogPostPath};
 use Vizyon\Shared\View\PhpRenderer;
 
-/** Hooks outside: channel text, temperature, bridge page with its counters, validation and the download field with a hook. */
+/** Hooks outside: channel text, temperature, the bridge page with its counters, validation and removal. */
 require __DIR__ . '/Feature/Funnel/setup.php';
 
-$directory = sys_get_temp_dir() . '/vizyon-funnel-bridges-' . bin2hex(random_bytes(8)); mkdir($directory, 0700); mkdir("$directory/templates/website", 0700, true);
-file_put_contents("$directory/templates/website/page.php", '<?php require ' . var_export(dirname(__DIR__) . '/templates/website/funnel-step.php', true) . ';');
+$directory = sys_get_temp_dir() . '/vizyon-funnel-bridges-' . bin2hex(random_bytes(8)); mkdir("$directory/templates/website", 0700, true);
+file_put_contents("$directory/templates/website/home.php", '<?php echo "home";');
 $sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer();
-$page = static fn (string $label, int $order, string $path): array => ['label' => $label, 'order' => $order, 'path' => $path, 'sections' => (object) []];
-file_put_contents("$directory/cms.json", json_encode(['schemaVersion' => 1, 'revision' => 'bridges', 'general' => (object) [],
-    'content' => ['home' => $page('Start', 0, '/'), 'signup' => $page('Anmeldung', 1, '/anmelden'), 'article' => $page('Artikel', 2, '/artikel')]]));
-$routes = [];
-foreach (['home' => '/', 'signup' => '/anmelden', 'article' => '/artikel'] as $key => $path) $routes[$key] = ['path' => $path, 'template' => 'website/page'];
-$container->extend('website.pages')->setConcrete($routes);
+$container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
 $container->extend(PhpRenderer::class)->setConcrete(new PhpRenderer(dirname(__DIR__) . '/templates', "$directory/templates"));
 $settingsUrl = '/api/v1/admin/funnels/settings'; $url = '/api/v1/admin/funnels';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
@@ -30,55 +23,42 @@ try {
     $csrf = funnelAdmin($app);
     $draft = ['version' => 0, 'title' => 'Checkliste', 'description' => '', 'locale' => 'de-DE', 'requiresEmail' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.'];
     $id = $data(funnelUpload($app, $settingsUrl, $draft, $csrf, ['a.pdf', samplePdf()]))['funnels'][0]['id'];
-    $funnel = static fn (): array => array_column($data(authRequest($app, 'GET', $url))['funnels'], null, 'id')[$id];
-    $save = static function (array $hooks, array $pages = []) use ($app, $url, $id, $csrf, $funnel): array {
-        $now = $funnel();
-        foreach ($now['nodes'] as &$node) {
-            if ($node['id'] === 'optin') $node['settings']['hooks'] = $hooks;
-            if (isset($pages[$node['id']])) $node['settings']['page'] = $pages[$node['id']];
-        }
+    $save = static function (array $hooks) use ($app, $url, $id, $csrf): array {
+        $now = funnelEntry($app, $id);
+        foreach ($now['nodes'] as &$node) if ($node['id'] === 'optin') $node['settings']['hooks'] = $hooks;
         return authRequest($app, 'POST', "$url/$id", ['version' => $now['version'], 'nodes' => $now['nodes'], 'edges' => $now['edges']], $csrf);
     };
-    $settings = static fn (array $nodes): array => array_column($nodes, null, 'id')['optin']['settings'];
-    $first = $settings($funnel()['nodes'])['hooks'][0];
-    authCheck($first['temperature'] === '' && $first['channelText'] === '' && $first['bridge'] === '', 'A hook starts without outside settings.');
-    $cold = ['name' => 'Kalt', 'heading' => 'Fehlt dir Zeit?', 'intro' => '', 'channelText' => "Drei Fehler.\nLies nach.", 'temperature' => 'cold', 'bridge' => 'article'];
-    [$status, $body] = $save([$first, $cold]);
-    authCheck($status === 422 && isset($body['error']['fields']['optin.hooks.1.bridge']), 'A bridge page needs a form to lead to.');
-    [$status, $body] = $save([$first, [...$cold, 'temperature' => 'lukewarm']], ['optin' => 'signup']);
+    $hooks = static fn (): array => array_column(funnelEntry($app, $id)['nodes'], null, 'id')['optin']['settings']['hooks'];
+    [$first] = $hooks();
+    authCheck($first['temperature'] === '' && $first['channelText'] === '' && $first['bridge'] === false, 'A hook starts without outside settings.');
+    $cold = ['name' => 'Kalt', 'channelText' => "Drei Fehler.\nLies nach.", 'temperature' => 'cold', 'bridge' => true];
+    [$status, $body] = $save([$first, [...$cold, 'temperature' => 'lukewarm']]);
     authCheck($status === 422 && isset($body['error']['fields']['optin.hooks.1.temperature']), 'Only hot, warm and cold exist.');
-    [$status, $body] = $save([$first, [...$cold, 'bridge' => 'signup']], ['optin' => 'signup']);
-    authCheck($status === 422 && isset($body['error']['fields']['optin.hooks.1.bridge']), 'A step page cannot be the bridge page.');
-    $saved = $data($save([$first, $cold], ['optin' => 'signup']))['funnel'];
-    $hook = $settings($saved['nodes'])['hooks'][1];
-    authCheck($hook['temperature'] === 'cold' && str_contains($hook['channelText'], 'Lies nach.') && $hook['url'] === "https://shop.example/de/artikel?h={$hook['id']}"
-        && $hook['formUrl'] === "https://shop.example/de/anmelden?h={$hook['id']}", 'The bridge page is the link of the hook: ' . json_encode($hook));
-    authCheck(in_array('article', array_column($saved['bridgeChoices'], 'key'), true), 'Pages can be chosen as bridge.');
-    $kept = $settings($data($save([$first, array_intersect_key($hook, array_flip(['id', 'name', 'heading', 'intro']))]))['funnel']['nodes'])['hooks'][1];
-    authCheck($kept['bridge'] === 'article' && $kept['temperature'] === 'cold', 'What a client does not send stays.');
+    $data($save([$first, $cold]));
+    $hook = $hooks()[1];
+    authCheck($hook['url'] === "https://shop.example/de/checkliste?h={$hook['id']}", 'Without a bridge page the link leads to the form: ' . $hook['url']);
+
+    $data(funnelPageSave($app, $csrf, $id, 'bridge', ['path' => '/artikel', 'values' => ['heading' => 'Fehlt dir Zeit?', 'button' => 'Zur Liste'], 'variants' => [$hook['id'] => ['heading' => 'Drei Fehler']]]));
+    $hook = $hooks()[1];
+    authCheck($hook['url'] === "https://shop.example/de/artikel?h={$hook['id']}" && $hook['formUrl'] === "https://shop.example/de/checkliste?h={$hook['id']}"
+        && str_contains($hook['channelText'], 'Lies nach.'), 'The bridge page is the link of the hook: ' . json_encode($hook));
+    $kept = $data($save([$first, array_intersect_key($hook, array_flip(['id', 'name']))]))['funnel'];
+    authCheck($hooks()[1]['bridge'] === true && $hooks()[1]['temperature'] === 'cold', 'What a client does not send stays.');
 
     $html = $get('/de/artikel?h=' . $hook['id']);
-    authCheck(str_contains($html, 'data-funnel-page="bridge"') && str_contains($html, "data-hook=\"{$hook['id']}\"") && str_contains($html, "href=\"/de/anmelden?h={$hook['id']}\""), "The bridge page leads to the form: $html");
-    authCheck(str_contains($get('/de/artikel'), "data-hook=\"{$hook['id']}\""), 'Without a hook link the first hook of this page counts.');
+    authCheck(str_contains($html, 'data-funnel-page="bridge"') && str_contains($html, "data-hook=\"{$hook['id']}\"") && str_contains($html, "href=\"/de/checkliste?h={$hook['id']}\"")
+        && str_contains($html, 'Drei Fehler') && str_contains($html, 'Zur Liste'), "The bridge page shows the deviation and leads to the form: $html");
+    authCheck(str_contains($get('/de/artikel'), 'Fehlt dir Zeit?'), 'Without a hook link the page itself shows.');
     foreach (['bridge', 'bridge', 'bridge-click'] as $step) authCheck(funnelRaw($app, 'POST', "/api/v1/funnels/$id/views", json_encode(['step' => $step, 'hook' => $hook['id']]))[0] === 204, 'Bridge views are counted.');
-    $numbers = $funnel()['hookStats']['other'][$hook['id']];
+    $numbers = funnelEntry($app, $id)['hookStats']['other'][$hook['id']];
     authCheck($numbers['bridgeViews'] === 2 && $numbers['bridgeClicks'] === 1 && $numbers['views'] === 0, 'Bridge numbers stay apart from form views: ' . json_encode($numbers));
 
-    // The download field of posts and sections can name a hook.
-    $manager = $container->get(EntityManagerInterface::class);
-    $choices = $funnel()['pageChoices'];
-    authCheck(array_column($choices, 'key') === ['home', 'signup', 'article'], 'Steps still use pages only.');
-    $value = ['download' => "$id:{$hook['id']}"];
-    $errors = [];
-    Vizyon\Feature\Content\Model\ContentText::value($value['download'], ['validation' => ['format' => 'download']], 'download', $errors);
-    authCheck($errors === [], 'The download field accepts a hook.');
-    $funnelId = $value['download']; $basePath = ''; $locale = 'de-DE'; $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES);
-    ob_start(); require dirname(__DIR__) . '/templates/website/funnels.php'; $block = ob_get_clean();
-    authCheck(str_contains($block, "data-funnel=\"$id\"") && str_contains($block, "data-hook=\"{$hook['id']}\""), 'The embedded form counts for the chosen hook.');
+    $page = static fn (): array => array_column(funnelEntry($app, $id)['pages'], null, 'role');
+    $data($save([$first]));
+    authCheck(empty($page()['bridge']['variants']), 'A removed hook takes its deviations along.');
+    $data(authRequest($app, 'POST', "$url/$id/pages/bridge/delete", ['version' => funnelEntry($app, $id)['version']], $csrf));
+    authCheck(!isset($page()['bridge']) && !str_contains($get('/de/artikel'), 'data-funnel'), 'The optional bridge page can be removed.');
     echo "Funnel bridge checks passed.\n";
 } finally {
-    array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
-    @unlink($directory . '/cms.json');
-    foreach (['files', 'visitor-limits', 'limits', 'routing', 'secrets', 'templates/website', 'templates'] as $folder) @rmdir($directory . '/' . $folder);
-    @rmdir($directory);
+    exec('rm -rf ' . escapeshellarg($directory));
 }

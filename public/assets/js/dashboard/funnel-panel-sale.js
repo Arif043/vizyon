@@ -1,6 +1,5 @@
 /** Panels of a sales funnel: sales page, order, upsell, downsell and thank-you page. */
 import { el, field } from './funnel-dom.js';
-import { goalPanel, pagePart } from './funnel-panel-pages.js';
 import { productEditor, productSelect } from './funnel-sale-products.js';
 import { ordersPanel } from './funnel-panel-orders.js';
 
@@ -9,12 +8,6 @@ const text = (ctx, step, key, label, kind = 'text', hint = '') => field(`funnel-
 });
 
 const note = content => el('p', 'general-hint', content);
-
-function salesPanel(ctx) {
-    return [note('Aufhänger, Story, Angebot und eine Handlung: „Jetzt bestellen“.'), ...pagePart(ctx, 'optin'),
-        note(`Eingebaute Seite: /buy/${ctx.funnel.id}. Bei einer Seite aus „Inhalt“ zeigt der Funnel-Baustein Aufhänger und Bestell-Button.`),
-        text(ctx, 'form', 'salesHeading', 'Überschrift'), text(ctx, 'form', 'salesText', 'Story und Angebot', 'long', 'Nur auf der eingebauten Seite.')];
-}
 
 /** What the payment provider is able to do right now. */
 function payment(state) {
@@ -35,17 +28,11 @@ function orderPanel(ctx) {
         productEditor(ctx)];
 }
 
-const extraPanel = (step, intro) => ctx => [note(intro), productSelect(ctx, step, `${step}Product`, 'Produkt', 'Keines: Schritt entfällt'),
-    text(ctx, step, `${step}Heading`, 'Überschrift'), text(ctx, step, `${step}Text`, 'Text', 'long'), productEditor(ctx)];
-
-function thanksSalePanel(ctx) {
-    return [note('Zeigt die gekauften Dateien. Darunter der nächste Schritt: Ziel oder anderer Funnel.'), text(ctx, 'thanks', 'thanksText', 'Dank', 'long'), ...goalPanel(ctx),
-        note('Überschrift und Button des nächsten Schritts stehen in den Einstellungen unter „Angebot“.')];
-}
+const extraPanel = (step, intro) => ctx => [note(intro), productSelect(ctx, step, `${step}Product`, 'Produkt', 'Bitte wählen'), productEditor(ctx)];
 
 export const SALE_PANELS = {
-    form: ['Verkaufsseite', salesPanel], order: ['Bestellung', orderPanel],
-    upsell: ['Upsell', extraPanel('upsell', 'Direkt nach der Zahlung: ein weiteres Angebot. Annehmen ist eine neue Bezahlung.')],
-    downsell: ['Downsell', extraPanel('downsell', 'Nur für Käufer, die den Upsell abgelehnt haben.')],
-    thanks: ['Dankeseite', thanksSalePanel], orders: ['Bestellungen', ordersPanel],
+    order: ['Produkt und Bestellung', orderPanel],
+    upsell: ['Angebot', extraPanel('upsell', 'Direkt nach der Zahlung: ein weiteres Angebot. Annehmen ist eine neue Bezahlung.')],
+    downsell: ['Angebot', extraPanel('downsell', 'Nur für Käufer, die den Upsell abgelehnt haben.')],
+    orders: ['Bestellungen', ordersPanel],
 };

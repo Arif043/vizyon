@@ -19,7 +19,7 @@ final class WebsiteService
     public function __construct(private array $pages, private Closure $createRouter,
         private Closure $readGeneral, private string $basePath, private string $origin = '',
         private ?Closure $readContent = null, private ?WebsiteBlogRouter $blogs = null, private ?Closure $readPosts = null,
-        private ?WebsiteFunnelRouter $funnelRouter = null, private ?Closure $readFunnelStep = null)
+        private ?WebsiteFunnelRouter $funnelRouter = null, private ?FunnelTemplateData $funnelTemplates = null)
     {
         if ($origin !== '' && (!preg_match('~\Ahttps?://[^/?#]+\z~', $origin) || filter_var($origin, FILTER_VALIDATE_URL) === false
             || isset(parse_url($origin)['user']) || isset(parse_url($origin)['pass']))) throw new InvalidArgumentException('WEBSITE_ORIGIN must contain only the trusted HTTP(S) origin.');
@@ -37,32 +37,43 @@ final class WebsiteService
     /** Returns null for infrastructure and unknown/unsafe paths, never a CMS fallback. `h` of the query names the hook of a funnel page. */
     public function resolve(string $path, array $query = []): ?array
     {
-        if ($this->pages === [] || WebsitePath::reserved($path)) return null;
-        $this->router = ($this->createRouter)($this->pages);
+        if (WebsitePath::reserved($path) || ($router = $this->funnelOnlyRouter()) === null) return null;
+        $this->router = $router;
         $hook = is_string($query['h'] ?? null) ? $query['h'] : '';
         try {
             $match = $this->router->resolve($path);
             $match ??= $this->blogs?->resolve($this->router, $path);
             if ($match !== null && $hook !== '') $match['hook'] = $hook;
-            return $match ?? $this->funnelRouter?->resolve($this->router, $path, $hook);
+            if ($match !== null) return $match;
+            $match = $this->funnelRouter?->resolve($this->router, $path, $hook);
+            if ($match !== null && $this->funnelTemplates !== null) $match['station'] = $this->funnelTemplates->station($match['funnelPage'], $query);
+            return $match;
         }
         catch (InvalidArgumentException) { return null; }
+    }
+
+    /** The router; a website without own pages can still show funnel pages once its languages are published. */
+    private function funnelOnlyRouter(): ?WebsiteRouter
+    {
+        if ($this->pages !== []) return ($this->createRouter)($this->pages);
+        if ($this->funnelRouter === null) return null;
+        try { return ($this->createRouter)($this->pages); }
+        catch (\Vizyon\Shared\Http\ApiException) { return null; }
     }
 
     /** A prefix-free path with the language prefix of the website, or null without a website or for an unsafe path. */
     public function localized(string $path, string $locale): ?string
     {
-        if ($this->pages === []) return null;
-        try { return ($this->createRouter)($this->pages)->localized($path, $locale); }
+        try { return $this->funnelOnlyRouter()?->localized($path, $locale); }
         catch (InvalidArgumentException) { return null; }
     }
 
     /** True when a configured page or a blog post answers the prefix-free path in this language (funnel pages must not hide them). */
     public function owns(string $path, string $locale): bool
     {
-        if ($this->pages === []) return false;
         if (WebsitePath::reserved($path)) return true;
-        $this->router = ($this->createRouter)($this->pages);
+        if (($router = $this->funnelOnlyRouter()) === null) return false;
+        $this->router = $router;
         try { $url = $this->router->localized($path, $locale); return ($this->router->resolve($url) ?? $this->blogs?->resolve($this->router, $url)) !== null; }
         catch (InvalidArgumentException) { return false; }
     }
@@ -70,8 +81,8 @@ final class WebsiteService
     /** @return list<array{path: string, lastmod: ?string}> own pages of published funnels in every language, for the sitemap. */
     public function funnelRoutes(): array
     {
-        if ($this->pages === [] || $this->funnelRouter === null || !$this->funnelRouter->enabled()) return [];
-        $this->router = ($this->createRouter)($this->pages); $routes = [];
+        if ($this->funnelRouter === null || ($router = $this->funnelOnlyRouter()) === null) return [];
+        $this->router = $router; $routes = [];
         foreach ($this->router->configuration()['routing']['languages'] as $language) {
             try { array_push($routes, ...$this->funnelRouter->routes($this->router, $language['locale'])); } catch (InvalidArgumentException) { /* Unsafe stored paths are left out. */ }
         }
@@ -137,28 +148,19 @@ final class WebsiteService
             ...$head, 'websiteRouter' => $this->router,
             'routingSettings' => $this->router->configuration(),
             ...$this->postList($match, $page, $post),
-            ...$this->funnelStep($match, $post),
         ]];
     }
-    /** A page that is a step of a funnel gets `funnelStep` for templates/website/funnel-step.php. */
-    private function funnelStep(array $match, ?array $post): array
-    {
-        // A blog post can be the bridge page of a hook; it is asked for as "post:<id>".
-        $key = $post === null ? $match['pageKey'] : 'post:' . ($post['id'] ?? '');
-        $step = $this->readFunnelStep === null ? null : ($this->readFunnelStep)($key, $match['locale'], $match['hook'] ?? '');
-        if ($step === null) return [];
-        // The sign-up page also gets the contents of the shown hook as `funnelHook`.
-        $hook = isset($step['values']) ? ['funnelHook' => ['id' => $step['hook'], 'values' => $step['values'], 'media' => $step['media'] ?? []]] : [];
-        return ['funnelStep' => $step, ...$hook];
-    }
-
-    /** The own page of a funnel: its texts as title and description, rendered by `website/funnel-page`. */
+    /** A funnel page gets `page`, `funnel` and what its station needs, rendered by `website/funnel/<template>`. */
     private function funnelPage(array $match, array $general): array
     {
-        $funnel = $match['funnelPage'];
-        $page = ['title' => $funnel['page']['title'], 'seo' => array_filter(['description' => $funnel['page']['description']]), 'home' => false];
+        $view = $match['funnelPage']; $templates = $this->funnelTemplates;
+        $title = $view['seoTitle'] ?: (trim((string) ($view['values']['heading'] ?? '')) ?: $view['funnel']['title']);
+        $page = ['title' => $title, 'seo' => array_filter(['description' => $view['seoDescription'],
+            'robots' => in_array($view['role'], ['thanks', 'upsell', 'downsell'], true) ? 'noindex, nofollow' : null]), 'home' => false];
         $head = SeoHead::build($general, $page, $match['locale'], $this->basePath . $match['canonicalPath'], [$match['locale'] => $this->basePath . $match['canonicalPath']], $this->origin);
-        return ['template' => WebsiteFunnelRouter::TEMPLATE, 'data' => ['title' => $page['title'], 'seo' => $page['seo'], 'funnelPage' => $funnel,
+        return ['template' => $templates->template($view), 'data' => ['title' => $title, 'seo' => $page['seo'],
+            'page' => array_intersect_key($view, array_flip(['role', 'template', 'path', 'values', 'media'])), 'funnel' => $view['funnel'],
+            'target' => $view['target'], 'station' => $match['station'] ?? [], 'funnelStation' => $templates->block(), 'funnelAssets' => $this->basePath . $templates->assets(),
             'pageKey' => $match['pageKey'], 'locale' => $match['locale'], 'basePath' => $this->basePath, 'general' => $general,
             ...$head, 'websiteRouter' => $this->router, 'routingSettings' => $this->router->configuration()]];
     }

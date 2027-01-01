@@ -16,11 +16,11 @@ use Vizyon\Shared\Http\ApiException;
  */
 final class FunnelWriter
 {
-    /** Receives the rules for who sends the follow-ups, the e-mails and the content pages. */
-    public function __construct(private FunnelHandover $handover, private EntityManagerInterface $manager, private FunnelPages $pages, private FunnelBridges $bridges, private FunnelPlans $plans, private FunnelKinds $kinds) {}
+    /** Receives the rules for who sends the follow-ups, the e-mails, the plans and the funnel kinds. */
+    public function __construct(private FunnelHandover $handover, private EntityManagerInterface $manager, private FunnelPlans $plans, private FunnelKinds $kinds) {}
 
-    /** Validates the diagram and writes it into the funnel and its diagram; problems come back per step. Uploads go through `$contents`. */
-    public function apply(Funnel $funnel, FunnelSetup $setup, mixed $input, FunnelContents $contents): void
+    /** Validates the diagram and writes it into the funnel and its diagram; problems come back per step. */
+    public function apply(Funnel $funnel, FunnelSetup $setup, mixed $input): void
     {
         $errors = []; [$graph, $extra] = FunnelExtraInput::split(FunnelGraphInput::read($input, $errors));
         if ($errors === [] && ($broken = FunnelRules::broken($graph['nodes'], $graph['edges'], !$funnel->newsletterOnly())) !== null) $errors['graph'] = $broken;
@@ -31,11 +31,7 @@ final class FunnelWriter
         $values['followUp'] = $this->handover->read($funnel, $input, $errors);
         $sources = $this->sources($nodes, $errors);
         $this->emails(array_intersect_key($mails, array_flip($chain)), $errors);
-        $application = $funnel->isApplication() && is_array($input['application'] ?? null) ? $input['application'] : null;
         $values = [...$values, ...$this->kinds->read($funnel, $input, $errors)];
-        $values['pages'] = $this->pages->read($funnel, [...$this->chosenPages($nodes), ...array_intersect_key((array) ($application['pages'] ?? []), ['apply' => 1, 'prepare' => 1])], $errors);
-        $this->bridges->check($funnel, $values['hooks'] ?? [], $values['pages'], $errors);
-        $contents->read($funnel, $nodes['optin']['settings']['hooks'] ?? [], $values, $errors);
         $tracked = FunnelExtraInput::read($extra, $setup->links(), $errors);
         $view = $funnel->view();
         $plan = $this->plans->read($funnel, $setup, $input, ['goal.url' => [$values['nextStep']['url'], $view['nextStep']['url']],
@@ -43,7 +39,7 @@ final class FunnelWriter
         if ($errors !== []) throw $this->invalid($errors);
         $drafts = array_values(array_filter(array_map(static fn (array $node) => FunnelSettings::draft($node['settings']), array_values(array_diff_key($mails, array_flip($chain)))),
             fn (array $draft) => $this->exists($draft['email'])));
-        $funnel->funnel($contents->prepare($values)); // Optimizes the uploads only after everything else is sound.
+        $funnel->funnel($values);
         $setup->arrange($plan);
         $setup->track($tracked['links'], $tracked['reach']);
         $setup->store($this->layout($nodes, $chain) + $tracked['layout'], $sources, ['mails' => $drafts, 'goal' => isset($nodes['goal']), 'goalTitle' => $nodes['goal']['title'] ?? '']);
@@ -76,14 +72,6 @@ final class FunnelWriter
     private function exists(mixed $email): bool
     {
         return is_string($email) && $email !== '' && $this->manager->find(Email::class, $email) !== null;
-    }
-
-    /** The pages the client sends; a step without the setting keeps its page. */
-    private function chosenPages(array $nodes): array
-    {
-        $chosen = [];
-        foreach (array_keys(FunnelPages::STEPS) as $step) if (isset($nodes[$step]['settings']['page'])) $chosen[$step] = $nodes[$step]['settings']['page'];
-        return $chosen;
     }
 
     /** @return list<array> the sources beside "other", each target only once. */

@@ -40,7 +40,7 @@ try {
     authCheck($ids($funnel) === ['other', 'magnet', 'optin', 'welcome', 'confirm', 'thanks', 'goal', 'm0', 'm1', 'm2']
         && $pairs($funnel) === ['other>optin', 'magnet>optin', 'optin>welcome', 'optin>confirm', 'confirm>thanks', 'thanks>goal', 'thanks>m0', 'm0>m1', 'm1>m2'], 'The diagram follows the offer: ' . json_encode($pairs($funnel)));
     authCheck($node($funnel, 'magnet') === ['id' => 'magnet', 'type' => 'magnet', 'title' => 'liste.pdf', 'x' => 400, 'y' => 40, 'settings' => ['file' => 'liste.pdf'], 'fixed' => true]
-        && $node($funnel, 'thanks')['settings'] === ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label'], 'page' => '', 'pagePath' => ''] && $node($funnel, 'goal')['settings'] === ['url' => '/termin']
+        && $node($funnel, 'thanks')['settings'] === ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']] && $node($funnel, 'goal')['settings'] === ['url' => '/termin']
         && $node($funnel, 'm1') === ['id' => 'm1', 'type' => 'mail', 'title' => 'Tag 2: Der häufigste Fehler', 'x' => 1840, 'y' => 360, 'settings' => $mails[1], 'fixed' => false]
         && $node($funnel, 'optin')['title'] === 'Eintragungsseite' && $node($funnel, 'other')['settings'] === ['kind' => 'other'], 'Steps carry the texts of the offer and standard places.');
     authCheck($ids($all[$draft]) === ['other', 'magnet', 'optin', 'welcome', 'confirm', 'thanks', 'm0'] && $pairs($all[$draft]) === ['other>optin', 'magnet>optin', 'optin>welcome', 'optin>confirm', 'confirm>thanks'], 'A switched-off series shows its e-mails unconnected; without a next step there is no goal: ' . json_encode([$ids($all[$draft]), $pairs($all[$draft])]));
@@ -50,7 +50,7 @@ try {
     $nodes[$linked] = ['id' => $linked, 'type' => 'source', 'title' => 'LinkedIn', 'x' => 40, 'y' => 230, 'settings' => ['kind' => 'link', 'target' => 'LinkedIn']];
     $nodes[$post] = ['id' => $post, 'type' => 'source', 'title' => '', 'x' => 40, 'y' => 400, 'settings' => ['kind' => 'page', 'target' => '/de/blog/automatisieren/']];
     $standard = $nodes['optin']['settings']['hooks'][0];
-    $nodes['optin']['settings']['hooks'] = [[...$standard, 'heading' => 'Automatisieren?'], ['name' => 'Woche', 'heading' => 'Was frisst deine Woche?', 'intro' => '']];
+    $nodes['optin']['settings']['hooks'] = [[...$standard, 'channelText' => 'Automatisieren?'], ['name' => 'Woche', 'channelText' => 'Was frisst deine Woche?']];
     $nodes['thanks']['x'] = 1200.4; $nodes['goal']['title'] = 'Erstgespräch'; $nodes['goal']['settings']['url'] = 'https://termin.example/buchen';
     $nodes['m7'] = ['id' => 'm7', 'type' => 'mail', 'title' => 'x', 'x' => 9, 'y' => 9, 'settings' => ['day' => '', 'email' => $open]];
     $fixed = [['other', 'optin'], [$linked, 'optin'], [$post, 'optin'], ['magnet', 'optin'], ['optin', 'confirm'], ['confirm', 'thanks']];
@@ -77,7 +77,7 @@ try {
     $nodes['m2']['settings']['day'] = '0'; $nodes['m0']['settings']['day'] = 3;
     $saved = $data($save($nodes, $reordered))['funnel']; $view = array_column($stored(), null, 'id')[$id];
     authCheck(array_map(static fn (array $mail) => $names[$mail['email']], $view['series']['mails']) === ['Sollen wir sprechen?', 'Deine Checkliste'] && array_column($view['series']['mails'], 'day') === [0, 3] && $view['series']['enabled'] && $view['series']['stopOnBooking'] === false, 'The connected e-mails are the series, in the order of the diagram; its other settings stay.');
-    authCheck($view['nextStep'] === [...$step, 'url' => 'https://termin.example/buchen'] && $view['page']['heading'] === 'Automatisieren?' && $view['hooks'][0]['id'] === $standard['id'] && $view['hooks'][1]['heading'] === 'Was frisst deine Woche?' && $view['hookRandom'] === false && $view['page']['enabled'] === false && $saved['version'] === $view['version'], 'Texts go into the offer; the page itself stays as it was.');
+    authCheck($view['nextStep'] === [...$step, 'url' => 'https://termin.example/buchen'] && $view['hooks'][0]['channelText'] === 'Automatisieren?' && $view['hooks'][0]['id'] === $standard['id'] && $view['hooks'][1]['channelText'] === 'Was frisst deine Woche?' && $view['hookRandom'] === false && $saved['version'] === $view['version'], 'Texts go into the offer.');
     authCheck($ids($saved) === ['other', $linked, $post, 'magnet', 'optin', 'welcome', 'confirm', 'thanks', 'goal', 'm0', 'm1', 'm2', 'm3'] && $pairs($saved) === ['other>optin', "$linked>optin", "$post>optin", 'magnet>optin', 'optin>welcome', 'optin>confirm', 'confirm>thanks', 'thanks>goal', 'thanks>m0', 'm0>m1'], 'Sent e-mails are renumbered in their order, unconnected ones follow: ' . json_encode($pairs($saved)));
     authCheck($node($saved, 'm0')['title'] === 'Tag 0: Sollen wir sprechen?' && $node($saved, 'm0')['x'] === 2200 && $node($saved, 'm2')['settings'] === $mails[1] && $node($saved, 'm3')['title'] === 'Tag 0: Noch offen' && $node($saved, 'm3')['x'] === 9
         && $node($saved, 'thanks')['x'] === 1200 && $node($saved, 'goal')['title'] === 'Erstgespräch' && $node($saved, $linked) === ['id' => $linked, 'type' => 'source', 'title' => 'LinkedIn', 'x' => 40, 'y' => 230, 'settings' => ['kind' => 'link', 'target' => 'linkedin'], 'fixed' => false]

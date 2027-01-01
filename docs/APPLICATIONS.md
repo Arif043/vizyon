@@ -11,14 +11,14 @@ Quellen → Aufhänger → Fallstudie (E-Mail-Eintrag) → Nach dem Eintragen �
 
 - **Anlegen:** „Neuer Funnel“ → „Bewerbung“ (`#funnels/new/application`, API: `application: true` beim Anlegen).
   Der Funnel hat keine Datei; die Art lässt sich nicht ändern.
-- **Fallstudie:** eigene Seite des Angebots oder eine Seite aus „Inhalt“ im Schritt `optin`.
+- **Fallstudie:** die Formularseite des Funnels (Vorlage für `optin`).
 - **Nach dem Eintragen und Dankeseite** führen ohne eigene Angaben direkt zur Bewerbung.
-- **Bewerbung:** Seite aus „Inhalt“ oder die eingebaute Seite `/apply/<id>`. 1 bis 12 Fragen der Arten Text,
+- **Bewerbung:** eigene Seite des Funnels (Baustein „Bewerbung“, Vorlage für `apply`). 1 bis 12 Fragen der Arten Text,
   Auswahl und Zahl. Eine Regel „geeignet, wenn …“ gibt es bei Auswahl (erlaubte Antworten) und Zahl (ab, bis);
   geeignet ist, wer alle Regeln erfüllt. Besucher sehen die Regeln nie.
 - **Nicht geeignet:** freundliche Absage (Standard) oder trotzdem buchen lassen.
-- **Vorbereitung:** Text „was vor dem Gespräch zu tun ist“ mit der Terminbuchung darunter, auf Wunsch eine Seite
-  aus „Inhalt“ (dorthin wird weitergeleitet). Die Terminart ist wählbar.
+- **Vorbereitung:** Text „was vor dem Gespräch zu tun ist“ mit der Terminbuchung darunter, direkt auf der
+  Bewerbungsseite nach dem Absenden. Die Terminart ist wählbar.
 - **Gespräch:** Liste der Bewerbungen mit Antworten, Eignung, Status (neu, Gespräch geplant, gewonnen, verloren),
   Auftragswert, CSV-Export und Löschen.
 - **Follow-up:** wie bei anderen Funnels nur mit Newsletter-Einwilligung und bestätigter Adresse; es endet mit der
@@ -53,19 +53,19 @@ Bewerbungen der letzten 90 Tage). Gewonnene Bewerbungen mit Auftragswert sind im
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/v1/applications/{id}` | `title`, `consentText`, `questions[]` (`id`, `label`, `kind`, `required`, `options`) |
-| `POST /api/v1/applications/{id}` | `name`, `email`, `phone`, `consent`, `answers` (`{Frage-ID: Wert}`), `website` (leer), `requestId`, `origin`; `201` mit `outcome` `prepare` (`heading`, `text`, `booking`, `service`, ggf. `redirect`) oder `rejected`; `422 invalid_application` mit `fields` |
-| `GET /apply/{id}` | eingebaute Bewerbungsseite |
+| `POST /api/v1/applications/{id}` | `name`, `email`, `phone`, `consent`, `answers` (`{Frage-ID: Wert}`), `website` (leer), `requestId`, `origin`; `201` mit `outcome` `prepare` (`heading`, `text`, `booking`, `service`) oder `rejected`; `422 invalid_application` mit `fields` |
 | `GET /api/v1/admin/applications?funnel={id}` | `applications[]` (höchstens 500), `statuses` |
 | `GET /api/v1/admin/applications/export?funnel={id}` | CSV |
 | `POST /api/v1/admin/applications/{nr}` | `status`, `value` (Euro); Sitzung und CSRF |
 | `POST /api/v1/admin/applications/{nr}/delete` | löschen |
 
 Fragen und Texte speichert `POST /api/v1/admin/funnels/{id}` optional als `application` (`questions`, `unfitBooks`,
-`rejectHeading`, `rejectText`, `prepareHeading`, `prepareText`, `service`, `pages.apply`, `pages.prepare`); Fehler
+`rejectHeading`, `rejectText`, `prepareHeading`, `prepareText`, `service`); Fehler
 unter `apply.*` und `prepare.*`. Aufrufe zählt `POST /api/v1/funnels/{id}/views` mit `step` `apply` oder `prepare`.
 
 ## Website einbinden
 
-Seiten aus „Inhalt“ binden wie alle Funnel-Seiten `templates/website/funnel-step.php` ein. Das Formular kommt aus
+Die Bewerbungsseite ist eine [Funnel-Seite](FUNNELS.md#seiten-und-ihre-adressen); `require $funnelStation;` bindet
+das Formular ein. Es kommt aus
 `templates/website/application.php` mit `js/applications/public.js`, die Buchung aus dem Termin-Baustein. Nach
 einem Update `composer assets`.

@@ -5,138 +5,158 @@ declare(strict_types=1);
 namespace Vizyon\Feature\Funnel\Service;
 
 use Closure;
-use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\EntityManagerInterface;
 use Vizyon\Feature\Content\Model\SectionDefaults;
 use Vizyon\Feature\Content\Service\ContentCatalog;
-use Vizyon\Feature\Funnel\Model\{Funnel, FunnelTemplate, HookContent, Hooks};
+use Vizyon\Feature\Funnel\Model\{FieldValue, Funnel, FunnelPage, PagePath, PageRole, PageTemplates};
 use Vizyon\Feature\Website\Service\WebsiteService;
+use Vizyon\Shared\Http\ApiException;
 
-/**
- * The pages of "Inhalt" that funnel steps use. A page is a step of at most one funnel per language; the website shows
- * the step's block there (templates/website/funnel-step.php).
- */
+/** The website pages of funnels: which ones a funnel has, their addresses, and what is still missing. */
 final class FunnelPages
 {
     use FunnelPageTargets;
 
-    /** Steps that can use a content page, with their names. */
-    public const STEPS = ['optin' => 'Eintragungsseite', 'welcome' => 'Seite nach dem Eintragen', 'thanks' => 'Dankeseite',
-        'apply' => 'Bewerbungsseite', 'prepare' => 'Vorbereitungsseite'];
-
     /**
-     * @param Closure(): WebsiteService $website lazy, because the website asks for funnel steps itself
+     * @param Closure(): WebsiteService $website lazy, because the website asks for funnel pages itself
      * @param Closure(): EntityManagerInterface $manager lazy, so sites without database keep working
      */
-    public function __construct(private Closure $manager, private ContentCatalog $catalog, private Closure $website, private string $basePath,
-        private HookAddresses $addresses, private ?Closure $bookable = null) {}
+    public function __construct(private Closure $manager, private ContentCatalog $catalog, private Closure $website, private string $basePath) {}
 
-    /** Public path of a content page with base path, or '' when the website has no route for it. */
-    public function path(string $pageKey, string $locale): string
+    /** All usable templates by key. */
+    public function templates(): array
     {
-        $match = $pageKey === '' ? null : ($this->website)()->match($pageKey, $locale);
-        return $match === null ? '' : $this->basePath . $match['canonicalPath'];
+        return PageTemplates::all($this->catalog->read()['funnelTemplates'] ?? []);
     }
 
-    /** Public path of the page of a step, or ''. */
-    public function stepPath(Funnel $funnel, string $step): string
+    /** The template a page is shown with; a removed one falls back to the built-in template of the station. */
+    public function template(FunnelPage $page): array
     {
-        return $this->path($funnel->stepPage($step), $funnel->locale());
+        $templates = $this->templates(); $station = PageRole::station($page->role());
+        $template = $templates[$page->template()] ?? null;
+        if ($template !== null && in_array($station, $template['for'], true)) return [$page->template(), $template];
+        return [$station, $templates[$station]];
     }
 
-    /** @return list<array{key: string, label: string, path: string, funnel: ?array}> content pages the website can show in a language; funnel templates carry their elements. */
-    public function choices(string $locale): array
+    /** @return array<string, FunnelPage> the stored pages of a funnel by station */
+    public function of(Funnel $funnel): array
     {
-        $choices = [];
-        foreach ($this->catalog->read()['pages'] as $key => $page) {
-            $path = $this->path($key, $locale);
-            if ($path !== '') $choices[] = ['key' => $key, 'label' => $page['label'], 'path' => $path, 'funnel' => FunnelTemplate::forPage($page)];
+        $pages = [];
+        foreach ($this->repository()->findBy(['funnel' => $funnel]) as $page) $pages[$page->role()] = $page;
+        return $pages;
+    }
+
+    public function page(Funnel $funnel, string $role): ?FunnelPage
+    {
+        return $this->repository()->findOneBy(['funnel' => $funnel, 'role' => $role]);
+    }
+
+    /** The address of a station with the language prefix and without the base path, or "". */
+    public function localPath(Funnel $funnel, string $role): string
+    {
+        $path = $this->page($funnel, $role)?->path() ?? '';
+        return $path === '' ? '' : (string) ($this->website)()->localized($path, $funnel->locale());
+    }
+
+    /** The address of a station as the visitor's browser needs it, or "". */
+    public function publicPath(Funnel $funnel, string $role): string
+    {
+        $local = $this->localPath($funnel, $role);
+        return $local === '' ? '' : $this->basePath . $local;
+    }
+
+    /** Address of the page visitors enter the funnel on, without the base path. */
+    public function entryPath(Funnel $funnel): string
+    {
+        return $this->localPath($funnel, PageRole::entry($funnel));
+    }
+
+    /** Creates the missing pages every funnel of this kind has, with built-in templates and free addresses. Not flushed. */
+    public function ensure(Funnel $funnel): void
+    {
+        $present = $this->of($funnel);
+        foreach (PageRole::required($funnel) as $role) {
+            if (isset($present[$role])) continue;
+            $page = $this->create($funnel, $role);
+            $page->change(['path' => $this->free($funnel, $role)]);
+            ($this->manager)()->persist($page);
         }
-        return $choices;
     }
 
-    /** Validates the chosen pages {optin, welcome, thanks}; problems are noted under "<step>.page". */
-    public function read(Funnel $funnel, array $chosen, array &$errors): array
+    /** A new page with the built-in template and a heading taken from the funnel. */
+    public function create(Funnel $funnel, string $role): FunnelPage
     {
-        $known = array_column($this->choices($funnel->locale()), 'key'); $usage = $this->usage($funnel->locale()); $pages = [];
-        foreach (array_keys(self::STEPS) as $step) {
-            $key = $chosen[$step] ?? $funnel->stepPage($step);
-            if ($key === '') { $pages[$step] = ''; continue; }
-            $others = array_filter(is_string($key) ? $usage[$key] ?? [] : [], static fn (array $use) => $use['id'] !== $funnel->id());
-            if (!is_string($key) || ($key !== $funnel->stepPage($step) && !in_array($key, $known, true))) $errors["$step.page"] = 'Diese Seite gibt es nicht. Bitte neu wählen.';
-            elseif ($others !== []) $errors["$step.page"] = 'Diese Seite gehört schon zum Funnel „' . reset($others)['name'] . '“.';
-            elseif (in_array($key, $pages, true)) $errors["$step.page"] = 'Jeder Schritt braucht eine eigene Seite.';
-            $pages[$step] = is_string($key) ? $key : '';
+        $station = PageRole::station($role); $template = $this->templates()[$station];
+        $page = new FunnelPage($funnel, $role, $station);
+        $values = SectionDefaults::values($template['elements'], $funnel->id() . $role);
+        foreach (StartTexts::of($funnel, $role) as $key => $text) if (array_key_exists($key, $values)) $values[$key] = $text;
+        $page->change(['values' => $values]);
+        return $page;
+    }
+
+    /** An address from the title that no other page of the website has. */
+    public function free(Funnel $funnel, string $role): string
+    {
+        $base = PagePath::suggest($funnel->title(), $role); $path = $base;
+        for ($number = 2; $this->taken($path, $funnel->locale(), $funnel, $role) !== ''; $number++) $path = "{$base}-{$number}";
+        return $path;
+    }
+
+    /** Why an address cannot be used, or "". */
+    public function taken(string $path, string $locale, ?Funnel $funnel, string $role): string
+    {
+        $other = $this->repository()->findOneBy(['locale' => $locale, 'path' => $path]);
+        if ($other !== null && ($other->funnel() !== $funnel || $other->role() !== $role)) {
+            return "Diese Adresse hat schon die " . PageRole::NAMES[$other->role()] . " im Funnel „{$other->funnel()->title()}“.";
+        }
+        return ($this->website)()->owns($path, $locale) ? 'Unter dieser Adresse steht schon eine Seite der Website.' : '';
+    }
+
+    /**
+     * Pages follow their funnel: its language and its hooks; deviations of removed hooks are dropped. Not flushed.
+     *
+     * @return list<FunnelPage> the pages of the funnel
+     */
+    public function follow(Funnel $funnel): array
+    {
+        $pages = array_values($this->of($funnel)); $hooks = array_flip(array_column($funnel->hooks(), 'id'));
+        foreach ($pages as $page) {
+            if ($page->path() !== '' && ($taken = $this->taken($page->path(), $funnel->locale(), $funnel, $page->role())) !== '') {
+                throw new ApiException(422, 'invalid_funnel', $taken, ['locale' => $taken]);
+            }
+            $changes = ['locale' => $funnel->locale(), 'variants' => array_intersect_key($page->variants(), $hooks)];
+            if ([$changes['locale'], $changes['variants']] !== [$page->locale(), $page->variants()]) $page->change($changes);
         }
         return $pages;
     }
 
-    /** @return array<string, list<array{id: string, name: string, step: string}>> per content page the funnels using it. */
-    public function usage(string $locale): array
+    /** Publishing names what is still missing. */
+    public function checkReady(Funnel $funnel): void
     {
-        $usage = [];
-        foreach ($this->funnels($locale) as $funnel) {
-            foreach (self::STEPS as $step => $label) {
-                if ($funnel->stepPage($step) !== '') $usage[$funnel->stepPage($step)][] = ['id' => $funnel->id(), 'name' => $funnel->title(), 'step' => $step, 'label' => $label];
-            }
-            foreach (array_unique(array_filter(array_column($funnel->hooks(), 'bridge'))) as $key) {
-                $usage[$key][] = ['id' => $funnel->id(), 'name' => $funnel->title(), 'step' => 'bridge', 'label' => 'Brückenseite'];
-            }
-        }
-        return $usage;
+        $found = [];
+        foreach ($this->missing($funnel) as $role => $problems) $found[] = PageRole::NAMES[$role] . ': ' . implode(', ', $problems);
+        if ($found === []) return;
+        $message = 'Es fehlt noch etwas. ' . implode('. ', $found) . '.';
+        throw new ApiException(422, 'invalid_funnel', $message, ['published' => $message]);
     }
 
-    /** What the website needs on a content page that is a step of a published funnel, or null. */
-    public function onPage(string $pageKey, string $locale, string $hookId = ''): ?array
+    /** What keeps the funnel from being usable, one sentence per problem. @return array<string, list<string>> by station */
+    public function missing(Funnel $funnel): array
     {
-        $funnels = array_filter($this->funnels($locale), static fn (Funnel $funnel) => $funnel->published() && $funnel->requiresEmail());
-        foreach ($funnels as $funnel) {
-            foreach (array_keys(self::STEPS) as $step) {
-                if ($funnel->stepPage($step) === $pageKey) return $this->block($funnel, $step, $hookId);
+        $pages = $this->of($funnel); $missing = [];
+        foreach ([...PageRole::required($funnel), ...array_intersect(PageRole::optional($funnel), array_keys($pages))] as $role) {
+            $page = $pages[$role] ?? null;
+            if ($page === null) { $missing[$role][] = 'Seite fehlt'; continue; }
+            if ($page->path() === '') $missing[$role][] = 'Adresse fehlt';
+            foreach ($this->template($page)[1]['elements'] as $key => $definition) {
+                if (($definition['required'] ?? false) && FieldValue::isEmpty($page->values()[$key] ?? null)) $missing[$role][] = "{$definition['label']} fehlt";
             }
         }
-        foreach ($funnels as $funnel) {
-            $hooks = array_values(array_filter($funnel->hooks(), static fn (array $hook) => $hook['bridge'] === $pageKey));
-            if ($hooks !== []) return $this->bridge($funnel, Hooks::find($hooks, $hookId));
-        }
-        return null;
+        return $missing;
     }
 
-    /** The way on from a bridge page to the form of the funnel, for one hook. */
-    private function bridge(Funnel $funnel, array $hook): ?array
+    private function repository(): \Doctrine\ORM\EntityRepository
     {
-        $target = $funnel->stepPage('optin') !== '' ? $this->stepPath($funnel, 'optin') : $this->addresses->localPath($funnel->pagePath(), $funnel->locale());
-        return $target === '' ? null : ['funnelId' => $funnel->id(), 'step' => 'bridge', 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(),
-            'hook' => $hook['id'], 'target' => "{$target}?h={$hook['id']}", 'welcome' => null];
-    }
-
-    private function block(Funnel $funnel, string $step, string $hookId): array
-    {
-        $ids = array_column($funnel->hooks(), 'id');
-        if ($hookId === '' && $funnel->hookRandom()) $hookId = $ids[random_int(0, count($ids) - 1)];
-        $hook = $funnel->hook($hookId);
-        return ['funnelId' => $funnel->id(), 'step' => $step, 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(), 'application' => $funnel->isApplication(), 'sale' => $funnel->isSale(),
-            'hook' => $hook['id'], 'heading' => $hook['heading'], 'intro' => $hook['intro'], 'welcome' => $this->welcome($funnel),
-            ...($step === 'optin' ? $this->content($funnel, $hook) : []),
-            ...($step === 'prepare' ? ['prepare' => $funnel->application(), 'booking' => $this->bookable !== null && ($this->bookable)()] : [])];
-    }
-
-    /** The contents of the hook for the sign-up page; without a `funnel` block they are heading and introduction. */
-    private function content(Funnel $funnel, array $hook): array
-    {
-        $pageKey = $funnel->stepPage('optin');
-        $template = FunnelTemplate::forPage($this->catalog->read()['pages'][$pageKey] ?? []);
-        if ($template === null) return ['templated' => false, 'values' => ['heading' => $hook['heading'] ?: null, 'intro' => $hook['intro'] ?: null]];
-        $values = HookContent::values($hook, $funnel->hooks()[0], $pageKey, $template);
-        $used = SectionDefaults::mediaIds($values); $media = [];
-        foreach ($used === [] ? [] : $funnel->hookMedia() as $item) if (isset($used[$item->id()]) && $item->ready()) $media[] = $item->toArray();
-        return ['templated' => true, 'values' => $values, 'media' => $media];
-    }
-
-    /** @return list<Funnel> */
-    private function funnels(string $locale): array
-    {
-        try { return ($this->manager)()->getRepository(Funnel::class)->findBy(['locale' => $locale], ['createdAt' => 'ASC']); }
-        catch (DBALException $error) { error_log('Funnel pages unavailable: ' . $error->getMessage()); return []; }
+        return ($this->manager)()->getRepository(FunnelPage::class);
     }
 }

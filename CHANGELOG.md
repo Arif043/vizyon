@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Upgrade: Funnel-Seiten entstehen im Dashboard (inkompatibel)
+
+1. Sicherung anlegen. In `config/cms.json` für jede Seite, die als Funnel-Seite diente, eine gleichnamige Vorlage unter
+   `funnelTemplates` anlegen, die alte Seite samt `funnel`-Block und ihren Eintrag in `config/website.php` entfernen.
+2. `vendor/bin/vizyon migrations migrate` (`Version20270108090000`): legt `cms_funnel_pages` an und übernimmt Pfad,
+   Vorlage, Texte, Bilder und Abweichungen je Aufhänger. Seiten ohne bisherige Adresse bekommen eine Vorschlagsadresse
+   (`…-danke`, `…-angebot`, `…-extra`, `…-bewerbung`, `…-weiter`). Wiederholbar, mit Rückbau.
+3. Website nach der Tabelle umstellen, `composer assets`, dann `vendor/bin/vizyon routing:publish`.
+4. Nicht übernommen: Inhalte von Brückenseiten, die eine Inhaltsseite oder ein Beitrag waren (jetzt eingebaute
+   Brückenseite), sowie die Seiten „Nach dem Eintragen“ und „Vorbereitung“ (jetzt direkt auf der Seite). Bestätigungs-Links
+   aus früher versendeten E-Mails (`/downloads/confirm`, `/downloads/unsubscribe`) gehen ins Leere.
+
+| Bisher | Neu |
+| --- | --- |
+| Block `funnel` an einer Seite in `cms.json` | `funnelTemplates.<name>` mit `label`, `for`, `elements` |
+| `templates/website/funnel-page.php` | `templates/website/funnel/<vorlage>.php` |
+| `templates/website/funnel-step.php` | entfällt; `require $funnelStation;` |
+| `$funnelPage`, `$funnelStep` | `$page` (`role`, `template`, `path`, `values`, `media`), `$funnel`, `$target` |
+| `$funnelHook['values']`, `$funnelHook['media']` auf Seiten | `$page['values']`, `$page['media']` |
+| Seite aus „Inhalt“ im Schritt (`pages`, `page`) | Seite des Funnels (`cms_funnel_pages`) |
+| Brückenseite als Seite oder Beitrag (`bridge`: Schlüssel, `post:<id>`) | Seite `bridge`; `hook.bridge` ist `true`/`false` |
+| `hooks[].heading`, `intro`, `content` | Felder der Seite, Abweichungen in `variants[<Aufhänger>]` |
+| `/apply/{id}`, `/buy/{id}` | frei gewählte Adresse der Seite |
+| `/order/{id}`, `/order/{token}/…` | `/api/v1/funnels/{id}/order`, `/api/v1/orders/{token}/…` |
+| `/downloads/confirm#<token>` | Dankeseite des Funnels `#<token>` |
+| `/downloads/unsubscribe#<token>` | `/funnels/unsubscribe#<token>`; reserviert ist `/funnels` statt `/downloads` |
+| `POST /api/v1/admin/funnels/{id}` mit Seiteninhalten | `POST /api/v1/admin/funnels/{id}/pages/{role}` |
+
+### Neu: Der Funnel als Pfad aus Bausteinen
+
+- Die Funnel-Seite im Dashboard zeigt alles auf einer Seite: Pfad mit Zahlen, Felder je Baustein, kein Einstellungsbereich.
+- Neuer Funnel: Art und Name genügen, Seiten und Adressen entstehen mit.
+
 ### Upgrade: Funnels heißen jetzt auch technisch so
 
 1. Sicherung anlegen, dann `vendor/bin/vizyon migrations migrate` (`Version20270106090000`,

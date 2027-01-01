@@ -17,7 +17,6 @@ $settings = $container->get('settings'); $settings['mail']['from'] = 'team@examp
 $container->extend('settings')->setConcrete($settings);
 $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
-$container->extend('funnel.pages')->setConcrete(true);
 $settingsUrl = '/api/v1/admin/funnels/settings'; $funnels = '/api/v1/admin/funnels'; $admin = '/api/v1/admin/applications'; $public = '/api/v1/applications';
 $data = static function (array $response, int $status = 200): array { authCheck($response[0] === $status, "Expected $status: " . json_encode($response[1])); return $response[1]['data']; };
 $fails = static function (array $response, string $field, string $message): void {
@@ -27,8 +26,7 @@ $fails = static function (array $response, string $field, string $message): void
 try {
     $csrf = funnelAdmin($app);
     $draft = ['version' => 0, 'title' => 'Projekt anfragen', 'description' => '', 'locale' => 'de-DE', 'application' => true, 'published' => true, 'consentText' => 'Hinweis.', 'newsletterText' => 'Ja.',
-        'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => funnelMails($app, [['day' => 1, 'subject' => 'Noch nicht beworben?', 'body' => 'Hallo.']], $csrf)],
-        'page' => ['enabled' => true, 'path' => '/fallstudie']];
+        'series' => ['enabled' => true, 'stopOnBooking' => true, 'mails' => funnelMails($app, [['day' => 1, 'subject' => 'Noch nicht beworben?', 'body' => 'Hallo.']], $csrf)]];
     $stored = $data(funnelUpload($app, $settingsUrl, $draft, $csrf))['funnels'][0];
     $id = $stored['id'];
     authCheck($stored['application'] === true && $stored['file'] === null && $stored['newsletterExchange'] === false, 'An application funnel has no file and no required newsletter.');
@@ -51,15 +49,15 @@ try {
 
     $form = $data(authRequest($app, 'GET', "$public/$id"));
     authCheck(count($form['questions']) === 3 && !isset($form['questions'][1]['min'], $form['questions'][2]['fit']), 'Applicants never see the rules.');
-    [$status, , $html] = funnelRaw($app, 'GET', "/apply/$id");
+    [$status, , $html] = funnelRaw($app, 'GET', '/de/projekt-anfragen-bewerbung');
     authCheck($status === 200 && str_contains($html, 'data-application'), 'There is a built-in application page.');
 
     $answer = $data(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => 'anna@example.org', 'consent' => true, 'newsletter' => true, 'requestId' => bin2hex(random_bytes(16)), 'website' => '']), 202);
-    authCheck($answer['welcome']['url'] === "/apply/$id", 'After signing up the way leads to the application: ' . json_encode($answer));
+    authCheck($answer['welcome']['url'] === '/de/projekt-anfragen-bewerbung', 'After signing up the way leads to the application: ' . json_encode($answer));
     preg_match('~#([A-Za-z0-9_-]{43})~', end($sent)->text, $match);
     authCheck(str_contains(end($sent)->text, 'bewerben'), 'The confirmation has the texts of the application funnel.');
     $link = $data(authRequest($app, 'GET', "/api/v1/funnels/links/{$match[1]}"));
-    authCheck($link['application'] === true && $link['nextStep']['url'] === "/apply/$id", 'The thank-you page leads to the application.');
+    authCheck($link['application'] === true && $link['nextStep']['url'] === '/de/projekt-anfragen-bewerbung', 'The thank-you page leads to the application.');
     $data(authRequest($app, 'POST', "/api/v1/funnels/links/{$match[1]}", []));
 
     funnelRaw($app, 'POST', "/api/v1/funnels/$id/views", json_encode(['step' => 'apply']));

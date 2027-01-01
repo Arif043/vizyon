@@ -117,7 +117,8 @@ try {
   `vendor/autoload.php` neben sich, das es im installierten Paket nicht gibt.
 
 - `composer test:emails`: wiederverwendbare E-Mails, Vorschau, Versand und Sperrliste;
-  `tests/funnel-pages.php` (in `test:funnels`): Seiten aus „Inhalt“ als Schritte;
+  `tests/funnel-pages.php` (in `test:funnels`): Seiten der Funnels;
+  `tests/funnel-pages-migration.php` (in `test:funnel-signup`): Übernahme in `cms_funnel_pages`;
   `tests/email-migration.php` (in `test:funnel-migration`): Übernahme der Texte.
   `tests/funnel-rename-migration.php` (in `test:funnel-signup`): Umbenennung der Funnel-Tabellen mit Daten,
   Präfix, Wiederaufnahme und Rückbau.
