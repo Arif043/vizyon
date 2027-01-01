@@ -66,7 +66,7 @@ $funnelField = static function (string $key, string $label, string $help, string
                     </fieldset>
                     <fieldset class="campaign-section" data-part="page">
                         <legend>Eigene Seite (optional)</legend>
-                        <p id="funnel-page-unavailable" class="general-hint" hidden><?= $byKind('Die Website hat keine Vorlage für eigene Funnel-Seiten (templates/website/download-page.php). Bis sie eine bekommt, erscheint die Datei nur im Download-Baustein.', 'Die Website hat keine Vorlage für eigene Seiten (templates/website/download-page.php). Bis sie eine bekommt, erscheint die Anmeldung nur im Baustein.') ?></p>
+                        <p id="funnel-page-unavailable" class="general-hint" hidden><?= $byKind('Die Website hat keine Vorlage für eigene Funnel-Seiten (templates/website/funnel-page.php). Bis sie eine bekommt, erscheint die Datei nur im Download-Baustein.', 'Die Website hat keine Vorlage für eigene Seiten (templates/website/funnel-page.php). Bis sie eine bekommt, erscheint die Anmeldung nur im Baustein.') ?></p>
                         <label class="campaign-choice"><input id="funnel-page-enabled" type="checkbox" aria-describedby="funnel-page-enabled-error"><span>Eigene Seite auf der Website <span class="general-hint"><?= $byKind('Eine Landingpage nur für diese Datei, mit Formular. Sie erscheint, solange die Datei veröffentlicht ist.', 'Eine Landingpage nur für diese Anmeldung. Sie erscheint, solange die Anmeldung veröffentlicht ist.') ?></span></span></label>
                         <p id="funnel-page-enabled-error" class="field-error" hidden></p>
                         <p id="funnel-embed" class="general-hint"></p>

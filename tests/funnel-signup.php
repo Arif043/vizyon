@@ -16,7 +16,7 @@ require __DIR__ . '/Feature/Funnel/setup.php';
 $directory = sys_get_temp_dir() . '/vizyon-funnel-funnel-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", '<?php echo "home";');
-file_put_contents("$directory/templates/website/download-page.php", '<?php echo "<h1>", $escape($downloadPage["page"]["heading"]), "</h1><p>", $escape($downloadPage["page"]["intro"]), "</p><i>", $escape($downloadPage["hook"]), "</i>";');
+file_put_contents("$directory/templates/website/funnel-page.php", '<?php echo "<h1>", $escape($funnelPage["page"]["heading"]), "</h1><p>", $escape($funnelPage["page"]["intro"]), "</p><i>", $escape($funnelPage["hook"]), "</i>";');
 $sent = []; $app = funnelApp($directory, $sent); $container = $app->getContainer(); $manager = $container->get(EntityManagerInterface::class);
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home']]);
 $container->extend('funnel.pages')->setConcrete(true);

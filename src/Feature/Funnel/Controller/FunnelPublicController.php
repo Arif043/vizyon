@@ -51,7 +51,7 @@ final class FunnelPublicController
     /** Renders the page behind the unsubscribe link; the token stays in the URL fragment. */
     public function page(Request $request, Response $response): Response
     {
-        return $this->view->render($response, 'website/download-unsubscribe', [
+        return $this->view->render($response, 'website/funnel-unsubscribe-page', [
             'basePath' => $this->settings['base_path'], 'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path']]);
     }
 }

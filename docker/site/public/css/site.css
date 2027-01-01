@@ -21,8 +21,8 @@
 .site-cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); width: 100%; margin: 0; padding: 0; list-style: none; }
 .site-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
 .site-card a { color: var(--color-primary); }
-.site-offer { padding: var(--space-6) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-primary-soft); }
-.site-offer > .download-offers { width: 100%; }
+.site-funnel { padding: var(--space-6) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-primary-soft); }
+.site-funnel > .funnels { width: 100%; }
 .site-footer { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-small); color: var(--color-text-muted); }
 .site-footer p { margin: 0; }
 .site-landing .site-main { max-width: var(--text-max); }

@@ -28,7 +28,7 @@ final class BuyerController
     {
         $data = $this->journey->page($args['token'], $args['step']);
         if ($data === null) return $this->view->to($response, "/order/{$args['token']}/next");
-        return $this->view->page($response, 'offer', $data['offer']->title(), [...$data, 'token' => $args['token'], 'step' => $args['step']]);
+        return $this->view->page($response, 'offer', $data['funnel']->title(), [...$data, 'token' => $args['token'], 'step' => $args['step']]);
     }
 
     public function answer(Request $request, Response $response, array $args): Response

@@ -8,7 +8,7 @@ use Vizyon\Feature\Localization\Model\WebsitePath;
 
 /**
  * Validates the optional page of a funnel: whether it has one, its prefix-free path and its plain texts.
- * The website's template `website/download-page` decides how the texts look. Heading and introduction are those
+ * The website's template `website/funnel-page` decides how the texts look. Heading and introduction are those
  * of the standard hook; the other hooks (Hooks) replace them.
  */
 final class FunnelPageInput

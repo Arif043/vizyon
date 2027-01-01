@@ -75,7 +75,7 @@ export class FunnelForm {
     embed(funnel) {
         const language = languageNames.of(funnel.locale ?? 'de-DE');
         const block = this.signUp ? 'Newsletter-Baustein' : 'Download-Baustein';
-        return `Das Formular erscheint im ${block} der Website für ${language}. Nur dieses Angebot zeigen: $downloadOffer = '${funnel.id}'.${this.page.hint(funnel)}`;
+        return `Das Formular erscheint im ${block} der Website für ${language}. Nur dieses Angebot zeigen: $funnelId = '${funnel.id}'.${this.page.hint(funnel)}`;
     }
     access() {
         const exchange = this.signUp || this.get('access-newsletter').checked; this.get('consent-fields').hidden = !this.signUp && this.get('access-free').checked;

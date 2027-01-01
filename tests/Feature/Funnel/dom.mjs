@@ -1,4 +1,4 @@
-/** A tiny DOM and two example offers shared by the download UI tests. */
+/** A tiny DOM and two example offers shared by the funnel UI tests. */
 /** A tiny DOM: enough for text-only widgets that keep references to the nodes they build. */
 export function element(tag = 'div') {
     return { tagName: tag.toUpperCase(), children: [], attributes: {}, events: {}, dataset: {}, hidden: false, value: '', checked: false, textContent: '',

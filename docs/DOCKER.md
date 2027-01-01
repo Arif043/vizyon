@@ -59,7 +59,7 @@ diesem Arbeitsverzeichnis einbindet. Es gehört nicht zum Release-Paket.
 | --- | --- |
 | `config/cms.json`, `config/website.php` | Seiten und ihre Felder: Start, Ratgeber, Termin, Impressum, Datenschutz |
 | `templates/website/site.php`, `pages/` | Layout und Seiten |
-| `templates/website/download-page.php` | Eintragungsseite eines Lead-Magneten, ohne Menü |
+| `templates/website/funnel-page.php` | Eintragungsseite eines Lead-Magneten, ohne Menü |
 | `public/css/site.css` | Gestaltung auf den Tokens von `theme.css` |
 | `content/` | Starttexte für `vizyon content:import` |
 | `seed.php` | Einrichtung mit Lead-Magneten und Funnels |

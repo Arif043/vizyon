@@ -16,9 +16,9 @@
     </ul>
 </section>
 <?php endif; ?>
-<?php if ($downloadOffer = $content->text('offer', 'download')): ?>
-<section class="site-offer">
+<?php if ($funnelId = $content->text('offer', 'download')): ?>
+<section class="site-funnel">
     <?php if ($text = $content->text('offer', 'text')): ?><p class="site-lead"><?= $escape($text) ?></p><?php endif; ?>
-    <?php $downloadsHeading = $content->text('offer', 'heading') ?? 'Kostenlos anfordern'; require $vizyon . '/downloads.php'; ?>
+    <?php $funnelsHeading = $content->text('offer', 'heading') ?? 'Kostenlos anfordern'; require $vizyon . '/funnels.php'; ?>
 </section>
 <?php endif; ?>

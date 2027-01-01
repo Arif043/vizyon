@@ -11,11 +11,11 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <meta name="referrer" content="no-referrer">
 <title>Bestätigung</title>
 <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
-<link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/downloads.css">
-<script type="module" src="<?= $escape($assetsPath) ?>/js/downloads/confirm.js"></script>
+<link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/funnels.css">
+<script type="module" src="<?= $escape($assetsPath) ?>/js/funnels/confirm.js"></script>
 </head>
-<body class="download-confirm-page">
-<main class="download-offers" data-download-confirm data-base-path="<?= $escape($basePath) ?>" aria-labelledby="funnel-step-title">
+<body class="funnel-confirm-page">
+<main class="funnels" data-funnel-confirm data-base-path="<?= $escape($basePath) ?>" aria-labelledby="funnel-step-title">
     <?php require __DIR__ . '/funnel-confirm.php'; ?>
 </main>
 </body>

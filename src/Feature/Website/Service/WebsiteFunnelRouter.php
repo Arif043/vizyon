@@ -9,13 +9,13 @@ use Vizyon\Feature\Localization\Service\WebsiteRouter;
 
 /**
  * Resolves the own pages of published funnels at the paths chosen in the dashboard. Asked only after configured
- * pages and blog posts, and only while the website has the template `website/download-page`.
+ * pages and blog posts, and only while the website has the template `website/funnel-page`.
  */
 final class WebsiteFunnelRouter
 {
     /** Page key of funnel pages in matches; it is never a configured page. */
-    public const PAGE_KEY = 'vizyon_download_page';
-    public const TEMPLATE = 'website/download-page';
+    public const PAGE_KEY = 'vizyon_funnel_page';
+    public const TEMPLATE = 'website/funnel-page';
 
     /**
      * @param Closure(string, string, string): ?array $readPage published page view by locale, prefix-free path and hook id
@@ -26,7 +26,7 @@ final class WebsiteFunnelRouter
     /** True while funnel pages are shown. */
     public function enabled(): bool { return $this->enabled; }
 
-    /** A match like a page's, with the funnel under `downloadPage`; a trailing slash redirects to the canonical path. */
+    /** A match like a page's, with the funnel under `funnelPage`; a trailing slash redirects to the canonical path. */
     public function resolve(WebsiteRouter $router, string $path, string $hook = ''): ?array
     {
         if (!$this->enabled) return null;

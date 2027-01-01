@@ -12,7 +12,7 @@ globalThis.document = { createElement: element };
 const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, moveHook, removeHook } = await import('../public/assets/js/dashboard/funnel-hooks.js');
 const { hooksPart } = await import('../public/assets/js/dashboard/funnel-panel-hooks.js');
 const { funnelChoices } = await import('../public/assets/js/dashboard/funnel-choices.js');
-const { forward } = await import('../public/assets/js/downloads/funnel-page.js');
+const { forward } = await import('../public/assets/js/funnels/funnel-page.js');
 const { hookRows } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { issues } = await import('../public/assets/js/dashboard/funnel-issues.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
@@ -112,15 +112,15 @@ test('embedded forms can name a hook, and the bridge page keeps the campaign par
 });
 
 test('a popup with a download field builds the form block for the offer and its hook', async () => {
-    const { popupDownload } = await import('../public/assets/js/popups/download.js');
+    const { popupFunnel } = await import('../public/assets/js/popups/funnel.js');
     const before = globalThis.document;
     const styles = [];
     globalThis.document = { createElement: element, querySelector: () => null, head: { append: link => styles.push(link) }, documentElement: { lang: 'de-DE' } };
     const host = Object.assign(element('section'), { dataset: {} });
     let loaded = 0;
-    popupDownload(host, `${'a'.repeat(32)}:22222222`, '/cms', class { load() { loaded++; } });
-    assert.deepEqual(host.dataset, { offer: 'a'.repeat(32), basePath: '/cms', locale: 'de-DE', hook: '22222222' });
+    popupFunnel(host, `${'a'.repeat(32)}:22222222`, '/cms', class { load() { loaded++; } });
+    assert.deepEqual(host.dataset, { funnel: 'a'.repeat(32), basePath: '/cms', locale: 'de-DE', hook: '22222222' });
     assert.equal(loaded, 1); assert.equal(styles.length, 1);
-    assert.equal(popupDownload(host, 'nonsense', ''), null);
+    assert.equal(popupFunnel(host, 'nonsense', ''), null);
     globalThis.document = before;
 });

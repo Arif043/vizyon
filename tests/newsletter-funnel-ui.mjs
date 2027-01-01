@@ -10,15 +10,15 @@ function element(tag = 'div') {
 globalThis.document = { createElement: element };
 globalThis.location = { hash: '' };
 
-const { PublicFunnels } = await import('../public/assets/js/downloads/public.js');
-const { FunnelConfirm } = await import('../public/assets/js/downloads/confirm.js');
+const { PublicFunnels } = await import('../public/assets/js/funnels/public.js');
+const { FunnelConfirm } = await import('../public/assets/js/funnels/confirm.js');
 const { groups } = await import('../public/assets/js/dashboard/funnel-rows.js');
 const { funnelRoute } = await import('../public/assets/js/dashboard/funnel-area.js');
 
 function root(data = {}) {
     const nodes = {}; const node = element('section'); Object.assign(node.dataset, data);
     node.querySelector = selector => nodes[/"([^"]+)"/.exec(selector)[1]] ??= element();
-    return { node, get: name => node.querySelector(`[data-download="${name}"]`) };
+    return { node, get: name => node.querySelector(`[data-funnel-part="${name}"]`) };
 }
 const find = (tree, match) => { if (match(tree)) return tree; for (const child of tree.children || []) { const hit = find(child, match); if (hit) return hit; } return null; };
 const texts = tree => [tree.textContent, ...(tree.children || []).map(texts)].join(' ');
@@ -39,8 +39,8 @@ test('after sending, the form shows the offer and counts its first click only', 
     const api = { basePath: '/cms', request: async (path, payload) => (payload ? { sent: true, welcome } : { funnels: [signUp] }) };
     await new PublicFunnels(widget.node, api, url => signals.push(url)).load();
     const form = find(widget.get('list').children[0], item => item.tagName === 'FORM');
-    find(form, item => item.id === `download-${signUp.id}-email`).value = 'anna@example.org';
-    find(form, item => item.id === `download-${signUp.id}-newsletter`).checked = true;
+    find(form, item => item.id === `funnel-${signUp.id}-email`).value = 'anna@example.org';
+    find(form, item => item.id === `funnel-${signUp.id}-newsletter`).checked = true;
     await form.events.submit({ preventDefault() {} });
     const link = find(widget.get('list'), item => item.tagName === 'A' && item.textContent === 'Ansehen');
     assert.equal(link.href, '/cms/angebot'); signals.length = 0;
@@ -53,9 +53,9 @@ test('the link page of a sign-up confirms without saving a file', async () => {
     globalThis.fetch = async () => ({ ok: true, blob: async () => 'json' });
     const ui = new FunnelConfirm(page.node, 'T'.repeat(43), { basePath: '', request: async () => ({ title: 'Wochenbrief', newsletterOnly: true, file: null }) }, (...args) => saved.push(args));
     await ui.load();
-    assert.equal(page.get('download').textContent, 'Anmeldung bestätigen'); assert.equal(page.get('heading').textContent, 'Deine Newsletter-Anmeldung');
-    await page.get('download').events.click();
-    assert.equal(saved.length, 0); assert.equal(page.get('done').hidden, false); assert.equal(page.get('download').hidden, true);
+    assert.equal(page.get('confirm').textContent, 'Anmeldung bestätigen'); assert.equal(page.get('heading').textContent, 'Deine Newsletter-Anmeldung');
+    await page.get('confirm').events.click();
+    assert.equal(saved.length, 0); assert.equal(page.get('done').hidden, false); assert.equal(page.get('confirm').hidden, true);
 });
 
 test('the signup row counts the clicks on the offer after signing up', () => {

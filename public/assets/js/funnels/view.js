@@ -1,12 +1,12 @@
-/** Text-only DOM helpers of the download widget; CMS texts never become HTML. */
+/** Text-only DOM helpers of the funnel widget; CMS texts never become HTML. */
 export function node(tag, text = '', className = '') {
     const element = document.createElement(tag); element.textContent = text; if (className) element.className = className; return element;
 }
 
-/** The offer's preview image with size and alt text (empty alt: decorative), or null. */
+/** The funnel's preview image with size and alt text (empty alt: decorative), or null. */
 export function previewImage(preview, basePath = '') {
     if (!preview) return null;
-    const image = document.createElement('img'); image.className = 'download-offer-preview';
+    const image = document.createElement('img'); image.className = 'funnel-image';
     image.src = `${basePath}${preview.path}`; image.alt = preview.alt || '';
     if (preview.width > 0 && preview.height > 0) { image.width = preview.width; image.height = preview.height; }
     image.loading = 'lazy'; image.decoding = 'async'; return image;

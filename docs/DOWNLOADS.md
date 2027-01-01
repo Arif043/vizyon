@@ -23,14 +23,14 @@ Löschen. Eine neue Datei ersetzt die alte, Löschen entfernt sie.
 
 ## Website einbinden
 
-Das Partial `templates/website/downloads.php` mit `css/downloads.css` und dem
-Modul `js/downloads/public.js` einbinden. Es erwartet `$basePath`, `$locale`
+Das Partial `templates/website/funnels.php` mit `css/funnels.css` und dem
+Modul `js/funnels/public.js` einbinden. Es erwartet `$basePath`, `$locale`
 und `$escape`. Optional:
 
-- `$downloadsKind = 'newsletter'`: zeigt Newsletter-Anmeldungen statt Downloads.
-- `$downloadOffer`: ID einer Datei; dann zeigt der Baustein nur diese.
+- `$funnelsKind = 'newsletter'`: zeigt Newsletter-Anmeldungen statt Downloads.
+- `$funnelId`: ID einer Datei; dann zeigt der Baustein nur diese.
   Das Dashboard nennt die ID unter dem Formular.
-- `$downloadsHeading`: Überschrift (Standard „Downloads“).
+- `$funnelsHeading`: Überschrift (Standard „Downloads“).
 - `$privacyUrl`: Link zur Datenschutzerklärung unter jedem Formular.
 
 Der Baustein zeigt Laden, Fehler mit „Erneut versuchen“, Leer und die Liste.
@@ -48,11 +48,11 @@ Editor eine Auswahlliste der Dateien („Kein Download“, dann Titel · Sprache
 gekennzeichnet). Gespeichert wird die ID; eine gelöschte Datei bleibt als „Gelöschte
 oder unbekannte Datei“ wählbar, bis jemand sie ändert. Hat ein Funnel mehrere
 [Aufhänger](FUNNELS.md#aufhänger), steht jeder weitere als eigener Eintrag da;
-gespeichert wird dann `<id>:<Aufhänger>`. `downloads.php` trennt beides und gibt
+gespeichert wird dann `<id>:<Aufhänger>`. `funnels.php` trennt beides und gibt
 den Aufhänger als `data-hook` weiter. Vorlagen, die den Wert selbst auswerten
 (etwa aus der Content-API), nehmen den Teil vor dem Doppelpunkt als ID. Dasselbe
 Feld in einer [Popup-Vorlage](POPUPS.md#download-im-popup) zeigt das Formular im Popup. Das Template liest den Wert und
-übergibt ihn als `$downloadOffer` an den Baustein. Die Liste kommt von
+übergibt ihn als `$funnelId` an den Baustein. Die Liste kommt von
 `GET /api/v1/admin/funnels/choices` (Sitzung; Recht `managePosts` oder
 `manageWebsite`), nur mit `id`, `title`, `locale` und `published`.
 

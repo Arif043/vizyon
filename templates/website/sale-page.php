@@ -16,9 +16,9 @@ $test = ($data['test'] ?? false) === true || $part === 'testpay';
 <?php if ($part === 'wait'): ?><meta http-equiv="refresh" content="4"><?php endif; ?>
 <title><?= $escape($title) ?></title>
 <link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/theme.css">
-<link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/downloads.css">
+<link rel="stylesheet" href="<?= $escape($assetsPath) ?>/css/funnels.css">
 </head>
-<body class="download-confirm-page">
+<body class="funnel-confirm-page">
 <main class="sale-page">
 <?php if ($test): ?><p class="sale-test" role="note"><strong>TESTZAHLUNG</strong> – es wird kein Geld bewegt.</p><?php endif; ?>
 <?php require __DIR__ . "/sale/{$part}.php"; ?>

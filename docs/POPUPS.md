@@ -44,7 +44,7 @@ liegen in einer am unteren Rand klebenden Aktionsleiste.
 
 Ein Textfeld mit `"validation": {"format": "download"}` in einer Popup-Vorlage wird
 im Popup zum Formular des gewählten Downloads oder der Newsletter-Anmeldung
-(`public/assets/js/popups/download.js`), auf Wunsch mit festem
+(`public/assets/js/popups/funnel.js`), auf Wunsch mit festem
 [Aufhänger](FUNNELS.md#aufhänger). Die Styles lädt das Script nach. Das Popup
 verlinkt keine Datenschutzerklärung; der Hinweistext des Angebots steht im
 Formular. Eigene Popup-Renderer müssen das Feld selbst behandeln.

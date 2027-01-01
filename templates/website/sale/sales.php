@@ -9,5 +9,5 @@
 <p class="sale-price"><?= $escape($data['product']['name']) ?>: <strong><?= $money($data['product']['cents']) ?></strong> <span><?= $escape($data['product']['taxNote']) ?></span></p>
 <a class="button button-primary" href="<?= $escape($basePath . $data['orderPath']) ?>">Jetzt bestellen</a>
 <?php else: ?><p>Dieses Angebot ist gerade nicht verfügbar.</p><?php endif; ?>
-<script type="module" src="<?= $escape($assetsPath) ?>/js/downloads/funnel-page.js"></script>
-<div data-funnel-page="optin" data-offer="<?= $escape($data['offer']->id()) ?>" data-hook="<?= $escape($data['hook']['id']) ?>" data-base-path="<?= $escape($basePath) ?>"></div>
+<script type="module" src="<?= $escape($assetsPath) ?>/js/funnels/funnel-page.js"></script>
+<div data-funnel-page="optin" data-funnel="<?= $escape($data['funnel']->id()) ?>" data-hook="<?= $escape($data['hook']['id']) ?>" data-base-path="<?= $escape($basePath) ?>"></div>

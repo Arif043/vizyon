@@ -1,7 +1,7 @@
 import { node } from './view.js';
 
 /**
- * Funnel signals of the download widget. Nothing is stored in the browser and no visitor identity is sent: a form
+ * Funnel signals of the funnel widget. Nothing is stored in the browser and no visitor identity is sent: a form
  * view is an anonymous count, the origin is read from the address of the current page and travels with the request.
  */
 
@@ -30,7 +30,7 @@ export function whenSeen(element, seen) {
 
 /** The offer after the download: heading, text and one button to the next step; site paths get the base path. `onClick` runs before the visitor leaves. */
 export function nextStepBlock(step, onClick = null, heading = 'h3', basePath = '') {
-    const block = node('aside', '', 'download-next-step'); block.setAttribute('aria-label', 'Nächster Schritt');
+    const block = node('aside', '', 'funnel-next-step'); block.setAttribute('aria-label', 'Nächster Schritt');
     block.append(node(heading, step.heading));
     if (step.text) block.append(node('p', step.text));
     const link = node('a', step.label, 'button button-primary'); link.href = step.url.startsWith('/') ? basePath + step.url : step.url;

@@ -101,7 +101,7 @@ höchstens einem Schritt eines Funnels; Fehler: `<schritt>.page`.
 
 - Das Template der Seite bindet `templates/website/funnel-step.php` ein
   (`require`, braucht `$funnelStep`, `$basePath`, `$locale`, `$escape`;
-  `css/downloads.css`). Ohne `$funnelStep` gibt es nichts aus.
+  `css/funnels.css`). Ohne `$funnelStep` gibt es nichts aus.
 - Eintragungsseite: Aufhänger (`?h=`) und Formular. Nach dem Absenden führt das
   Formular auf die Seite „Nach dem Eintragen“, der Bestätigungs-Link auf die
   Dankeseite.
@@ -169,9 +169,9 @@ wird beim Anlegen festgelegt und lässt sich nicht ändern.
 - Die Bestätigungs-E-Mail hat eigene Texte („E-Mails → Systemtexte →
   Newsletter-Bestätigung“). Die Seite hinter dem Link bestätigt nur; es gibt
   keinen Download. Danach erscheint das Angebot der Dankeseite.
-- Auf der Website: das Partial `templates/website/downloads.php` mit
-  `$downloadsKind = 'newsletter'` zeigt die Anmeldungen der Sprache, mit
-  `$downloadOffer` eine bestimmte. Ohne beides listet der Download-Baustein
+- Auf der Website: das Partial `templates/website/funnels.php` mit
+  `$funnelsKind = 'newsletter'` zeigt die Anmeldungen der Sprache, mit
+  `$funnelId` eine bestimmte. Ohne beides listet der Download-Baustein
   keine Anmeldungen. Die eigene Seite funktioniert wie bei Dateien.
 
 ## Bewerbung
@@ -332,7 +332,7 @@ kein Häkchen: E-Mail-Feld und Button „Kostenlos anfordern“ stehen nebeneina
 das Feld trägt den Platzhalter „E-Mail-Adresse“ (das Label bleibt für
 Screenreader). Darunter stehen klein der Newsletter-Text, der
 Datenschutzhinweis und der Link zur Datenschutzerklärung
-(`.download-offer-terms`). Wer absendet, meldet sich an; das Widget schickt
+(`.funnel-terms`). Wer absendet, meldet sich an; das Widget schickt
 `newsletter: true`, der Server prüft wie sonst. Gespeichert werden dieselben
 Texte als Nachweis, bestätigt wird weiter über den Link per E-Mail. Der
 Newsletter-Text muss deshalb klar sagen, dass man den Newsletter bekommt, z. B.
@@ -372,18 +372,18 @@ sie (Abschnitt „Eigene Seite“ im Formular). Migration `Version20261217090000
 
 ### Vorlage der Website
 
-Die Seite rendert die Vorlage `templates/website/download-page.php` des
+Die Seite rendert die Vorlage `templates/website/funnel-page.php` des
 Website-Projekts. Ohne sie gibt es keine Download-Seiten, und das Dashboard weist im
 Abschnitt darauf hin. Die Vorlage bekommt die üblichen Website-Variablen (`$locale`,
 `$basePath`, `$escape`, `$seoTitle`, `$headTags`, `$headLinks`, `$general`,
-`$generalContent`, `$websiteRouter` …, `$pageKey` ist `vizyon_download_page`) und
-`$downloadPage`: die öffentliche Sicht der Datei (`id`, `title`, `description`,
+`$generalContent`, `$websiteRouter` …, `$pageKey` ist `vizyon_funnel_page`) und
+`$funnelPage`: die öffentliche Sicht der Datei (`id`, `title`, `description`,
 `preview` …) plus `page` mit `path`, `title`, `description`, `eyebrow`, `heading`,
 `intro`, `contents` (Liste) und `facts`, Leerstellen schon mit Titel und Beschreibung
 gefüllt, dazu `hook` (Kennung des gezeigten Aufhängers). Das Formular bindet sie wie sonst ein:
 
 ```php
-<?php $downloadOffer = $downloadPage['id']; require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/downloads.php'; ?>
+<?php $funnelId = $funnelPage['id']; require \Vizyon\Core\ApplicationFactory::directory() . '/templates/website/funnels.php'; ?>
 ```
 
 ## Hostinger Reach (Newsletter)
@@ -593,7 +593,7 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
   jedem Seitenaufruf neu gezogen, ohne Cookie; wer neu lädt, kann also einen
   anderen sehen. Solche Seiten dürfen nicht als Ganzes im Cache liegen. Das gilt
   auch für Seiten, die nur auf `?h=` reagieren: der Cache muss die Query beachten.
-- `$downloadPage['hook']` nennt den gezeigten Aufhänger; das Core-Partial gibt ihn
+- `$funnelPage['hook']` nennt den gezeigten Aufhänger; das Core-Partial gibt ihn
   als `data-hook` an den Baustein, damit Aufruf und Eintragung zusammenpassen.
   **Formulare an anderer Stelle** (Beitrag, Popup, Startseite) zählen für den
   Aufhänger, den das Download-Feld nennt (siehe

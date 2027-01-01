@@ -7,7 +7,7 @@ export class FunnelUnsubscribe {
         this.get('retry').addEventListener('click', () => this.retry?.());
         this.get('confirm').addEventListener('click', () => this.confirm());
     }
-    get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
+    get(name) { return this.root.querySelector(`[data-funnel-part="${name}"]`); }
     path() { return `/api/v1/funnels/unsubscribe/${this.token}`; }
     async load() {
         if (!/^[A-Za-z0-9_-]{43}$/.test(this.token)) return this.error({ status: 404, message: 'Der Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.' });
@@ -38,7 +38,7 @@ export class FunnelUnsubscribe {
 }
 
 if (typeof document !== 'undefined' && document.querySelector) {
-    const root = document.querySelector('[data-download-unsubscribe]');
+    const root = document.querySelector('[data-funnel-unsubscribe]');
     if (root) {
         const page = new FunnelUnsubscribe(root, location.hash.slice(1)); page.load();
         // A second link opened in the same tab changes only the fragment, so the page loads that link anew.

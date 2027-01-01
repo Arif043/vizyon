@@ -25,7 +25,7 @@ return static function (Container $container): void {
     $container->addShared(FunnelAccess::class, fn () => new FunnelAccess($container->get(GeneralService::class), $container->get(MailTransport::class), $settings('website_origin')));
     $container->addShared(ConfirmationMails::class, fn () => new ConfirmationMails($settings('website_origin'), $settings('base_path'), $container->get(\Vizyon\Feature\General\Service\MailTextService::class)));
     $container->addShared(VisitorLimiter::class, fn () => new VisitorLimiter($settings('visitor_limits_directory')));
-    // Own pages of funnels exist once the website has the template website/download-page.
+    // Own pages of funnels exist once the website has the template website/funnel-page.
     $container->addShared('funnel.pages', fn (): bool => is_file($settings('website_templates') . '/' . WebsiteFunnelRouter::TEMPLATE . '.php'));
     $container->addShared(FunnelStore::class, fn () => new FunnelStore($container->get(EntityManagerInterface::class), $container->get(FunnelAccess::class),
         $container->get(DownloadFiles::class), $container->get(NewsletterGateway::class), $container->get(MediaService::class), $container->get(MediaStorage::class),

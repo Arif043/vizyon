@@ -39,7 +39,7 @@ final class Journey
         $funnel = $this->funnel($root);
         if ($count) $this->counter->count($funnel->id(), $root->hook(), "{$step}Views", null, $root->originKey());
         return ['heading' => $funnel->sale()["{$step}Heading"], 'text' => $funnel->sale()["{$step}Text"], 'product' => $product->view(),
-            'button' => $funnel->sale()['orderButton'], 'offer' => $funnel, 'test' => $root->test()];
+            'button' => $funnel->sale()['orderButton'], 'funnel' => $funnel, 'test' => $root->test()];
     }
 
     /** Accepts (returns the payment address) or declines (returns null) an upsell or downsell. */

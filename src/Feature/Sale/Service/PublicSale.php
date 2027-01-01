@@ -22,7 +22,7 @@ final class PublicSale
         $hook = $funnel->hook(is_string($query['h'] ?? null) ? $query['h'] : '');
         $product = $this->catalog->product($funnel, 'product');
         $kept = array_filter($query, static fn ($value, $key) => is_string($value) && in_array($key, ['h', 'utm_source', 'utm_campaign'], true), ARRAY_FILTER_USE_BOTH);
-        return ['offer' => $funnel, 'hook' => $hook, 'heading' => $funnel->sale()['salesHeading'], 'text' => $funnel->sale()['salesText'],
+        return ['funnel' => $funnel, 'hook' => $hook, 'heading' => $funnel->sale()['salesHeading'], 'text' => $funnel->sale()['salesText'],
             'product' => $product?->view(), 'orderPath' => "/order/{$id}" . ($kept === [] ? '' : '?' . http_build_query($kept))];
     }
 
@@ -36,7 +36,7 @@ final class PublicSale
             $value = $input[$key] ?? $query[$key] ?? '';
             $hidden[$key] = is_string($value) ? $value : '';
         }
-        return ['offer' => $funnel, 'sale' => $funnel->sale(), 'product' => $product?->view(), 'bump' => $this->catalog->product($funnel, 'bumpProduct')?->view(),
+        return ['funnel' => $funnel, 'sale' => $funnel->sale(), 'product' => $product?->view(), 'bump' => $this->catalog->product($funnel, 'bumpProduct')?->view(),
             'newsletterText' => $funnel->consent()['newsletterText'], 'consentText' => $funnel->consent()['consentText'], 'hidden' => $hidden,
             'available' => $product !== null && $this->gateway->ready(), 'test' => $this->gateway->test(), 'input' => $input, 'errors' => $errors];
     }

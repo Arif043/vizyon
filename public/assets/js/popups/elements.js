@@ -14,7 +14,7 @@ export function popupElements(host, definitions, values, media, basePath) {
             const link = document.createElement('a'); link.href = href; link.textContent = value.label; host.append(link);
         } else if (definition.validation?.format === 'download') {
             const block = document.createElement('section'); host.append(block);
-            import('./download.js').then(module => module.popupDownload(block, value, basePath)).catch(() => { block.textContent = 'Das Formular konnte nicht geladen werden. Bitte lade die Seite neu.'; });
+            import('./funnel.js').then(module => module.popupFunnel(block, value, basePath)).catch(() => { block.textContent = 'Das Formular konnte nicht geladen werden. Bitte lade die Seite neu.'; });
         } else {
             const text = document.createElement('p'); text.textContent = String(value); host.append(text);
         }

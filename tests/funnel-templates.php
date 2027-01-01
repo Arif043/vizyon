@@ -61,7 +61,7 @@ try {
     authCheck($one['content']['landing']['button'] === 'Holen' && $one['heading'] === 'Erste' && !isset($one['content']['landing']['heading']), 'Values are stored per hook, heading stays on it.');
     $html = $get('/de/landing', "?h={$two['id']}");
     authCheck(str_contains($html, '"heading":"Andere"') && str_contains($html, '"button":"Holen"') && str_contains($html, '"intro":"Start"') && str_contains($html, '"text":"Eins"'), 'A later hook falls back to the first: ' . $html);
-    authCheck(!str_contains($html, 'funnel-step-heading') && str_contains($html, "data-offer=\"$id\""), 'The block leaves the texts to the template and adds the form.');
+    authCheck(!str_contains($html, 'funnel-step-heading') && str_contains($html, "data-funnel=\"$id\""), 'The block leaves the texts to the template and adds the form.');
 
     // A client that sends no contents keeps them, as does another page and a smaller template.
     $data($save([array_diff_key($one, ['content' => 1]), $two]));

@@ -10,9 +10,9 @@ export class FunnelConfirm {
     constructor(root, token, api = new AuthApi(root.dataset.basePath || ''), save = saveFile, signal = sendSignal) {
         this.root = root; this.token = token; this.api = api; this.save = save; this.signal = signal;
         this.get('retry').addEventListener('click', () => this.retry?.());
-        this.get('download').addEventListener('click', () => this.download());
+        this.get('confirm').addEventListener('click', () => this.confirm());
     }
-    get(name) { return this.root.querySelector(`[data-download="${name}"]`); }
+    get(name) { return this.root.querySelector(`[data-funnel-part="${name}"]`); }
     path() { return `/api/v1/funnels/links/${this.token}`; }
     async load() {
         if (!/^[A-Za-z0-9_-]{43}$/.test(this.token)) return this.error({ status: 404, message: 'Der Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.' });
@@ -31,16 +31,16 @@ export class FunnelConfirm {
         const fill = (name, text) => { const element = this.get(name); if (element) element.textContent = text; };
         fill('heading', signUp ? 'Deine Newsletter-Anmeldung' : 'Dein Download');
         fill('explain', signUp ? 'Mit dem Klick bestätigst du deine E-Mail-Adresse und deine Anmeldung.' : 'Mit dem Download bestätigst du deine E-Mail-Adresse.');
-        this.get('download').textContent = signUp ? 'Anmeldung bestätigen' : 'Datei herunterladen';
+        this.get('confirm').textContent = signUp ? 'Anmeldung bestätigen' : 'Datei herunterladen';
         this.get('done').textContent = signUp ? 'Danke, deine E-Mail-Adresse ist bestätigt. Du bist angemeldet.' : 'Danke, deine E-Mail-Adresse ist bestätigt. Der Download hat begonnen.';
         if (!application) return;
         fill('heading', 'Deine E-Mail-Adresse');
         fill('explain', 'Mit dem Klick bestätigst du deine E-Mail-Adresse.');
-        this.get('download').textContent = 'E-Mail bestätigen';
+        this.get('confirm').textContent = 'E-Mail bestätigen';
         this.get('done').textContent = 'Danke, deine E-Mail-Adresse ist bestätigt.';
     }
-    async download() {
-        this.retry = () => this.download();
+    async confirm() {
+        this.retry = () => this.confirm();
         await this.run(this.signUp ? 'Anmeldung wird bestätigt …' : 'Datei wird geladen …', async () => {
             const response = await fetch(this.api.basePath + this.path(), { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: '{}' });
             if (!response.ok) {
@@ -48,7 +48,7 @@ export class FunnelConfirm {
                 throw { status: response.status, message: body.error?.message || this.signUp ? 'Die Anmeldung konnte nicht bestätigt werden. Bitte erneut versuchen.' : 'Die Datei konnte nicht geladen werden. Bitte erneut versuchen.' };
             }
             if (!this.signUp) this.save(await response.blob(), this.file?.name || 'download');
-            this.get('download').textContent = 'Erneut herunterladen'; this.get('download').hidden = this.signUp;
+            this.get('confirm').textContent = 'Erneut herunterladen'; this.get('confirm').hidden = this.signUp;
             this.get('done').hidden = false; this.get('done').focus(); this.next();
         });
     }
@@ -59,14 +59,14 @@ export class FunnelConfirm {
     }
     async run(message, task) {
         this.get('loading').textContent = message; this.get('loading').hidden = false; this.get('error').hidden = true;
-        this.get('download').disabled = true; this.root.setAttribute('aria-busy', 'true');
+        this.get('confirm').disabled = true; this.root.setAttribute('aria-busy', 'true');
         try { await task(); }
         catch (error) { this.error(error instanceof TypeError ? { message: 'Die Verbindung ist fehlgeschlagen. Bitte erneut versuchen.' } : error); }
-        finally { this.get('loading').hidden = true; this.get('download').disabled = false; this.root.setAttribute('aria-busy', 'false'); }
+        finally { this.get('loading').hidden = true; this.get('confirm').disabled = false; this.root.setAttribute('aria-busy', 'false'); }
     }
     reset() {
         this.file = this.step = null; this.get('details').hidden = this.get('done').hidden = this.get('error').hidden = this.get('next').hidden = true;
-        this.get('download').textContent = 'Datei herunterladen'; this.get('download').hidden = false;
+        this.get('confirm').textContent = 'Datei herunterladen'; this.get('confirm').hidden = false;
     }
     error(error) {
         this.get('loading').hidden = true; this.get('error-message').textContent = error.message;
@@ -84,11 +84,11 @@ function saveFile(blob, name) {
 }
 
 if (typeof document !== 'undefined' && document.querySelector) {
-    const root = document.querySelector('[data-download-confirm]');
+    const root = document.querySelector('[data-funnel-confirm]');
     // A thank-you block on a content page stays hidden for visitors who did not come through the e-mail link.
     if (root && (root.dataset.optional === undefined || location.hash.length > 1)) {
         root.hidden = false;
-        if (root.dataset.offer) sendSignal(`${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.offer}/views`, { step: 'thanks' });
+        if (root.dataset.funnel) sendSignal(`${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.funnel}/views`, { step: 'thanks' });
         const page = new FunnelConfirm(root, location.hash.slice(1)); page.load();
         // A second link opened in the same tab changes only the fragment, so the page loads that link anew.
         window.addEventListener('hashchange', () => { page.token = location.hash.slice(1); page.reset(); page.load(); });

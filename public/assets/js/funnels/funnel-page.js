@@ -8,7 +8,7 @@ export function forward(link, search = globalThis.location?.search ?? '') {
 
 /** Counts the view of a funnel page once and the first click on the offer, or on a bridge page the way on. */
 export function countFunnelPage(root, signal = sendSignal) {
-    const base = `${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.offer}`;
+    const base = `${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.funnel}`;
     const hook = root.dataset.hook || '';
     signal(`${base}/views`, { ...origin(hook), step: root.dataset.funnelPage });
     const next = root.querySelector('[data-funnel-next]');

@@ -152,13 +152,13 @@ final class WebsiteService
         return ['funnelStep' => $step, ...$hook];
     }
 
-    /** The own page of a funnel: its texts as title and description, rendered by `website/download-page`. */
+    /** The own page of a funnel: its texts as title and description, rendered by `website/funnel-page`. */
     private function funnelPage(array $match, array $general): array
     {
         $funnel = $match['funnelPage'];
         $page = ['title' => $funnel['page']['title'], 'seo' => array_filter(['description' => $funnel['page']['description']]), 'home' => false];
         $head = SeoHead::build($general, $page, $match['locale'], $this->basePath . $match['canonicalPath'], [$match['locale'] => $this->basePath . $match['canonicalPath']], $this->origin);
-        return ['template' => WebsiteFunnelRouter::TEMPLATE, 'data' => ['title' => $page['title'], 'seo' => $page['seo'], 'downloadPage' => $funnel,
+        return ['template' => WebsiteFunnelRouter::TEMPLATE, 'data' => ['title' => $page['title'], 'seo' => $page['seo'], 'funnelPage' => $funnel,
             'pageKey' => $match['pageKey'], 'locale' => $match['locale'], 'basePath' => $this->basePath, 'general' => $general,
             ...$head, 'websiteRouter' => $this->router, 'routingSettings' => $this->router->configuration()]];
     }

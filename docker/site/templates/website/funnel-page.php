@@ -1,8 +1,8 @@
 <?php declare(strict_types=1);
-/** Own page of a lead magnet or a newsletter sign-up: only the offer and its form, no navigation. Vizyon passes $downloadPage. */
-$page = $downloadPage['page'];
-$downloadOffer = $downloadPage['id'];
-$downloadsHeading = $downloadPage['application'] ? 'Jetzt eintragen' : ($downloadPage['newsletterOnly'] ? 'Jetzt anmelden' : 'Jetzt kostenlos anfordern');
+/** Own page of a lead magnet or a newsletter sign-up: only the offer and its form, no navigation. Vizyon passes $funnelPage. */
+$page = $funnelPage['page'];
+$funnelId = $funnelPage['id'];
+$funnelsHeading = $funnelPage['application'] ? 'Jetzt eintragen' : ($funnelPage['newsletterOnly'] ? 'Jetzt anmelden' : 'Jetzt kostenlos anfordern');
 $privacyUrl = $basePath . $websiteRouter->url('privacy', $locale);
 ?>
 <!doctype html>
@@ -25,8 +25,8 @@ $privacyUrl = $basePath . $websiteRouter->url('privacy', $locale);
         <?php endif; ?>
         <?php if ($page['facts'] !== ''): ?><p class="site-muted"><?= $escape($page['facts']) ?></p><?php endif; ?>
     </section>
-    <section class="site-offer">
-        <?php require $vizyon . '/downloads.php'; ?>
+    <section class="site-funnel">
+        <?php require $vizyon . '/funnels.php'; ?>
     </section>
 </main>
 <footer class="site-footer"><ul>

@@ -106,7 +106,7 @@ final class FunnelPages
     private function bridge(Funnel $funnel, array $hook): ?array
     {
         $target = $funnel->stepPage('optin') !== '' ? $this->stepPath($funnel, 'optin') : $this->addresses->localPath($funnel->pagePath(), $funnel->locale());
-        return $target === '' ? null : ['offer' => $funnel->id(), 'step' => 'bridge', 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(),
+        return $target === '' ? null : ['funnelId' => $funnel->id(), 'step' => 'bridge', 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(),
             'hook' => $hook['id'], 'target' => "{$target}?h={$hook['id']}", 'welcome' => null];
     }
 
@@ -115,7 +115,7 @@ final class FunnelPages
         $ids = array_column($funnel->hooks(), 'id');
         if ($hookId === '' && $funnel->hookRandom()) $hookId = $ids[random_int(0, count($ids) - 1)];
         $hook = $funnel->hook($hookId);
-        return ['offer' => $funnel->id(), 'step' => $step, 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(), 'application' => $funnel->isApplication(), 'sale' => $funnel->isSale(),
+        return ['funnelId' => $funnel->id(), 'step' => $step, 'title' => $funnel->title(), 'newsletterOnly' => $funnel->newsletterOnly(), 'application' => $funnel->isApplication(), 'sale' => $funnel->isSale(),
             'hook' => $hook['id'], 'heading' => $hook['heading'], 'intro' => $hook['intro'], 'welcome' => $this->welcome($funnel),
             ...($step === 'optin' ? $this->content($funnel, $hook) : []),
             ...($step === 'prepare' ? ['prepare' => $funnel->application(), 'booking' => $this->bookable !== null && ($this->bookable)()] : [])];

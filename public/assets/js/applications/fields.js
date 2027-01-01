@@ -1,12 +1,12 @@
 /** The controls of the application form; only text content, never HTML. */
-import { node } from '../downloads/view.js';
+import { node } from '../funnels/view.js';
 
 /** A labelled control with its own error line; returns the wrapper, the input and the error element. */
 export function field(id, text, tag = 'input', attributes = {}) {
-    const wrapper = node('div', '', 'download-offer-field');
+    const wrapper = node('div', '', 'funnel-field');
     const label = node('label', text);
     const input = Object.assign(document.createElement(tag), attributes, { id });
-    const error = node('p', '', 'download-offers-error');
+    const error = node('p', '', 'funnels-error');
     error.id = `${id}-error`;
     error.hidden = true;
     label.htmlFor = id;

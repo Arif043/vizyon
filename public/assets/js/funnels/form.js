@@ -13,20 +13,20 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export class FunnelForm {
     constructor(funnel, api, privacyUrl = '', origin = () => ({}), clicked = () => {}) {
-        this.funnel = funnel; this.api = api; this.origin = origin; this.clicked = clicked; this.signUp = funnel.newsletterOnly === true; this.prefix = `download-${funnel.id}`; this.requestId = null; this.sending = false;
-        this.root = node('div', '', 'download-offer-request');
+        this.funnel = funnel; this.api = api; this.origin = origin; this.clicked = clicked; this.signUp = funnel.newsletterOnly === true; this.prefix = `funnel-${funnel.id}`; this.requestId = null; this.sending = false;
+        this.root = node('div', '', 'funnel-request');
         this.form = document.createElement('form'); this.form.noValidate = true;
         this.form.addEventListener('submit', event => { event.preventDefault(); this.submit(); });
         this.form.addEventListener('change', event => this.clear(event.target));
         this.byButton = funnel.newsletterExchange && funnel.signUpByButton === true;
-        if (this.byButton) this.form.classList.add('download-offer-inline');
+        if (this.byButton) this.form.classList.add('funnel-inline');
         this.form.append(...this.fields(privacyUrl), this.actions(), ...(this.byButton ? [this.terms(privacyUrl)] : []));
         this.root.append(this.form, this.failure(), this.success());
     }
     fields(privacyUrl) {
         const email = this.field('email', 'E-Mail-Adresse', 'input');
         Object.assign(this.email = email.input, { type: 'email', autocomplete: 'email', required: true, maxLength: 254 });
-        const trap = node('div', '', 'download-offer-trap'); trap.setAttribute('aria-hidden', 'true');
+        const trap = node('div', '', 'funnel-trap'); trap.setAttribute('aria-hidden', 'true');
         const label = node('label', 'Website'); this.trap = document.createElement('input');
         Object.assign(this.trap, { id: `${this.prefix}-website`, tabIndex: -1, autocomplete: 'off' }); label.htmlFor = this.trap.id; trap.append(label, this.trap);
         if (this.byButton) { this.email.placeholder = 'E-Mail-Adresse'; return [email.wrapper, trap]; }
@@ -41,40 +41,40 @@ export class FunnelForm {
     }
     /** Sign-up by button: what submitting agrees to, in one small paragraph with the privacy link. */
     terms(privacyUrl) {
-        const terms = node('p', `${this.funnel.newsletterText} ${this.funnel.consentText}`.trim() + ' ', 'download-offer-hint download-offer-terms');
-        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'download-offer-privacy'); link.href = privacyUrl; terms.append(link); }
+        const terms = node('p', `${this.funnel.newsletterText} ${this.funnel.consentText}`.trim() + ' ', 'funnel-hint funnel-terms');
+        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'funnel-privacy'); link.href = privacyUrl; terms.append(link); }
         return terms;
     }
     notice(privacyUrl) {
-        const notice = node('div', '', 'download-offer-field'); notice.append(node('p', this.funnel.consentText, 'download-offer-hint'));
-        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'download-offer-privacy'); link.href = privacyUrl; notice.append(link); }
+        const notice = node('div', '', 'funnel-field'); notice.append(node('p', this.funnel.consentText, 'funnel-hint'));
+        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'funnel-privacy'); link.href = privacyUrl; notice.append(link); }
         return notice;
     }
     field(key, text, tag) {
-        const wrapper = node('div', '', 'download-offer-field'); const input = document.createElement(tag); input.id = `${this.prefix}-${key}`;
+        const wrapper = node('div', '', 'funnel-field'); const input = document.createElement(tag); input.id = `${this.prefix}-${key}`;
         const label = node('label', text); label.htmlFor = input.id;
         const error = this.error(key); input.setAttribute('aria-describedby', error.id); wrapper.append(label, input, error);
         return { wrapper, input };
     }
     check(key, text, privacyUrl = '') {
-        const wrapper = node('div', '', 'download-offer-field'); const label = node('label', '', 'download-offer-consent');
+        const wrapper = node('div', '', 'funnel-field'); const label = node('label', '', 'funnel-consent');
         const input = document.createElement('input'); input.type = 'checkbox'; input.id = `${this.prefix}-${key}`; label.htmlFor = input.id;
         label.append(input, node('span', text));
         const error = this.error(key); input.setAttribute('aria-describedby', error.id); wrapper.append(label, error);
-        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'download-offer-privacy'); link.href = privacyUrl; wrapper.append(link); }
+        if (privacyUrl) { const link = node('a', 'Datenschutzerklärung', 'funnel-privacy'); link.href = privacyUrl; wrapper.append(link); }
         return { wrapper, input };
     }
     error(key) {
-        const error = node('p', '', 'download-offers-error'); error.id = `${this.prefix}-${key}-error`; error.hidden = true;
+        const error = node('p', '', 'funnels-error'); error.id = `${this.prefix}-${key}-error`; error.hidden = true;
         (this.errors ??= {})[key] = error; return error;
     }
     actions() {
-        const actions = node('div', '', 'download-offer-actions');
+        const actions = node('div', '', 'funnel-actions');
         this.button = node('button', this.buttonText(), 'button button-primary'); this.button.type = 'submit';
-        this.status = node('p', '', 'download-offer-hint'); this.status.setAttribute('role', 'status');
+        this.status = node('p', '', 'funnel-hint'); this.status.setAttribute('role', 'status');
         actions.append(this.button, this.status);
         const notice = this.funnel.application ? 'Bitte bestätige deine E-Mail-Adresse.' : this.signUp ? 'Erst damit ist deine Anmeldung bestätigt.' : 'Erst damit startet der Download.';
-        if (!this.byButton) actions.append(node('p', `Du bekommst eine E-Mail mit einem Link. ${notice}`, 'download-offer-hint'));
+        if (!this.byButton) actions.append(node('p', `Du bekommst eine E-Mail mit einem Link. ${notice}`, 'funnel-hint'));
         return actions;
     }
     buttonText() {
@@ -83,12 +83,12 @@ export class FunnelForm {
         return this.byButton ? 'Kostenlos anfordern' : this.funnel.newsletterExchange ? 'Anmelden und Link anfordern' : 'Link per E-Mail anfordern';
     }
     failure() {
-        this.problem = node('div', '', 'download-offers-error'); this.problem.setAttribute('role', 'alert'); this.problem.tabIndex = -1; this.problem.hidden = true;
+        this.problem = node('div', '', 'funnels-error'); this.problem.setAttribute('role', 'alert'); this.problem.tabIndex = -1; this.problem.hidden = true;
         this.problemText = node('p'); const retry = node('button', 'Erneut versuchen', 'button button-secondary'); retry.type = 'button';
         retry.addEventListener('click', () => this.submit()); this.problem.append(this.problemText, retry); return this.problem;
     }
     success() {
-        this.done = node('div', '', 'download-offer-success'); this.done.hidden = true; this.done.tabIndex = -1;
+        this.done = node('div', '', 'funnel-success'); this.done.hidden = true; this.done.tabIndex = -1;
         this.doneText = node('p'); const again = node('button', 'Andere Adresse verwenden', 'button button-secondary'); again.type = 'button';
         again.addEventListener('click', () => { this.done.hidden = true; this.form.hidden = false; this.email.focus(); });
         this.welcome = node('div'); this.welcome.hidden = true;

@@ -14,7 +14,7 @@ const { funnelRoute } = await import('../public/assets/js/dashboard/funnel-route
 const id = 'a'.repeat(32);
 const form = { id, title: 'Projekt', consentText: 'Hinweis', questions: [{ id: 'aaaa0001', label: 'Budget', kind: 'number', required: true, options: [] }] };
 const page = api => {
-    const area = root('application-part'); area.node.dataset.offer = id;
+    const area = root('application-part'); area.node.dataset.funnel = id;
     return { area, view: new ApplicationForm(area.node, api, { search: '', assign() {} }) };
 };
 const text = tree => [tree.textContent, ...(tree.children ?? []).map(text)].join(' ');

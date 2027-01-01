@@ -4,7 +4,7 @@ $next = $data['next'];
 ?>
 <h1>Danke für deine Bestellung</h1>
 <?php if ($data['text'] !== ''): ?><p class="sale-text"><?= $escape($data['text']) ?></p><?php endif; ?>
-<p class="download-offer-hint">Bestellung Nr. <?= (int) $data['number'] ?>. Speichere dir diese Seite; der Link steht auch in der Bestätigungs-E-Mail.</p>
+<p class="funnel-hint">Bestellung Nr. <?= (int) $data['number'] ?>. Speichere dir diese Seite; der Link steht auch in der Bestätigungs-E-Mail.</p>
 <ul class="sale-items">
 <?php foreach ($data['items'] as $index => $item): ?>
     <li><span><?= $escape($item['name']) ?> – <?= $money($item['cents']) ?></span>
@@ -12,7 +12,7 @@ $next = $data['next'];
 <?php endforeach; ?>
 </ul>
 <?php if ($next !== null): ?>
-<div class="download-offer-success">
+<div class="funnel-success">
     <h2><?= $escape($next['heading']) ?></h2>
     <?php if ($next['text'] !== ''): ?><p><?= $escape($next['text']) ?></p><?php endif; ?>
     <a class="button button-primary" href="<?= $escape($link($next['url'])) ?>"><?= $escape($next['label']) ?></a>

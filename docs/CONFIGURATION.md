@@ -91,7 +91,7 @@ Es gibt genau acht Typen. `textarea`, `richtext`, `boolean`, `select`, `seo`,
 Mehrzeiliger Text ist `text` mit `multiline: true`; Auswahlfelder verwenden
 `text.validation.allowedValues`. Komplexe Inhalte bestehen aus Containern.
 Mit `"format": "download"` wählt der Editor eine Datei aus „Downloads“ aus einer Liste;
-gespeichert wird ihre ID (32 Zeichen), ein Template übergibt sie als `$downloadOffer` an den
+gespeichert wird ihre ID (32 Zeichen), ein Template übergibt sie als `$funnelId` an den
 Download-Baustein ([DOWNLOADS.md](DOWNLOADS.md#download-in-beitragen-und-abschnitten)).
 
 | Typ | Gespeicherter Wert | Validierung |

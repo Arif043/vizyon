@@ -6,7 +6,7 @@
 Der Starter verlangt `^1.8.1`. 1.8.1 behält das Datum der ersten Veröffentlichung eines Beitrags
 (`publishedAt`), die letzte Änderung steht in `updatedAt` und in der Sitemap ([BLOG.md](BLOG.md)); keine Migration. 1.8.0 bringt Code im Text und Codeblöcke mit Sprache in den Blog-Editor
 (`<pre class="post-code">`, [BLOG.md](BLOG.md)); keine Migration. 1.7.0 gibt Downloads auf Wunsch eine eigene Seite unter
-einem frei gewählten Pfad (Vorlage `website/download-page` der Website) und macht aus
+einem frei gewählten Pfad (Vorlage `website/funnel-page` der Website) und macht aus
 Textfeldern mit `format: download` eine Auswahlliste der Dateien
 ([DOWNLOADS.md](FUNNELS.md#eigene-seite)); additive Migration `Version20261217090000`. 1.6.2 liest die Namen der Tags aus der Antwort von
 Hostinger Reach richtig (Feld `value`); keine Migration. 1.6.1 liest die Zeiten von Download-Kontakten und

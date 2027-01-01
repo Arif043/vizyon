@@ -1,0 +1,65 @@
+/* Website funnels and the page behind the e-mail link; uses the website's theme variables like the comments. */
+.funnels { display: grid; min-width: 0; gap: var(--space-4); margin-top: var(--space-8); }
+.funnels h2, .funnels h3, .funnels h4 { margin: var(--space-0); }
+.funnels [hidden] { display: none; }
+.funnels-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.funnel-card { display: grid; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-6); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.funnel-image { display: block; width: auto; max-width: 100%; height: auto; max-height: 18rem; border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.funnel-description { margin: var(--space-0); white-space: pre-line; }
+.funnel-hint { margin: var(--space-0); color: var(--color-text-muted); font-size: var(--font-size-small); }
+.funnel-request, .funnel-request form { display: grid; gap: var(--space-4); min-width: 0; }
+.funnel-field { display: grid; gap: var(--space-2); min-width: 0; }
+.funnel-field label { display: block; }
+.funnel-field input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
+.funnel-field [aria-invalid="true"] { border-color: var(--color-error); }
+.funnel-field label.funnel-consent { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); min-height: var(--touch-target); font-size: var(--font-size-small); cursor: pointer; }
+.funnel-consent input { width: 1.25rem; height: 1.25rem; margin: 0.15rem 0 0; accent-color: var(--color-primary); }
+.funnel-privacy { justify-self: start; display: inline-flex; align-items: center; min-height: var(--touch-target); font-size: var(--font-size-small); }
+.funnel-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.funnel-actions { display: grid; gap: var(--space-2); justify-items: start; }
+/* Sign-up by button: address and button side by side, the label read out but not shown, the terms small below. */
+.funnel-request form.funnel-inline > * { grid-column: 1 / -1; }
+.funnel-inline .funnel-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.funnel-terms { margin: var(--space-0); }
+@media (min-width: 30rem) {
+    .funnel-request form.funnel-inline { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
+    .funnel-request form.funnel-inline > .funnel-field { grid-column: 1; grid-row: 1; }
+    .funnel-request form.funnel-inline > .funnel-actions { grid-column: 2; grid-row: 1; }
+}
+.funnels .button { min-height: var(--touch-target); }
+.funnel-direct { justify-self: start; }
+.funnels-error { margin: var(--space-0); color: var(--color-error); }
+div.funnels-error { display: grid; gap: var(--space-3); justify-items: start; }
+div.funnels-error p { margin: var(--space-0); }
+.funnel-success { display: grid; gap: var(--space-3); justify-items: start; margin: var(--space-0); padding: var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.funnel-success p { margin: var(--space-0); }
+.funnel-confirm-page { margin: var(--space-0); padding: var(--space-6) var(--space-4); color: var(--color-text); background: var(--color-background); }
+.funnel-confirm-page .funnels { max-width: 36rem; margin: var(--space-0) auto; }
+.funnel-confirm-page .funnel-card { justify-items: start; }
+/* The offer after the download (next step of the funnel): set apart from the file, one clear button. */
+.funnel-next-step { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; padding: var(--space-6); background: var(--color-surface-muted); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.funnel-next-step p { margin: var(--space-0); white-space: pre-line; }
+.funnel-card > .funnel-next-step { padding: var(--space-4); }
+/* The block of a funnel step on a page of "Inhalt". */
+.funnel-step-heading { font-size: var(--font-size-h3); font-weight: var(--font-weight-bold); }
+/* Application form and preparation page of application funnels. */
+.application-text { margin: var(--space-0); white-space: pre-line; }
+.application-form { display: grid; gap: var(--space-4); min-width: 0; }
+.funnel-field select, .funnel-field textarea { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }
+
+/* Sales funnel: built-in pages. */
+.sale-page { display: grid; gap: var(--space-4); width: 100%; max-width: 40rem; margin-inline: auto; min-width: 0; overflow-wrap: anywhere; }
+.sale-page h1, .sale-page h2, .sale-page p { margin: var(--space-0); }
+.sale-form { display: grid; gap: var(--space-4); min-width: 0; }
+.sale-form input:not([type="checkbox"]) { min-height: 3rem; width: 100%; }
+.sale-page .button, .sale-page .funnel-consent { min-height: 3rem; }
+.sale-page .funnel-consent { display: flex; align-items: flex-start; gap: var(--space-3); }
+.sale-page .funnel-consent input { flex: none; width: 1.5rem; height: 1.5rem; }
+.sale-text { white-space: pre-line; }
+.sale-price strong { font-size: 1.5rem; }
+.sale-test { padding: var(--space-3); border: var(--border-width) dashed currentColor; border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.sale-bump { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--border-width) dashed var(--color-border); border-radius: var(--radius-card); }
+.sale-legal { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.sale-legal a { display: inline-flex; align-items: center; min-height: 3rem; }
+.sale-items { display: grid; gap: var(--space-3); margin: var(--space-0); padding: var(--space-0); list-style: none; }
+.sale-items li { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: center; }

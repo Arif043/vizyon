@@ -35,7 +35,7 @@ final class ApplicationPublicController
     public function page(Request $request, Response $response, array $args): Response
     {
         $form = $this->applications->form($args['id']);
-        return $this->view->render($response, 'website/application-page', ['offer' => $form['id'], 'title' => $form['title'],
+        return $this->view->render($response, 'website/application-page', ['funnelId' => $form['id'], 'title' => $form['title'],
             'basePath' => $this->settings['base_path'], 'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path']]);
     }
 }

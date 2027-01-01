@@ -72,9 +72,9 @@ try {
     $errors = [];
     Vizyon\Feature\Content\Model\ContentText::value($value['download'], ['validation' => ['format' => 'download']], 'download', $errors);
     authCheck($errors === [], 'The download field accepts a hook.');
-    $downloadOffer = $value['download']; $basePath = ''; $locale = 'de-DE'; $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES);
-    ob_start(); require dirname(__DIR__) . '/templates/website/downloads.php'; $block = ob_get_clean();
-    authCheck(str_contains($block, "data-offer=\"$id\"") && str_contains($block, "data-hook=\"{$hook['id']}\""), 'The embedded form counts for the chosen hook.');
+    $funnelId = $value['download']; $basePath = ''; $locale = 'de-DE'; $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES);
+    ob_start(); require dirname(__DIR__) . '/templates/website/funnels.php'; $block = ob_get_clean();
+    authCheck(str_contains($block, "data-funnel=\"$id\"") && str_contains($block, "data-hook=\"{$hook['id']}\""), 'The embedded form counts for the chosen hook.');
     echo "Funnel bridge checks passed.\n";
 } finally {
     array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);

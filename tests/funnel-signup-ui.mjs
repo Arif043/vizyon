@@ -12,15 +12,15 @@ function element(tag = 'div') {
 globalThis.document = { createElement: element, referrer: 'https://www.linkedin.com/feed/' };
 globalThis.location = { hash: '', search: '?utm_campaign=Checkliste-Q1', pathname: '/de/blog/automatisieren', hostname: 'www.example.org' };
 
-const { PublicFunnels } = await import('../public/assets/js/downloads/public.js');
-const { FunnelConfirm } = await import('../public/assets/js/downloads/confirm.js');
-const { FunnelUnsubscribe } = await import('../public/assets/js/downloads/unsubscribe.js');
-const { origin } = await import('../public/assets/js/downloads/funnel.js');
+const { PublicFunnels } = await import('../public/assets/js/funnels/public.js');
+const { FunnelConfirm } = await import('../public/assets/js/funnels/confirm.js');
+const { FunnelUnsubscribe } = await import('../public/assets/js/funnels/unsubscribe.js');
+const { origin } = await import('../public/assets/js/funnels/funnel.js');
 
 function root(data = {}) {
     const nodes = {}; const node = element('section'); Object.assign(node.dataset, data);
     node.querySelector = selector => { const name = /"([^"]+)"/.exec(selector)[1]; return nodes[name] ??= element(); };
-    return { node, get: name => node.querySelector(`[data-download="${name}"]`) };
+    return { node, get: name => node.querySelector(`[data-funnel-part="${name}"]`) };
 }
 const find = (tree, hit) => { if (hit(tree)) return tree; for (const child of tree.children || []) { const found = find(child, hit); if (found) return found; } return null; };
 const step = { heading: 'Sollen wir uns deinen Ablauf ansehen?', text: '30 Minuten, kostenlos.', label: 'Erstgespräch buchen', url: '/termin' };
@@ -40,7 +40,7 @@ test('a form on screen is counted once with the hook of the page, and the reques
     await new PublicFunnels(widget.node, api, (url, body) => signals.push([url, body])).load();
     assert.deepEqual(signals, [[`/cms/api/v1/funnels/${gated.id}/views`, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', hook: 'bbbbbbb2' }]], 'Only forms are counted, free files are not; the view carries the origin, so every source of the funnel is counted on its own.');
     const form = find(widget.get('list').children[0], node => node.tagName === 'FORM');
-    find(form, node => node.id === `download-${gated.id}-email`).value = 'anna@example.org'; find(form, node => node.id === `download-${gated.id}-consent`).checked = true;
+    find(form, node => node.id === `funnel-${gated.id}-email`).value = 'anna@example.org'; find(form, node => node.id === `funnel-${gated.id}-consent`).checked = true;
     await form.events.submit({ preventDefault() {} });
     assert.deepEqual(sent[0].origin, { source: 'linkedin.com', campaign: 'Checkliste-Q1', entryPath: '/de/blog/automatisieren', hook: 'bbbbbbb2' });
 });
@@ -48,7 +48,7 @@ test('a form on screen is counted once with the hook of the page, and the reques
 test('a free file shows its next step once the link was used', async () => {
     const widget = root();
     await new PublicFunnels(widget.node, { basePath: '', request: async () => ({ funnels: [free] }) }, () => {}).load();
-    const item = widget.get('list').children[0]; const block = find(item, node => node.className === 'download-next-step');
+    const item = widget.get('list').children[0]; const block = find(item, node => node.className === 'funnel-next-step');
     assert.equal(block.hidden, true); find(item, node => node.tagName === 'A').events.click();
     assert.equal(block.hidden, false); assert.equal(find(block, node => node.tagName === 'A' ).href, '/termin');
     assert.equal(find(block, node => node.tagName === 'H4').textContent, step.heading);
@@ -59,7 +59,7 @@ test('the link page offers the next step after the download and counts the click
     globalThis.fetch = async () => ({ ok: true, blob: async () => 'bytes' });
     const ui = new FunnelConfirm(page.node, token, { basePath: '/cms', request: async () => ({ title: 'Checkliste', file: gated.file, nextStep: step }) }, () => {}, url => signals.push(url));
     await ui.load(); assert.equal(page.get('next').hidden, true, 'Before the download the page shows only the file.');
-    await page.get('download').events.click();
+    await page.get('confirm').events.click();
     const link = find(page.get('next').children[0], node => node.tagName === 'A');
     assert.equal(page.get('next').hidden, false); assert.equal(link.textContent, 'Erstgespräch buchen');
     assert.equal(link.href, '/cms/termin', 'Site paths get the base path.');
@@ -70,7 +70,7 @@ test('the link page offers the next step after the download and counts the click
 test('a link page without next step stays as it was', async () => {
     const page = root(); globalThis.fetch = async () => ({ ok: true, blob: async () => 'bytes' });
     const ui = new FunnelConfirm(page.node, 'T'.repeat(43), { basePath: '', request: async () => ({ title: 'Checkliste', file: gated.file, nextStep: null }) }, () => {}, () => {});
-    await ui.load(); await page.get('download').events.click();
+    await ui.load(); await page.get('confirm').events.click();
     assert.equal(page.get('next').hidden, true); assert.deepEqual(page.get('next').children, []);
 });
 

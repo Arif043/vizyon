@@ -48,7 +48,7 @@ final class SignUpController
     /** Renders the page behind the e-mail link; the token stays in the URL fragment. */
     public function page(Request $request, Response $response): Response
     {
-        return $this->view->render($response, 'website/download-confirm', [
+        return $this->view->render($response, 'website/funnel-confirm-page', [
             'basePath' => $this->settings['base_path'], 'assetsPath' => $this->settings['base_path'] . $this->settings['assets_path']]);
     }
 

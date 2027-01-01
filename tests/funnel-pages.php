@@ -43,14 +43,14 @@ try {
     $content = $data(authRequest($app, 'GET', '/api/v1/admin/content?locale=de-DE'));
     authCheck(array_column($content['pages'], 'funnels', 'key')['signup'][0]['id'] === $id, 'Content pages name their funnel.');
 
-    authCheck(str_contains($get('/de/anmelden'), "data-offer=\"$id\"") && str_contains($get('/de/postfach'), 'data-funnel-page="welcome"') && str_contains($get('/de/danke'), 'data-download-confirm') && !str_contains($get('/de'), 'funnel-step'), 'The website shows the block of each step.');
+    authCheck(str_contains($get('/de/anmelden'), "data-funnel=\"$id\"") && str_contains($get('/de/postfach'), 'data-funnel-page="welcome"') && str_contains($get('/de/danke'), 'data-funnel-confirm') && !str_contains($get('/de'), 'funnel-step'), 'The website shows the block of each step.');
     $answer = $data(authRequest($app, 'POST', "/api/v1/funnels/$id/requests", ['email' => 'anna@example.org', 'consent' => true, 'newsletter' => true, 'requestId' => str_repeat('a', 32), 'website' => '']), 202);
     authCheck($answer['redirect'] === '/de/postfach' && str_contains(end($sent)->text, 'https://shop.example/de/danke#'), 'The form leads to the next page and the e-mail to the thank-you page.');
     foreach (['optin' => [], 'welcome' => ['step' => 'welcome'], 'thanks' => ['step' => 'thanks']] as $view) authCheck(funnelRaw($app, 'POST', "/api/v1/funnels/$id/views", json_encode((object) $view))[0] === 204, 'Views are counted.');
     $stats = $funnel($id)['stats']['other'];
     authCheck($stats['optin'] === 1 && $stats['welcomePage'] === 1 && $stats['thanksPage'] === 1, 'Page views count for their step: ' . json_encode($stats));
     $data($save($id, ['optin' => '', 'welcome' => '', 'thanks' => '']));
-    authCheck(!str_contains($get('/de/anmelden'), 'data-offer'), 'Without the choice the page shows no block.');
+    authCheck(!str_contains($get('/de/anmelden'), 'data-funnel'), 'Without the choice the page shows no block.');
 } finally {
     array_map('unlink', glob($directory . '/{files,visitor-limits,limits,routing,secrets,templates/website}/*', GLOB_BRACE) ?: []);
     @unlink($directory . '/cms.json');

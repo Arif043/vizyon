@@ -15,7 +15,7 @@ $renderer = new PhpRenderer(dirname(__DIR__) . '/templates', $website);
 $render = static fn (string $template, array $data = []): string => (string) $renderer->render(new Response(), $template, $data + ['basePath' => '', 'assetsPath' => '/assets', 'locale' => 'de-DE', 'title' => 'Test'])->getBody();
 try {
     authCheck(str_contains($render('website/appointment-cancel'), 'data-appointment-cancel'), 'The core cancel page renders beside website templates.');
-    authCheck(str_contains($render('website/download-confirm'), 'data-download-confirm'), 'The core confirm page renders beside website templates.');
+    authCheck(str_contains($render('website/funnel-confirm-page'), 'data-funnel-confirm'), 'The core confirm page renders beside website templates.');
     file_put_contents($website . '/website/appointment-cancel.php', 'Eigene Absageseite');
     authCheck($render('website/appointment-cancel') === 'Eigene Absageseite', 'A website template overrides the core page.');
     file_put_contents($website . '/website/home.php', 'Startseite');

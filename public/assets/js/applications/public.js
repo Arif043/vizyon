@@ -1,7 +1,7 @@
 /** Application form of an application funnel: loading, error with retry, empty, form and what comes next. */
 import { AuthApi } from '../auth/api.js';
-import { node } from '../downloads/view.js';
-import { origin, sendSignal } from '../downloads/funnel.js';
+import { node } from '../funnels/view.js';
+import { origin, sendSignal } from '../funnels/funnel.js';
 import { field, question } from './fields.js';
 
 export class ApplicationForm {
@@ -11,7 +11,7 @@ export class ApplicationForm {
         this.get('form').addEventListener('submit', event => { event.preventDefault(); this.submit(); });
     }
     get(name) { return this.root.querySelector(`[data-application-part="${name}"]`); }
-    path() { return `/api/v1/applications/${this.root.dataset.offer}`; }
+    path() { return `/api/v1/applications/${this.root.dataset.funnel}`; }
     async load() {
         this.retry = () => this.load();
         this.get('loading').hidden = false; this.get('error').hidden = true;
@@ -31,7 +31,7 @@ export class ApplicationForm {
         };
         this.questions = data.questions.map(item => [item.id, question(item)]);
         this.questions.forEach(([id, control]) => { this.controls[`answers.${id}`] = control; });
-        const trap = node('div', '', 'download-offer-trap'); trap.setAttribute('aria-hidden', 'true');
+        const trap = node('div', '', 'funnel-trap'); trap.setAttribute('aria-hidden', 'true');
         this.trap = Object.assign(document.createElement('input'), { id: 'application-website', tabIndex: -1, autocomplete: 'off' });
         this.trap.setAttribute('aria-label', 'Website'); trap.append(this.trap);
         this.send = Object.assign(node('button', 'Bewerbung absenden', 'button button-primary'), { type: 'submit' });
@@ -39,13 +39,13 @@ export class ApplicationForm {
         this.get('form').hidden = false;
     }
     consent(text) {
-        const wrapper = node('div', '', 'download-offer-field'); const label = node('label', '', 'download-offer-consent');
+        const wrapper = node('div', '', 'funnel-field'); const label = node('label', '', 'funnel-consent');
         const input = Object.assign(document.createElement('input'), { type: 'checkbox', id: 'application-consent' });
-        const error = node('p', '', 'download-offers-error'); error.id = 'application-consent-error'; error.hidden = true;
+        const error = node('p', '', 'funnels-error'); error.id = 'application-consent-error'; error.hidden = true;
         input.setAttribute('aria-describedby', error.id); label.htmlFor = input.id; label.append(input, node('span', text));
         wrapper.append(label, error); this.controls.consent = { wrapper, input, error };
         const privacy = this.root.dataset.privacyUrl;
-        if (privacy) { const link = node('a', 'Datenschutzerklärung', 'download-offer-privacy'); link.href = privacy; wrapper.append(link); }
+        if (privacy) { const link = node('a', 'Datenschutzerklärung', 'funnel-privacy'); link.href = privacy; wrapper.append(link); }
         return [wrapper];
     }
     payload() {
@@ -76,7 +76,7 @@ export class ApplicationForm {
         const result = this.get('result');
         result.replaceChildren(node('h3', answer.heading || 'Danke für deine Bewerbung'), node('p', answer.text || '', 'application-text'));
         result.hidden = false; result.focus?.();
-        if (answer.outcome === 'prepare') this.signal(`${this.api.basePath || ''}/api/v1/funnels/${this.root.dataset.offer}/views`, { ...origin(), step: 'prepare' });
+        if (answer.outcome === 'prepare') this.signal(`${this.api.basePath || ''}/api/v1/funnels/${this.root.dataset.funnel}/views`, { ...origin(), step: 'prepare' });
         if (answer.outcome === 'prepare' && answer.booking) this.book(payload, answer.service);
     }
     /** Shows the booking widget of the page with the applicant's data filled in. */
@@ -99,7 +99,7 @@ export class ApplicationForm {
 
 if (typeof document !== 'undefined' && document.querySelectorAll) {
     for (const root of document.querySelectorAll('[data-application]')) {
-        sendSignal(`${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.offer}/views`, { ...origin(), step: 'apply' });
+        sendSignal(`${root.dataset.basePath || ''}/api/v1/funnels/${root.dataset.funnel}/views`, { ...origin(), step: 'apply' });
         new ApplicationForm(root).load();
     }
 }

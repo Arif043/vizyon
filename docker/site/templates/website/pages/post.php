@@ -4,8 +4,8 @@
     <h1><?= $escape($blogPost['title']) ?></h1>
     <div><?= $blogPost['bodyHtml'] ?></div>
 </article>
-<?php if ($downloadOffer = $postContent->text('download')): ?>
-<section class="site-offer">
-    <?php $downloadsHeading = 'Passend dazu'; require $vizyon . '/downloads.php'; ?>
+<?php if ($funnelId = $postContent->text('download')): ?>
+<section class="site-funnel">
+    <?php $funnelsHeading = 'Passend dazu'; require $vizyon . '/funnels.php'; ?>
 </section>
 <?php endif; ?>

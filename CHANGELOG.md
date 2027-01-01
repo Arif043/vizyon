@@ -24,8 +24,45 @@
 6. Einstellung `download_limits_directory` → `visitor_limits_directory` (`var/visitor-limits`; die Stundenzähler
    beginnen neu). Alte Lesezeichen `#downloads…` im Dashboard werden nicht mehr weitergeleitet.
 
-Unverändert: Adressen in versendeten E-Mails (`/downloads/confirm`, `/downloads/unsubscribe`), Template-Variablen,
-Dateien unter `templates/website/`, Asset-Pfade, `data-`Attribute und CSS-Klassen der Bausteine, `config/cms.json`.
+7. Website-Projekte: die Namen, die eine Website selbst verwendet, heißen ebenfalls nach den Funnels, **ohne Alias**.
+   Nach `composer assets` die Website nach dieser Tabelle umstellen; die alten Ordner `js/downloads/` und
+   `css/downloads.css` im Asset-Verzeichnis der Website löschen.
+
+| Bisher | Neu |
+| --- | --- |
+| Baustein `templates/website/downloads.php` | `templates/website/funnels.php` |
+| `templates/website/download-confirm.php` | `templates/website/funnel-confirm-page.php` (`funnel-confirm.php` bleibt der Inhalt darin) |
+| `templates/website/download-unsubscribe.php` | `templates/website/funnel-unsubscribe-page.php` |
+| Eigene Vorlage der Website `website/download-page.php` | `website/funnel-page.php` (ohne Umbenennen gibt es keine eigenen Funnel-Seiten) |
+| Seitenschlüssel `vizyon_download_page` | `vizyon_funnel_page` |
+| `$downloadPage` | `$funnelPage` |
+| `$downloadOffer` | `$funnelId` |
+| `$downloadHook` | `$funnelHookId` (`$funnelHook` bleibt: Inhalte des Aufhängers) |
+| `$downloadsHeading`, `$downloadsKind` | `$funnelsHeading`, `$funnelsKind` |
+| `$applicationOffer` (`application.php`) | `$applicationFunnelId` |
+| `$offer` (`application-page.php`) | `$funnelId` |
+| `$funnelStep['offer']` | `$funnelStep['funnelId']` |
+| `$data['offer']` (Seiten unter `templates/website/sale/`) | `$data['funnel']` |
+| `js/downloads/{public,confirm,unsubscribe,funnel-page,funnel,form,view}.js` | `js/funnels/…` |
+| `js/popups/download.js`, `popupDownload()` | `js/popups/funnel.js`, `popupFunnel()` |
+| `css/downloads.css` | `css/funnels.css` |
+| `data-public-downloads` | `data-public-funnels` |
+| `data-offer` | `data-funnel` |
+| `data-download="…"` (Teile der Bausteine) | `data-funnel-part="…"` |
+| `data-download="download"` (Knopf der Bestätigungsseite) | `data-funnel-part="confirm"` |
+| `data-download-confirm`, `data-download-unsubscribe` | `data-funnel-confirm`, `data-funnel-unsubscribe` |
+| Klassen `download-offers`, `download-offers-list`, `download-offers-error` | `funnels`, `funnels-list`, `funnels-error` |
+| Klasse `download-offer` (Eintrag der Liste) | `funnel-card` |
+| Klasse `download-offer-preview` | `funnel-image` |
+| Klassen `download-offer-{description,hint,request,field,consent,privacy,trap,actions,inline,terms,direct,success}` | `funnel-{description,hint,request,field,consent,privacy,trap,actions,inline,terms,direct,success}` |
+| Klassen `download-confirm-page`, `download-next-step` | `funnel-confirm-page`, `funnel-next-step` |
+| IDs `download-offers-heading`, `download-unsubscribe-heading` | `funnels-heading`, `funnel-unsubscribe-heading` |
+| Feld-IDs `download-<id>-<feld>` | `funnel-<id>-<feld>` |
+
+Unverändert: die Adressen in versendeten E-Mails (`/downloads/confirm`, `/downloads/unsubscribe`) samt reserviertem Pfad
+`/downloads`, die Datei-Auslieferung `GET /api/v1/downloads/{id}/file`, das Feldformat `"format": "download"` in
+`config/cms.json`, die Datei-Fehlercodes und `data-funnel-page`, `data-funnel-next`, `data-funnel-offer` (das Angebot
+nach dem Eintragen).
 
 Wer Klassen des Cores direkt nutzt: `DownloadOffer` → `Funnel`, `DownloadLead` → `Contact`,
 `DownloadFunnelDay` → `FunnelDay`, die bisherige `Funnel` → `FunnelSetup`, `LinkTarget` liegt jetzt im Feature `Email`.

@@ -11,7 +11,7 @@ require __DIR__ . '/Feature/Funnel/setup.php';
 $directory = sys_get_temp_dir() . '/vizyon-funnel-pages-' . bin2hex(random_bytes(8)); mkdir($directory, 0700);
 mkdir("$directory/templates/website", 0700, true);
 file_put_contents("$directory/templates/website/home.php", '<?php echo "home";');
-file_put_contents("$directory/templates/website/download-page.php", '<?php $p = $downloadPage["page"]; echo "<title>", $escape($seoTitle), "</title><h1>", $escape($p["heading"]), "</h1><p data-id=\"", $escape($downloadPage["id"]), "\">", $escape(implode("|", $p["contents"])), "</p>";');
+file_put_contents("$directory/templates/website/funnel-page.php", '<?php $p = $funnelPage["page"]; echo "<title>", $escape($seoTitle), "</title><h1>", $escape($p["heading"]), "</h1><p data-id=\"", $escape($funnelPage["id"]), "\">", $escape(implode("|", $p["contents"])), "</p>";');
 $sent = []; $app = funnelApp($directory, $sent);
 $container = $app->getContainer();
 $container->extend('website.pages')->setConcrete(['home' => ['path' => '/', 'template' => 'website/home'], 'about' => ['path' => '/ueber-mich', 'template' => 'website/home']]);
