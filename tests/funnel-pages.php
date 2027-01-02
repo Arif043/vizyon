@@ -27,7 +27,7 @@ try {
     $csrf = funnelAdmin($app);
     $id = $data(funnelUpload($app, $url, $draft, $csrf, ['liste.pdf', samplePdf()]))['funnels'][0]['id'];
     $entry = funnelEntry($app, $id);
-    authCheck(array_column($entry['pages'], 'path', 'role') === ['optin' => '/umzugs-checkliste', 'thanks' => '/umzugs-checkliste-danke'] && $entry['roles'] === ['required' => ['optin', 'thanks'], 'optional' => ['bridge']], 'A funnel starts with its pages and addresses: ' . json_encode($entry['pages']));
+    authCheck(array_column($entry['pages'], 'path', 'role') === ['optin' => '/umzugs-checkliste', 'thanks' => '/umzugs-checkliste-danke'] && $entry['roles'] === ['required' => ['optin', 'thanks'], 'optional' => []], 'A funnel starts with its pages and addresses: ' . json_encode($entry['pages']));
     authCheck($get('/de/umzugs-checkliste')[0] === 404 && $get('/de/umzugs-checkliste-danke')[0] === 200, 'A draft is private; its thank-you page answers sent links.');
 
     $values = ['eyebrow' => 'Kostenlos', 'heading' => "Umzug planen –\nohne Chaos", 'contents' => "Vorher\nAm Tag selbst"];

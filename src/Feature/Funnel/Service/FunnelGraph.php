@@ -46,7 +46,7 @@ final class FunnelGraph
     private function fixed(Funnel $funnel, array $view): array
     {
         $step = $view['nextStep']; $file = $view['file']['name'] ?? null;
-        $hooks = $this->addresses->hooks($view, $this->pages->publicPath($funnel, PageRole::entry($funnel)), $this->pages->publicPath($funnel, 'bridge'));
+        $hooks = $this->addresses->hooks($view, $this->pages->publicPath($funnel, PageRole::entry($funnel)));
         $settings = [...($file === null ? [] : ['magnet' => ['file' => $file]]), 'optin' => ['hooks' => $hooks, 'hookRandom' => $view['hookRandom']],
             'welcome' => $view['welcome'], 'confirm' => [], 'thanks' => ['heading' => $step['heading'], 'text' => $step['text'], 'label' => $step['label']]];
         $titles = ['magnet' => $file, 'optin' => 'Eintragungsseite', 'welcome' => 'Sofort sichtbares Angebot', 'confirm' => 'Adresse bestätigen',

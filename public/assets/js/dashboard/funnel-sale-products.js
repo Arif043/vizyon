@@ -20,7 +20,7 @@ export function productEditor(ctx) {
     box.id = 'funnel-products';
     const empty = ctx.funnel.sale.products.length ? [] : [el('p', 'funnel-issue', 'Noch kein Produkt. Lege das erste an.')];
     box.open = empty.length > 0;
-    box.append(el('summary', '', 'Produkte verwalten'), ...empty, ...ctx.funnel.sale.products.map(item => product(ctx, item)), product(ctx, null));
+    box.append(el('summary', 'button button-secondary', 'Produkte verwalten'), ...empty, ...ctx.funnel.sale.products.map(item => product(ctx, item)), product(ctx, null));
     return box;
 }
 

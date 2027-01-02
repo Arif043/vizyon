@@ -6,15 +6,16 @@ import { button, el } from './funnel-dom.js';
 import { dialogs } from './action-dialog.js';
 import { renderPath } from './funnel-path-view.js';
 import { NAMES, PAGE_ROLE, bausteine } from './funnel-path.js';
+import { hooksOf } from './funnel-hooks.js';
 import { isReadOnly, sectionsOf } from './funnel-sections.js';
+import { composePanel } from './funnel-compose.js';
 import { nodeOf } from './funnel-model.js';
-import { unfold } from './funnel-panel-hooks.js';
 
 /** What comes from the server and is never edited in the draft. */
 const FRESH = ['version', 'published', 'name', 'pages', 'roles', 'media', 'stats', 'booked', 'clicks', 'hookStats', 'newsletter', 'emails', 'mailClicks', 'targets', 'transitions', 'economics'];
 
 export class FunnelDetail {
-    #root; #owner; #funnel = null; #record = null; #route = {}; #source = ''; #errors = {}; #added = ''; #hook = ''; #templates = {};
+    #root; #owner; #funnel = null; #record = null; #route = {}; #source = ''; #errors = {}; #added = ''; #slot; #templates = {};
     #saving = new FunnelSave(this);
     #money = new FunnelMoney(this);
     #editor = new FunnelPageEditor(() => this.#changed());
@@ -27,6 +28,7 @@ export class FunnelDetail {
     constructor(root, owner) {
         this.#root = root;
         this.#owner = owner;
+        this.#slot = this.get('form-slot');
         this.get('period').addEventListener('change', () => owner.period(Number(this.get('period').value)));
         this.get('untrace').addEventListener('click', () => this.trace(''));
         this.get('publish').addEventListener('change', () => this.#header('published', this.get('publish').checked));
@@ -88,7 +90,14 @@ export class FunnelDetail {
         this.draw();
     }
 
-    rejected(errors) { this.#errors = errors; this.draw(); }
+    /** Shows the errors of a refused draft; the tab of a refused variant opens. */
+    rejected(errors) {
+        this.#errors = errors;
+        const index = Object.keys(errors).map(key => /^optin\.hooks\.(\d+)\./.exec(key)?.[1]).find(Boolean);
+        const hook = index === undefined ? null : hooksOf(this.draft)[Number(index)];
+        this.draw();
+        if (hook) this.#editor.select(hook.id);
+    }
     trace(id) { this.#source = id; this.draw(); }
 
     working(text) { this.report(text); this.get('save-baustein').disabled = true; }
@@ -136,13 +145,12 @@ export class FunnelDetail {
         const active = this.get('panel').contains?.(document.activeElement) ? document.activeElement.id : '';
         this.get('block-title').textContent = NAMES[key];
         const role = PAGE_ROLE[key];
-        if (role) this.#editor.show(this.draft, role, this.#templates, this.#hook);
-        this.#hook = '';
         const context = this.#context();
-        const parts = panels.flatMap(([title, build]) => [...(title === NAMES[key] ? [] : [el('h4', 'funnel-subheading', title)]), ...build(context)]);
-        this.get('panel').replaceChildren(...(role ? [this.#editor.element] : []), ...parts);
-        this.form.parts(this.#record, form, this.get('form-slot'));
-        this.get('drop').hidden = !['bridge', 'welcome', 'upsell', 'downsell'].includes(key);
+        if (role) this.#editor.show(this.draft, role, this.#templates, context);
+        context.variants = this.#editor.body;
+        composePanel(this.get('panel'), { editor: this.#editor, slot: this.#slot, role, key, panels, form, context });
+        this.form.parts(this.#record, form, this.#slot);
+        this.get('drop').hidden = !['welcome', 'upsell', 'downsell'].includes(key);
         this.get('save-baustein').hidden = !role && !form.length && panels.every(([, build]) => isReadOnly(build));
         this.#changed();
         if (active) this.get('panel').querySelector(`#${CSS.escape(active)}`)?.focus({ preventScroll: true });
@@ -151,16 +159,8 @@ export class FunnelDetail {
     #context() {
         return { funnel: this.draft, errors: this.#errors, source: this.#source, api: this.#owner.api,
             edit: (change, redraw) => this.edit(change, redraw), redraw: () => this.draw(), trace: id => this.trace(id),
-            deviate: hook => this.#deviate(hook),
             money: () => this.#money.read(this.draft), saveMoney: () => this.#money.save(),
             touch: redraw => { this.#money.state.changed = true; if (redraw) this.draw(); } };
-    }
-
-    /** Opens the entry page with the deviations of one hook. */
-    async #deviate(hook) {
-        unfold(hook);
-        this.#hook = hook;
-        await this.#owner.open(`#funnels/${this.draft.id}/${this.draft.sale ? 'sales' : 'optin'}`);
     }
 
     async #header(name, value) {

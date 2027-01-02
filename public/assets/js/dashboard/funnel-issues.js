@@ -1,6 +1,5 @@
 /** What a funnel still lacks, each problem with the panel that solves it; also the warnings about the newsletter service. */
 import { automationOf } from './funnel-external.js';
-import { hooksOf } from './funnel-hooks.js';
 import { handedOver, mails, nodeOf, ofType, hasGoalButton, serviceName } from './funnel-model.js';
 
 /** The panel that holds a server error "<step>.<field>", or "" for an error of the whole funnel. */
@@ -9,7 +8,7 @@ export function panelOf(key) {
     if (id === 'sale') return salePanel(key.split('.')[1] ?? '');
     if (id === 'followUp') return 'shipping';
     if (id === 'ladder') return 'ladder';
-    if (key.startsWith('optin.hook')) return 'hooks';
+    if (key.startsWith('optin.hook')) return 'form';
     if (id === 'other' || /^s[a-f0-9]{8}$/.test(id)) return 'sources';
     if (/^(m\d+|l[a-f0-9]+|reach|r\d)$/.test(id)) return 'followup';
     return { optin: 'form', welcome: 'signup', confirm: 'signup', thanks: 'thanks', goal: 'goal', after: 'after', apply: 'apply', prepare: 'prepare' }[id] ?? '';
@@ -45,7 +44,7 @@ export const tagNames = text => [...new Map(text.split(',').map(name => name.tri
 export function issues(funnel, errors = {}) {
     const server = Object.entries(errors).filter(([key]) => !key.startsWith('followUp.')).map(([key, text]) => ({ step: panelOf(key), text }));
     const shipping = followUpIssues(funnel, errors).map(text => ({ step: 'shipping', text }));
-    return [...server, ...sources(funnel), ...hooks(funnel), ...goal(funnel), ...followUp(funnel), ...shipping];
+    return [...server, ...sources(funnel), ...goal(funnel), ...followUp(funnel), ...shipping];
 }
 
 const blank = value => String(value ?? '').trim() === '';
@@ -54,11 +53,6 @@ const found = (step, text) => [{ step, text }];
 function sources(funnel) {
     return ofType(funnel, 'source').filter(node => node.id !== 'other' && blank(node.settings?.target))
         .flatMap(node => found('sources', `Quelle „${node.title}“ lässt sich ohne Angabe nicht zählen.`));
-}
-
-function hooks(funnel) {
-    return hooksOf(funnel).slice(1).filter(hook => !hook.fresh && !funnel.pages?.some(page => Object.keys(page.variants?.[hook.id] ?? {}).length))
-        .flatMap(hook => found('hooks', `Aufhänger „${hook.name}“ weicht nirgends ab und zeigt die Texte der Seiten.`));
 }
 
 function sale({ sale: settings }) {

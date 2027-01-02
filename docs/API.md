@@ -108,7 +108,7 @@ Einstellungen, Kontakte und freie Downloads liegen unter `/api/v1/admin/funnels/
 [FUNNELS.md](FUNNELS.md#api).
 
 `POST /api/v1/admin/funnels/{id}` nimmt den Funnel als JSON, `POST /api/v1/admin/funnels/{id}/pages/{role}` eine
-Seite (Vorlage, Adresse, Felder, Abweichungen, SEO). Enthält eine Seite neue Bilder oder Videos,
+Seite (Vorlage, Adresse, Felder, Abweichungen, SEO). `variants` wirkt nur bei `optin`, `sales` und `apply`. Enthält eine Seite neue Bilder oder Videos,
 ist der Body `multipart/form-data` mit `payload` (derselbe JSON) und den Dateien `f0`, `f1`, …, siehe
 [FUNNELS.md](FUNNELS.md#bilder-und-videos-in-vorlagen).
 

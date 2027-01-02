@@ -11,7 +11,7 @@ Quellen → Aufhänger → Fallstudie (E-Mail-Eintrag) → Nach dem Eintragen �
 
 - **Anlegen:** „Neuer Funnel“ → „Bewerbung“ (`#funnels/new/application`, API: `application: true` beim Anlegen).
   Der Funnel hat keine Datei; die Art lässt sich nicht ändern.
-- **Fallstudie:** die Formularseite des Funnels (Vorlage für `optin`).
+- **Fallstudie:** die Landingpage des Funnels (Vorlage für `optin`).
 - **Nach dem Eintragen und Dankeseite** führen ohne eigene Angaben direkt zur Bewerbung.
 - **Bewerbung:** eigene Seite des Funnels (Baustein „Bewerbung“, Vorlage für `apply`). 1 bis 12 Fragen der Arten Text,
   Auswahl und Zahl. Eine Regel „geeignet, wenn …“ gibt es bei Auswahl (erlaubte Antworten) und Zahl (ab, bis);

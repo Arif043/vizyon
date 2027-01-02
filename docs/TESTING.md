@@ -124,8 +124,10 @@ try {
   Präfix, Wiederaufnahme und Rückbau.
   `tests/funnel-columns-migration.php` (in `test:funnel-signup`): Umbenennung der Spalten, Index- und
   Fremdschlüsselnamen und der gespeicherten Mailtext-Bezeichner, Zuordnung zum ORM, Wiederaufnahme und Rückbau.
-- `tests/funnel-bridges.php` (in `test:funnels`): Aufhänger draußen (Text, Temperatur,
-  Brückenseite mit Prüfung und Zählern) und Download-Feld mit Aufhänger.
+- `tests/funnel-outside.php` (in `test:funnels`): Aufhänger draußen (Text, Temperatur, Link auf die
+  Landingpage) und eingebettetes Formular mit Aufhänger.
+- `tests/funnel-bridge-removal-migration.php` (in `test:funnel-migration`): Entfernen der Brückenseite samt
+  Medien, Hook-Angabe und Zählern, mit Präfix, Wiederaufnahme und Rückbau.
 - `tests/funnel-chaining.php` (in `test:funnels`) und `tests/funnel-chaining-ui.mjs`:
   „Danach“, Funnels als Ziel, Übergänge, Wertleiter.
 - `tests/funnel-economics.php` (in `test:funnels`) und `tests/funnel-economics-ui.mjs`:

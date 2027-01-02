@@ -15,7 +15,6 @@ final class StartTexts
         $title = $funnel->title();
         return match ($role) {
             'optin' => ['heading' => $title, 'intro' => (string) ($funnel->publicView()['description'] ?? '')],
-            'bridge' => ['heading' => $title, 'button' => 'Weiter'],
             'thanks' => $funnel->isSale() ? ['heading' => 'Danke für deine Bestellung', 'text' => 'Vielen Dank für deinen Kauf.'] : [],
             'sales' => ['heading' => 'Dein nächster Schritt'],
             'upsell' => ['heading' => 'Noch ein Angebot für dich'],

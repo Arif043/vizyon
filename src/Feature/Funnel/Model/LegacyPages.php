@@ -22,15 +22,14 @@ final class LegacyPages
             if (($funnel['sale']["{$role}Product"] ?? 0) === 0) continue;
             $pages[$role] = self::page('offer', ['heading' => $funnel['sale']["{$role}Heading"] ?? '', 'text' => $funnel['sale']["{$role}Text"] ?? '']);
         }
-        if (array_filter(array_column($hooks, 'bridge')) !== []) $pages['bridge'] = self::page('bridge', ['heading' => $funnel['title'], 'button' => 'Weiter']);
         return $pages;
     }
 
-    /** Hooks without their texts and with a plain yes or no for the bridge page. */
+    /** Hooks without their texts. */
     public static function hooks(array $hooks): array
     {
         return array_map(static fn (array $hook): array => ['id' => $hook['id'], 'name' => $hook['name'], 'channelText' => $hook['channelText'] ?? '',
-            'temperature' => $hook['temperature'] ?? '', 'bridge' => ($hook['bridge'] ?? '') !== '' && ($hook['bridge'] ?? false) !== false], $hooks);
+            'temperature' => $hook['temperature'] ?? ''], $hooks);
     }
 
     /** The sale settings without the page texts. */
@@ -63,7 +62,7 @@ final class LegacyPages
     {
         $texts = array_intersect_key($values, ['heading' => 1, 'intro' => 1]);
         $content = array_diff_key($values, $texts);
-        $hook = [...$hook, 'heading' => '', 'intro' => '', 'bridge' => '', ...$texts];
+        $hook = [...$hook, 'heading' => '', 'intro' => '', ...$texts];
         return $template === $role || $content === [] ? $hook : [...$hook, 'content' => [$template => $content]];
     }
 

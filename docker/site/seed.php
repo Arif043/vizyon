@@ -156,8 +156,11 @@ try {
         'elements' => ['title' => 'Drei Fehler beim Website-Start', 'excerpt' => 'Warum viele Websites keine Anfragen bringen.', 'download' => $checklist]]);
     echo 'Beitrag im Ratgeber: ' . ($post['post']['slug'] ?? $post['slug'] ?? '?') . "\n";
 
-    // Cold readers of the second hook first see a bridge page that names the problem.
-    $hookId = (require __DIR__ . '/seed-bridge.php')($request, $checklist, $page);
+    // The start page embeds the form for the second hook, so its sign-ups count there.
+    $hookId = '';
+    foreach ($request('GET', '/api/v1/admin/funnels?days=30')['funnels'] as $entry) {
+        if ($entry['id'] === $checklist) $hookId = array_column($entry['nodes'], null, 'id')['optin']['settings']['hooks'][1]['id'];
+    }
 
     (require __DIR__ . '/seed-costs.php')($request, $checklist);
     (require __DIR__ . '/seed-chain.php')($request, $checklist, $template);

@@ -99,6 +99,9 @@ foreach (['', 'web_'] as $prefix) {
     $pages = new App\Migrations\Version20270108090000($later, new NullLogger()); $pages->up(new Schema());
     foreach ($pages->getSql() as $query) $later->executeStatement($query->getStatement(), $query->getParameters(), $query->getTypes());
     $schemas = $later->createSchemaManager();
+    $current = $schemas->introspectSchema(); $next = clone $current;
+    (new App\Migrations\Version20270110090000($later, new NullLogger()))->up($next);
+    foreach ($later->getDatabasePlatform()->getAlterSchemaSQL($schemas->createComparator()->compareSchemas($current, $next)) as $sql) $later->executeStatement($sql);
     $diff = $schemas->createComparator()->compareSchemas($schemas->introspectSchema(), $mapped);
     authCheck($diff->getAlteredTables() === [] && $diff->getCreatedTables() === [], 'The renamed tables match the mapping.');
 

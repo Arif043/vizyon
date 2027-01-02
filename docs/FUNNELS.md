@@ -11,6 +11,8 @@ Dateiablage in `src/Feature/Download/`, Migrationen `Version20261228090000` und
 `Version20261230090000`, `Version20261231100000`, `Version20261231110000` und
 `Version20261231120000`, `Version20270101090000` und
 `Version20270101100000` (Aufhänger), `Version20270102130000` (Verkettung),
+`Version20270109090000` (Abweichungen nur noch auf Seiten mit Varianten),
+`Version20270110090000` (Brückenseite entfernt),
 `Version20270106090000` (Umbenennung der Tabellen; ältere Migrationen nennen die alten Namen).
 
 Der Bereich liegt unter `/admin#funnels`.
@@ -21,7 +23,7 @@ Die Schritt-Schnittstelle der API (Quellen, Texte nach dem Eintragen, Ziel, E-Ma
 | --- | --- | --- | --- |
 | Quelle | `other`, `s` + 8 Hex | Funnel | Art (`page`, `link`), Ziel, Titel |
 | Lead-Magnet | `magnet` | Datei | nur lesbar |
-| Formularseite | `optin` | Funnel | `hooks[]` (`id`, `name`, `channelText`, `temperature`, `bridge`), `hookRandom`; je Hook `url` und `formUrl` nur lesbar |
+| Landingpage | `optin` | Funnel | `hooks[]` (`id`, `name`, `channelText`, `temperature`), `hookRandom`; je Hook `url` nur lesbar |
 | Nach dem Eintragen | `welcome` | Datei | `heading`, `text`, `label`, `url` |
 | Bestätigungs-E-Mail | `confirm` | E-Mail-Texte | keine |
 | Dankeseite mit Angebot | `thanks` | nächster Schritt | `heading`, `text`, `label` |
@@ -39,7 +41,7 @@ Die Schritt-Schnittstelle der API (Quellen, Texte nach dem Eintragen, Ziel, E-Ma
 
 ## Die Funnel-Seite im Dashboard
 
-Alles steht auf einer Seite, ohne Einstellungsbereich und ohne Reiter.
+Alles steht auf einer Seite, ohne Einstellungsbereich. Reiter gibt es nur für die Varianten einer Seite.
 
 - **Kopf:** Name (direkt bearbeitbar), Schalter „Veröffentlicht“, Zeitraum, Kontakte, Menü „Mehr“ mit „Funnel löschen“.
 - **Pfad:** Karten in fester Reihenfolge, je mit Symbol, Name, Zustand in einem Satz (Warnung, wenn etwas fehlt)
@@ -48,13 +50,11 @@ Alles steht auf einer Seite, ohne Einstellungsbereich und ohne Reiter.
 
 | Baustein | Kennung | Inhalt | Seite |
 | --- | --- | --- | --- |
-| Aufhänger | `hooks` | Text draußen, Temperatur, Link, Quellen und Links, Zufallsverteilung | nein |
-| Brückenseite (optional) | `bridge` | | `bridge` |
-| Formular- bzw. Verkaufsseite | `optin`, `sales` | dazu Datei, Vorschaubild, Beschreibung, Zugang, Datenschutz bzw. Produkt | `optin`, `sales` |
+| Landingpage bzw. Verkaufsseite | `optin`, `sales` | Vorlage, Adresse, Datei, Vorschaubild, Beschreibung, Zugang, Datenschutz bzw. Produkt; Varianten-Vergleich, Zufallsverteilung, Varianten-Reiter, Quellen und Links | `optin`, `sales` |
 | Angebot direkt danach (optional) | `welcome` | `heading`, `text`, `label`, Ziel | nein |
 | Upsell, Downsell (optional) | `upsell`, `downsell` | Produkt | `upsell`, `downsell` |
 | Bestätigung | `confirm` | Button der Dankeseite, Hinweis zur Mail; Verkauf: Bestellungen | `thanks` |
-| Bewerbung | `apply` | Fragen, Vorbereitung, Gespräch | `apply` |
+| Bewerbung | `apply` | Fragen, Vorbereitung, Gespräch; Varianten-Reiter für die Seitenfelder | `apply` |
 | Follow-up | `followup` | Reihe, Versand, Reach-Tags | nein |
 | Ziel | `goal` | Ziel, „Danach“, Wertleiter, Kosten und Ergebnis | nein |
 
@@ -77,14 +77,14 @@ Die Zahlen je Station rechnet `funnel-stations.js`, den Pfad `funnel-path.js`.
 - **Vorrang:** Seiten aus `config/website.php` und Beiträge gehen vor; ein Konflikt beim Speichern ist ein Feldfehler an `path`.
   Bei mehreren Sprachen steht das Präfix davor; ein Schrägstrich am Ende leitet mit 301 um.
 - **Sichtbar** sind Seiten veröffentlichter Funnels. Die Dankeseite ist immer erreichbar (Links in E-Mails),
-  jeder Funnel hat eine. In `sitemap.xml` stehen Formular-, Verkaufs-, Brücken- und Bewerbungsseiten.
+  jeder Funnel hat eine. In `sitemap.xml` stehen Formular-, Verkaufs- und Bewerbungsseiten.
 - **Feste Systemadresse** ist nur `/funnels/unsubscribe` (Abmelden). Der Bestätigungs-Link führt auf die Dankeseite des
   Funnels, der Token steht im Fragment. Bezahl- und Bestellwege liegen unter `/api/v1/`.
 - **Suchmaschinen:** je Seite `seoTitle` (leer: Überschrift) und `seoDescription`.
 
 ## Funnel-Vorlagen
 
-Eingebaut ist je Station eine Vorlage („Standard: …“): `optin`, `bridge`, `thanks`, `sales`, `offer` (Upsell und
+Eingebaut ist je Station eine Vorlage („Standard: …“): `optin`, `thanks`, `sales`, `offer` (Upsell und
 Downsell), `apply`. Eine Website ergänzt oder ersetzt sie in `config/cms.json`; `elements` folgt den Regeln von `blog.elements`:
 
 ```json
@@ -107,8 +107,7 @@ der Station. Eine Datei mit dem Stationsnamen (etwa `funnel/optin.php`) ersetzt 
 | --- | --- |
 | `$page` | `role`, `template`, `path`, `values`, `media` |
 | `$funnel` | öffentliche Sicht des Funnels (`id`, `title`, `description`, `preview`, …) und `hook` |
-| `$target` | Brückenseite: Adresse der nächsten Seite samt `?h=` |
-| `$funnelStation` | Baustein der Station (Formular, Bestätigung, Bestellung, Bewerbung, Weiter): `require $funnelStation;` |
+| `$funnelStation` | Baustein der Station (Formular, Bestätigung, Bestellung, Bewerbung): `require $funnelStation;` |
 | `$funnelAssets` | Pfad der Vizyon-Assets (`css/funnels.css` nötig) |
 
 ```php
@@ -503,19 +502,26 @@ die Seite muss halten, was der Aufhänger versprochen hat. Quelle (woher) und
 Aufhänger (welche Botschaft) sind unabhängig voneinander.
 
 - Je Funnel 1 bis 10 Aufhänger in fester Reihenfolge: feste Kennung (8 Hex) und interner Name. Der erste ist der **Standard**.
-- **Abweichungen (A/B-Tests):** Inhalte stehen auf der Seite. Ein weiterer Aufhänger speichert je Seite nur, was
-  anders ist (`variants[<Kennung>]`); ein leeres Feld zeigt den Wert der Seite.
+- **Varianten:** Im Dashboard ist jeder Aufhänger eine Variante der Landingpage (bei Verkaufs-Funnels der
+  Verkaufsseite): ein Reiter „Standard“ und je weiterem Aufhänger einer. Der Reiter zeigt Name, Text draußen,
+  Temperatur, Link, „Variante löschen“ und die Felder, wie diese Variante sie zeigt.
+- **Abweichungen (A/B-Tests):** Inhalte stehen auf der Seite. Eine Variante speichert je Seite nur, was
+  anders ist (`variants[<Kennung>]`). Geerbte Felder sind gedämpft und mit „wie Standard“ beschriftet, geänderte
+  mit „Abweichung“ und „Zurück zum Standard“; ein leeres Feld zeigt den Wert der Seite.
+- **Nur diese Seiten haben Varianten:** Landingpage bzw. Verkaufsseite und Bewerbungsseite.
+  Dankeseite und Angebote sehen für alle gleich aus; dort gesendete `variants` werden verworfen.
 - **Eigene Adresse je Aufhänger:** Adresse der Seite mit `?h=<Kennung>`, kombinierbar mit Kampagnen:
   `…/checkliste?h=1a2b3c4d&utm_source=linkedin`. „Adresse kopieren“ braucht `WEBSITE_ORIGIN`. Unbekannte
   Kennungen zeigen ohne Fehler den Standard. Die Seite rendert die Texte auf dem Server.
 
 - **Draußen:** Je Aufhänger stehen außerdem der **Text draußen** (`channelText`,
-  höchstens 2000 Zeichen: Anzeige, Beitrag oder E-Mail, zum Kopieren), die
-  **Temperatur** der Leser und optional eine **Brückenseite**. Temperaturen:
+  höchstens 2000 Zeichen: Anzeige, Beitrag oder E-Mail, zum Kopieren) und die
+  **Temperatur** der Leser. Temperaturen:
   `hot` (kennt dich schon, etwa die eigene Liste), `warm` (folgt jemandem, der
   dich empfiehlt, oder kennt das Thema), `cold` (kennt dich noch nicht; beim
   Problem beginnen), leer heißt offen. Vizyon verschickt oder postet den Text nicht.
-- **Im Dashboard** steht je Aufhänger eine Zeile im Baustein „Aufhänger“; „Abweichungen auf der Seite bearbeiten“ führt zu den Seitenfeldern.
+- **Vergleich:** Über den Reitern stehen alle Varianten mit Aufrufen, Eingetragen, Quote, Bestätigt und Ziel.
+  Eine Variante ohne Abweichung ist erlaubt (nur anderer Text draußen), ihr Reiter sagt das.
 
 - **Ohne Aufhänger-Link** sieht man den Standard. Mit „Besucher ohne
   Aufhänger-Link zufällig auf alle Aufhänger verteilen“ (`hookRandom`) wird bei
@@ -535,17 +541,19 @@ Aufhänger (welche Botschaft) sind unabhängig voneinander.
   mindestens zwei Aufhänger je 30 Aufrufe haben; darunter steht „noch zu wenig
   Daten“. Das ist kein Signifikanztest. „Nachverfolgen“ filtert auch diese Zahlen.
 - **Entfernen:** Die bisherigen Zahlen zählen beim Auswerten für den jeweils ersten
-  Aufhänger; entfernt man den ersten, erbt der nächste. Seine Adresse zeigt den
-  Standard. Umsortieren ändert nur, wer Standard ist; die Zahlen wandern mit.
-### Brückenseite
+  Aufhänger. Seine Adresse zeigt dann den Standard. Den Standard selbst kann man im Dashboard weder löschen noch
+  umsortieren. Über die API erbt nach dem Entfernen des ersten der nächste.
+### Kaltes Publikum: Beitrag statt Brückenseite
 
-Kalte Leser lesen oft erst etwas, bevor sie sich eintragen. Die Brückenseite ist eine Seite des Funnels
-(Baustein „Brückenseite“, Vorlage für `bridge`).
+Kalte Leser lesen oft erst etwas, bevor sie sich eintragen. Dafür braucht der Funnel keinen eigenen Baustein:
+Ein Blogbeitrag oder eine normale Seite erklärt das Problem.
 
-- Aufhänger mit „über Brückenseite“ (`bridge: true`) verlinken sie (`…?h=<Kennung>`).
-- Ihr Weiter-Knopf führt auf die Formular- bzw. Verkaufsseite samt `?h=` und den `utm_`-Parametern.
-- Gezählt werden Aufrufe (`bridgeViews`) und Weiterklicks (`bridgeClicks`, je Seitenaufruf höchstens einer) je
-  Aufhänger und Quelle. Nur JavaScript zählt, ohne Cookie.
+- Entweder verlinkt der Beitrag die Landingpage samt `?h=<Kennung>`; der Link des Aufhängers zeigt immer dorthin,
+- oder das Formular steht direkt im Beitrag (Download-Feld mit `<funnel>:<aufhänger>`, siehe
+  [Download in Beiträgen und Abschnitten](DOWNLOADS.md#download-in-beiträgen-und-abschnitten)). Aufrufe und
+  Eintragungen zählen dann für diesen Aufhänger. Für kalte Leser ist dann die Adresse des Beitrags der Link.
+
+Die Quelle liest der Baustein wie überall aus `utm_source` oder dem Verweis (unten).
 
 ## Herkunft
 
@@ -679,18 +687,18 @@ Spalten.
 | `GET /api/v1/funnels?locale=de-DE` | Veröffentlichte Funnels und freie Downloads einer Sprache |
 | `GET /api/v1/funnels/links/{token}` | Angaben zum Angebot hinter einem Link; `newsletterOnly`, dann `file: null`; `nextStep` |
 | `POST /api/v1/funnels/links/{token}` | Datei laden, bestätigt die Adresse; bei `newsletterOnly` JSON `{"data":{"confirmed":true}}` |
-| `POST /api/v1/funnels/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`) und `step` (`welcome`, `thanks`, `bridge`, `bridge-click`); `204`; 120 je Netzadresse und Stunde |
+| `POST /api/v1/funnels/{id}/views` | Aufruf des Formulars zählen; optional dieselbe Herkunft wie bei der Anfrage (`source`, `campaign`, `entryPath`, `hook`) und `step` (`welcome`, `thanks`); `204`; 120 je Netzadresse und Stunde |
 | `POST /api/v1/funnels/{id}/requests` | Link anfordern: `email`, `consent: true` (nicht beim Newsletter-Tausch), `newsletter`, `requestId` (32 hex), `website` (Honeypot); `202` mit `sent` und ggf. `welcome`; `origin` optional: `source`, `campaign`, `entryPath`, `hook` (Kennung eines Aufhängers) |
 | `POST /api/v1/funnels/{id}/welcome` | Klick auf das Angebot nach dem Eintragen zählen; Herkunft wie bei `views`; `204` |
 | `POST /api/v1/funnels/links/{token}/next` | Klick auf den nächsten Schritt zählen; `counted` |
 | `GET /api/v1/funnels/unsubscribe/{token}` | `title`, gekürzte `email`, `unsubscribed` |
 | `POST /api/v1/funnels/unsubscribe/{token}` | abmelden |
-| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365; je Funnel `pages[]` (`role`, `template`, `path`, `url`, `values`, `variants`, `missing`) und `roles`, dazu `templates`; Aufhänger im Schritt `optin` mit `channelText`, `temperature`, `bridge`, `url` (Brückenseite, sonst Formular) und `formUrl`; `hookStats` auch mit `bridgeViews`, `bridgeClicks` |
+| `GET /api/v1/admin/funnels?days=30` | alle Funnels: `days`, `periods`, `funnels[]` mit `id`, `name`, `version`, `published`, `locale`, `nodes[]` (`id`, `type`, `title`, `x`, `y`, `settings`, `fixed`), `edges[]` (`from`, `to`), `stats`, `booked`, `clicks` (je Link-Schritt), `hookStats` (`{Quelle: {Hook-Kennung: {views, requests, confirmations, nextSteps}}}`); dazu `newsletter` (`configured`, `fetchedAt`, `automations[]`, `mails[]`, `tags[]`, `service` mit `name`, `configured`, `tags`); je Funnel `followUp` (`sender` `vizyon`|`newsletter`, `tags[]`, `consent`); `days` ist 7, 30, 90 oder 365; je Funnel `pages[]` (`role`, `template`, `path`, `url`, `values`, `variants`, `missing`) und `roles`, dazu `templates`; Aufhänger im Schritt `optin` mit `channelText`, `temperature` und `url` (Landingpage bzw. Verkaufsseite samt `?h=`) |
 | `GET /go/{funnel}/{link}` | Klick zählen und zum gespeicherten Ziel weiterleiten (`302`, `404 link_not_found`) |
 | `POST /api/v1/admin/funnels/{id}?days=30` | Funnel speichern: `version`, `nodes[]`, `edges[]`, optional `followUp` (`sender`, `tags` optional; fehlt es, bleibt die Einstellung; Fehler unter `followUp.sender`, `followUp.tags`); Antwort `days` und `funnel`; `409 funnel_conflict` bei veralteter Version, `422 invalid_funnel` mit `fields` |
 | `GET /api/v1/admin/funnels/settings` | Einstellungen aller Funnels (Formular, Datei), Sprachen, Mail-Status |
 | `POST /api/v1/admin/funnels/{id}/pages/{role}` | Seite anlegen oder speichern: `version`, optional `template`, `path`, `values`, `variants`, `seoTitle`, `seoDescription`; JSON oder multipart (`payload`, `f0` …); Fehler `path`, `template`, `values.<Feld>`, `variants.<Aufhänger>.<Feld>` |
-| `POST /api/v1/admin/funnels/{id}/pages/{role}/delete` | optionale Seite (`bridge`, `upsell`, `downsell`) entfernen, mit `version` |
+| `POST /api/v1/admin/funnels/{id}/pages/{role}/delete` | optionale Seite (`upsell`, `downsell`) entfernen, mit `version` |
 | `GET /api/v1/admin/funnels/choices` | Titel, Sprache und Status für das Feld vom Format `download` (`managePosts` oder `manageWebsite`) |
 | `POST /api/v1/admin/funnels/settings/{id}/delete` | Löschen mit `version` (CSRF) |
 | `GET /api/v1/admin/funnels/contacts[/export]` | Kontakte bzw. CSV, Parameter `status`, `offset`, `funnel` (ID eines Funnels, sonst `422 invalid_funnel`) |
@@ -711,7 +719,7 @@ und `series.mails.<nr>.<feld>`, Aufhänger als `hooks`, `hooks.<nr>.<feld>`
   Texte): wiederverwendbare E-Mails. `series.mails[]` und Entwürfe speichern
   `{day, email}`.
 - `cms_funnel_pages` (Migration `Version20270108090000`): je Funnel und Station `template`, `path`, `field_values`,
-  `variants` (Abweichungen je Aufhänger), `seoTitle`, `seoDescription`.
+  `variants` (Abweichungen je Aufhänger, nur `optin`, `sales`, `apply`), `seoTitle`, `seoDescription`.
 - `cms_funnels`: `nextStep`, `series`, `welcome` (JSON), `newsletterOnly`,
   `newsletterFollowUp`, `reachTags`.
 - `cms_newsletter_reports`: Stand des letzten Abrufs (`automation`, `mail`, `tag`).
@@ -759,12 +767,13 @@ Rechtsberatung.
   Eintragen.
 - `tests/funnel-followup.php` (in `test:funnels`): Absender, Tags je Funnel und
   Tag-Abruf.
+- `tests/funnel-variant-migration.php`: Abweichungen anderer Seiten entfernen.
 - `tests/funnel-pages-migration.php`: Übernahme in `cms_funnel_pages`, Wiederholung, Rückbau.
 - `composer test:funnel-migration`: Spalten, Tabelle, Wiederholung, Rückbau.
 - `npm test`: `tests/funnel-signup-ui.mjs` (Baustein, Link- und Abmeldeseite),
   `tests/funnel-model.mjs` (Zahlen, Hinweise, Speicherform),
   `tests/funnel-stations-ui.mjs` (Stationen, Richtwerte), `tests/funnel-page-ui.mjs`
-  (Bausteine und Speichern), `tests/funnel-page-values.mjs` und
+  (Bausteine und Speichern), `tests/funnel-page-values.mjs` (Vererbung), `tests/funnel-hooks-ui.mjs` (Varianten) und
   `tests/funnel-ui.mjs` (Liste, Pfad, „Versand“).
 
 ### Bilder und Videos in Vorlagen

@@ -47,9 +47,9 @@ test('an application funnel counts applications up to the won ones and has its o
     assert.deepEqual(list.map(item => item.key), ['visitors', 'confirm', 'thanks', 'applied', 'qualified', 'booked', 'won']);
     assert.deepEqual(list.slice(3).map(item => item.count), [2, 1, 1, 1]);
     const path = bausteine(funnel());
-    assert.deepEqual(path.map(item => item.key), ['hooks', 'optin', 'confirm', 'apply', 'followup', 'goal']);
-    assert.equal(path[1].name, 'Fallstudie mit Formular');
-    assert.deepEqual([path[5].figure.key, path[5].figure.count], ['won', 1]);
+    assert.deepEqual(path.map(item => item.key), ['optin', 'confirm', 'apply', 'followup', 'goal']);
+    assert.equal(path[0].name, 'Fallstudie mit Formular');
+    assert.deepEqual([path[4].figure.key, path[4].figure.count], ['won', 1]);
     assert.equal(funnelRoute(`#funnels/${id}/apply`).step, 'apply');
 });
 

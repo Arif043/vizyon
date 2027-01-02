@@ -3,7 +3,6 @@ import { button, el, link, number } from './funnel-dom.js';
 import { NAMES, addable, bausteine } from './funnel-path.js';
 
 const ICONS = {
-    hooks: '<path d="M3 11l18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
     page: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     welcome: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8C9 2 4 5 7 8M12 8c3-6 8-3 5 0"/>',
     confirm: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
@@ -44,12 +43,13 @@ function card(funnel, item, selected) {
 
 /** `view`: selected key, source, just added key and add(key). */
 export function renderPath(list, funnel, view) {
+    const adder = key => button(`+ ${NAMES[key]}`, 'button button-quiet funnel-block-add', () => view.add(key));
     const entries = [];
     for (const item of bausteine(funnel, view)) {
         const entry = el('li');
         entry.append(card(funnel, item, view.selected));
         const extra = addable(funnel, item.key, view.added);
-        if (extra) entry.append(button(`+ ${NAMES[extra]}`, 'button button-quiet funnel-block-add', () => view.add(extra)));
+        if (extra) entry.append(adder(extra));
         entries.push(entry);
     }
     list.replaceChildren(...entries);

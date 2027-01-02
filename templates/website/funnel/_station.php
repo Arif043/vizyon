@@ -1,8 +1,8 @@
 <?php declare(strict_types=1);
 /**
- * The block of a funnel page's station: sign-up form, confirmation, order, offer, application or the way on from a
- * bridge page. Every funnel page template includes it with `require $funnelStation;`. Expects what Vizyon passes to
- * funnel pages: $page, $funnel, $station, $target, $basePath, $locale, $funnelAssets and $escape.
+ * The block of a funnel page's station: sign-up form, confirmation, order, offer or application.
+ * Every funnel page template includes it with `require $funnelStation;`. Expects what Vizyon passes to
+ * funnel pages: $page, $funnel, $station, $basePath, $locale, $funnelAssets and $escape.
  * Optional: $privacyUrl. Needs css/funnels.css.
  */
 $role = $page['role']; $funnelIdValue = $funnel['id']; $hookValue = $funnel['hook'];
@@ -18,10 +18,6 @@ $link = static fn (string $url): string => str_starts_with($url, '/') ? $basePat
         require dirname(__DIR__) . '/funnels.php';
     ?>
     <script type="module" src="<?= $escape($funnelAssets) ?>/js/funnels/public.js"></script>
-<?php elseif ($role === 'bridge'): ?>
-    <section class="funnels funnel-step" data-funnel-page="bridge" <?= $attributes ?> aria-label="Nächster Schritt">
-        <?php if ($target !== ''): ?><a class="button button-primary" data-funnel-next href="<?= $escape($target) ?>"><?= $escape(trim((string) ($page['values']['button'] ?? '')) ?: 'Weiter') ?></a><?php endif; ?>
-    </section>
 <?php elseif ($role === 'thanks' && $funnel['sale']): ?>
     <?php $data = $station; require dirname(__DIR__) . '/sale/thanks.php'; ?>
 <?php elseif ($role === 'thanks'): ?>
@@ -38,5 +34,5 @@ $link = static fn (string $url): string => str_starts_with($url, '/') ? $basePat
 <?php elseif ($role === 'apply'): ?>
     <?php $applicationFunnelId = $funnelIdValue; require dirname(__DIR__) . '/application.php'; ?>
 <?php endif; ?>
-<?php if (in_array($role, ['bridge', 'sales'], true)): ?><script type="module" src="<?= $escape($funnelAssets) ?>/js/funnels/funnel-page.js"></script><?php endif; ?>
+<?php if ($role === 'sales'): ?><script type="module" src="<?= $escape($funnelAssets) ?>/js/funnels/funnel-page.js"></script><?php endif; ?>
 </div>

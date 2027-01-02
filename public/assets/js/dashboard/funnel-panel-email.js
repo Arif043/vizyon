@@ -24,7 +24,7 @@ export function addPart(ctx, full, add) {
         kind: 'select', choices: emailChoices(ctx.funnel, 'Bitte wählen'), change: value => { chosen = value; },
     });
     const box = el('details', 'funnel-details');
-    box.append(el('summary', '', 'Neue E-Mail anlegen'), ...newEmail(ctx, full, add));
+    box.append(el('summary', 'button button-secondary', 'Neue E-Mail anlegen'), ...newEmail(ctx, full, add));
     take.disabled = full;
     return [el('h4', '', 'E-Mail hinzufügen'), ...((ctx.funnel.emails ?? []).length ? [pick, take] : []), box];
 }

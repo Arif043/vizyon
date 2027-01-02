@@ -30,7 +30,7 @@ final class PagePath
     {
         $slug = strtr(mb_strtolower($title), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', 'é' => 'e', 'è' => 'e', 'à' => 'a', 'ç' => 'c']);
         $slug = trim(substr(trim((string) preg_replace('/[^a-z0-9]+/', '-', $slug), '-'), 0, 80), '-') ?: 'funnel';
-        $suffix = ['optin' => '', 'sales' => '', 'bridge' => '-weiter', 'thanks' => '-danke', 'upsell' => '-extra', 'downsell' => '-angebot', 'apply' => '-bewerbung'][$role] ?? '';
+        $suffix = ['optin' => '', 'sales' => '', 'thanks' => '-danke', 'upsell' => '-extra', 'downsell' => '-angebot', 'apply' => '-bewerbung'][$role] ?? '';
         $path = "/{$slug}{$suffix}";
         return WebsitePath::reserved($path) ? "/seite{$path}" : $path;
     }

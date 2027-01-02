@@ -1,7 +1,7 @@
 /** The hash routes of the section "Funnels". */
 
 const ID = '([a-f0-9]{32})';
-const STEPS = 'hooks|bridge|optin|sales|welcome|upsell|downsell|confirm|apply|followup|goal';
+const STEPS = 'optin|sales|welcome|upsell|downsell|confirm|apply|followup|goal';
 const ROUTES = [
     [/^#funnels\/ladder$/, () => ({ view: 'ladder' })],
     [/^#funnels\/new$/, () => ({ view: 'new' })],

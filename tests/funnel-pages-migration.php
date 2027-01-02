@@ -70,7 +70,7 @@ foreach (['', 'web_'] as $prefix) {
     [$funnels, $pages] = $after;
     $page = [];
     foreach ($pages as $row) $page["{$row['funnel_id']} {$row['role']}"] = $row + ['data' => json_decode($row['field_values'], true), 'deviations' => json_decode($row['variants'], true)];
-    authCheck(array_keys($page) === ['f1 bridge', 'f1 optin', 'f1 thanks', 'f2 optin', 'f2 thanks', 'f3 sales', 'f3 thanks', 'f3 upsell'], 'Every funnel gets its pages: ' . implode(', ', array_keys($page)));
+    authCheck(array_keys($page) === ['f1 optin', 'f1 thanks', 'f2 optin', 'f2 thanks', 'f3 sales', 'f3 thanks', 'f3 upsell'], 'Every funnel gets its pages: ' . implode(', ', array_keys($page)));
     authCheck($page['f1 optin']['path'] === '/checkliste' && $page['f1 optin']['seoTitle'] === 'SEO', 'The chosen address and its search texts stay.');
     authCheck($page['f1 optin']['data']['heading'] === 'Alt' && $page['f1 optin']['data']['contents'] === "A\nB" && $page['f1 optin']['deviations']['bbbbbbb2'] === ['heading' => 'Anders'], 'Texts become the page, other hooks deviations.');
     authCheck(count(array_unique(array_column($pages, 'path'))) === count($pages), 'Suggested addresses never collide.');

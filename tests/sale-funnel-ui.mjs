@@ -24,8 +24,8 @@ test('a sales funnel has its own stations and Bausteine', () => {
     assert.deepEqual([list[3].rate, list[3].before], [50, 2]);
     assert.deepEqual([list[2].also.key, list[2].also.rate], ['sales', 2]);
     const path = bausteine(funnel);
-    assert.deepEqual(path.map(item => item.key), ['hooks', 'sales', 'upsell', 'confirm', 'followup', 'goal']);
-    assert.deepEqual([path[2].text, path[2].warning, path[2].optional], ['Überschrift fehlt', true, true]);
+    assert.deepEqual(path.map(item => item.key), ['sales', 'upsell', 'confirm', 'followup', 'goal']);
+    assert.deepEqual([path[1].text, path[1].warning, path[1].optional], ['Überschrift fehlt', true, true]);
 });
 
 test('errors open the right panel, missing links are reported and server facts are not sent back', () => {

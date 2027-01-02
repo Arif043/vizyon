@@ -6,9 +6,9 @@ namespace Vizyon\Feature\Funnel\Model;
 
 /**
  * The hooks of a funnel: the entry messages a funnel is tested with. An ordered list of
- * {id, name, channelText, temperature, bridge}; the first one is the standard hook. What a hook shows differently on a
+ * {id, name, channelText, temperature}; the first one is the standard hook. What a hook shows differently on a
  * page is stored with the page (FunnelPage::variants). channelText is the message used outside (ad, post, e-mail),
- * temperature how well its readers know the sender and bridge whether its link leads over the bridge page first.
+ * temperature how well its readers know the sender.
  */
 final class Hooks
 {
@@ -20,7 +20,7 @@ final class Hooks
     public const TEMPERATURES = ['', 'hot', 'warm', 'cold'];
 
     /** The settings for the way from outside, with their empty values. */
-    public const OUTSIDE = ['channelText' => '', 'temperature' => '', 'bridge' => false];
+    public const OUTSIDE = ['channelText' => '', 'temperature' => ''];
 
     /** A new hook with its own stable id. */
     public static function create(string $name): array
@@ -71,7 +71,6 @@ final class Hooks
             $values['temperature'] = in_array($item['temperature'], self::TEMPERATURES, true) ? $item['temperature'] : '';
             if ($values['temperature'] !== $item['temperature']) $errors["{$field}.temperature"] = 'Bitte heiß, warm oder kalt wählen.';
         }
-        if (array_key_exists('bridge', $item)) $values['bridge'] = $item['bridge'] === true;
         return $values;
     }
 }

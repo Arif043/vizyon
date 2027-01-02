@@ -26,7 +26,7 @@ return static function (App $app): void {
         $routes->get('/contacts/export', [Store::class, 'export']);
         $routes->post('/contacts/{contact:[1-9][0-9]{0,9}}/delete', [Store::class, 'deleteContact'])->add(CsrfMiddleware::class);
         $routes->post('/{id:[a-f0-9]{32}}', [Admin::class, 'save'])->add(CsrfMiddleware::class);
-        $page = '/{id:[a-f0-9]{32}}/pages/{role:optin|bridge|thanks|sales|upsell|downsell|apply}';
+        $page = '/{id:[a-f0-9]{32}}/pages/{role:optin|thanks|sales|upsell|downsell|apply}';
         $routes->post($page, [Pages::class, 'save'])->add(CsrfMiddleware::class);
         $routes->post("{$page}/delete", [Pages::class, 'delete'])->add(CsrfMiddleware::class);
         $routes->post('/{id:[a-f0-9]{32}}/economics', [Admin::class, 'spend'])->add(CsrfMiddleware::class);

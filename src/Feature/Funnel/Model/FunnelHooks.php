@@ -47,7 +47,7 @@ trait FunnelHooks
         return $dropped;
     }
 
-    /** Returns at least the standard hook. @return list<array{id: string, name: string, channelText: string, temperature: string, bridge: bool}> */
+    /** Returns at least the standard hook. @return list<array{id: string, name: string, channelText: string, temperature: string}> */
     public function hooks(): array
     {
         $hooks = $this->hooks ?? [['id' => '00000000', 'name' => 'Standard']];

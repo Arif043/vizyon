@@ -1,4 +1,10 @@
-/** Pure logic of the page editor: which templates a station may use and what a hook shows differently from its page. */
+/** Pure logic of the page editor: templates of a station, which pages have variants and what a variant inherits. */
+
+/** Only these pages may look different per variant; the server ignores deviations of all others. */
+export const VARIANT_ROLES = ['optin', 'sales', 'apply'];
+
+/** The first page of a funnel, which also holds the data of its variants. */
+export const entryRole = funnel => (funnel.sale ? 'sales' : 'optin');
 
 /** upsell and downsell share the templates of an extra offer. */
 export const stationOf = role => (role === 'upsell' || role === 'downsell' ? 'offer' : role);
@@ -10,10 +16,16 @@ export const templateChoices = (templates, role) =>
 /** The stored template if the station may use it, else the built-in one of the station. */
 export const templateKey = (templates, role, key) => (templates[key]?.for.includes(stationOf(role)) ? key : stationOf(role));
 
-const stable = value => JSON.stringify(value, (_, item) => (item && typeof item === 'object' && !Array.isArray(item) && !(typeof Blob === 'function' && item instanceof Blob)
-    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item));
+const identities = new WeakMap();
+let serial = 0;
+const identity = file => identities.get(file) ?? identities.set(file, `file-${serial += 1}`).get(file);
 
-const hasFile = value => value !== null && typeof value === 'object' && (value.file ? true : Object.values(value).some(hasFile));
+const normalize = (_, item) => {
+    if (typeof Blob === 'function' && item instanceof Blob) return identity(item);
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+    return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]));
+};
+const stable = value => JSON.stringify(value ?? null, normalize);
 
 /** True when a field has no content, so it inherits from the page. */
 export function isEmpty(value) {
@@ -22,10 +34,14 @@ export function isEmpty(value) {
     return typeof value === 'object' && 'url' in value && !value.url;
 }
 
-/** What a hook shows: its deviations over the page values. */
+/** What a variant shows: its deviations over the standard values. */
 export const overlay = (values, variant = {}) => ({ ...values, ...Object.fromEntries(Object.entries(variant).filter(([, value]) => !isEmpty(value))) });
 
-/** The fields of `edited` that differ from the page and have content; only these are the hook's deviations. */
-export function deviations(values, edited) {
-    return Object.fromEntries(Object.entries(edited).filter(([key, value]) => !isEmpty(value) && (hasFile(value) || stable(value) !== stable(values[key] ?? null))));
+/**
+ * The deviations after an edit. A field is one when it already was or was changed since the form was filled
+ * (`initial`), and it has content that differs from the standard. Everything else stays inherited.
+ */
+export function variantValues(standard, initial, edited, previous = {}) {
+    return Object.fromEntries(Object.entries(edited).filter(([key, value]) => (key in previous || stable(value) !== stable(initial[key]))
+        && !isEmpty(value) && stable(value) !== stable(standard[key])));
 }

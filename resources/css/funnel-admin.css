@@ -1,4 +1,5 @@
 /* Funnel form and contact list of "Funnels": reuses the forms of Popups. The form shows only the parts of its mode. */
+#funnel-form[data-mode="funnel"] > :is(.funnel-editor-back, .campaign-header) { display: none; }
 #funnel-consent-fields { display: grid; gap: var(--space-4); }
 #funnel-consent-fields[hidden] { display: none; }
 #funnel-form textarea, #funnel-locale { width: 100%; min-width: 0; min-height: var(--touch-target); padding: var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-control-border); border-radius: var(--radius-control); }

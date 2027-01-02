@@ -63,6 +63,9 @@ try {
     authCheck(!str_contains($get(), '"button":') && $page()['values']['button'] === 'Holen', 'Fields removed from the config are not shown but stay until the page is saved.');
     $write($elements, 'other');
     authCheck($page()['template'] === 'optin', 'A removed template falls back to the built-in one of the station.');
+    $data(funnelPageSave($app, $csrf, $id, 'thanks', ['variants' => [$two => ['heading' => 'Nur hier']]]));
+    $thanks = array_column(funnelEntry($app, $id)['pages'], null, 'role')['thanks'];
+    authCheck($thanks['variants'] === [], 'The thank-you page has no variants: ' . json_encode($thanks));
 } finally {
     exec('rm -rf ' . escapeshellarg($directory));
 }

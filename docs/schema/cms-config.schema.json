@@ -44,7 +44,7 @@
       "description": "Template of a funnel page: the fields an editor fills in per page. Media are uploaded with the funnel, like blog elements. `order` of the elements may be omitted.",
       "properties": {
         "label": { "$ref": "#/$defs/label" },
-        "for": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["optin", "bridge", "thanks", "sales", "offer", "apply"] } },
+        "for": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["optin", "thanks", "sales", "offer", "apply"] } },
         "elements": { "$ref": "#/$defs/elements", "minProperties": 1 }
       }
     },

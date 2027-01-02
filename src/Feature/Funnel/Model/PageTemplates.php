@@ -12,12 +12,11 @@ use Vizyon\Feature\Content\Model\ElementDefinitions;
  */
 final class PageTemplates
 {
-    private const STATIONS = ['optin', 'bridge', 'thanks', 'sales', 'offer', 'apply'];
+    private const STATIONS = ['optin', 'thanks', 'sales', 'offer', 'apply'];
     /** station => [label, [key => [type, label, multiline, required]]] */
     private const BUILT_IN = [
-        'optin' => ['Formularseite', ['eyebrow' => ['Dachzeile'], 'heading' => ['Überschrift', true, true], 'intro' => ['Einleitung', true],
+        'optin' => ['Standard-Landingpage', ['eyebrow' => ['Dachzeile'], 'heading' => ['Überschrift', true, true], 'intro' => ['Einleitung', true],
             'contents' => ['Das steckt drin (ein Punkt je Zeile)', true], 'facts' => ['Kurzangaben']]],
-        'bridge' => ['Brückenseite', ['heading' => ['Überschrift', true, true], 'intro' => ['Text', true], 'button' => ['Beschriftung des Weiter-Knopfs']]],
         'thanks' => ['Dankeseite', ['heading' => ['Überschrift', true], 'text' => ['Text', true]]],
         'sales' => ['Verkaufsseite', ['heading' => ['Überschrift', true, true], 'intro' => ['Einleitung', true], 'text' => ['Text', true]]],
         'offer' => ['Zusatzangebot', ['heading' => ['Überschrift', true, true], 'text' => ['Text', true]]],

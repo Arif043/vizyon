@@ -711,12 +711,12 @@ Keine Tabs und keine freie Zeichenfläche. Jede Einstellung hat genau einen Ort.
   der Adresse, Zurück und Neuladen funktionieren.
 - **Einstellungen:** drei Abschnitte als Unterseiten: „Angebot“, „Formular und
   Seite“, „Versand“. Tags stehen nur unter „Versand“.
-- **Aufhänger** (Seitenfeld „Aufhänger“): Vergleichsliste in Reihenfolge, je
-  Eintrag Name, Badge „Standard“ bzw. „Beste Eintragungsrate“ (sonst „noch zu wenig
-  Daten“), vier Zahlen mit Beschriftung im Raster (`funnel-hook-numbers`), Adresse
-  mit „Adresse kopieren“, „Bearbeiten“ mit Feldern und den Buttons „Nach oben“,
-  „Nach unten“, „Entfernen“. Darunter „Aufhänger hinzufügen“ (höchstens 10) und die
-  Verteilung als Checkbox.
+- **Varianten** (Landingpage bzw. Verkaufsseite): erst die Vergleichsliste (je Variante Name, Temperatur,
+  „Beste Eintragungsrate“ bzw. „noch zu wenig Daten“, Zahlen im Raster `funnel-hook-numbers`) mit der
+  Verteilung als Checkbox, dann die Reiter (`role="tablist"`, Pfeiltasten, Pos1/Ende, 48 px, brechen um) und
+  daneben „Variante hinzufügen“ (höchstens 10 Aufhänger). Geerbte Felder: gedämpfte Schrift, gestrichelter
+  Rahmen, „wie Standard“; Abweichungen: Marke „Abweichung“ und „Zurück zum Standard“.
+- Was aufklappt oder weiterführt („Bearbeiten“, „Seite ansehen“), ist als Button gestaltet, nicht als Textzeile.
 - Reihenfolge der E-Mails ändert man mit „Nach oben“ und „Nach unten“, ohne
   Ziehen.
 

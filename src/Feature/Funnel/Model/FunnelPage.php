@@ -63,7 +63,7 @@ final class FunnelPage
     public function template(): string { return $this->template; }
     public function path(): string { return $this->path ?? ''; }
     public function values(): array { return $this->values; }
-    public function variants(): array { return $this->variants ?? []; }
+    public function variants(): array { return PageRole::hasVariants($this->role) ? $this->variants ?? [] : []; }
     public function seoTitle(): string { return $this->seoTitle; }
     public function seoDescription(): string { return $this->seoDescription; }
     public function updatedAt(): string { return Utc::of($this->updatedAt)->format(DATE_ATOM); }

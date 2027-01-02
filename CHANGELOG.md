@@ -2,17 +2,52 @@
 
 ## Unreleased
 
+### Entfernt: Brückenseite (inkompatibel)
+
+Ein Blogbeitrag oder eine normale Seite, die auf die Landingpage verlinkt oder das Formular einbettet, ist die
+Brückenseite. Der Funnel hat dafür keinen Baustein mehr, und der Link eines Aufhängers zeigt immer auf die
+Landingpage bzw. Verkaufsseite.
+
+`vendor/bin/vizyon migrations migrate` (`Version20270110090000`) löscht die Brückenseiten samt ihren Bildern und
+Videos, die Angabe an den Aufhängern und die Zähler. Vorher sichern: Der Rückbau legt nur die Spalten wieder an.
+Links auf bisherige Brückenseiten enden mit 404. Danach `composer assets` und `vendor/bin/vizyon routing:publish`.
+
+| Entfällt | Stattdessen |
+| --- | --- |
+| `funnelTemplates.<name>.for: ["bridge"]` | Wert entfernen, sonst wird `config/cms.json` abgelehnt |
+| `templates/website/funnel/bridge.php` | Datei löschen; Beitrag oder Seite verwenden |
+| `$target` in Funnel-Templates | entfällt |
+| Seitenrolle `bridge`, `hooks[].bridge`, `hooks[].formUrl` | `hooks[].url` |
+| `step` `bridge`, `bridge-click`; `bridgeViews`, `bridgeClicks` | entfällt |
+
+### Geändert: Aufhänger und Landingpage sind ein Baustein
+
+- Die „Formularseite“ heißt jetzt „Landingpage“; der Baustein „Aufhänger“ entfällt. Seine Aufhänger sind
+  Varianten-Reiter der Landingpage (bei Verkaufs-Funnels der Verkaufsseite) mit Vergleich, Zufallsverteilung,
+  Quellen und Links.
+- Abweichungen gibt es nur noch auf Landingpage, Verkaufs- und Bewerbungsseite. **Inkompatibel:**
+  `vendor/bin/vizyon migrations migrate` (`Version20270109090000`) löscht vorhandene Abweichungen von Dankeseite
+  und Angeboten; der Rückbau stellt sie nicht wieder her. Vorher sichern.
+- Im Dashboard lassen sich Varianten nicht mehr umsortieren, der Standard nicht löschen.
+- Der Hash `#funnels/<id>/hooks` entfällt.
+- Die eingebaute Vorlage der Landingpage heißt „Standard-Landingpage“.
+
 ### Upgrade: Funnel-Seiten entstehen im Dashboard (inkompatibel)
 
 1. Sicherung anlegen. In `config/cms.json` für jede Seite, die als Funnel-Seite diente, eine gleichnamige Vorlage unter
    `funnelTemplates` anlegen, die alte Seite samt `funnel`-Block und ihren Eintrag in `config/website.php` entfernen.
 2. `vendor/bin/vizyon migrations migrate` (`Version20270108090000`): legt `cms_funnel_pages` an und übernimmt Pfad,
    Vorlage, Texte, Bilder und Abweichungen je Aufhänger. Seiten ohne bisherige Adresse bekommen eine Vorschlagsadresse
-   (`…-danke`, `…-angebot`, `…-extra`, `…-bewerbung`, `…-weiter`). Wiederholbar, mit Rückbau.
+   (`…-danke`, `…-angebot`, `…-extra`, `…-bewerbung`). Wiederholbar, mit Rückbau.
 3. Website nach der Tabelle umstellen, `composer assets`, dann `vendor/bin/vizyon routing:publish`.
-4. Nicht übernommen: Inhalte von Brückenseiten, die eine Inhaltsseite oder ein Beitrag waren (jetzt eingebaute
-   Brückenseite), sowie die Seiten „Nach dem Eintragen“ und „Vorbereitung“ (jetzt direkt auf der Seite). Bestätigungs-Links
+4. Nicht übernommen: die Seiten „Nach dem Eintragen“ und „Vorbereitung“ (jetzt direkt auf der Seite). Bestätigungs-Links
    aus früher versendeten E-Mails (`/downloads/confirm`, `/downloads/unsubscribe`) gehen ins Leere.
+
+5. Websites, die `Vizyon\Feature\Website\Service\WebsiteService` selbst zusammenbauen, übergeben zusätzlich das
+   letzte Argument `funnelTemplates` (`?FunnelTemplateData`, nach `funnelRouter`), sonst endet jede Funnel-Seite
+   mit 500. `FunnelTemplateData` entsteht aus `(array $directories, string $assets = '/assets/vizyon',
+   ?Closure $station = null)`: Template-Verzeichnisse mit den eigenen zuerst und denen des CMS zuletzt, der
+   Pfad der CMS-Assets und die Zusatzdaten einer Station (nötig für Bestellseiten).
 
 | Bisher | Neu |
 | --- | --- |
@@ -22,7 +57,6 @@
 | `$funnelPage`, `$funnelStep` | `$page` (`role`, `template`, `path`, `values`, `media`), `$funnel`, `$target` |
 | `$funnelHook['values']`, `$funnelHook['media']` auf Seiten | `$page['values']`, `$page['media']` |
 | Seite aus „Inhalt“ im Schritt (`pages`, `page`) | Seite des Funnels (`cms_funnel_pages`) |
-| Brückenseite als Seite oder Beitrag (`bridge`: Schlüssel, `post:<id>`) | Seite `bridge`; `hook.bridge` ist `true`/`false` |
 | `hooks[].heading`, `intro`, `content` | Felder der Seite, Abweichungen in `variants[<Aufhänger>]` |
 | `/apply/{id}`, `/buy/{id}` | frei gewählte Adresse der Seite |
 | `/order/{id}`, `/order/{token}/…` | `/api/v1/funnels/{id}/order`, `/api/v1/orders/{token}/…` |

@@ -11,6 +11,7 @@ function element(tag = 'div') {
 }
 globalThis.document = { createElement: element };
 
+const { stations } = await import('../public/assets/js/dashboard/funnel-stations.js');
 const { bausteine, addable } = await import('../public/assets/js/dashboard/funnel-path.js');
 const { renderPath } = await import('../public/assets/js/dashboard/funnel-path-view.js');
 const { renderList, listNumbers } = await import('../public/assets/js/dashboard/funnel-list.js');
@@ -37,25 +38,25 @@ const panel = (build, ctx) => { const root = element(); root.append(...build(ctx
 test('the path links every Baustein, marks the open one and offers the optional ones between', () => {
     const data = funnel();
     const found = bausteine(data);
-    assert.deepEqual(found.map(item => item.key), ['hooks', 'optin', 'confirm', 'followup', 'goal']);
-    assert.equal(found[3].text, '2 E-Mails'); assert.equal(found[3].figure.count, 5);
-    assert.deepEqual([found[1].text, found[1].warning], ['Adresse fehlt', true]);
-    assert.deepEqual([addable(data, 'hooks'), addable(data, 'optin'), addable(data, 'confirm')], ['bridge', 'welcome', '']);
+    assert.deepEqual(found.map(item => item.key), ['optin', 'confirm', 'followup', 'goal']);
+    assert.equal(found[2].text, '2 E-Mails'); assert.equal(found[2].figure.count, 5);
+    assert.deepEqual([found[0].text, found[0].warning], ['Adresse fehlt', true]);
+    assert.deepEqual([addable(data, ''), addable(data, 'optin'), addable(data, 'confirm')], ['', 'welcome', '']);
     const list = element(); const added = [];
     renderPath(list, data, { selected: 'optin', source: '', added: '', add: key => added.push(key) });
     const open = all(list).filter(item => item.attributes['aria-current']);
     assert.deepEqual(open.map(item => item.attributes.href), [`#funnels/${data.id}/optin`]);
     assert.match(text(list), /Achtung: Adresse fehlt/);
-    byText(list, '+ Brückenseite').events.click(); byText(list, '+ Angebot direkt danach').events.click();
-    assert.deepEqual(added, ['bridge', 'welcome']);
-    assert.equal(bausteine(data, { added: 'welcome' })[2].key, 'welcome');
+    byText(list, '+ Angebot direkt danach').events.click();
+    assert.deepEqual(added, ['welcome']);
+    assert.equal(bausteine(data, { added: 'welcome' })[1].key, 'welcome');
 });
 
 test('a traced source limits every number', () => {
     const data = funnel(); data.nodes.push(node('s1', 'source', { kind: 'link', target: 'x' }, 'LinkedIn'));
     data.stats.s1 = { s1: 7, optin: 7, confirm: 3 };
-    assert.equal(bausteine(data)[0].figure.count, 107);
-    assert.equal(bausteine(data, { source: 's1' })[0].figure.count, 7);
+    assert.equal(stations(data)[0].count, 107);
+    assert.equal(stations(data, 's1')[0].count, 7);
     const ctx = context(data); byText(panel(sourcesPanel, ctx), 'Nachverfolgen').events.click(); assert.equal(ctx.traced, 'other');
 });
 

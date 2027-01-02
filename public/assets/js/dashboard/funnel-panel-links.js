@@ -41,7 +41,7 @@ function settings(ctx, node) {
     box.open = !node.settings.target || Boolean(errors('target'));
     const input = (key, label, value, change) => field(`funnel-field-${node.id}-${key}`, label,
         { value, error: errors(key), change: text => ctx.edit(() => change(text)) });
-    box.append(el('summary', '', 'Bearbeiten'),
+    box.append(el('summary', 'button button-secondary', 'Bearbeiten'),
         input('title', 'Name des Links', node.title, text => { node.title = text; }),
         input('target', 'Ziel: Pfad wie /termin oder Adresse mit https://', node.settings.target, text => { node.settings = { ...node.settings, target: text }; }),
         button('Link entfernen', 'button button-secondary', () => ctx.edit(() => removeStep(ctx.funnel, node.id), true)));

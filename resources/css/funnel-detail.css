@@ -25,6 +25,20 @@
 #funnel-panel { display: grid; gap: var(--space-3); min-width: 0; }
 #funnel-panel:empty { display: none; }
 
+.funnel-view { justify-self: start; }
+#funnel-form-slot[hidden] { display: none; }
+.funnel-variant-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.funnel-variant-list { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.funnel-variant-tab { min-width: var(--touch-target); max-width: 100%; min-height: var(--touch-target); padding: var(--space-2) var(--space-4); font: inherit; color: var(--color-text); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); overflow-wrap: anywhere; cursor: pointer; }
+.funnel-variant-tab:hover { background: var(--color-hover); }
+.funnel-variant-tab[aria-selected="true"] { color: var(--color-primary); background: var(--color-primary-soft); border-color: var(--color-primary); font-weight: var(--font-weight-bold); }
+.funnel-variant-panel { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; }
+.funnel-variant-panel > .campaign-field, .funnel-variant-panel > .funnel-page-fields { justify-self: stretch; min-width: 0; }
+.funnel-inherit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.funnel-inherit .button[hidden] { display: none; }
+.funnel-page-fields [data-variant="inherited"] :is(input, textarea, select) { color: var(--color-text-muted); border-style: dashed; }
+.funnel-page-fields [data-variant="own"] > .funnel-inherit .campaign-state { color: var(--color-primary); background: var(--color-primary-soft); }
+
 @media (min-width: 64rem) {
     .funnel-board { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
 }

@@ -56,7 +56,7 @@ try {
     $fails(funnelUpload($app, $url, [...$draft, 'series' => ['enabled' => true, 'mails' => [[...$mails[0], 'email' => str_repeat('0', 32)]]]], $csrf, ['a.pdf', samplePdf()]), 422, 'A series refers to existing e-mails.', 'series.mails.0.email');
     $fails(authRequest($app, 'POST', '/api/v1/admin/emails', ['subject' => 'Hallo {name}', 'body' => 'x'], $csrf), 422, 'Unknown placeholders are refused.', 'subject');
     $saved = $data(funnelUpload($app, $url, $draft, $csrf, ['liste.pdf', samplePdf()]))['funnels'][0]; $id = $saved['id'];
-    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] == array_map(static fn (array $hook) => [...$hook, 'channelText' => '', 'temperature' => '', 'bridge' => false], $hooks) && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
+    authCheck($saved['nextStep'] === $step && count($saved['series']['mails']) === 3 && $saved['hooks'] == array_map(static fn (array $hook) => [...$hook, 'channelText' => '', 'temperature' => ''], $hooks) && $saved['hookRandom'] === true, 'Next step, series and hooks are saved.');
     $entry = funnelEntry($app, $id);
     authCheck(array_column($entry['pages'], 'path', 'role') === ['optin' => '/checkliste', 'thanks' => '/checkliste-danke'], 'A new funnel gets its pages with suggested addresses: ' . json_encode($entry['pages']));
     $data(funnelPageSave($app, $csrf, $id, 'optin', ['values' => $values, 'variants' => [$two => ['heading' => 'Welche Aufgabe frisst deine Woche?']]]));
@@ -135,7 +135,7 @@ try {
 
     $report = $funnel(); $row = $report['funnels'][0];
     authCheck($report['days'] === 30 && $row['id'] === $id && $row['stats'] === ['other' => ['other' => 6, 'optin' => 6, 'welcome' => 0, 'confirm' => 4, 'thanks' => 4, 'goal' => 1, 'm0' => 3, 'm1' => 1]] && $row['booked'] === ['other' => 1], 'Without own sources every step counts under "other", once per contact: ' . json_encode([$row['stats'], $row['booked']]));
-    $counts = static fn (int ...$n): array => array_combine(['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'], [...$n, 0, 0]);
+    $counts = static fn (int ...$n): array => array_combine(['views', 'requests', 'confirmations', 'nextSteps'], $n);
     authCheck($row['hookStats'] === ['other' => [$one => $counts(4, 3, 3, 0), $two => $counts(2, 1, 1, 1)]],
         'Every step counts for the hook of the contact; views with unknown hooks count for the standard one: ' . json_encode($row['hookStats']));
     $fails(authRequest($app, 'GET', '/api/v1/admin/funnels?days=13'), 422, 'Only the offered periods are reported.');

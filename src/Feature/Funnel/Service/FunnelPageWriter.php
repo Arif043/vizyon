@@ -69,7 +69,8 @@ final class FunnelPageWriter
         }
         if ($template !== null) {
             $batch->page($template['elements'], $input['values'] ?? [], $page->values(), $funnel->id() . $page->role(), $errors);
-            foreach (array_column($funnel->hooks(), 'id') as $hook) {
+            $hooks = PageRole::hasVariants($page->role()) ? array_column($funnel->hooks(), 'id') : [];
+            foreach ($hooks as $hook) {
                 $batch->variant($hook, $template['elements'], ($input['variants'] ?? $page->variants())[$hook] ?? [], $page->variants()[$hook] ?? [], $errors);
             }
         }

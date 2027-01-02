@@ -39,7 +39,7 @@ function settings(ctx, node) {
     }, key === 'kind');
     const input = (key, label, options) => field(`funnel-field-${node.id}-${key}`, label,
         { ...options, error: errors(key), change: value => change(key, value) });
-    box.append(el('summary', '', 'Bearbeiten'),
+    box.append(el('summary', 'button button-secondary', 'Bearbeiten'),
         input('title', 'Name der Quelle', { value: node.title }),
         input('kind', 'Art', { kind: 'select', choices: KINDS, value: node.settings.kind }),
         input('target', TARGETS[node.settings.kind] ?? TARGETS.link, { value: node.settings.target }),

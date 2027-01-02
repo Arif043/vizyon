@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { elementValues, hydrateElements, uploadPayload } from '../public/assets/js/dashboard/element-values.js';
-import { deviations, isEmpty, overlay, stationOf, templateChoices, templateKey } from '../public/assets/js/dashboard/funnel-page-values.js';
+import { entryRole, isEmpty, overlay, stationOf, templateChoices, templateKey, variantValues, VARIANT_ROLES } from '../public/assets/js/dashboard/funnel-page-values.js';
 
 const templates = { optin: { label: 'Standard', for: ['optin'] }, landing: { label: 'Landingpage', for: ['optin', 'sales'] }, offer: { label: 'Angebot', for: ['offer'] } };
 
@@ -11,13 +11,36 @@ test('a station offers its templates and falls back to the built-in one', () => 
     assert.deepEqual([templateKey(templates, 'optin', 'landing'), templateKey(templates, 'optin', 'gone'), templateKey(templates, 'upsell', 'optin')], ['landing', 'optin', 'offer']);
 });
 
-test('a hook keeps only what differs from the page and shows the rest of the page', () => {
-    const page = { heading: 'Seite', text: 'Gleich', list: [], link: { url: '/a', label: 'Los' } };
-    assert.deepEqual(deviations(page, { heading: 'Hook', text: 'Gleich', list: [], link: { label: 'Los', url: '/a' } }), { heading: 'Hook' });
+const page = { heading: 'Seite', text: 'Gleich', list: [], link: { url: '/a', label: 'Los' } };
+
+test('a variant inherits every field it did not change and shows the rest of the page', () => {
+    assert.deepEqual(variantValues(page, page, { heading: 'Hook', text: 'Gleich', list: [], link: { label: 'Los', url: '/a' } }), { heading: 'Hook' });
     assert.deepEqual(overlay(page, { heading: 'Hook', text: '' }), { ...page, heading: 'Hook' });
     assert.deepEqual(overlay(page), page);
     assert.ok([null, undefined, '', [], { url: '' }].every(isEmpty));
     assert.ok(!isEmpty(0) && !isEmpty({ mediaId: 'a' }));
+});
+
+test('a deviation ends when it is emptied or equals the standard again', () => {
+    const shown = { ...page, heading: 'Hook' };
+    const before = { heading: 'Hook' };
+    assert.deepEqual(variantValues(page, shown, shown, before), before);
+    assert.deepEqual(variantValues(page, shown, { ...shown, heading: 'Seite' }, before), {});
+    assert.deepEqual(variantValues(page, shown, { ...shown, heading: null }, before), {});
+    assert.deepEqual(variantValues(page, page, page), {});
+});
+
+test('a file chosen for a variant differs from the standard file, an inherited one does not', () => {
+    const file = name => ({ file: new File(['x'], name), alt: '' });
+    const standard = { cover: file('a.png') };
+    assert.deepEqual(variantValues(standard, standard, { cover: standard.cover }), {});
+    const other = { cover: file('b.png') };
+    assert.deepEqual(variantValues(standard, standard, other), other);
+});
+
+test('only the first page, and the application have variants', () => {
+    assert.deepEqual(VARIANT_ROLES, ['optin', 'sales', 'apply']);
+    assert.deepEqual([entryRole({}), entryRole({ sale: true })], ['optin', 'sales']);
 });
 
 test('a chosen file stays in the draft and becomes a multipart upload', () => {

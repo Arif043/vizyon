@@ -78,7 +78,7 @@ try {
     funnelRaw($app, 'POST', $anna, '{}'); authRequest($app, 'POST', "$anna/next", []);
     $ask('ben@example.org', []);
     $stats = $funnel()['hookStats'];
-    $counts = static fn (int ...$n): array => array_combine(['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'], [...$n, 0, 0]);
+    $counts = static fn (int ...$n): array => array_combine(['views', 'requests', 'confirmations', 'nextSteps'], $n);
     authCheck($stats['s0000aaaa'] == [$two => $counts(1, 1, 1, 1)] && $stats['other'][$two] == $counts(1, 0, 0, 0)
         && $stats['other'][$one] == $counts(1, 1, 0, 0), 'Numbers are per source and hook; a contact keeps its first hook: ' . json_encode($stats));
     $contacts = array_column($data(authRequest($app, 'GET', "/api/v1/admin/funnels/contacts"))['contacts'], 'hook', 'email');

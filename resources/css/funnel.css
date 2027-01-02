@@ -27,6 +27,7 @@ a.funnel-row:hover { background: var(--color-hover); }
 
 .funnel-hint { display: flex; align-items: center; min-height: var(--touch-target); color: inherit; overflow-wrap: anywhere; }
 .funnel-details summary { display: flex; align-items: center; min-height: var(--touch-target); cursor: pointer; overflow-wrap: anywhere; }
+.funnel-details summary.button { display: inline-flex; width: fit-content; max-width: 100%; }
 .funnel-traced { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 .funnel-card { display: grid; gap: var(--space-1); min-height: var(--touch-target); padding: var(--space-3) var(--space-4); color: var(--color-text); text-decoration: none; background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); overflow-wrap: anywhere; }

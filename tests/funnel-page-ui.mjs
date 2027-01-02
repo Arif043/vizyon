@@ -9,14 +9,15 @@ const { FunnelSave } = await import('../public/assets/js/dashboard/funnel-save.j
 const titles = (funnel, key) => sectionsOf(funnel, key).panels.map(([title]) => title);
 
 test('each Baustein has its panels and parts of the form, and no settings area is left', () => {
-    assert.deepEqual(titles({}, 'hooks'), ['Aufhänger', 'Quellen und Links']);
+    const entry = ['Varianten-Vergleich', 'Varianten', 'Quellen und Links'];
+    assert.deepEqual(titles({}, 'optin'), entry);
+    assert.deepEqual(titles({ sale: true }, 'sales'), ['Produkt und Bestellung', ...entry]);
     assert.deepEqual(sectionsOf({}, 'optin').form, ['file', 'preview', 'content', 'access']);
     assert.deepEqual(sectionsOf({ newsletterOnly: true }, 'optin').form, ['content', 'preview', 'access']);
     assert.deepEqual(sectionsOf({ sale: true }, 'sales').form, ['content', 'preview', 'access']);
     assert.deepEqual(titles({}, 'confirm'), ['E-Mail', 'Angebot auf der Dankeseite']);
     assert.deepEqual(titles({}, 'followup'), ['E-Mails', 'Versand']);
     assert.deepEqual(titles({}, 'goal'), ['Ziel', 'Danach', 'Wertleiter', 'Kosten und Ergebnis']);
-    assert.deepEqual(sectionsOf({}, 'bridge'), { panels: [], form: [] });
 });
 
 /** A view whose page, draft and form all hold changes. */
@@ -50,6 +51,13 @@ test('a refused part keeps its changes, shows its field errors and reloads what 
     assert.deepEqual(seen.errors, { draft: { 'goal.url': 'Ungültig.' } });
     assert.deepEqual([state.editor.dirty, state.dirty, state.form.dirty, seen.refreshed], [false, true, true, 1]);
     assert.deepEqual(seen.reports.at(-1), ['Bitte prüfen.', true]);
+});
+
+test('deviations of a new variant are stored after the funnel knows it', async () => {
+    const { state, sent } = view(answer);
+    state.editor.needsDraft = true;
+    await new FunnelSave(state).save();
+    assert.deepEqual(sent.map(([path]) => path.split('?')[0].split('/x')[1]), ['', '/pages/optin', '']);
 });
 
 test('a conflict asks for a reload', async () => {

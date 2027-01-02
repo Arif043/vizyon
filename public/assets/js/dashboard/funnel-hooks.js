@@ -10,13 +10,13 @@ export const TEMPERATURES = [
     ['', 'Temperatur offen', 'Wähle, wie gut dich die Leser dieses Aufhängers kennen.'],
     ['hot', 'Heiß', 'Kennt dich schon, etwa deine E-Mail-Liste: Sprich persönlich, wie mit einem Bekannten, und biete direkt an.'],
     ['warm', 'Warm', 'Folgt jemandem, der dich empfiehlt, oder kennt das Thema: Knüpfe an diese Empfehlung an und erzähle, was du selbst erlebt hast.'],
-    ['cold', 'Kalt', 'Kennt dich noch nicht: Beginne beim Problem oder Wunsch statt beim Angebot. Oft hilft eine Brückenseite davor.'],
+    ['cold', 'Kalt', 'Kennt dich noch nicht: Beginne beim Problem oder Wunsch statt beim Angebot. Setze den Link in einen Beitrag, der das Problem erklärt, oder bette das Formular direkt in den Beitrag ein.'],
 ];
 
 /** The short name of a temperature, "Temperatur offen" without one. */
 export const temperatureName = value => (TEMPERATURES.find(([key]) => key === (value ?? '')) ?? TEMPERATURES[0])[1];
 
-const COUNTS = ['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'];
+const COUNTS = ['views', 'requests', 'confirmations', 'nextSteps'];
 
 /** The hooks in their order; the first is the standard hook. */
 export const hooksOf = funnel => nodeOf(funnel, 'optin')?.settings?.hooks ?? [];
@@ -30,7 +30,7 @@ const put = (funnel, hooks) => {
 export function addHook(funnel, random = Math.random) {
     const hooks = hooksOf(funnel);
     if (hooks.length >= MAX_HOOKS) return null;
-    const hook = { id: Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0'), name: `Aufhänger ${hooks.length + 1}`, channelText: '', temperature: '', bridge: false, url: '', fresh: true };
+    const hook = { id: Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0'), name: `Aufhänger ${hooks.length + 1}`, channelText: '', temperature: '', url: '', fresh: true };
     put(funnel, [...hooks, hook]);
     return hook;
 }
@@ -39,15 +39,6 @@ export function addHook(funnel, random = Math.random) {
 export function removeHook(funnel, id) {
     const hooks = hooksOf(funnel);
     if (hooks.length > 1) put(funnel, hooks.filter(hook => hook.id !== id));
-}
-
-/** Moves a hook one place up (-1) or down (1). */
-export function moveHook(funnel, index, by) {
-    const hooks = [...hooksOf(funnel)];
-    const other = index + by;
-    if (!hooks[index] || !hooks[other]) return;
-    [hooks[index], hooks[other]] = [hooks[other], hooks[index]];
-    put(funnel, hooks);
 }
 
 /** Views, sign-ups with rate, confirmations and goal clicks per hook, for all sources or one. Unknown ids count for the first. */

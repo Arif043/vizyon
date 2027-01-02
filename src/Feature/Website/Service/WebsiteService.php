@@ -160,7 +160,7 @@ final class WebsiteService
         $head = SeoHead::build($general, $page, $match['locale'], $this->basePath . $match['canonicalPath'], [$match['locale'] => $this->basePath . $match['canonicalPath']], $this->origin);
         return ['template' => $templates->template($view), 'data' => ['title' => $title, 'seo' => $page['seo'],
             'page' => array_intersect_key($view, array_flip(['role', 'template', 'path', 'values', 'media'])), 'funnel' => $view['funnel'],
-            'target' => $view['target'], 'station' => $match['station'] ?? [], 'funnelStation' => $templates->block(), 'funnelAssets' => $this->basePath . $templates->assets(),
+            'station' => $match['station'] ?? [], 'funnelStation' => $templates->block(), 'funnelAssets' => $this->basePath . $templates->assets(),
             'pageKey' => $match['pageKey'], 'locale' => $match['locale'], 'basePath' => $this->basePath, 'general' => $general,
             ...$head, 'websiteRouter' => $this->router, 'routingSettings' => $this->router->configuration()]];
     }

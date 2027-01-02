@@ -16,15 +16,12 @@ final class HookAddresses
     }
 
     /**
-     * The hooks of a funnel view, each with `url` (the link to share) and `formUrl` (the entry page itself). A hook
-     * that leads over the bridge page links there.
+     * The hooks of a funnel view, each with `url`, the link to share: the entry page with the hook's id.
      *
      * @return list<array>
      */
-    public function hooks(array $view, string $entry, string $bridge): array
+    public function hooks(array $view, string $entry): array
     {
-        return array_map(fn (array $hook): array => [...$hook,
-            'url' => $this->absolute($hook['bridge'] && $bridge !== '' ? $bridge : $entry, $hook['id']),
-            'formUrl' => $this->absolute($entry, $hook['id'])], $view['hooks']);
+        return array_map(fn (array $hook): array => [...$hook, 'url' => $this->absolute($entry, $hook['id'])], $view['hooks']);
     }
 }

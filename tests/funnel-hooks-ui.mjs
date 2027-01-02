@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 
 /** A tiny DOM: enough for panels that build nodes, set attributes and listen. */
 function element(tag = 'div') {
-    return { tagName: tag.toUpperCase(), children: [], attributes: {}, events: {}, hidden: false, textContent: '', value: '', checked: false, disabled: false, open: false, className: '',
+    return { tagName: tag.toUpperCase(), children: [], attributes: {}, events: {}, dataset: {}, hidden: false, textContent: '', value: '', checked: false, disabled: false, open: false, className: '',
         append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
         addEventListener(key, callback) { this.events[key] = callback; }, setAttribute(key, value) { this.attributes[key] = String(value); } };
 }
 globalThis.document = { createElement: element };
 
-const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, moveHook, removeHook } = await import('../public/assets/js/dashboard/funnel-hooks.js');
-const { hooksPart } = await import('../public/assets/js/dashboard/funnel-panel-hooks.js');
+const { MAX_HOOKS, addHook, bestHook, hookNumbers, hooksOf, removeHook } = await import('../public/assets/js/dashboard/funnel-hooks.js');
+const { comparePanel } = await import('../public/assets/js/dashboard/funnel-panel-variants.js');
+const { hookFields } = await import('../public/assets/js/dashboard/funnel-hook-fields.js');
+const { tabTarget, variantTabs } = await import('../public/assets/js/dashboard/funnel-variant-tabs.js');
 const { funnelChoices } = await import('../public/assets/js/dashboard/funnel-choices.js');
-const { forward } = await import('../public/assets/js/funnels/funnel-page.js');
 const { issues } = await import('../public/assets/js/dashboard/funnel-issues.js');
 const { serialize } = await import('../public/assets/js/dashboard/funnel-model.js');
 
@@ -28,7 +29,7 @@ const funnel = (hooks = [hook('aaaaaaa1', 'Standard', 'https://shop.example/c?h=
 });
 const panel = (data, extra = {}) => {
     const ctx = { funnel: data, errors: {}, source: '', edit: change => change(), ...extra };
-    const root = element(); root.append(...hooksPart(ctx)); return root;
+    const root = element(); root.append(...comparePanel(ctx)); return root;
 };
 
 test('numbers per hook, per source, with removed hooks counted for the standard one', () => {
@@ -47,66 +48,72 @@ test('the best rate is marked only when two hooks have enough people and one lea
     assert.match(traced, /Noch zu wenig Daten/); assert.doesNotMatch(traced, /Beste Eintragungsrate/);
 });
 
-test('hooks are added up to the cap, moved, removed and sent with the draft', () => {
+const fields = (data, index, extra = {}) => {
+    const ctx = { funnel: data, errors: {}, edit: change => change(), ...extra };
+    const root = element(); root.append(...hookFields(ctx, hooksOf(data)[index], index, extra.remove ?? (() => {}))); return root;
+};
+
+test('variants are added up to the cap, removed and sent with the draft', () => {
     const data = funnel();
     const added = addHook(data, () => 0.5);
     assert.equal(added.id, '7fffffff'); assert.equal(added.name, 'Aufhänger 3');
-    moveHook(data, 2, -1); assert.deepEqual(hooksOf(data).map(item => item.id), ['aaaaaaa1', '7fffffff', 'bbbbbbb2']);
     removeHook(data, '7fffffff');
     assert.deepEqual(serialize(data).nodes[0].settings.hooks.map(item => item.id), ['aaaaaaa1', 'bbbbbbb2']);
     while (addHook(data)) { /* up to the cap */ }
     assert.equal(hooksOf(data).length, MAX_HOOKS);
-    assert.equal(byText(panel(data), 'Aufhänger hinzufügen').disabled, true);
     const one = funnel([hook('aaaaaaa1', 'Standard')]); removeHook(one, 'aaaaaaa1'); assert.equal(hooksOf(one).length, 1);
 });
 
-test('the panel edits, reorders by buttons, copies addresses and switches the distribution', async () => {
-    const data = funnel(); const copied = []; const deviated = [];
+test('the tabs name the standard and every variant and are operable by keys', () => {
+    const selected = [];
+    const bar = variantTabs(hooksOf(funnel()), 'aaaaaaa1', { select: id => selected.push(id), add: () => selected.push('add') });
+    const tabs = all(bar).filter(item => item.attributes.role === 'tab');
+    assert.deepEqual(tabs.map(item => [item.textContent, item.attributes['aria-selected'], item.tabIndex]), [['Standard', 'true', 0], ['Postfach', 'false', -1]]);
+    tabs[0].events.keydown({ key: 'ArrowLeft', preventDefault() {} });
+    byText(bar, 'Variante hinzufügen').events.click();
+    assert.deepEqual(selected, ['bbbbbbb2', 'add']);
+    assert.deepEqual(['ArrowRight', 'Home', 'End', 'Tab'].map(key => tabTarget(key, 2, 3)), [0, 0, 2, -1]);
+    assert.equal(byText(variantTabs(hooksOf(funnel()), 'aaaaaaa1', { select() {} }), 'Variante hinzufügen'), undefined);
+});
+
+test('a variant copies its address, can be removed and the standard cannot', async () => {
+    const data = funnel(); const copied = []; let removed = 0;
     Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async value => copied.push(value) } }, configurable: true });
-    const view = panel(data, { deviate: id => deviated.push(id) });
-    await byLabel(view, 'Adresse kopieren von „Standard“').events.click();
-    assert.deepEqual(copied, ['https://shop.example/c?h=aaaaaaa1']); assert.match(text(view), /Kopiert\./);
-    assert.match(text(view), /Keine Adresse/);
-    all(view).find(item => item.textContent === 'Abweichungen auf der Seite bearbeiten').events.click();
-    assert.deepEqual(deviated, ['bbbbbbb2']);
-    const box = all(view).find(item => item.id === 'funnel-hook-random'); box.checked = true; box.events.change();
+    const standard = fields(data, 0);
+    await byLabel(standard, 'Adresse kopieren von „Standard“').events.click();
+    assert.deepEqual(copied, ['https://shop.example/c?h=aaaaaaa1']); assert.match(text(standard), /Kopiert\./);
+    assert.equal(byText(standard, 'Variante löschen'), undefined);
+    const variant = fields(data, 1, { remove: () => { removed += 1; } });
+    assert.match(text(variant), /Keine Adresse/);
+    byText(variant, 'Variante löschen').events.click();
+    assert.equal(removed, 1);
+});
+
+test('visitors without a variant link can be spread', () => {
+    const data = funnel();
+    const box = all(panel(data)).find(item => item.id === 'funnel-hook-random'); box.checked = true; box.events.change();
     assert.equal(data.nodes[0].settings.hookRandom, true);
-    byLabel(view, '„Postfach“ nach oben schieben').events.click();
-    assert.equal(hooksOf(data)[0].id, 'bbbbbbb2');
-    byLabel(panel(data), '„Standard“ entfernen').events.click();
-    assert.equal(hooksOf(data).length, 1);
 });
 
-test('a hook that shows nothing different from the page is a hint', () => {
+test('a variant without deviations is no warning of the path', () => {
     const data = funnel(); data.pages = [{ role: 'optin', path: '/c', missing: [], variants: {} }];
-    const hint = issues(data).find(item => /„Postfach“ weicht nirgends ab/.test(item.text));
-    assert.equal(hint.step, 'hooks');
-    data.pages[0].variants = { bbbbbbb2: { heading: 'Anders' } };
-    assert.equal(issues(data).some(item => /weicht nirgends ab/.test(item.text)), false);
+    assert.equal(issues(data).some(item => /weicht/.test(item.text)), false);
 });
 
-test('channel text, temperature and bridge page are edited and shown with the bridge numbers', async () => {
-    const data = funnel(); data.pages = [{ role: 'bridge', path: '/drei', missing: [] }];
-    data.hookStats.other.aaaaaaa1 = { ...counts(100, 10), bridgeViews: 30, bridgeClicks: 12 };
-    const view = panel(data);
+test('channel text and temperature are edited', () => {
+    const data = funnel(); const view = fields(data, 1);
     const byId = id => all(view).find(item => item.id === `funnel-field-hook-bbbbbbb2-${id}`);
     for (const [key, value] of [['channelText', 'Lies das'], ['temperature', 'cold']]) {
         byId(key).value = value; (byId(key).events.input ?? byId(key).events.change)();
     }
-    const through = byId('bridge'); through.checked = true; through.events.change();
-    assert.deepEqual([hooksOf(data)[1].channelText, hooksOf(data)[1].temperature, hooksOf(data)[1].bridge], ['Lies das', 'cold', true]);
-    assert.match(text(view), /Brückenseite: 30 Aufrufe, 12 weiter/);
-    assert.match(text(panel(data)), /Beginne beim Problem/);
-    await byLabel(panel(data), 'Text kopieren von „Postfach“').events.click();
+    assert.deepEqual([hooksOf(data)[1].channelText, hooksOf(data)[1].temperature], ['Lies das', 'cold']);
+    assert.match(text(fields(data, 1)), /Beginne beim Problem/);
 });
 
-test('embedded forms can name a hook, and the bridge page keeps the campaign parameters', () => {
+test('embedded forms can name a hook', () => {
     const offer = { id: 'a'.repeat(32), title: 'Liste', locale: 'de-DE', published: true, hooks: [{ id: '11111111', name: 'Standard' }, { id: '22222222', name: 'Postfach' }] };
     assert.deepEqual(funnelChoices(offer).map(([value]) => value), [offer.id, `${offer.id}:22222222`]);
     assert.match(funnelChoices(offer)[1][1], /Aufhänger „Postfach“/);
-    const link = { href: '/c?h=22222222', getAttribute() { return this.href; }, setAttribute(key, value) { this.href = value; } };
-    forward(link, '?h=22222222&utm_source=linkedin');
-    assert.equal(link.href, '/c?h=22222222&utm_source=linkedin');
 });
 
 test('a popup with a download field builds the form block for the offer and its hook', async () => {

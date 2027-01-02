@@ -25,7 +25,7 @@ final class FunnelStats
         'order' => 'orderViews', 'ordered' => 'orders', 'sale' => 'sales', 'bump' => 'bumps', 'upsellView' => 'upsellViews', 'upsell' => 'upsells',
         'downsellView' => 'downsellViews', 'downsell' => 'downsells'];
 
-    private const HOOK_STEPS = ['views', 'requests', 'confirmations', 'nextSteps', 'bridgeViews', 'bridgeClicks'];
+    private const HOOK_STEPS = ['views', 'requests', 'confirmations', 'nextSteps'];
 
     /** @param Closure(): DateTimeImmutable|null $clock */
     public function __construct(private EntityManagerInterface $manager, private ?Closure $clock = null) {}
@@ -72,7 +72,7 @@ final class FunnelStats
     }
 
     /**
-     * Numbers per source and hook ({source: {hook: {views, requests, confirmations, nextSteps, bridgeViews, bridgeClicks}}}). Rows of a hook
+     * Numbers per source and hook ({source: {hook: {views, requests, confirmations, nextSteps}}}). Rows of a hook
      * that no longer exists count for the standard hook, the first of `$hookIds`.
      */
     public function hooks(array $loaded, string $funnelId, array $sourceIds, array $hookIds): array

@@ -19,9 +19,16 @@ export class FunnelSave {
         if (this.busy || !view.draft) return false;
         const saved = { count: 0 };
         let stage = 'page';
+        // A new variant must exist before the page can keep what it shows differently.
+        const draftFirst = view.dirty && view.editor.dirty && view.editor.needsDraft === true;
         this.busy = true;
         view.working('Wird gespeichert …');
         try {
+            if (draftFirst) {
+                stage = 'draft';
+                await this.#draft(saved);
+                stage = 'page';
+            }
             if (view.editor.dirty) await this.#page(saved);
             stage = 'draft';
             if (view.dirty) await this.#draft(saved);
